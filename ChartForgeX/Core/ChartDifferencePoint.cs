@@ -5,6 +5,9 @@ namespace ChartForgeX.Core;
 
 /// <summary>Two named observations at one X coordinate, retained in authored order even when they cross.</summary>
 public readonly struct ChartDifferencePoint {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>Gets the horizontal coordinate.</summary>
     public double X { get; }
     /// <summary>Gets the first authored value; it is not necessarily the lower value.</summary>
@@ -32,5 +35,7 @@ public readonly struct ChartDifferencePoint {
     /// <param name="second">The second authored value.</param>
     /// <param name="breakBefore">Whether a new disconnected segment starts at this pair.</param>
     public ChartDifferencePoint(DateTime x, double first, double second, bool breakBefore = false)
-        : this(ChartDateTime.ToOADate(x), first, second, breakBefore) { }
+        : this(ChartDateTime.ToOADate(x), first, second, breakBefore, true) { }
+
+    internal ChartDifferencePoint(double x, double first, double second, bool breakBefore, bool isDate) : this(x, first, second, breakBefore) => IsDate = isDate;
 }

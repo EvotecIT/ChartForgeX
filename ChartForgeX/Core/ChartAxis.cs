@@ -78,8 +78,10 @@ public sealed partial class ChartAxis {
     }
 
     /// <summary>Gets or sets the mathematical axis scale.</summary>
+    /// <remarks>An axis whose positions were all created from dates uses the time scale until a scale, value format,
+    /// numeric tick step or explicit label is set.</remarks>
     public ChartScaleKind Scale {
-        get => _scale;
+        get => _scale == ChartScaleKind.Linear && UsesDatePositions ? ChartScaleKind.Time : _scale;
         set {
             if (!Enum.IsDefined(typeof(ChartScaleKind), value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown chart scale.");
             if (_timeSpacing != null && value != ChartScaleKind.Time) throw new InvalidOperationException("Remove discrete time spacing before selecting another scale.");
@@ -111,6 +113,13 @@ public sealed partial class ChartAxis {
             _logarithmicDomain = value;
         }
     }
+
+    /// <summary>Asks the owning chart whether all positions on this axis come from dates.</summary>
+    internal Func<bool>? HasDatePositions { get; set; }
+
+    // Settings that describe numbers or name each position keep the axis as it was authored.
+    private bool UsesDatePositions => !_hasExplicitScale && _valueFormat == null && !_tickStep.HasValue && Labels.Count == 0
+        && HasDatePositions != null && HasDatePositions();
 
     /// <summary>Lets a typed date builder select calendar ticks while preserving an authored axis scale and configuration.</summary>
     internal void UseTimeScaleByDefault() {

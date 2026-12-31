@@ -5,6 +5,9 @@ namespace ChartForgeX.Core;
 
 /// <summary>One point estimate with independently authored horizontal and vertical uncertainty intervals.</summary>
 public readonly struct ChartErrorBar {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>Gets the horizontal estimate in source coordinates.</summary>
     public double X { get; }
     /// <summary>Gets the vertical estimate in source coordinates.</summary>
@@ -33,7 +36,7 @@ public readonly struct ChartErrorBar {
     /// <param name="xBounds">A horizontal interval in the same OLE Automation source coordinates.</param>
     /// <param name="yBounds">A vertical interval containing Y.</param>
     public ChartErrorBar(DateTime x, double y, ChartErrorBounds? xBounds = null, ChartErrorBounds? yBounds = null)
-        : this(ChartDateTime.ToOADate(x), y, xBounds, yBounds) { }
+        : this(ChartDateTime.ToOADate(x), y, xBounds, yBounds) => IsDate = true;
 
     private static void ValidateContains(ChartErrorBounds? bounds, double estimate, string parameter) {
         if (bounds.HasValue && (estimate < bounds.Value.Lower || estimate > bounds.Value.Upper))

@@ -24,6 +24,11 @@ public readonly struct ChartPoint {
     /// <summary>Gets whether a new disconnected line or area segment starts at this point.</summary>
     public bool BreakBefore => _facts != null && _facts.BreakBefore;
 
+    /// <summary>Gets whether X was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate => _facts != null && _facts.IsDate;
+
+    internal ChartPoint AsDate(bool isDate) => isDate == IsDate ? this : new(this, Facts.Create(BreakBefore, ColorValue, MarkOptions, MissingSlots, isDate));
+
     /// <summary>Gets the independent numeric color measurement, or null when no measurement is supplied.</summary>
     public double? ColorValue => _facts?.ColorValue;
 
@@ -55,14 +60,15 @@ public readonly struct ChartPoint {
     /// <summary>
     /// Initializes a new instance of the <see cref="ChartPoint"/> struct from a date/time x value. The x value is stored as
     /// a UTC instant: <see cref="DateTimeKind.Local"/> values are converted to UTC and <see cref="DateTimeKind.Unspecified"/>
-    /// values are treated as UTC.
+    /// values are treated as UTC. An axis without a scale of its own uses the time scale when all of its points are created from dates.
     /// </summary>
     /// <param name="x">The date/time x value.</param>
     /// <param name="y">The vertical coordinate.</param>
-    public ChartPoint(DateTime x, double y) : this(ChartDateTime.ToOADate(x), y) { }
+    public ChartPoint(DateTime x, double y) : this(x, y, false) { }
 
     /// <summary>Creates a date/time point (stored as a UTC instant, see <see cref="ChartPoint(DateTime, double)"/>) and optionally starts a disconnected line or area segment.</summary>
-    public ChartPoint(DateTime x, double y, bool breakBefore) : this(ChartDateTime.ToOADate(x), y, breakBefore) { }
+    public ChartPoint(DateTime x, double y, bool breakBefore) : this(ChartDateTime.ToOADate(x), y) =>
+        _facts = Facts.Create(breakBefore, null, null, null, true);
 
     /// <summary>
     /// Creates a chart point from a date/time x value.
@@ -77,7 +83,7 @@ public readonly struct ChartPoint {
     /// <returns>A new point. The current point is unchanged.</returns>
     public ChartPoint WithColorValue(double? value) {
         if (value.HasValue) ChartPrimitiveGuards.Finite(value.Value, "colorValue");
-        return new ChartPoint(this, Facts.Create(BreakBefore, value, MarkOptions, MissingSlots));
+        return new ChartPoint(this, Facts.Create(BreakBefore, value, MarkOptions, MissingSlots, IsDate));
     }
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
@@ -86,7 +92,7 @@ public readonly struct ChartPoint {
     /// <summary>Returns a copy with replacement mark metadata, retaining all authored values.</summary>
     /// <param name="options">Immutable metadata, or null to clear it.</param>
     /// <returns>A new observation. The current observation is unchanged.</returns>
-    public ChartPoint WithMarkOptions(ChartMarkOptions? options) => new(this, Facts.Create(BreakBefore, ColorValue, options, MissingSlots));
+    public ChartPoint WithMarkOptions(ChartMarkOptions? options) => new(this, Facts.Create(BreakBefore, ColorValue, options, MissingSlots, IsDate));
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is ChartPoint other && X.Equals(other.X) && Y.Equals(other.Y)
@@ -99,27 +105,31 @@ public readonly struct ChartPoint {
     // Missing observations are not points. Their positions stay with the neighbouring point, so data tables can list them.
     internal ChartMissingSlots? MissingSlots => _facts?.MissingSlots;
 
-    internal ChartPoint WithMissingSlots(ChartMissingSlots? slots) => new(this, Facts.Create(BreakBefore, ColorValue, MarkOptions, slots));
+    internal ChartPoint WithMissingSlots(ChartMissingSlots? slots) => new(this, Facts.Create(BreakBefore, ColorValue, MarkOptions, slots, IsDate));
 
     /// <summary>What a point says besides its coordinates.</summary>
     private sealed class Facts {
-        private static readonly Facts OnlyBreak = new(true, null, null, null);
+        private static readonly Facts OnlyBreak = new(true, null, null, null, false);
+        private static readonly Facts OnlyDate = new(false, null, null, null, true);
+        private static readonly Facts DateBreak = new(true, null, null, null, true);
 
-        private Facts(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots) {
+        private Facts(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots, bool isDate) {
             BreakBefore = breakBefore;
             ColorValue = colorValue;
             MarkOptions = markOptions;
             MissingSlots = missingSlots;
+            IsDate = isDate;
         }
 
         internal bool BreakBefore { get; }
+        internal bool IsDate { get; }
         internal double? ColorValue { get; }
         internal ChartMarkOptions? MarkOptions { get; }
         internal ChartMissingSlots? MissingSlots { get; }
 
-        /// <summary>Null for a point without facts, and one shared instance for a point that only starts a segment.</summary>
-        internal static Facts? Create(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots) =>
-            colorValue.HasValue || markOptions != null || missingSlots != null ? new Facts(breakBefore, colorValue, markOptions, missingSlots)
-                : breakBefore ? OnlyBreak : null;
+        /// <summary>Null for a point without facts, and shared instances for a point that only comes from a date or starts a segment.</summary>
+        internal static Facts? Create(bool breakBefore, double? colorValue, ChartMarkOptions? markOptions, ChartMissingSlots? missingSlots, bool isDate = false) =>
+            colorValue.HasValue || markOptions != null || missingSlots != null ? new Facts(breakBefore, colorValue, markOptions, missingSlots, isDate)
+                : isDate ? breakBefore ? DateBreak : OnlyDate : breakBefore ? OnlyBreak : null;
     }
 }

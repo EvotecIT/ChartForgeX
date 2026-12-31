@@ -7,6 +7,9 @@ namespace ChartForgeX.Core;
 /// Represents one bubble point with an x value, y value, and positive size value.
 /// </summary>
 public readonly struct ChartBubble {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>
     /// Gets the horizontal coordinate.
     /// </summary>
@@ -33,7 +36,7 @@ public readonly struct ChartBubble {
     /// <param name="size">The positive size value.</param>
     public ChartBubble(double x, double y, double size) : this(x, y, size, null) { }
 
-    private ChartBubble(double x, double y, double size, double? colorValue) {
+    private ChartBubble(double x, double y, double size, double? colorValue, bool isDate = false) {
         ChartPrimitiveGuards.Finite(x, nameof(x));
         ChartPrimitiveGuards.Finite(y, nameof(y));
         ChartPrimitiveGuards.Finite(size, nameof(size));
@@ -43,6 +46,7 @@ public readonly struct ChartBubble {
         Y = y;
         Size = size;
         ColorValue = colorValue;
+        IsDate = isDate;
     }
 
     /// <summary>
@@ -51,11 +55,10 @@ public readonly struct ChartBubble {
     /// <param name="x">The date/time x value.</param>
     /// <param name="y">The vertical coordinate.</param>
     /// <param name="size">The positive size value.</param>
-    public ChartBubble(DateTime x, double y, double size) : this(ChartDateTime.ToOADate(x), y, size) {
-    }
+    public ChartBubble(DateTime x, double y, double size) : this(ChartDateTime.ToOADate(x), y, size) => IsDate = true;
 
     /// <summary>Returns an independent bubble with the same coordinates and size and a replacement color measurement.</summary>
     /// <param name="value">The finite numeric color measurement, or null to clear it.</param>
     /// <returns>A new bubble. The current bubble is unchanged.</returns>
-    public ChartBubble WithColorValue(double? value) => new(X, Y, Size, value);
+    public ChartBubble WithColorValue(double? value) => new(X, Y, Size, value, IsDate);
 }

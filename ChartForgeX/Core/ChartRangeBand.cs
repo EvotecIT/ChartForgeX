@@ -7,6 +7,9 @@ namespace ChartForgeX.Core;
 /// Represents one x position with lower and upper band values.
 /// </summary>
 public readonly struct ChartRangeBand {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>
     /// Gets the horizontal coordinate.
     /// </summary>
@@ -50,8 +53,7 @@ public readonly struct ChartRangeBand {
     /// <param name="lower">The lower band value.</param>
     /// <param name="upper">The upper band value.</param>
     /// <param name="breakBefore">Whether both boundaries begin a disconnected segment.</param>
-    public ChartRangeBand(DateTime x, double lower, double upper, bool breakBefore = false) : this(ChartDateTime.ToOADate(x), lower, upper, breakBefore) {
-    }
+    public ChartRangeBand(DateTime x, double lower, double upper, bool breakBefore = false) : this(ChartDateTime.ToOADate(x), lower, upper, breakBefore) => IsDate = true;
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
     public ChartMarkOptions? MarkOptions { get; }

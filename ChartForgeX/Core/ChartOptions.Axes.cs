@@ -7,16 +7,25 @@ public sealed partial class ChartOptions {
     /// <summary>Gets the primary horizontal axis.</summary>
     public ChartAxis XAxis {
         get => _xAxis;
-        set => _xAxis = value ?? throw new ArgumentNullException(nameof(value));
+        set { _xAxis = value ?? throw new ArgumentNullException(nameof(value)); ShareDatePositions(); }
     }
     private ChartAxis _xAxis = new();
 
     /// <summary>Gets the primary vertical axis.</summary>
     public ChartAxis YAxis {
         get => _yAxis;
-        set => _yAxis = value ?? throw new ArgumentNullException(nameof(value));
+        set { _yAxis = value ?? throw new ArgumentNullException(nameof(value)); ShareDatePositions(); }
     }
     private ChartAxis _yAxis = new();
+
+    /// <summary>Answers whether the chart's positions on the vertical (true) or horizontal (false) axis all come from dates.</summary>
+    internal Func<bool, bool>? HasDatePositions { get => _hasDatePositions; set { _hasDatePositions = value; ShareDatePositions(); } }
+    private Func<bool, bool>? _hasDatePositions;
+
+    private void ShareDatePositions() {
+        if (_hasDatePositions is not { } source) return;
+        _xAxis.HasDatePositions = () => source(false); _yAxis.HasDatePositions = () => source(true);
+    }
 
     /// <summary>Gets the secondary horizontal value axis for horizontal Cartesian charts.</summary>
     public ChartAxis SecondaryXAxis {

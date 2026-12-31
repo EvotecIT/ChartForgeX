@@ -1,6 +1,7 @@
 using PowerForge.Fluent;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using ChartForgeX.Primitives;
 
@@ -77,10 +78,11 @@ public sealed partial class ChartSeries {
 
     private void InstallTrendLine(IReadOnlyList<ChartPoint> source, ChartTrendLineOptions options, ChartTrendLineFit fit) {
         // Preparation has captured its scene independently. Only this model's complete new fit is installed.
+        var dates = source.All(point => point.IsDate);
         _points.Clear();
-        _points.Add(new ChartPoint(fit.Samples[0].X, fit.Samples[0].Value));
+        _points.Add(new ChartPoint(fit.Samples[0].X, fit.Samples[0].Value).AsDate(dates));
         var last = fit.Samples[fit.Samples.Count - 1];
-        _points.Add(new ChartPoint(last.X, last.Value));
+        _points.Add(new ChartPoint(last.X, last.Value).AsDate(dates));
         ObservationDataChanged(source.Count);
         SetTrendLineSourcePoints(source);
         _trendLineOptions = options;
@@ -89,7 +91,7 @@ public sealed partial class ChartSeries {
 
     private void RequireTrendLineSource() {
         if (Kind != ChartSeriesKind.TrendLine || _trendLineFit == null)
-            throw new InvalidOperationException("Use CreateTrendLine or AddTrendLine before configuring or replacing regression source observations.");
+            throw new InvalidOperationException("Create the series with chart.TrendLine or ChartSeries.CreateTrendLine before configuring or replacing regression source observations.");
     }
 
     private static List<ChartPoint> CaptureTrendLineSource(IEnumerable<ChartPoint> observations, CancellationToken cancellationToken) {
