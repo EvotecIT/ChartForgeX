@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-grid-4da0e6d5" width="1376" height="300" viewBox="0 0 1376 300" role="img" aria-labelledby="cfx-visual-grid-4da0e6d5-title cfx-visual-grid-4da0e6d5-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" style="max-width:100%;height:auto;display:block">
-<title id="cfx-visual-grid-4da0e6d5-title">Endpoint Snapshot</title>
-<desc id="cfx-visual-grid-4da0e6d5-desc">Static visual grid containing charts and visual blocks.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-grid-ff0e589c" width="1376" height="300" viewBox="0 0 1376 300" role="img" aria-labelledby="cfx-visual-grid-ff0e589c-title cfx-visual-grid-ff0e589c-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" style="max-width:100%;height:auto;display:block">
+<title id="cfx-visual-grid-ff0e589c-title">Endpoint Snapshot</title>
+<desc id="cfx-visual-grid-ff0e589c-desc">Static visual grid containing charts and visual blocks.</desc>
 <defs>
-<style>#cfx-visual-grid-4da0e6d5 .cfx-guide-stroke,#cfx-visual-grid-4da0e6d5 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-grid-4da0e6d5 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<style>@media (forced-colors:active){#cfx-visual-grid-seed-f266eec7{>rect{fill:Canvas}>[data-cfx-role="visual-grid-frame"]{fill:none;stroke:GrayText}>text{fill:CanvasText}}}</style>
+<style>#cfx-visual-grid-ff0e589c .cfx-guide-stroke,#cfx-visual-grid-ff0e589c .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-grid-ff0e589c text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<style>@media (forced-colors:active){#cfx-visual-grid-ff0e589c {>rect{fill:Canvas}>[data-cfx-role="visual-grid-frame"]{fill:none;stroke:GrayText}>text{fill:CanvasText}}}</style>
 </defs>
 <rect width="100%" height="100%" fill="#101319"/>
 <text data-cfx-role="visual-grid-title" data-cfx-target="title" x="24" y="36.75" fill="#F8FAFC" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Endpoint Snapshot</text>
