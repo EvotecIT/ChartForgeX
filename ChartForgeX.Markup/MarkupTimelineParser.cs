@@ -279,7 +279,7 @@ public sealed class MarkupTimelineParser {
             return new TimelineValue(number);
         }
 
-        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)) return new TimelineValue(date);
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date)) return new TimelineValue(date);
         var parsed = VisualMarkupFenceOptions.ParseDouble(value, "timeline value");
         if (double.IsNaN(parsed) || double.IsInfinity(parsed)) throw new ArgumentException("Timeline value must be a finite number.");
         return new TimelineValue(parsed);

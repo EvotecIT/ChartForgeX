@@ -12,6 +12,9 @@ public sealed partial class ChartAnnotation {
 
     // Statistical helpers describe source Y values; preparation resolves their physical axis.
     internal bool FollowsSeriesValueAxis { get; set; }
+    // Classic Gantt charts and timelines keep authored clock times; every other axis uses the UTC values.
+    internal double? ScheduleValue { get; set; }
+    internal double? ScheduleEndValue { get; set; }
     // Default reference lines follow the prepared theme; explicitly authored colors remain authoritative.
     internal bool UsesThemeColor { get; set; }
 
@@ -23,12 +26,12 @@ public sealed partial class ChartAnnotation {
     /// <summary>
     /// Gets the first annotation value.
     /// </summary>
-    public double Value { get; }
+    public double Value { get; private set; }
 
     /// <summary>
     /// Gets the second annotation value for band annotations.
     /// </summary>
-    public double? EndValue { get; }
+    public double? EndValue { get; private set; }
 
     /// <summary>
     /// Gets the annotation label.
@@ -121,6 +124,14 @@ public sealed partial class ChartAnnotation {
         ChartColor color, double opacity, bool showLabel = true) : this(kind, value, endValue, label, color, opacity, showLabel) {
         id.Validate();
         Id = id;
+    }
+
+    /// <summary>Returns this annotation at the clock times that classic schedules draw.</summary>
+    internal ChartAnnotation OnSchedule() {
+        if (!ScheduleValue.HasValue) return this;
+        var copy = (ChartAnnotation)MemberwiseClone();
+        copy.Value = ScheduleValue.Value; copy.EndValue = ScheduleEndValue;
+        return copy;
     }
 
     /// <summary>Copies a threshold or band onto the other physical axis.</summary>

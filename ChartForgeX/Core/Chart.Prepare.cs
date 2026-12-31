@@ -38,7 +38,7 @@ public sealed partial class Chart : IVisualRenderable {
         if (viewport == null && context.Layout.FitHeightToContent) {
             // Row families trim unused height before any preparation captures the presentation options.
             var fitted = ChartContentFit.Resolve(view, context);
-            if (!ReferenceEquals(fitted, context)) { context = fitted; view.Options = Options.PresentationView(context, captionNamesTimeZone); }
+            if (!ReferenceEquals(fitted, context)) { context = fitted; view.Options = PresentationOptions(context, captionNamesTimeZone); }
         }
         view.HierarchyPreparation = ChartHierarchyPreparation.Resolve(view, hierarchyView ?? view.NativeHierarchyVisibility?.HierarchyView, requireHierarchy, view.NativeHierarchyVisibility);
         foreach (var series in view.Series) series.ResolveFormatting(view);
@@ -61,7 +61,7 @@ public sealed partial class Chart : IVisualRenderable {
             var layout = new VisualLayoutOptions(new VisualSize(context.Layout.Size.Width, height), context.Layout.PaddingEdges);
             context = new VisualRenderContext(layout, context.Theme, context.ThemeMode, context.Frame, context.Font)
                 .WithNativeTextCapture(context.NativeTextCapture).WithNativeValueSource(context.CaptureNativeValueSource).WithPixelsOnly(context.PixelsOnly).WithStaticDrawing(context.StaticDrawing);
-            view.Options = Options.PresentationView(context, captionNamesTimeZone);
+            view.Options = PresentationOptions(context, captionNamesTimeZone);
         }
         throw new InvalidOperationException("Heatmap natural height preparation did not converge.");
     }
