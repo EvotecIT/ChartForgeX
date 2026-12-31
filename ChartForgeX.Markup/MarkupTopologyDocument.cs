@@ -60,7 +60,7 @@ public sealed class MarkupTopologyDocument {
         foreach (var node in Nodes) {
             chart.Node(node.Id, node.Label, nodeOptions => nodeOptions.Kind(node.Kind).Status(node.Status).GroupId(node.Group).Subtitle(node.Subtitle).Width(node.Width).Height(node.Height).Symbol(node.Symbol).IconId(node.Icon).Color(ChartColorText.Parse(node.Color)));
             if (!string.IsNullOrWhiteSpace(node.Badge)) chart.UpdateNode(node.Id, n => n.Badge(node.Badge));
-            if (node.Display.HasValue) chart.UpdateNode(node.Id, n => n.DisplayMode(node.Display.Value).Badge((string?)null));
+            if (node.Display.HasValue) chart.UpdateNode(node.Id, n => n.DisplayMode(node.Display.Value));
         }
 
         foreach (var edge in Edges) {
