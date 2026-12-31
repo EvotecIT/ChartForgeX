@@ -1172,6 +1172,7 @@ ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TickCount(ChartForgeX
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TickLabelStyle(ChartForgeX.Core.Chart chart, ChartForgeX.Typography.TextStyleOverride value)
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TickLabelStyle(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Typography.TextStyleOverride> configure)
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart Title(ChartForgeX.Core.Chart chart, System.String value)
+ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TitleAlignment(ChartForgeX.Core.Chart chart, System.Nullable<ChartForgeX.Typography.TextAlignment> value)
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TitleStyle(ChartForgeX.Core.Chart chart, ChartForgeX.Typography.TextStyleOverride value)
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TitleStyle(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Typography.TextStyleOverride> configure)
 ChartForgeX.Core.ChartFluent.static ChartForgeX.Core.Chart TransparentBackground(ChartForgeX.Core.Chart chart, System.Boolean value = True)
@@ -1352,6 +1353,7 @@ ChartForgeX.Core.ChartGrid.System.Int32 Gap { get; set; }
 ChartForgeX.Core.ChartGrid.System.Int32 Padding { get; set; }
 ChartForgeX.Core.ChartGrid.System.Int32 RasterScale { get; set; }
 ChartForgeX.Core.ChartGrid.System.Nullable<ChartForgeX.Primitives.ChartSize> PanelSize { get; set; }
+ChartForgeX.Core.ChartGrid.System.Nullable<ChartForgeX.Typography.TextAlignment> TitleAlignment { get; set; }
 ChartForgeX.Core.ChartGrid.System.String Subtitle { get; set; }
 ChartForgeX.Core.ChartGrid.System.String Title { get; set; }
 ChartForgeX.Core.ChartGrid.static ChartForgeX.Core.ChartGrid FromFacets<T, TKey>(ChartForgeX.Data.ChartDataset<T> dataset, System.Func<T, TKey> facet, System.Func<TKey, ChartForgeX.Data.ChartDataset<T>, ChartForgeX.Core.Chart> chartFactory, System.Int32 columns = 2, System.Collections.Generic.IEqualityComparer<TKey>? comparer = null)
@@ -1375,6 +1377,7 @@ ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid SvgColorVaria
 ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid Theme(ChartForgeX.Core.ChartGrid chartGrid, ChartForgeX.Themes.VisualTheme value)
 ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid ThemeMode(ChartForgeX.Core.ChartGrid chartGrid, ChartForgeX.ThemeMode value)
 ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid Title(ChartForgeX.Core.ChartGrid chartGrid, System.String value)
+ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid TitleAlignment(ChartForgeX.Core.ChartGrid chartGrid, System.Nullable<ChartForgeX.Typography.TextAlignment> value)
 ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid TitleStyle(ChartForgeX.Core.ChartGrid chartGrid, ChartForgeX.Typography.TextStyleOverride value)
 ChartForgeX.Core.ChartGridFluent.static ChartForgeX.Core.ChartGrid TitleStyle(ChartForgeX.Core.ChartGrid chartGrid, System.Action<ChartForgeX.Typography.TextStyleOverride> configure)
 ChartForgeX.Core.ChartGridLineStyle : sealed class
@@ -2141,6 +2144,7 @@ ChartForgeX.Core.ChartOptions.System.Boolean TransparentBackground { get; set; }
 ChartForgeX.Core.ChartOptions.System.Collections.Generic.Dictionary<System.Double, ChartForgeX.Primitives.ChartColor> XAxisLabelHighlights { get; }
 ChartForgeX.Core.ChartOptions.System.Func<System.Double, System.String>? ValueFormatter { get; set; }
 ChartForgeX.Core.ChartOptions.System.Int32 TickCount { get; set; }
+ChartForgeX.Core.ChartOptions.System.Nullable<ChartForgeX.Typography.TextAlignment> TitleAlignment { get; set; }
 ChartForgeX.Core.ChartOptions.System.String? ValueUnit { get; set; }
 ChartForgeX.Core.ChartOptionsFluent : static class
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions AxisTitleStyle(ChartForgeX.Core.ChartOptions chartOptions, ChartForgeX.Typography.TextStyleOverride value)
@@ -2232,6 +2236,7 @@ ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions ThemeMo
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TickCount(ChartForgeX.Core.ChartOptions chartOptions, System.Int32 value)
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TickLabelStyle(ChartForgeX.Core.ChartOptions chartOptions, ChartForgeX.Typography.TextStyleOverride value)
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TickLabelStyle(ChartForgeX.Core.ChartOptions chartOptions, System.Action<ChartForgeX.Typography.TextStyleOverride> configure)
+ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TitleAlignment(ChartForgeX.Core.ChartOptions chartOptions, System.Nullable<ChartForgeX.Typography.TextAlignment> value)
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TitleStyle(ChartForgeX.Core.ChartOptions chartOptions, ChartForgeX.Typography.TextStyleOverride value)
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TitleStyle(ChartForgeX.Core.ChartOptions chartOptions, System.Action<ChartForgeX.Typography.TextStyleOverride> configure)
 ChartForgeX.Core.ChartOptionsFluent.static ChartForgeX.Core.ChartOptions TransparentBackground(ChartForgeX.Core.ChartOptions chartOptions, System.Boolean value = True)
@@ -4497,6 +4502,7 @@ ChartForgeX.Themes.VisualTheme.ChartForgeX.Themes.VisualTheme WithTypography(Cha
 ChartForgeX.Themes.VisualTheme.ChartForgeX.Themes.VisualThemeColors Resolve(ChartForgeX.ThemeMode mode)
 ChartForgeX.Themes.VisualTheme.ChartForgeX.Themes.VisualThemeEffects ResolveEffects(ChartForgeX.ThemeMode mode)
 ChartForgeX.Themes.VisualTheme.ChartForgeX.Themes.VisualTypography Typography { get; }
+ChartForgeX.Themes.VisualTheme.ChartForgeX.Typography.TextAlignment TitleAlignment { get; }
 ChartForgeX.Themes.VisualTheme.System.Collections.Generic.IReadOnlyDictionary<ChartForgeX.Core.ChartSeriesKind, ChartForgeX.Themes.VisualSeriesDefaults> SeriesDefaults { get; }
 ChartForgeX.Themes.VisualTheme.System.Collections.Generic.IReadOnlyList<ChartForgeX.Themes.VisualSeriesStyle> SeriesStyles { get; }
 ChartForgeX.Themes.VisualTheme.System.Double AreaOpacity { get; }
@@ -4504,6 +4510,7 @@ ChartForgeX.Themes.VisualTheme.System.Double AxisStrokeWidth { get; }
 ChartForgeX.Themes.VisualTheme.System.Double BarRadius { get; }
 ChartForgeX.Themes.VisualTheme.System.Double CardRadius { get; }
 ChartForgeX.Themes.VisualTheme.System.Double CardShadowOpacity { get; }
+ChartForgeX.Themes.VisualTheme.System.Double DonutInnerRadiusRatio { get; }
 ChartForgeX.Themes.VisualTheme.System.Double GaugeBandWidth { get; }
 ChartForgeX.Themes.VisualTheme.System.Double GaugeStrokeWidth { get; }
 ChartForgeX.Themes.VisualTheme.System.Double GridStrokeWidth { get; }
@@ -4512,6 +4519,7 @@ ChartForgeX.Themes.VisualTheme.System.Double MaximumBarWidth { get; }
 ChartForgeX.Themes.VisualTheme.System.Double PlotRadius { get; }
 ChartForgeX.Themes.VisualTheme.System.Double SeriesStrokeWidth { get; }
 ChartForgeX.Themes.VisualTheme.System.Double Spacing { get; }
+ChartForgeX.Themes.VisualTheme.System.Nullable<ChartForgeX.Core.ChartLegendPosition> LegendPosition { get; }
 ChartForgeX.Themes.VisualTheme.System.String ToJson()
 ChartForgeX.Themes.VisualTheme.static ChartForgeX.Themes.VisualTheme Accessible()
 ChartForgeX.Themes.VisualTheme.static ChartForgeX.Themes.VisualTheme FromJson(System.String json)
@@ -4533,12 +4541,14 @@ ChartForgeX.Themes.VisualThemeBuilder.ChartForgeX.Themes.VisualThemeBuilder Seri
 ChartForgeX.Themes.VisualThemeBuilder.ChartForgeX.Themes.VisualThemeEffects DarkEffects { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.ChartForgeX.Themes.VisualThemeEffects LightEffects { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.ChartForgeX.Themes.VisualTypography Typography { get; set; }
+ChartForgeX.Themes.VisualThemeBuilder.ChartForgeX.Typography.TextAlignment TitleAlignment { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Collections.Generic.IReadOnlyList<ChartForgeX.Themes.VisualSeriesStyle> SeriesStyles { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double AreaOpacity { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double AxisStrokeWidth { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double BarRadius { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double CardRadius { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double CardShadowOpacity { get; set; }
+ChartForgeX.Themes.VisualThemeBuilder.System.Double DonutInnerRadiusRatio { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double GaugeBandWidth { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double GaugeStrokeWidth { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double GridStrokeWidth { get; set; }
@@ -4547,6 +4557,7 @@ ChartForgeX.Themes.VisualThemeBuilder.System.Double MaximumBarWidth { get; set; 
 ChartForgeX.Themes.VisualThemeBuilder.System.Double PlotRadius { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double SeriesStrokeWidth { get; set; }
 ChartForgeX.Themes.VisualThemeBuilder.System.Double Spacing { get; set; }
+ChartForgeX.Themes.VisualThemeBuilder.System.Nullable<ChartForgeX.Core.ChartLegendPosition> LegendPosition { get; set; }
 ChartForgeX.Themes.VisualThemeColorToken : enum System.Int32
 ChartForgeX.Themes.VisualThemeColorToken.const ChartForgeX.Themes.VisualThemeColorToken Accent = 6
 ChartForgeX.Themes.VisualThemeColorToken.const ChartForgeX.Themes.VisualThemeColorToken Background = 0

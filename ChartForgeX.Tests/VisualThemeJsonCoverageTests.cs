@@ -80,7 +80,9 @@ public sealed class VisualThemeJsonCoverageTests {
             return new[] { created };
         }
         var constructor = type.GetConstructors().OrderByDescending(item => item.GetParameters().Length).First();
-        return new[] { constructor.Invoke(constructor.GetParameters().Select(parameter => Candidates(parameter.ParameterType, null).First()).ToArray()) };
+        var immutable = constructor.Invoke(constructor.GetParameters().Select(parameter => Candidates(parameter.ParameterType, null).First()).ToArray());
+        // The reading minimum is set through a copy instead of the constructor.
+        return new[] { immutable is VisualTypography typography ? typography.WithMinimumReadableTextSize(8 + Number()) : immutable };
     }
 
     private static IEnumerable<PropertyInfo> Properties(Type type) => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
