@@ -14,7 +14,7 @@ The tray pages through every selected target, showing up to six inspection chips
 
 Native painted marks retain their observation identity when pointed at. Cartesian producers declare `data-cfx-coordinate-system="cartesian"` on their series groups; inferred observations and crosshair guides require that scope. A producer declares polar geometry with `data-cfx-coordinate-system="polar"` on the SVG or a containing semantic group. Radar resolves a pointer inside its plot to the nearest spoke and reads the visible series together. Other polar and native-only families use SVG hit testing, leave empty stage space without an inferred target, and suppress the Cartesian crosshair; Radar and Polar observations show the polar guide instead. Nested observations inherit their containing series identity.
 
-Every rendered interaction surface is normalized to `data-cfx-target-kind` and `data-cfx-target-id` before bindings run. The semantic target kinds are `series`, `point`, `annotation`, `region`, `node`, `link`, and `legend`. The adapter also retains `element` as the fallback for an identified native surface without one of those semantic kinds. Hosts can therefore route one scenario across Cartesian marks, topology nodes and links, annotations, map regions, and legend entries without depending on renderer-specific markup. Use `AddRegionStep`, `AddNodeStep`, `AddLinkStep`, or `AddLegendStep` when building those routes.
+Every rendered interaction surface is normalized to `data-cfx-target-kind` and `data-cfx-target-id` before bindings run. The semantic target kinds are `series`, `point`, `annotation`, `region`, `node`, `link`, and `legend`. The adapter also retains `element` as the fallback for an identified native surface without one of those semantic kinds. Hosts can therefore route one scenario across Cartesian marks, topology nodes and links, annotations, map regions, and legend entries without depending on renderer-specific markup. Use `RegionStep`, `NodeStep`, `LinkStep`, or `LegendStep` when building those routes.
 
 For native annotation lines and bands, use the opaque `targetId` returned by `resolveTargets()`. Captions can repeat; each returned target addresses its own annotation. Automatic annotation IDs belong to the current chart source, remain local to that chart, and clear on full source replacement. They do not establish identity across reordering. Code that constructed annotation target IDs from captions should resolve current targets and filter their `label` fields before passing them to `select`. Annotation scenario steps retain label, kind and value aliases; an exact annotation ID takes precedence over another annotation's matching caption.
 
@@ -22,9 +22,9 @@ Supply a `ChartAnnotationId` when an authored line or band must retain selection
 
 ```csharp
 var threshold = new ChartAnnotationId("threshold.warning");
-chart.AddHorizontalLine(threshold, 15, "Limit");
-options.Interaction.AddScenario("warning", "Warning limit",
-    route => route.AddAnnotationStep(threshold));
+chart.HorizontalLine(threshold, 15, "Limit");
+options.Interaction.Scenario("warning", "Warning limit",
+    route => route.AnnotationStep(threshold));
 ```
 
 The typed scenario overload lives in `ChartForgeX.Interactivity.Html` and uses the native identity formatter. The `annotation-id-` target namespace is reserved for exact authored references; a missing target in that namespace never falls back to a caption, kind or value alias. Hosts can also match `{ targets: [{ targetKind: 'annotation', annotationId: 'threshold.warning' }] }` through the ordinary command API. Native catalog bindings determine durability and sharing; caller-provided scope hints do not promote anonymous annotations. This contract covers existing native line/band render paths, including schedule vertical lines. Statistical/focus helpers continue creating anonymous annotations; other diagram annotation models have their own owners.
@@ -43,7 +43,7 @@ Radar's default `Zero` missing-category policy fills missing categories with zer
 
 ## Product fonts in pages and fragments
 
-Self-contained pages (`ToInteractiveHtmlPage`, `SaveInteractiveHtml`, dashboards) carry the product fonts in their head. Every drawing on the page uses that copy: complete charts, dashboards, drill-down views, topologies, diagrams and topology reports no longer add a second one, and JetBrains Mono is included only when the page has monospace text. A host that already serves these files can [leave them out](embedding.md#page-colours-and-fonts). Embeddable fragments, like artifact SVG, leave fonts to the host: register `ChartFontAssets.StyleSheet` once on the page, inline or as a shared linked stylesheet. Fragments therefore work under a strict `font-src 'self'` policy; their owned chart text still loads from binary snapshots, and native glyph ink stays visible if the host supplies no fonts.
+Self-contained pages (`ToInteractiveHtml`, `SaveInteractiveHtml`, dashboards) carry the product fonts in their head. Every drawing on the page uses that copy: complete charts, dashboards, drill-down views, topologies, diagrams and topology reports no longer add a second one, and JetBrains Mono is included only when the page has monospace text. A host that already serves these files can [leave them out](embedding.md#page-colours-and-fonts). Embeddable fragments, like artifact SVG, leave fonts to the host: register `ChartFontAssets.StyleSheet` once on the page, inline or as a shared linked stylesheet. Fragments therefore work under a strict `font-src 'self'` policy; their owned chart text still loads from binary snapshots, and native glyph ink stays visible if the host supplies no fonts.
 
 ## Selecting an offline runtime
 
@@ -295,7 +295,7 @@ These stay declined, each for a stated reason:
   compiler together with lane and item captions, which a window would have to
   lay out again.
 - **Additional value axes.** A chart with more than one value axis on a side
-  (`AddValueAxis`, see [axes](axes.md)) captures no axis projection, so the page
+  (`ValueAxis`, see [axes](axes.md)) captures no axis projection, so the page
   has no single value domain to re-tick. Native viewport windows and prepared
   X zoom reject these charts too.
 - Other Cartesian families and native annotation layout.
@@ -493,7 +493,7 @@ var office = string.Concat(HtmlOfficeImoAssets.Files().Select(file => {
         : "";
     return $"<script src=\"{assets.BasePath}{file.FileName}\"{integrity}></script>";
 }));
-var html = chart.ToInteractiveHtmlPage(options => {
+var html = chart.ToInteractiveHtml(options => {
     options.IncludeContextMenu = true;
     options.Interaction.Features |= ChartInteractionFeatures.Export;
 }).Replace("</body>", office + "</body>");
@@ -774,7 +774,7 @@ The button plays line, step line, area, step area, stacked area, scatter, bar an
 
 Only the visible window plays, so zoom in to hear a detail. Series play one after another on the same time scale, and hidden series stay silent. With two or more series a list beside the button picks a single one. A stacked mark sounds its own share, not the height of the stack. In a stack normalized to a fixed total the announcement gives that share and then the original value, such as "10% (100)".
 
-A series takes a quarter of a second per category, at most 10 seconds, and all series together at most 45 seconds. Notes are at least 0.08 seconds apart, so a full-length series has room for about 120 of them. Longer series are divided into equal stretches of the axis, and each stretch plays its lowest and its highest value in the order they occur. No peak or trough is averaged away. With very many series each one gets less time, but always both of its extremes. The point count that is announced covers every point in the window, not the number of tones. A series added with `AddDecimatedLine` or another decimating method plays and counts only the points it kept.
+A series takes a quarter of a second per category, at most 10 seconds, and all series together at most 45 seconds. Notes are at least 0.08 seconds apart, so a full-length series has room for about 120 of them. Longer series are divided into equal stretches of the axis, and each stretch plays its lowest and its highest value in the order they occur. No peak or trough is averaged away. With very many series each one gets less time, but always both of its extremes. The point count that is announced covers every point in the window, not the number of tones. A series added with `DecimatedLine` or another decimating method plays and counts only the points it kept.
 
 S starts and stops the sound while focus is anywhere in the chart. The first Escape stops only the sound and leaves the selection and pinned values alone. Moving to a mark with the arrow keys also stops it, and the mark is read as usual. Sound starts only from the reader's own click or key press, never from a script. It ends when the page is hidden, another chart starts, the window or the visible series change, or the chart is updated or disposed.
 
@@ -858,7 +858,7 @@ These paint options do not enable crosshairs, change tooltip acquisition or alte
 Set `Tooltip.DelayMilliseconds` to reduce transient pointer readouts when scanning a chart. Its default is `0`, so tooltips appear immediately. The delay accepts non-negative integers and starts once for each acquired target; movement within that target updates the eventual position without postponing it. Switching targets or acquiring with a new pointer contact starts a new delay. Events from an older contact do not move or dismiss the newer contact's readout. Leaving, resetting, hiding or removing the chart, or making the target unavailable cancels a pending readout. Content and painted availability are checked again when the delay expires.
 
 ```csharp
-var html = chart.ToInteractiveHtmlPage(options => {
+var html = chart.ToInteractiveHtml(options => {
     options.Tooltip.DelayMilliseconds = 250;
     options.Tooltip.Range = HtmlChartTooltipRange.WithinDistance(64);
 });
@@ -897,7 +897,7 @@ Delayed pointer readouts use the latest pointer and live anchor bounds when show
 
 ## Semantic Series Identity
 
-Create a series with a `ChartSeriesId` when equivalent measures should synchronize across charts. Retain the series handle to configure it, then attach it with `AddSeries`. Each chart receives its own series instance; equivalent series share the same explicit ID:
+Create a series with a `ChartSeriesId` when equivalent measures should synchronize across charts. Retain the series handle to configure it, then attach it with `Series`. Each chart receives its own series instance; equivalent series share the same explicit ID:
 
 ```csharp
 using ChartForgeX.Core;
@@ -909,15 +909,15 @@ var currentSeries = ChartSeries.CreateLine(passRateId, "Current pass rate",
 var historySeries = ChartSeries.CreateArea(passRateId, "Pass rate history",
     ChartPoints.FromValues(92, 96, 98)).Interpolation(ChartInterpolation.Smooth);
 
-var current = Chart.Create().AddSeries(currentSeries);
-var history = Chart.Create().AddSeries(historySeries);
+var current = new Chart().Series(currentSeries);
+var history = new Chart().Series(historySeries);
 
 currentSeries.Name("Pass rate today");
 ```
 
-`series.Id` is immutable. Renaming the display text with `Name`, configuring the handle or moving it with `chart.MoveSeries` preserves its ID. Display names may repeat; IDs must be unique within a chart. `Chart.Series` is a read-only view of attached handles, with structural changes made through `AddSeries`, `RemoveSeries`, `MoveSeries` and `ClearSeries`.
+`series.Id` is immutable. Renaming the display text with `Name`, configuring the handle or moving it with `chart.MoveSeries` preserves its ID. Display names may repeat; IDs must be unique within a chart. `Chart.Series` is a read-only view of attached handles, with structural changes made through `Series`, `RemoveSeries`, `MoveSeries` and `ClearSeries`.
 
-Fluent `chart.AddLine(...)`, `AddBar(...)` and other `Add*` helpers allocate deterministic chart-local IDs. These remain fixed through renaming and reordering, but do not synchronize series or observation interactions across charts. Equal display names do not connect charts. The `cfx:auto:` namespace is reserved for these automatic IDs; supply an explicit ID when connecting equivalent measures in a dashboard.
+Fluent `chart.Line(...)`, `Bar(...)` and the other series methods allocate deterministic chart-local IDs. These remain fixed through renaming and reordering, but do not synchronize series or observation interactions across charts. Equal display names do not connect charts. The `cfx:auto:` namespace is reserved for these automatic IDs; supply an explicit ID when connecting equivalent measures in a dashboard.
 
 Synchronized legend, hover and selection state uses `data-cfx-series-key`, which carries `series.Id.Value`. Series positions remain local rendering details. A peer without the explicit series ID remains unchanged. Point-level legends retain their observation identity, so toggling one pie or radial item affects that item. Connected line, area, radar, polar and other aggregate paths retain a series legend.
 
@@ -930,7 +930,7 @@ var latency = ChartSeries.CreateScatter(new ChartSeriesId("service.latency"), "L
     new[] { new ChartPoint(1, 24), new ChartPoint(2, 31) })
     .ObservationId(0, new ChartObservationId("east"))
     .ObservationId(1, new ChartObservationId("west"));
-var latencyChart = Chart.Create().AddSeries(latency);
+var latencyChart = new Chart().Series(latency);
 ```
 
 The index refers to the authored source observation, including an original observation retained by decimation. Assign the same observation ID to the corresponding source position in each peer chart. IDs are unique within a series. Typed `Update*` methods preserve the observation's ID; `Replace*` methods clear observation IDs when replacing the complete source.
@@ -939,19 +939,19 @@ Prepared output captures explicit IDs in `data-cfx-observation-id`; host event t
 
 ### Series scenario steps
 
-Pass the retained series ID to `AddSeriesStep`. The typed overload is available from `ChartForgeX.Interactivity.Html` and delegates to the host-neutral scenario contract:
+Pass the retained series ID to `SeriesStep`. The typed overload is available from `ChartForgeX.Interactivity.Html` and delegates to the host-neutral scenario contract:
 
 ```csharp
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
 current.SaveInteractiveHtml("pass-rate.html", options => {
-    options.Interaction.AddScenario("quality-review", "Quality review", scenario => scenario
-        .AddSeriesStep(currentSeries.Id, "Inspect pass rate"));
+    options.Interaction.Scenario("quality-review", "Quality review", scenario => scenario
+        .SeriesStep(currentSeries.Id, "Inspect pass rate"));
 });
 ```
 
-The string overload also addresses an exact stable series ID. Numeric strings have the same meaning: `AddSeriesStep("0", ...)` targets the series created with `new ChartSeriesId("0")`, regardless of its position or display name. To target an automatically identified series in its own chart, pass that handle's `Id`.
+The string overload also addresses an exact stable series ID. Numeric strings have the same meaning: `SeriesStep("0", ...)` targets the series created with `new ChartSeriesId("0")`, regardless of its position or display name. To target an automatically identified series in its own chart, pass that handle's `Id`.
 
 ## Host-Owned Assets
 
@@ -1004,7 +1004,7 @@ Synchronized host highlights and restored selection use the source chart's actua
 
 ### Nested schedule lanes
 
-`Chart.AddLaneGroup(id, label, parentId, collapsed)` registers a group. Pass the
+`Chart.LaneGroup(id, label, parentId, collapsed)` registers a group. Pass the
 ID as `group:` when adding a state timeline or Gantt lane. The browser keeps each
 group’s expansion state by ID across updates, including when a header repeats.
 With the full runtime, `controller.getLaneGroups()` returns the current state
@@ -1019,21 +1019,21 @@ beside the lane's incidents, in the category's colour and pattern. `GanttLaneNow
 draws the current-time line across all lanes:
 
 ```csharp
-var chart = Chart.Create().Title("Incidents and changes")
+var chart = new Chart().Title("Incidents and changes")
     .StateCategories(categories).GanttLaneNow(now)
-    .AddLaneGroup("eu", "Europe").AddLaneGroup("eu/dc", "Domain controllers", "eu")
-    .AddGanttLane("DC1", new[] {
+    .LaneGroup("eu", "Europe").LaneGroup("eu/dc", "Domain controllers", "eu")
+    .GanttLane("DC1", new[] {
         ChartGanttLaneItem.At(patched, "change", "KB5072033"),
         new ChartGanttLaneItem(started, ended, "critical", "Replication failed")
     }, group: "eu/dc");
 ```
 
 Sections of a classic Gantt chart collapse the same way. Pass the section name as
-`group:` to `AddGanttTask` and `AddGanttMilestone`. The section name is the group
-ID, unless `AddLaneGroup` registers that ID with its own label. A collapsed
+`group:` to `GanttTask` and `GanttMilestone`. The section name is the group
+ID, unless `LaneGroup` registers that ID with its own label. A collapsed
 section keeps one row for its name, and connectors to its hidden tasks are hidden
 with them. Classic sections have one level. In a chart that mixes tasks with lanes or
-timeline items, register the group with `AddLaneGroup` to make it collapsible.
+timeline items, register the group with `LaneGroup` to make it collapsible.
 
 ### Schedule editing
 
@@ -1056,10 +1056,10 @@ Escape cancels a drag. `ScheduleEditing.Targets` limits editing to some of the
 three kinds, for example `HtmlChartScheduleEditingTargets.GanttTasks`.
 
 ```csharp
-var chart = Chart.Create().Title("Release plan");
-chart.AddGanttTask("Design", design, build, .6, group: "Plan", id: new ChartSeriesId("design"));
-chart.AddGanttTask("Build", build, ship, dependsOn: chart.Series[0], group: "Deliver", id: new ChartSeriesId("build"));
-var html = chart.ToInteractiveHtmlPage(options => {
+var chart = new Chart().Title("Release plan");
+chart.GanttTask("Design", design, build, .6, group: "Plan", id: new ChartSeriesId("design"));
+chart.GanttTask("Build", build, ship, dependsOn: chart.Series[0], group: "Deliver", id: new ChartSeriesId("build"));
+var html = chart.ToInteractiveHtml(options => {
     options.ScheduleEditing.Enabled = true;
     options.ScheduleEditing.SnapMinutes = 1440;
 });
@@ -1103,7 +1103,7 @@ adds the new dates, and a task's progress, after it. Other marks are described a
 
 Editing needs a linear or time X axis in its normal direction. Charts with a
 reversed, logarithmic, symmetric-logarithmic, trading-session or otherwise
-unevenly spaced X axis stay read-only. Vertical Gantt markers and `AddTimelineItem`
+unevenly spaced X axis stay read-only. Vertical Gantt markers and `TimelineItem`
 ranges can't be edited.
 
 Migration: `ApplyTo` now refuses a state from another version of the schedule. A
@@ -1113,7 +1113,7 @@ keep the original chart and apply only the latest state.
 With editing enabled, state timeline segments and classic Gantt tasks
 are now editable too. Set `ScheduleEditing.Targets` to
 `HtmlChartScheduleEditingTargets.GanttLanes` to keep the earlier behaviour.
-`AddGanttTask`, `AddGanttMilestone` and their `ChartSeries` factories have new
+`GanttTask`, `GanttMilestone` and their `ChartSeries` factories have new
 optional parameters, so rebuild assemblies that call them.
 
 Interactive pages also gain collapsible section headers without any option when a
@@ -1449,7 +1449,7 @@ the same chart, keeps one mounted root and switches at a container breakpoint.
 Selection, legend mute/isolation and linked highlight survive the switch.
 
 ```csharp
-chart.ToInteractiveHtmlPage(options => {
+chart.ToInteractiveHtml(options => {
     options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
     options.Adaptive.NarrowWidth = 360;
     options.Adaptive.NarrowHeight = 360;
@@ -1582,7 +1582,7 @@ using ChartForgeX.Topology;
 var motion = TopologyMotionOptions.RoutePulseForScenario("delivery");
 var options = new TopologyRenderOptions { Html = { ScenarioControls = true, ViewportControls = true, SelectionPanel = true }, ActiveScenarioId = "delivery", IdScope = "service-route" };
 var html = new HtmlInteractiveTopologyRenderer().RenderPresentationPage(
-    topology, prepared => prepared.WithMotion(motion).ToSvg(), options);
+    topology, prepared => prepared.Motion(motion).ToSvg(), options);
 ```
 
 The adapter prepares a detached topology once and passes it to the SVG producer. The prepared geometry, metadata and identity scope align with the HTML controls. Scenario highlighting stays reversible because the initial active scenario is applied by the browser runtime. The callback must return trusted SVG exported from the supplied prepared topology; it must preserve that topology's geometry and entity metadata.
@@ -1591,13 +1591,13 @@ The adapter prepares a detached topology once and passes it to the SVG producer.
 
 ## Flow and sequence pages
 
-`ToInteractiveHtmlPage` and `ToInteractiveHtmlFragment` on `FlowArtifact` and `SequenceArtifact` show the native drawing in the Graphite card used by interactive chart pages, with the frame title and subtitle as its heading, and add exploration:
+`ToInteractiveHtml` and `ToInteractiveHtmlFragment` on `FlowArtifact` and `SequenceArtifact` show the native drawing in the Graphite card used by interactive chart pages, with the frame title and subtitle as its heading, and add exploration:
 
 ```csharp
 using ChartForgeX.Interactivity.Html;
 
-var flowPage = flow.ToInteractiveHtmlPage(context);
-var sequencePage = sequence.ToInteractiveHtmlPage(context, ui => ui.Language = "pl");
+var flowPage = flow.ToInteractiveHtml(context);
+var sequencePage = sequence.ToInteractiveHtml(context, ui => ui.Language = "pl");
 ```
 
 Hovering or focusing a flow step highlights its connectors and the steps at their other ends; a connector highlights both of its steps. A sequence message highlights its sender and receiver, and a participant highlights the messages it sends and receives. Everything else recedes. A tooltip and a polite status readout show the item's text: the lane, incoming and outgoing steps with connector labels, or the message's position and route.
@@ -1628,13 +1628,13 @@ Scenarios are ordered, host-neutral timelines. Configure pacing and visual inten
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
-interaction.AddScenario("recovery", "Recovery route", scenario => scenario
+interaction.Scenario("recovery", "Recovery route", scenario => scenario
     .Description("Inspect pressure, then confirm the recovered signal.")
     .PlaybackDelayMilliseconds(1100).LoopPlayback(false).AutoPlay(false)
     .FocusMode(ChartInteractionScenarioFocusMode.Highlight)
-    .AddSeriesStep(pressure.Id, "Inspect pressure",
+    .SeriesStep(pressure.Id, "Inspect pressure",
         configure: step => step.DurationMilliseconds(1600))
-    .AddSeriesStep(success.Id, "Confirm recovery"));
+    .SeriesStep(success.Id, "Confirm recovery"));
 ```
 
 `Highlight` is the default: it emphasizes route members while preserving titles, axes, and surrounding data context. Use `Spotlight` only when dimming non-route data is intentional. Playback and autoplay are opt in, autoplay is suppressed when the browser requests reduced motion, and the HTML adapter exposes previous/next controls plus an accessible range scrubber for direct step selection. Individual step durations override the scenario default; both accept 200-60000 milliseconds.
@@ -1892,7 +1892,7 @@ controller.applyAnnotationChange({
 });
 ```
 
-`Note` uses only `start`; `ParallelChannel` also requires a finite nonzero `yOffset` in source Y units. The callback receives immutable `sourceDrawing` facts, `annotationId`, the operation in `kind`, and the shared request/scene identity. Adaptive `drawing` still identifies `wide` or `narrow`. The host applies the command through `AddAnnotation`, `ReplaceAnnotation` or `RemoveAnnotation`, then returns fresh generated section HTML and its matching basis token. Native preparation validates scales and axis ownership. The adapter verifies the reply's authored ID and requested geometry in every adaptive drawing before committing; it never renders a substitute browser drawing.
+`Note` uses only `start`; `ParallelChannel` also requires a finite nonzero `yOffset` in source Y units. The callback receives immutable `sourceDrawing` facts, `annotationId`, the operation in `kind`, and the shared request/scene identity. Adaptive `drawing` still identifies `wide` or `narrow`. The host applies the command through `Annotation`, `ReplaceAnnotation` or `RemoveAnnotation`, then returns fresh generated section HTML and its matching basis token. Native preparation validates scales and axis ownership. The adapter verifies the reply's authored ID and requested geometry in every adaptive drawing before committing; it never renders a substitute browser drawing.
 
 `cfxannotationrequest`, `cfxannotationchange` and `cfxannotationerror` report this channel. The managed connection associates the accepted native basis with the committed scene, as for viewport requests. Annotation and viewport work share one pending request: a newer command, update, disconnect, adaptive replacement or disposal aborts prior work. Accepted edits preserve the reader's ordinary SVG zoom and surviving identified selection/focus. Export uses the accepted native drawing. Pointer tools, selection handles, forms and undo history belong to the consuming editor; this command API supplies their native commit boundary.
 
@@ -1944,14 +1944,14 @@ targets on `HtmlChartInteractionOptions.Drilldown` using the exact text on the
 category axis. Vertical charts take their labels from `XLabels`.
 
 ```csharp
-var html = sales.ToInteractiveHtmlPage(options => {
+var html = sales.ToInteractiveHtml(options => {
     options.Drilldown.RootLabel = "All quarters";
     // Local payload: prepared now with the same renderer and embedded in the page.
     options.Drilldown.Add("Q1", q1ByRegion, "Q1 by region");
     // A child may add its own targets, so a report can go several levels deep.
     options.Drilldown.Add("Q2", q2ByRegion, configure: child => child.Drilldown.Add("North", northSites));
     // Host callback: the browser asks the host when a reader opens Q3.
-    options.Drilldown.AddOnDemand("Q3", "Q3 by region");
+    options.Drilldown.OnDemand("Q3", "Q3 by region");
 });
 ```
 

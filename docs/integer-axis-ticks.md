@@ -8,14 +8,14 @@ formatting labels, so SVG, HTML and native PNG use the same ticks and grid lines
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Items by queue")
     .XLabels("Ready", "Running", "Complete")
     .YAxis(y => y.IntegerTicks())
-    .AddBar("Items", ChartPoints.FromValues(1, 2, 1));
+    .Bar("Items", ChartPoints.FromValues(1, 2, 1));
 
-chart.SaveSvg("queue-counts.svg");
-chart.SavePng("queue-counts.png");
+chart.Save("queue-counts.svg");
+chart.Save("queue-counts.png");
 ```
 
 For horizontal bars, use `XAxis(x => x.IntegerTicks())` because the value axis is
@@ -53,11 +53,11 @@ same token to their thickness; histograms retain their bin widths and sparklines
 retain their compact sampling policy.
 
 ```csharp
-var sparse = Chart.Create().Size(1120, 280)
+var sparse = new Chart().Size(1120, 280)
     .XLabels("January", "February")
     .YAxis(y => y.IntegerTicks())
     .Bars(b => b.MaxWidth(48))
-    .AddBar("Items", ChartPoints.FromValues(1, 3));
+    .Bar("Items", ChartPoints.FromValues(1, 3));
 var theme = VisualTheme.Graphite().Configure(tokens => tokens.MaximumBarWidth = 56);
 ```
 

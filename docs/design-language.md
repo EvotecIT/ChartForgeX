@@ -152,7 +152,7 @@ One chart definition, rendered for where it goes. The profile picks behaviour; t
 | Document | OfficeIMO, PSWriteOffice | PNG/EMF or native chart; texture on for print | none |
 | Image | ImagePlayground, PowerBGInfo, ConsoleMonster, social cards | PNG | none |
 
-Print and forced-colors turn on texture (one 45°/135° directional fill) so identity never depends on hue.
+Forced colours turn on texture so identity never depends on hue. The system palette replaces every series colour, so SVG and HTML output carries a pattern for each categorical colour, and a dash for each line, that apply only inside `@media (forced-colors: active)`. Eight directions and densities come before any repeats, the legend key uses the same texture as its marks, surfaces and guides follow the system colours, and no script is involved. `ToCompactSvg()` leaves the rules out. For print, or to show texture on screen, set `SeriesStyles` on the theme.
 
 ## 7. Checking a chart
 

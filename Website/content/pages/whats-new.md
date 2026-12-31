@@ -37,7 +37,7 @@ Set `Nonce` on any HTML renderer and the output has no inline `style` attributes
 
 - [Category drill-down](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#category-drill-down): a bar, column, line or area category opens a child chart, with breadcrumbs back. Configure it on `HtmlChartInteractionOptions.Drilldown`.
 - The [X navigator](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#saved-navigator), range presets and the Full range button work in saved reports with no connected host.
-- [Nested lane groups](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#nested-schedule-lanes): `AddLaneGroup(id, label, parentId, collapsed)` groups state timeline and Gantt lanes into collapsible groups that can nest. The browser keeps each group's state across updates, and exports and print include every row.
+- [Nested lane groups](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#nested-schedule-lanes): `LaneGroup(id, label, parentId, collapsed)` groups state timeline and Gantt lanes into collapsible groups that can nest. The browser keeps each group's state across updates, and exports and print include every row.
 - Readers can [listen to a chart](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#listening-to-a-chart): `ChartInteractionFeatures.Sonification` plays the visible values of line, area, scatter and bar charts as tones, with keyboard control and a screen-reader summary. It is off by default.
 - Gantt lane editing is opt-in through `HtmlChartInteractionOptions.ScheduleEditing`. Readers add, move, resize, regroup and delete lane items with the pointer or the keyboard. Every edit goes to the host first, through the cancelable `cfxscheduleedit` event and an optional validator, and `HtmlScheduleEditState` applies the accepted state back to the chart for SVG, PNG and HTML.
 - With the OfficeIMO ChartForgeX adapter on the page, the chart menu offers [Excel and PDF downloads](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#excel-and-pdf-through-officeimo). `ChartForgeX.Interactivity.Html` ships the adapter as an opt-in asset. PDF text uses embedded Archivo by default, a page can supply its own font, and an export stops instead of changing text the font cannot show.
@@ -80,11 +80,11 @@ Sibling grouping is an opt-in layout policy for wide fan-outs. Three or more lea
 
 ### Striped links
 
-`AddEdgeStripe(edgeId, color, label)` adds a colour band to a link. With two or more stripes, the link is drawn as repeating bands, one per colour, so a site link can show its transports or a trunk its VLANs. Labelled stripe colours appear in the legend.
+`EdgeStripe(edgeId, color, label)` adds a colour band to a link. With two or more stripes, the link is drawn as repeating bands, one per colour, so a site link can show its transports or a trunk its VLANs. Labelled stripe colours appear in the legend.
 
 ### Link evidence and chips
 
-A link can be marked as assumed or confirmed. An assumed link is drawn with a short even dash, so it reads apart from the longer warning and critical dash, and the evidence and its text are added to the tooltip and the selection panel. `AddEdgeChip(edgeId, text, tone, iconId)` adds small value pills along a route, such as replication cost, lag or PoE watts. Chips keep clear of nodes, labels and other chips; when there is no room, they are left out and the prepared scene reports it. The legend gains entries for assumed links. See [link evidence, stripes and value chips](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md#link-evidence-stripes-and-value-chips).
+A link can be marked as assumed or confirmed. An assumed link is drawn with a short even dash, so it reads apart from the longer warning and critical dash, and the evidence and its text are added to the tooltip and the selection panel. `EdgeChip(edgeId, text, tone, iconId)` adds small value pills along a route, such as replication cost, lag or PoE watts. Chips keep clear of nodes, labels and other chips; when there is no room, they are left out and the prepared scene reports it. The legend gains entries for assumed links. See [link evidence, stripes and value chips](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md#link-evidence-stripes-and-value-chips).
 
 ### Heatmap keys
 

@@ -20,7 +20,7 @@ input.Clustering.Add(new VisNetworkClusterCommand {
 
 var result = VisNetworkMigration.Translate("network", "Network", input);
 foreach (var diagnostic in result.Unsupported) Console.WriteLine(diagnostic);
-var html = result.Scene.ToGraphExplorerHtmlPage();
+var html = result.Scene.ToGraphExplorerHtml();
 ```
 
 The translator groups diagnostics by option path, outcome and message. Item paths such as

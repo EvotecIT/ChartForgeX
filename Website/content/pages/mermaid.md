@@ -13,8 +13,8 @@ using ChartForgeX.VisualArtifacts;
 
 MermaidRenderResult result = MermaidRenderer.Render(source);
 if (!result.HasErrors && result.Artifact != null) {
-    result.Artifact.SaveSvg("diagram.svg");
-    result.Artifact.SavePng("diagram.png");
+    result.Artifact.Save("diagram.svg");
+    result.Artifact.Save("diagram.png");
 }
 ```
 

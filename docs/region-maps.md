@@ -7,9 +7,9 @@ code, alias or name, and markers and routes use the same projection as the
 regions.
 
 ```csharp
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Sales by country")
-    .AddRegionMap("Sales", ChartMapCatalog.Get("europe"), new[] {
+    .RegionMap("Sales", ChartMapCatalog.Get("europe"), new[] {
         new ChartRegionMapItem("PL", 82),
         new ChartRegionMapItem("DEU", 64),      // ISO alpha-3 alias
         new ChartRegionMapItem("France", 51)    // name
@@ -61,21 +61,21 @@ between coordinates.
 
 ```csharp
 var states = ChartMapCatalog.Get("us-states");
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Regional offices")
     .DataLabels(d => d.Visible(true))
-    .AddRegionMap("Coverage", states, new[] {
+    .RegionMap("Coverage", states, new[] {
         new ChartRegionMapItem("CO", 40),
         new ChartRegionMapItem("NY", 90)
     })
-    .AddDottedMap("Offices", new[] {
+    .DottedMap("Offices", new[] {
         new ChartMapPoint("Denver", -104.99, 39.74, 40),
         new ChartMapPoint("New York", -74.00, 40.71, 90, ChartColor.FromHex("#DC2626")),
         new ChartMapPoint("Anchorage", -149.90, 61.22, 20),
         new ChartMapPoint("Honolulu", -157.86, 21.31, 30)
     })
-    .AddMapConnector("Denver to New York", -104.99, 39.74, -74.00, 40.71)
-    .AddMapConnectorBetweenPoints("Denver to Anchorage", "Denver", "Anchorage");
+    .MapConnector("Denver to New York", -104.99, 39.74, -74.00, 40.71)
+    .MapConnectorBetweenPoints("Denver to Anchorage", "Denver", "Anchorage");
 ```
 
 Use one colour per status (for example green, amber and red) to show a tone

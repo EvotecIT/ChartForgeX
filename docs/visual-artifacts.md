@@ -36,10 +36,10 @@ Native ChartForgeX `Chart` models can be wrapped as visual artifacts with `Chart
 using ChartForgeX.Core;
 using ChartForgeX.VisualArtifacts;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Result Mix")
     .XLabels("Passed", "Warnings", "Failed")
-    .AddPie("Checks", ChartPoints.FromValues(1260, 68, 10));
+    .Pie("Checks", ChartPoints.FromValues(1260, 68, 10));
 
 var artifact = chart.ToVisualArtifact(
     id: "result-mix",
@@ -57,7 +57,7 @@ The artifact envelope declares SVG, PNG, HTML, and Office-adapter handoff suppor
 `Chart.PrepareVisibility(context, view, viewport)` prepares an immutable whole-series visibility view for authored Line/Bar series. The native scene retains the complete source catalog, original observations, legend, full-data domains and completed layout. A null view uses ordinary preparation exactly; an empty default view keeps every series visible. Point, group and derived legend policies are rejected.
 
 ```csharp
-var retained = Chart.Create().AddSeries(ChartSeries.CreateLine(
+var retained = new Chart().Series(ChartSeries.CreateLine(
     new ChartSeriesId("reviewed"), "Reviewed", ChartPoints.FromValues(18, 70, 44)));
 var view = new ChartVisibilityView(new[] { new ChartSeriesId("reviewed") });
 var native = retained.PrepareVisibility(context, view);
@@ -83,8 +83,8 @@ watermark.RotationDegrees = -28;
 watermark.Opacity = 0.16;
 var review = artifact.ToWatermarkedArtifact(options, watermark);
 
-review.SaveSvg("review.svg");
-review.SavePng("review.png", options);
+review.Save("review.svg");
+review.Save("review.png", options);
 ```
 
 These are visual export decorations. Word section watermarks, PDF page watermarks, document permissions, and security policy remain document-host concerns in OfficeIMO.
@@ -104,11 +104,11 @@ Topology and flow are intentionally separate artifact contracts. Native topology
 `ToFlowArtifact()` restores an editable flow from its typed interchange envelope. Lane and connector order, step kinds, original step sizes, metadata and export formats remain native values. The existing flow compiler recomputes automatic layout. Captured presentation retains the paired theme, selected mode, exact caller insets and original frame request; source titles remain separate from caller headings. An explicit `Prepare(context)` uses the new context, and changing flow dimensions or padding replaces the retained layout request.
 
 ```csharp
-var flow = FlowArtifact.Create("review")
+var flow = new FlowArtifact("review")
     .Title("Request review")
-    .AddStep("receive", "Receive request", FlowArtifactStepKind.Start)
-    .AddStep("publish", "Publish result", FlowArtifactStepKind.End)
-    .AddConnector("receive", "publish", "Approved");
+    .Step("receive", "Receive request", FlowArtifactStepKind.Start)
+    .Step("publish", "Publish result", FlowArtifactStepKind.End)
+    .Connector("receive", "publish", "Approved");
 
 string json = flow.ToVisualArtifact().ToInterchangeJson();
 FlowArtifact editable = VisualArtifactInterchangeEnvelope.FromJson(json).ToFlowArtifact();
@@ -172,7 +172,7 @@ using ChartForgeX.VisualArtifacts;
 using ChartForgeX.VisualBlocks;
 using ChartForgeX.Typography;
 
-var table = TableArtifact.Create("alerts")
+var table = new TableArtifact("alerts")
     .Title("Open Alerts")
     .Capabilities(TableArtifactCapabilities.Search |
         TableArtifactCapabilities.Sort |
@@ -181,11 +181,11 @@ var table = TableArtifact.Create("alerts")
         TableArtifactCapabilities.Copy |
         TableArtifactCapabilities.Export |
         TableArtifactCapabilities.Virtualization)
-    .AddColumn("severity", "Severity", TableArtifactColumnType.Status)
-    .AddColumn("system", "System")
-    .AddColumn("count", "Count", TableArtifactColumnType.Number, TextAlignment.Right)
-    .AddRow("row-1", "warning", "Directory", 12)
-    .AddRow("row-2", "healthy", "Mail routing", 3);
+    .Column("severity", "Severity", TableArtifactColumnType.Status)
+    .Column("system", "System")
+    .Column("count", "Count", TableArtifactColumnType.Number, TextAlignment.Right)
+    .Row("row-1", "warning", "Directory", 12)
+    .Row("row-2", "healthy", "Mail routing", 3);
 
 var artifact = table.ToVisualArtifact();
 var svg = table.ToSvg();
@@ -263,17 +263,17 @@ The markup parser should stay a thin authoring layer. Reusable behavior belongs 
 ```csharp
 using ChartForgeX.VisualArtifacts;
 
-var sequence = SequenceArtifact.Create("incident")
+var sequence = new SequenceArtifact("incident")
     .Title("Incident Flow")
     .Subtitle("Native sequence preview")
     .Width(760).Height(420)
-    .AddParticipant("user", "User", SequenceArtifactParticipantKind.Actor)
-    .AddParticipant("api", "API")
-    .AddParticipant("db", "Database", SequenceArtifactParticipantKind.Database)
-    .AddMessage("user", "api", "Request")
-    .AddMessage("api", "db", "Store", SequenceArtifactMessageLineStyle.Dashed)
-    .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Processing")
-    .AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
+    .Participant("user", "User", SequenceArtifactParticipantKind.Actor)
+    .Participant("api", "API")
+    .Participant("db", "Database", SequenceArtifactParticipantKind.Database)
+    .Message("user", "api", "Request")
+    .Message("api", "db", "Store", SequenceArtifactMessageLineStyle.Dashed)
+    .Note(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Processing")
+    .Block(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
 
 var artifact = sequence.ToVisualArtifact();
 var svg = sequence.ToSvg();
@@ -324,10 +324,10 @@ Journey and Timeline use typed version-2 families independently from the broad a
 using ChartForgeX.VisualArtifacts;
 using ChartForgeX.VisualBlocks;
 
-var journey = JourneyDiagramBlock.Create().Title("Review journey")
-    .AddSection("draft", "Review")
-    .AddTask("read", "Read proposal", 3, new[] { "Reviewer" }, "draft");
-var json = VisualArtifact.Create("review", VisualArtifactKind.VisualBlock, journey)
+var journey = new JourneyDiagramBlock().Title("Review journey")
+    .Section("draft", "Review")
+    .Task("read", "Read proposal", 3, new[] { "Reviewer" }, "draft");
+var json = new VisualArtifact("review", VisualArtifactKind.VisualBlock, journey)
     .ToInterchangeJson();
 var saved = VisualArtifactInterchangeEnvelope.FromJson(json);
 saved.Journey!.Tasks[0] = new JourneyTask("read", "Read imported proposal", 4,

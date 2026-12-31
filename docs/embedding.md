@@ -23,7 +23,7 @@ var point = new ChartPoint(1, 24).WithMarkOptions(new ChartMarkOptions(
     dataAttributes: new Dictionary<string, string> { ["data-day"] = "2026-10-30" },
     current: true));
 
-var chart = Chart.Create().AddBar("Updates", new[] { point });
+var chart = new Chart().Bar("Updates", new[] { point });
 var svg = chart.Prepare(new VisualRenderContext()).ToSvg(
     new VisualSvgOptions(idScope: "activity-daily"));
 ```
@@ -55,7 +55,7 @@ A strip is a plot without axes, legend, surface or outer padding. `ChartStripSca
 var start = new DateTime(2026, 1, 1);
 var end = new DateTime(2027, 1, 1);
 var scale = new ChartStripScale(new ChartAxis { Min = start.ToOADate(), Max = end.ToOADate(), Scale = ChartScaleKind.Time, TickCount = 4, LabelFormatter = value => DateTime.FromOADate(value).ToString("MMM yyyy") });
-var row = Chart.Create().AddGanttTask("Version 4", start.AddMonths(2), start.AddMonths(9));
+var row = new Chart().GanttTask("Version 4", start.AddMonths(2), start.AddMonths(9));
 var track = row.PrepareStrip(
     new VisualRenderContext(new VisualLayoutOptions(new VisualSize(800, 40), 0)), scale);
 var axis = scale.PrepareAxis(
@@ -103,7 +103,7 @@ Self-contained pages embed Archivo, and JetBrains Mono when their text uses it.
 If your host already registers either face, set `HostFontHashes`
 on the chart, dashboard, graph explorer or diagram page options, or on
 `HtmlInteractiveTopologyRenderer`. Topology reports take the same dictionary as the last argument of
-`ToInteractiveHtmlPage(configureLocalization, hostFontHashes)`. Key the dictionary by `Archivo.woff2` and
+`ToInteractiveHtml(configureLocalization, hostFontHashes)`. Key the dictionary by `Archivo.woff2` and
 `JetBrainsMono.woff2` and supply the SHA-256 hex digest of each hosted file.
 ChartForgeX still embeds missing or different files. The host supplies the
 matching font rules and license notices. If the host doesn't register a font it
@@ -113,13 +113,23 @@ promised, labels keep their drawn glyphs.
 var fonts = new Dictionary<string, string> {
     ["Archivo.woff2"] = Convert.ToHexString(SHA256.HashData(archivoBytes))
 };
-var html = chart.ToInteractiveHtmlPage(options => options.HostFontHashes = fonts);
+var html = chart.ToInteractiveHtml(options => options.HostFontHashes = fonts);
 ```
 
 If the host already includes `ChartFontAssets.StyleSheet`, pass
 `ChartFontAssets.WebFontHashes` for both faces. Hosts assembling their own
 stylesheet can call `ChartFontAssets.StyleSheetForHost(fonts)` directly.
 PDF exports still use their own TrueType files.
+
+A standalone SVG embeds the font its text uses, which is most of the size of a small chart. When the page around it already loads the
+fonts, leave them out:
+
+```csharp
+var svg = chart.ToSvg(new VisualSvgOptions("latency").WithoutProductFonts());
+```
+
+The text still names Archivo, so register `ChartFontAssets.StyleSheet` once on the page. To use the page's own font instead, choose
+`WithInheritedFonts()`, `WithFontVariables(...)` or `WithSharedDesignRoles()`, described below. None of them embeds a font either.
 
 Name a custom property on the colour itself, with its channels as the fallback:
 
@@ -149,7 +159,7 @@ These colours keep separate variable names even when their fallbacks are identic
 CanopyX and HtmlForgeX pages define the shared `--hfx-*` design roles (surfaces, text, series, ramps, severity and outcome colours, `--hfx-font-sans`). `WithSharedDesignRoles()` writes the chart's colours as those properties, with the chart theme's values as fallbacks, and sets text to `var(--hfx-font-sans, inherit)` while keeping its prepared sizes. The [design language](design-language.md) lists the roles.
 
 ```csharp
-var chart = Chart.Create().AddBar("Updates", updates).AddBar("Fixes", fixes);
+var chart = new Chart().Bar("Updates", updates).Bar("Fixes", fixes);
 var svg = chart.Prepare(new VisualRenderContext()).ToSvg(
     new VisualSvgOptions("weekly-activity").WithSharedDesignRoles());
 // fill="var(--hfx-color-chart-series-1, #2A78D6)", stroke="var(--hfx-color-surface-line, #E2E4E7)", ...
@@ -179,14 +189,14 @@ Self-contained fragments and pages include the stylesheet in a plain `<style>` e
 
 ## Time overlays and open support windows
 
-Existing `GanttToday(...)` (`Gantt(g => g.Today(...))` for numeric schedules) and `GanttLaneNow(...)` supply an explicit current instant. `AddVerticalBand(start, end, ...)` highlights a selected interval behind schedule marks as well as Cartesian marks. Supply dates using the chart family's documented time convention; classic Gantt uses wall-clock OLE dates, while Gantt lanes use UTC instants.
+Existing `GanttToday(...)` (`Gantt(g => g.Today(...))` for numeric schedules) and `GanttLaneNow(...)` supply an explicit current instant. `VerticalBand(start, end, ...)` highlights a selected interval behind schedule marks as well as Cartesian marks. Supply dates using the chart family's documented time convention; classic Gantt uses wall-clock OLE dates, while Gantt lanes use UTC instants.
 
 ```csharp
 var support = ChartSeries.CreateGanttTask(new ChartSeriesId("version-4"), "Version 4", start, end);
 support.ReplaceGanttItems(new[] { ChartGanttItem.OpenEnded(start) });
 support.RowOptions(new ChartMarkOptions(href: "/versions/4", current: true));
 
-var supportChart = Chart.Create().AddSeries(support)
+var supportChart = new Chart().Series(support)
     .XAxis(x => x.Bounds(start.ToOADate(), end.ToOADate()))
     .Gantt(g => g.OpenEndStyle(ChartGanttOpenEndStyle.Fade))
     .GanttToday(start.AddMonths(6));
@@ -280,7 +290,7 @@ For a policy that allows no inline script or style at all, not even with a nonce
 
 ```csharp
 var assets = new HtmlAssetReferences("assets/");
-var page = HtmlExternalAssets.Split(chart.ToInteractiveHtmlPage(), assets);
+var page = HtmlExternalAssets.Split(chart.ToInteractiveHtml(), assets);
 File.WriteAllText("report.html", page.Html);
 HtmlInteractiveAssetFiles.WriteTo("assets", page.Files);
 ```

@@ -10,7 +10,7 @@ Install `ChartForgeX.Visuals` for the canvas API. Add `ChartForgeX.Stories` when
 
 Use it when the output needs explicit placement, layered backgrounds, side rails, central hero typography, badges, or host-provided image slots. `VisualGrid` remains the right surface for rows and columns of charts or visual blocks.
 
-Omit the color in `AddText(x, y, width, text, fontSize)` or the five-argument `VisualCanvasTextLayer` constructor to follow `canvas.Theme.Resolve(canvas.ThemeMode).Foreground`. Existing uncolored layers follow a later theme or light/dark mode change in SVG, PNG and HTML. The color-taking overloads and subsequent `Color` assignments remain explicit, including white, transparent and custom colors.
+Omit the color in `Text(x, y, width, text, fontSize)` or the five-argument `VisualCanvasTextLayer` constructor to follow `canvas.Theme.Resolve(canvas.ThemeMode).Foreground`. Existing uncolored layers follow a later theme or light/dark mode change in SVG, PNG and HTML. The color-taking overloads and subsequent `Color` assignments remain explicit, including white, transparent and custom colors.
 
 Canvas layers support:
 
@@ -47,13 +47,13 @@ var theme = VisualTheme.Graphite().Configure(builder => {
     builder.Dark.Foreground = ChartColor.FromHex("#F8FAFC");
 });
 
-var cpuChart = Chart.Create()
+var cpuChart = new Chart()
     .Size(220, 120)
     .Theme(theme).ThemeMode(ThemeMode.Dark)
     .TransparentBackground()
     .ShowHeader(false)
     .ShowCard(false)
-    .AddLine("CPU", new[] {
+    .Line("CPU", new[] {
         new ChartPoint(1, 18),
         new ChartPoint(2, 31),
         new ChartPoint(3, 24),
@@ -61,7 +61,7 @@ var cpuChart = Chart.Create()
         new ChartPoint(5, 39)
     });
 
-var ramCard = MetricCard.Create()
+var ramCard = new MetricCard()
     .Size(180, 104)
     .Theme(theme).ThemeMode(ThemeMode.Dark)
     .TransparentBackground()
@@ -69,14 +69,14 @@ var ramCard = MetricCard.Create()
     .Metric("RAM", "41%")
     .MiniSparkline(new[] { 32d, 36d, 41d, 38d, 43d });
 
-var canvas = VisualCanvas.CreateSocialPreview()
+var canvas = new VisualCanvas(1200, 630)
     .Title("PowerBGInfo social preview")
     .Theme(theme).ThemeMode(ThemeMode.Dark)
     .BackgroundTop(ChartColor.FromHex("#020713")).BackgroundBottom(ChartColor.FromHex("#071A35"))
     .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon)
-    .AddInfoTile(58, 92, 250, 82, "PC", "HOSTNAME", "DEV-Workstation", accent: ChartColor.FromHex("#2F80FF"), icon: VisualCanvasIcons.Computer)
-    .AddInfoTile(892, 70, 250, 96, "CPU", "CPU", "Intel Core i7-12700K", "23%", ChartColor.FromHex("#60A5FA"), 0.23, VisualCanvasInfoTileSurfaceStyle.Raised, VisualCanvasIcons.Cpu, VisualCanvasInfoTileMiniChartKind.Area, new[] { 18d, 26d, 22d, 37d, 48d, 43d }, 100)
-    .AddKeyValueBlock(
+    .InfoTile(58, 92, 250, 82, "PC", "HOSTNAME", "DEV-Workstation", accent: ChartColor.FromHex("#2F80FF"), icon: VisualCanvasIcons.Computer)
+    .InfoTile(892, 70, 250, 96, "CPU", "CPU", "Intel Core i7-12700K", "23%", ChartColor.FromHex("#60A5FA"), 0.23, VisualCanvasInfoTileSurfaceStyle.Raised, VisualCanvasIcons.Cpu, VisualCanvasInfoTileMiniChartKind.Area, new[] { 18d, 26d, 22d, 37d, 48d, 43d }, 100)
+    .KeyValueBlock(
         VisualCanvasPlacement.At(VisualCanvasAnchor.BottomLeft, 66, 50),
         300,
         new[] {
@@ -88,20 +88,20 @@ var canvas = VisualCanvas.CreateSocialPreview()
         valueWrapWidth: 170,
         labelColor: ChartColor.FromHex("#C4D4EC"),
         valueColor: ChartColor.FromHex("#F8FAFC"))
-    .AddHeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
-    .AddHeroTitle(312, 296, 576, 82, new[] {
+    .HeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
+    .HeroTitle(312, 296, 576, 82, new[] {
         new VisualCanvasTextRun("Power", ChartColor.FromHex("#F8FAFC")),
         new VisualCanvasTextRun("BGInfo", ChartColor.FromHex("#2F80FF"))
     })
-    .AddText(330, 402, 540, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
-    .AddChart(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomCenter, -160, 50), 220, 120, cpuChart, VisualCanvasImageFit.Contain)
-    .AddVisualBlock(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 106, 74), 180, 104, ramCard, VisualCanvasImageFit.Center);
+    .Text(330, 402, 540, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
+    .Chart(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomCenter, -160, 50), 220, 120, cpuChart, VisualCanvasImageFit.Contain)
+    .VisualBlock(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 106, 74), 180, 104, ramCard, VisualCanvasImageFit.Center);
 
-canvas.SaveSvg("powerbginfo-social-preview.svg");
-canvas.SavePng("powerbginfo-social-preview.png");
-canvas.ToRgbaImage().SaveGif("powerbginfo-social-preview.gif"); // Requires ChartForgeX.Stories.
+canvas.Save("powerbginfo-social-preview.svg");
+canvas.Save("powerbginfo-social-preview.png");
+canvas.ToRgbaImage().Save("powerbginfo-social-preview.gif"); // Requires ChartForgeX.Stories.
 canvas.Save("powerbginfo-social-preview.jpg", new RasterImageOptions { JpegQuality = 92, PngCompressionLevel = 9 });
-canvas.SaveBmp("powerbginfo-social-preview.bmp");
+canvas.Save("powerbginfo-social-preview.bmp");
 ```
 
 ## Responsive output
@@ -112,7 +112,7 @@ Keep layer coordinates in one design space while producing multiple target sizes
 canvas
     .ResponsiveLayout(1200, 630, VisualCanvasImageFit.Cover)
     .Width(1920).Height(1080)
-    .SavePng("powerbginfo-wallpaper.png");
+    .Save("powerbginfo-wallpaper.png");
 ```
 
 `Contain`, `Cover`, and `Stretch` use the same design-space transform in SVG and PNG. This lets a host reuse one wallpaper, report-cover, or social-preview composition without recalculating every layer position.
@@ -137,9 +137,9 @@ defaults in `VisualTypography`, scale every tile on a canvas with
 var theme = VisualTheme.Graphite().WithTypography(
     new VisualTypography(tileLabelSize: 16, tileValueSize: 25,
         tileDetailSize: 14));
-var canvas = VisualCanvas.Create(1200, 630).Theme(theme)
+var canvas = new VisualCanvas(1200, 630).Theme(theme)
     .Style(style => style.TileTextScale = 1.15)
-    .AddInfoTile(48, 80, 520, 150, "PC", "HOST", "DEV-WKS-01", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.25,
+    .InfoTile(48, 80, 520, 150, "PC", "HOST", "DEV-WKS-01", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.25,
             valueFontSize: 28));
 ```
 
@@ -159,7 +159,7 @@ var background = RasterImageDecoder.Read("wallpaper.png");
 
 var canvas = background
     .ToVisualCanvas()
-    .AddKeyValueBlock(
+    .KeyValueBlock(
         VisualCanvasPlacement.At(VisualCanvasAnchor.TopLeft, 20, 20),
         360,
         new[] {
@@ -167,18 +167,18 @@ var canvas = background
             VisualCanvasKeyValueItem.Pair("IPv4", "10.0.0.42 192.168.1.42")
         });
 
-canvas.SavePng("wallpaper-with-info.png");
+canvas.Save("wallpaper-with-info.png");
 ```
 
-`AddImageFile(...)`, `AddImageBytes(...)`, and `AddHeroBadgeImageFile(...)` are available when an image should be placed into an existing canvas region or inside the central hero badge. Their optional `RasterDecodeOptions` uses the same bounds as direct decoding. The dependency-free decoder supports baseline/progressive JPEG, PNG, BMP, PPM, and uncompressed RGB TIFF. Hosts can decode other supported variants with their image owner before passing an `RgbaImage` to the typed canvas input:
+`ImageFile(...)`, `ImageBytes(...)`, and `HeroBadgeImageFile(...)` are available when an image should be placed into an existing canvas region or inside the central hero badge. Their optional `RasterDecodeOptions` uses the same bounds as direct decoding. The dependency-free decoder supports baseline/progressive JPEG, PNG, BMP, PPM, and uncompressed RGB TIFF. Hosts can decode other supported variants with their image owner before passing an `RgbaImage` to the typed canvas input:
 
 ```csharp
 RgbaImage logo = RasterImageDecoder.Read("logo.png");
-canvas.AddImage(logo, 20, 20, 160, 100, opacity: 0.8,
+canvas.Image(logo, 20, 20, 160, 100, opacity: 0.8,
     fit: VisualCanvasImageFit.Contain);
 ```
 
-Typed `AddImage` and `AddHeroBadge` calls copy the required pixels during the call. SVG embeds a PNG from the same snapshot used by raster output, so changing the caller's array later does not change the scene. `RgbaImage` itself retains the supplied array; keep it unchanged while a borrowing renderer or encoder runs. `AddRasterImage` uses the same snapshot path.
+Typed `Image` and `HeroBadge` calls copy the required pixels during the call. SVG embeds a PNG from the same snapshot used by raster output, so changing the caller's array later does not change the scene. `RgbaImage` itself retains the supplied array; keep it unchanged while a borrowing renderer or encoder runs. `Image` uses the same snapshot path.
 
 Encoded image helpers preserve the original static PNG or JPEG container in SVG output and use its decoded pixels for raster output. Animated PNG and other supported containers embed the decoded static image as PNG, keeping the canvas scene static in both renderers.
 
@@ -197,8 +197,8 @@ var uploadedImage = RasterImageDecoder.Read(uploadStream, limits);
 `Read` leaves the supplied stream open. Oversized input, invalid dimensions, and PNG data that expands beyond its declared scanlines throw `InvalidDataException`; `TryRead` and `TryDecode` return `false`. Seekable inputs check the remaining length before allocating a read buffer; nonseekable inputs use the bounded read loop. Applications that intentionally decode larger trusted images can increase the limits explicitly.
 
 ```csharp
-var brandedCanvas = VisualCanvas.CreateSocialPreview()
-    .AddHeroBadgeImageFile(
+var brandedCanvas = new VisualCanvas(1200, 630)
+    .HeroBadgeImageFile(
         538,
         157,
         124,
@@ -231,7 +231,7 @@ wallpaper.Save("wallpaper-output.jpg", new RasterImageOptions {
 });
 
 using var output = File.Create("wallpaper-output.png");
-wallpaper.Write(output, RasterImageFormat.Png, new RasterImageOptions { PngCompressionLevel = 9 });
+wallpaper.Save(output, OutputFormat.Png, new RasterImageOptions { PngCompressionLevel = 9 });
 ```
 
 ### Shapes, gradients, and SVG backdrops
@@ -255,7 +255,7 @@ The note inherits the title's typography without its casing transform unless a s
 ```csharp
 var panel = ImageComposition.CreatePanel(480, 200,
     ChartColor.FromHex("#132239E8"), ChartColor.FromHex("#38BDF878"), cornerRadius: 16);
-var headerStyle = TextStyle.Create(20, ChartColor.White);
+var headerStyle = new TextStyle(20, ChartColor.White);
 var headerHeight = panel.DrawTextHeader(20, 20, 440, "Service overview", "Updated 10:42", headerStyle);
 panel.DrawText(20, 40 + headerHeight, 440, "Available capacity: 72%", 18, ChartColor.White);
 panel.Save("service-panel.png");
@@ -376,7 +376,7 @@ FontRegistry.Register("Inter", Path.Combine(fonts, "Inter-Bold.ttf"), weight: 70
 FontRegistry.RegisterDirectory(Path.Combine(fonts, "brand")); // each file under its own family, weight, and slant
 FontRegistry.Register("sans-serif", Path.Combine(fonts, "Inter-Regular.ttf")); // fallback for stacks ending in sans-serif, and for hosts with no fonts
 
-var chart = Chart.Create().Theme(VisualTheme.Graphite().WithFontFamily("Inter, sans-serif")).ThemeMode(ThemeMode.Dark);
+var chart = new Chart().Theme(VisualTheme.Graphite().WithFontFamily("Inter, sans-serif")).ThemeMode(ThemeMode.Dark);
 ```
 
 Hosts without filesystem font assets can register the same faces from bytes or embedded resource streams:
@@ -415,7 +415,7 @@ var title = new VisualCanvasHeroTitleLayer(24, 24, 700, 40, new[] {
     new VisualCanvasTextRun("Service ", ChartColor.White),
     new VisualCanvasTextRun("health", ChartColor.FromHex("#4CC9A8"))
 }) { TextStyle = new TextStyleOverride { LetterSpacing = 40 * .06 } };
-canvas.AddLayer(title);
+canvas.Layer(title);
 ```
 
 The resolved logical length keeps its value while the font shrinks to fit; uniform canvas output scaling scales both. The common style rules for clusters, signed progression, inheritance and portable-reader support are described in [measured label placement](label-placement.md#authored-letter-spacing).

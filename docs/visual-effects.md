@@ -71,11 +71,11 @@ An SVG can show a picture that the library only knows by its address, so there i
 
 Grain is a repeating 128 by 128 tile made from a seed, so the same theme gives the same pixels every time. Its job is to hide banding in wide dark gradients. Grain and vignette cover the backdrop and any image that fills the canvas, never text or marks. On a transparent canvas they are left out, because the picture underneath belongs to someone else.
 
-`AddTaperedStroke` draws a line whose width and colour change along its length, and `AddLightStreak` draws one that fades at both ends. A perspective grid is a few dozen of these; the wallpaper example in `ChartForgeX.Examples/VisualEffectsExamples.cs` builds one in ten lines.
+`TaperedStroke` draws a line whose width and colour change along its length, and `LightStreak` draws one that fades at both ends. A perspective grid is a few dozen of these; the wallpaper example in `ChartForgeX.Examples/VisualEffectsExamples.cs` builds one in ten lines.
 
 ```csharp
-canvas.AddLightStreak(780, 860, 2600, 320, width: 14, accent)
-    .AddTaperedStroke(points, startWidth: 20, endWidth: 0, accent, accent.WithAlpha(0), smooth: true);
+canvas.LightStreak(780, 860, 2600, 320, width: 14, accent)
+    .TaperedStroke(points, startWidth: 20, endWidth: 0, accent, accent.WithAlpha(0), smooth: true);
 ```
 
 ## How effects degrade

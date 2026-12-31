@@ -22,9 +22,9 @@ var rendered = page.Render();
 foreach (var diagnostic in rendered.Diagnostics)
     System.Console.WriteLine($"{diagnostic.PageId}/{diagnostic.CellId} {diagnostic.Code} {diagnostic.Message}");
 
-rendered.Artifact.SaveSvg("workflow.svg");
-rendered.Artifact.SavePng("workflow.png");
-rendered.Artifact.SaveHtml("workflow.html");
+rendered.Artifact.Save("workflow.svg");
+rendered.Artifact.Save("workflow.png");
+rendered.Artifact.Save("workflow.html");
 ```
 
 Call `DrawioDocument.Parse(xml)` when the source is already text. Use `DrawioImportException.Diagnostic` to handle unreadable or invalid documents. Use `page.Render(new DrawioRenderOptions { RequireLossless = true })` or `rendered.ThrowIfLoss()` to reject a preview with omissions or approximations. Strict mode rejects any warning: a shape, style value, connector route or label feature from the tables below that is approximated or not drawn. A diagram made from the editor's default shapes and connectors passes. `DrawioFidelityException` carries the finding and the page's full diagnostic list. `Render` throws `DrawioImportException` with the `RenderLimitExceeded` code when a page exceeds a rendering limit. Draw.io uses the shared `VisualDiagnosticSeverity` type. Informational diagnostics describe ordinary projections, such as a hidden layer excluded from the visible diagram.
@@ -90,7 +90,7 @@ var palette = DrawioCustomLibrary.Load(input);
 var entry = palette.Entries.First(item => item.Kind == DrawioCustomLibraryEntryKind.Diagram);
 var preview = entry.RenderPreview();
 if (preview.Artifact is { } artifact)
-    artifact.SaveSvg("review-palette-preview.svg");
+    artifact.Save("review-palette-preview.svg");
 entry.LoadDiagram().Save("review-palette-entry.drawio");
 ~~~
 

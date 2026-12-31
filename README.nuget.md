@@ -68,19 +68,19 @@ core and Stories packages together when using authored scenes.
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Weekly orders")
     .Subtitle("Completed orders across the working week")
     .Size(800, 440)
     .XAxis(x => x.Title("Day"))
     .YAxis(y => y.Title("Orders"))
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
-    .AddLine("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
+    .Line("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
+    .Line("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
 
-chart.SaveSvg("orders.svg");
-chart.SavePng("orders.png");
-chart.SaveHtml("orders.html");
+chart.Save("orders.svg");
+chart.Save("orders.png");
+chart.Save("orders.html");
 ```
 
 `ChartPoints.FromValues` places observations at X = 1 through N, matching `XLabels`. For numeric or time coordinates, use typed observations or map your own records with selectors.
@@ -174,13 +174,13 @@ var readings = new[] {
     new { Minute = 10d, Cpu = 61d }
 };
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("CPU usage")
     .XAxis(x => x.Title("Minutes"))
     .YAxis(y => y.Title("CPU (%)").Bounds(0, 100))
-    .AddLine("CPU", readings, row => row.Minute, row => row.Cpu);
+    .Line("CPU", readings, row => row.Minute, row => row.Cpu);
 
-chart.SavePng("cpu.png");
+chart.Save("cpu.png");
 ```
 
 The [API guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/api-conventions.md) covers category and time axes, missing observations, series options, color scales, statistical helpers, and small multiples. Stable hierarchy, flow, and interaction IDs keep selection tied to the data when labels or presentation change.
@@ -198,13 +198,13 @@ var orders = ChartSeries.CreateLine(new ChartSeriesId("completed-orders"), "Comp
     ChartPoints.FromValues(28, 34, 41, 48, 32));
 orders.Markers(markers => markers.Radius(4));
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Weekly orders")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
-    .AddSeries(orders);
+    .Series(orders);
 
 orders.Name("Completed orders");
-chart.SavePng("orders-dark.png");
+chart.Save("orders-dark.png");
 ```
 
 Charts, diagrams, grids, canvases, and stories use the same paired `VisualTheme` with an explicit light/dark mode. Customize it with `VisualTheme.Graphite().Configure(builder => ...)`; the returned theme is an independent snapshot.
@@ -221,9 +221,9 @@ using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .XLabels("North", "South", "East", "West")
-    .AddBar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
+    .Bar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
 
 var context = new VisualRenderContext(
     new VisualLayoutOptions(new VisualSize(800, 440)),
@@ -239,9 +239,9 @@ The prepared scene captures geometry, text, colors, and semantic regions. SVG an
 
 | Output | Return content | Save a file |
 | --- | --- | --- |
-| SVG | `chart.ToSvg()` | `chart.SaveSvg("chart.svg")` |
-| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtmlPage()` | `chart.SaveHtml("chart.html")` |
-| PNG | `chart.ToPng()` | `chart.SavePng("chart.png")` |
+| SVG | `chart.ToSvg()` | `chart.Save("chart.svg")` |
+| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtml()` | `chart.Save("chart.html")` |
+| PNG | `chart.ToPng()` | `chart.Save("chart.png")` |
 | Other still images | `chart.ToRasterImage(...)` | `chart.Save("chart.jpg")`, `.bmp`, `.ppm`, or `.tiff` |
 | Reusable semantic handoff | `chart.ToVisualArtifact()` | Export or pass the artifact to a host adapter |
 
@@ -255,21 +255,21 @@ Use `ChartGrid` to arrange charts without turning page layout into chart data:
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var trend = Chart.Create().Title("Orders over time")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
-var regions = Chart.Create().Title("Orders by region")
+var trend = new Chart().Title("Orders over time")
+    .Line("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
+var regions = new Chart().Title("Orders by region")
     .XLabels("North", "South", "East")
-    .AddBar("Orders", ChartPoints.FromValues(52, 38, 46));
+    .Bar("Orders", ChartPoints.FromValues(52, 38, 46));
 
-var report = ChartGrid.Create()
+var report = new ChartGrid()
     .Title("Order summary")
     .Columns(2)
     .PanelSize(520, 320)
     .Add(trend)
     .Add(regions);
 
-report.SaveHtml("summary.html");
-report.SavePng("summary.png");
+report.Save("summary.html");
+report.Save("summary.png");
 ```
 
 Add `ChartForgeX.Visuals` for factual tables, lists, metric cards, mixed visual grids, and fixed-size canvases such as wallpapers or social images. Add `ChartForgeX.Stories` for ordered scenes, code and terminal presentations, transcripts, and story animation exports. GIF/APNG encoding of existing pixels is in core. These packages use core visuals and remain independent of each other.
@@ -323,10 +323,10 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Weekly orders")
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
+    .Line("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
 
 chart.SaveInteractiveHtml("explore.html", options => {
     options.Interaction.Enable(

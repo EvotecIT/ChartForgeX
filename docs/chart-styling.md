@@ -18,8 +18,8 @@ sales.ItemStyleBy<ChartPoint>(item => item.Datum.Y >= 90
     : null);
 sales.DataLabelBy(item => item.Value?.ToString("0"));
 sales.TooltipBy(item => $"{item.Category}: {item.Value:0} orders");
-var chart = Chart.Create().XLabels("Jan", "Feb", "Mar", "Apr")
-    .DataLabels(d => d.Visible(true)).AddSeries(sales);
+var chart = new Chart().XLabels("Jan", "Feb", "Mar", "Apr")
+    .DataLabels(d => d.Visible(true)).Series(sales);
 ```
 
 ## Observation contexts and precedence
@@ -94,6 +94,44 @@ dash), and a saved
 interactive report keeps both pieces joined when it zooms or pans. The
 [actual-and-forecast example](../ChartForgeX.Examples/StatisticalExamples.cs)
 adds a widening interval band after the last actual.
+
+## Give a theme its own character
+
+One `VisualTheme` can make a set of charts recognisable without touching a chart.
+Every setting below applies to SVG, HTML and native PNG, and round-trips through
+`theme.ToJson()` and `VisualTheme.FromJson(json)`.
+
+```csharp
+var press = VisualTheme.Graphite().Configure(t => {
+    t.Light.Palette = new[] { ChartColor.FromHex("#1B3A57"), ChartColor.FromHex("#B5482F"), ChartColor.FromHex("#5E7C4B") };
+    t.Dark.Palette = new[] { ChartColor.FromHex("#9CC3E6"), ChartColor.FromHex("#F0937B"), ChartColor.FromHex("#B2D19C") };
+    t.Typography = t.Typography.WithFamily("Georgia, serif");
+    t.BarStyle = ChartBarStyle.Flat;
+    t.BarRadius = 0;
+    t.SeriesStrokeWidth = 1.5;
+    t.SeriesStyles = new[] {
+        new VisualSeriesStyle(),
+        new VisualSeriesStyle(ChartFillPattern.DiagonalForward, ChartMarkerShape.Diamond, new[] { 6d, 3d }),
+        new VisualSeriesStyle(ChartFillPattern.Crosshatch, ChartMarkerShape.Square, new[] { 2d, 3d })
+    };
+});
+```
+
+| Setting | What it changes |
+| --- | --- |
+| `Light.Palette`, `Dark.Palette` | Series colours per mode, in order. The other colours of a mode sit beside them on `Light` and `Dark` |
+| `Typography`, or `theme.WithFontFamily(family)` | Text family and the size of every role |
+| `BarStyle`, `BarRadius`, `MaximumBarWidth` | Solid, flat or segmented bars, their corners and their widest size |
+| `SeriesStrokeWidth`, `MarkerRadius`, `AreaOpacity` | Line weight, marker size and area strength for all series |
+| `SeriesStyles` | A fill texture, marker shape and dash per palette slot. The list repeats like the palette; slices and other per-point colours take the slot of their colour |
+| `Series(kind, ...)` | Width, dash, curve, corners, markers and labels for one series kind, as described below |
+| `GridStrokeWidth`, `AxisStrokeWidth`, `CardRadius`, `PlotRadius`, `CardShadowOpacity` | Lines and surfaces around the plot |
+| `LightEffects`, `DarkEffects` | Background, glow, glass and strokes. See [visual effects](visual-effects.md) |
+
+A setting on the series or chart wins over the theme. `SeriesStyles` comes next,
+and the defaults of the series kind come after it. In a theme file the new settings are
+`"barStyle": "flat"` and
+`"seriesStyles": [{ "fillPattern": "diagonalForward", "marker": "diamond", "dash": [6, 3] }]`.
 
 ## Theme defaults per series kind
 

@@ -8,6 +8,99 @@ Upgrading an existing project? Move every ChartForgeX package to the same versio
 
 Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
+## Upgrading from 5 to 6
+
+ChartForgeX 6 finishes the naming that 5.0 started, and the compiler finds nearly all of it. Move every ChartForgeX package to 6 together and rebuild everything that references them. There are no forwarding aliases.
+
+### Children drop `Add`
+
+A child method is now named by its noun alone, in every package: charts, topology, sequence and flow diagrams, tables, canvases, stories and graph scenes. Bare `Add(item)` stays where you put a finished object into a container, such as `grid.Add(chart)`.
+
+| 5.x | 6 |
+| --- | --- |
+| `chart.AddLine("Used", points)`, `AddBar`, `AddPie`, `AddGanttTask` | `chart.Line("Used", points)`, `Bar`, `Pie`, `GanttTask` |
+| `chart.AddSeries(series)` | `chart.Series(series)` |
+| `chart.AddHorizontalLine(80, "Limit")`, `AddNote`, `AddAnnotation` | `chart.HorizontalLine(80, "Limit")`, `Note`, `Annotation` |
+| `chart.AddLegendItem(item)` | `chart.Legend(l => l.Item(item))` |
+| `sequence.AddParticipant(...).AddMessage(...)` | `sequence.Participant(...).Message(...)` |
+| `table.AddColumn(...).AddRow(...)` | `table.Column(...).Row(...)` |
+| `grid.UsePanelThemes()`, `options.UseResponsiveSvg`, `options.UseForceGraphPresentation` | `grid.PanelThemes()`, `options.ResponsiveSvg`, `options.ForceGraphPresentation` |
+| `options.UseGroupsAsClusterIds`, `options.UseSuperTopologyDefaults` | `options.GroupsAsClusterIds`, `options.SuperTopologyDefaults` |
+| `canvas.AddRasterImage(x, y, width, height, image)` | `canvas.Image(image, x, y, width, height)` |
+
+### Topology nodes, groups and edges take a callback
+
+`AddNode` had eighteen parameters. The identity and position stay as arguments and everything else is set by name.
+
+5.x:
+
+```csharp
+topology.AddNode("db", "Orders", 60, 80, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, groupId: "core", subtitle: "SQL")
+    .AddAutoNode("api", "API", status: TopologyHealthStatus.Warning)
+    .AddEdge("api-db", "api", "db", "reads", status: TopologyHealthStatus.Healthy);
+```
+
+6:
+
+```csharp
+topology.Node("db", "Orders", 60, 80, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).GroupId("core").Subtitle("SQL"))
+    .Node("api", "API", n => n.Status(TopologyHealthStatus.Warning))
+    .Edge("api-db", "api", "db", "reads", e => e.Status(TopologyHealthStatus.Healthy));
+```
+
+`AddIconNode` is `Node(id, label, n => n.Icon("azure.sql"))`, and `AddArtworkNode` is `n.Artwork(artwork, displayMode)`.
+
+### Models start from a facade
+
+`Create()` is gone from the models. `Chart`, `Diagram`, `Visual`, `Story` and `Graph` create titled models, and `new` creates an untitled one.
+
+5.x:
+
+```csharp
+var chart = Chart.Create()
+    .Title("CPU")
+    .AddLine("web-01", points)
+    .AddLine("web-02", others);
+```
+
+6:
+
+```csharp
+var chart = Chart.Line("CPU", c => c
+    .Series("web-01", points)
+    .Series("web-02", others));
+```
+
+| 5.x | 6 |
+| --- | --- |
+| `Chart.Create().Title("Sales and target").AddBar(...).AddLine(...)` | `Chart.Create("Sales and target", c => c.Bar(...).Line(...))` |
+| `Chart.Create()` | `new Chart()` |
+| `ChartGrid.Create().Title("Report")` | `Chart.Grid("Report", g => ...)` |
+| `TopologyChart.Create().Title("Services")` | `Diagram.Topology("Services", d => ...)` |
+| `MetricCard.Create().Title("Uptime")` | `Visual.Metric("Uptime", m => ...)` |
+| `VisualGrid.CreateMetricStrip(...)`, `VisualCanvas.CreateSocialPreview()` | `Visual.MetricStrip(...)`, `Visual.SocialPreview(...)` |
+
+### One way to save
+
+`Save` and `Render` replace the method per format on every model.
+
+| 5.x | 6 |
+| --- | --- |
+| `chart.SaveSvg("cpu.svg")`, `SavePng`, `SaveHtml`, `SaveBmp`, `SaveTiff`, `SavePpm` | `chart.Save("cpu.svg")`, with the extension of the format you want |
+| `chart.SavePng("cpu.dat")` | `chart.Save("cpu.dat", OutputFormat.Png)` |
+| `chart.WritePng(stream)`, `WriteTiff(stream)` | `chart.Save(stream, OutputFormat.Png)`, `OutputFormat.Tiff` |
+| `chart.ToBmp()`, `ToRasterImage(RasterImageFormat.Jpeg)` | `chart.Render(OutputFormat.Bmp).ToBytes()`, `OutputFormat.Jpeg` |
+| `chart.ToHtmlPage()` | `chart.ToHtml()` |
+| `story.SaveGif("story.gif")`, `SaveApng(...)` | `story.Save("story.gif")`, `story.Save("story.apng")` |
+
+Two things change in the files themselves. Text files are written as UTF-8 without a byte order mark, and a missing folder is created instead of throwing.
+
+### Changes the compiler does not catch
+
+- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Files with two or more series colours contain an extra `<style>` rule set and pattern definitions. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()` leaves them out.
+- **Theme character.** `VisualTheme` can now set the bar style and a pattern, marker and dash per series. The built-in themes set none, so existing charts look the same.
+- **Severity names.** `VisualDiagnosticSeverity` (`Info`, `Warning`, `Error`) replaces `VisualCanvasLayoutDiagnosticSeverity` and `TopologyIconValidationSeverity`, so the text `Information` in serialized diagnostics is now `Info`.
+
 ## Mermaid diagrams keep ranks on one line
 
 Layered Mermaid diagrams now look the way Mermaid.js draws them. If a host relied on the earlier defaults:
@@ -780,7 +873,7 @@ Prepared chart-grid children use the shared `data-cfx-role="panel"` group and a 
 
 Hosts embedding a detached artifact can request the same policy explicitly: `prepared.ToSvg(new VisualSvgOptions(idScope: "capacity-left", colorVariables: hostVariables, responsive: true))`. Supply the host namespace and colour mapping when replacing an export policy. Standalone `prepared.ToSvg()` retains exact viewport sizing.
 
-Topology convenience SVG exports retain `TopologyRenderOptions.UseResponsiveSvg`, which defaults to true. Turning it off preserves the fixed logical viewport. Neither mode changes the prepared diagram layout.
+Topology convenience SVG exports retain `TopologyRenderOptions.ResponsiveSvg`, which defaults to true. Turning it off preserves the fixed logical viewport. Neither mode changes the prepared diagram layout.
 
 ## Package selection
 

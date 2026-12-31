@@ -23,7 +23,7 @@ Each member names its manager; the small `Reports` helper keeps the leaf entries
 
 ## Build the chart
 
-`AddTeam` turns the parent links into nodes and ownership edges. `MaxLevel` bounds how deep the chart goes.
+`Team` turns the parent links into nodes and ownership edges. `MaxLevel` bounds how deep the chart goes.
 
 {{< cfx-example-code id="organization-hierarchy" part="chart" >}}
 

@@ -13,10 +13,10 @@ from [LegendControlRecipe](../ChartForgeX.Examples/Recipes/LegendControlRecipe.c
 
 ```csharp
 var target = ChartColor.FromHex("#D97706");
-chart.AddHorizontalBand(1_100_000, 1_300_000, color: target, opacity: .12)
-     .AddHorizontalLine(1_200_000, color: target)
-     .AddLegendItem(ChartLegendItem.Line("Target 1.2M", target, ChartLegendItem.ReferenceDash, 1.6))
-     .AddLegendItem(ChartLegendItem.Band("Tolerance ±100k", target, .12));
+chart.HorizontalBand(1_100_000, 1_300_000, color: target, opacity: .12)
+     .HorizontalLine(1_200_000, color: target)
+     .Legend(n => n.Item(ChartLegendItem.Line("Target 1.2M", target, ChartLegendItem.ReferenceDash, 1.6)))
+     .Legend(n => n.Item(ChartLegendItem.Band("Tolerance ±100k", target, .12)));
 ```
 
 `ChartLegendItem` is immutable and has three keys:
@@ -98,7 +98,7 @@ In static SVG, a name that a browser font up to about a quarter wider could push
 Charts side by side often repeat the same legend. `ChartGrid` can draw it once:
 
 ```csharp
-var grid = ChartGrid.Create().Columns(2)
+var grid = new ChartGrid().Columns(2)
     .SharedLegend().SharedLegendPosition(ChartLegendPosition.Bottom)
     .Add(warsaw).Add(berlin);
 ```

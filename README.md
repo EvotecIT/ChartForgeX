@@ -34,7 +34,7 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
-The current release is ChartForgeX 5.0.0. It renames most of the fluent API, so projects coming from 4.x should read the [5.0 upgrade guide](docs/v5/migration.md) first.
+This README describes ChartForgeX 6. It drops `Add` from child methods, adds titled factories such as `Chart.Line("CPU", c => ...)` and saves every format through one `Save`. Projects coming from 5.x can follow [upgrading from 5 to 6](docs/v2/migration.md#upgrading-from-5-to-6); from 4.x, read the [5.0 upgrade guide](docs/v5/migration.md) first.
 
 Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
 
@@ -70,19 +70,18 @@ core and Stories packages together when using authored scenes.
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var chart = Chart.Create()
-    .Title("Weekly orders")
+var chart = Chart.Line("Weekly orders", c => c
     .Subtitle("Completed orders across the working week")
     .Size(800, 440)
     .XAxis(x => x.Title("Day"))
     .YAxis(y => y.Title("Orders"))
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
-    .AddLine("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
+    .Series("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
+    .Series("Target", ChartPoints.FromValues(30, 35, 40, 45, 50)));
 
-chart.SaveSvg("orders.svg");
-chart.SavePng("orders.png");
-chart.SaveHtml("orders.html");
+chart.Save("orders.svg");
+chart.Save("orders.png");
+chart.Save("orders.html");
 ```
 
 `ChartPoints.FromValues` places observations at X = 1 through N, matching `XLabels`. For numeric or time coordinates, use typed observations or map your own records with selectors.
@@ -91,7 +90,7 @@ For count charts, use `YAxis(y => y.IntegerTicks())`, or `XAxis(x => x.IntegerTi
 
 To control the ticks themselves, set a fixed step (TickStep(25), or a calendar interval on time axes), explicit values (TickValues(0, 50, 80)), spacing bounds in drawing units (TickSpacing(null, 45)) or minor grid lines (MinorTickCount(4)) on the axis. Style one axis's grid with Grid, including alternating bands. Cut a range out of an axis with Break(120, 1100), or put a chart on its side with Transpose(). See [axis ticks, grids and breaks](docs/axes.md).
 
-Legends take entries that do not come from a series (AddLegendItem(ChartLegendItem.Line("Target", color, ChartLegendItem.ReferenceDash))), a key shape and size for every entry (Legend(l => l.KeyShape(...).KeySize(...))) and a formatter that rewrites entry text from the series and its values (Legend(l => l.LabelBy(...))). See [legend entries and keys](docs/legends.md).
+Legends take entries that do not come from a series (Legend(l => l.Item(ChartLegendItem.Line("Target", color, ChartLegendItem.ReferenceDash)))), a key shape and size for every entry (Legend(l => l.KeyShape(...).KeySize(...))) and a formatter that rewrites entry text from the series and its values (Legend(l => l.LabelBy(...))). See [legend entries and keys](docs/legends.md).
 
 ## Visual Tour
 
@@ -182,13 +181,12 @@ var readings = new[] {
     new { Minute = 10d, Cpu = 61d }
 };
 
-var chart = Chart.Create()
-    .Title("CPU usage")
+var chart = Chart.Create("CPU usage", c => c
     .XAxis(x => x.Title("Minutes"))
     .YAxis(y => y.Title("CPU (%)").Bounds(0, 100))
-    .AddLine("CPU", readings, row => row.Minute, row => row.Cpu);
+    .Line("CPU", readings, row => row.Minute, row => row.Cpu));
 
-chart.SavePng("cpu.png");
+chart.Save("cpu.png");
 ```
 
 For raw browser data, the optional [browser data renderer](docs/browser-data-renderer.md) draws selections and pivots on demand with stable mark IDs and native surface rules.
@@ -210,13 +208,12 @@ var orders = ChartSeries.CreateLine(new ChartSeriesId("completed-orders"), "Comp
     ChartPoints.FromValues(28, 34, 41, 48, 32));
 orders.Markers(markers => markers.Radius(4));
 
-var chart = Chart.Create()
-    .Title("Weekly orders")
+var chart = Chart.Create("Weekly orders", c => c
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
-    .AddSeries(orders);
+    .Series(orders));
 
 orders.Name("Completed orders");
-chart.SavePng("orders-dark.png");
+chart.Save("orders-dark.png");
 ```
 
 Charts, diagrams, grids, canvases, and stories use the same paired `VisualTheme` with an explicit light/dark mode. Customize it with `VisualTheme.Graphite().Configure(builder => ...)`; the returned theme is an independent snapshot.
@@ -225,7 +222,7 @@ Specialized series retain typed observations such as `Bubbles` and `FinancialVal
 
 ## One layout, several outputs
 
-Use the `Save*` helpers for everyday exports. When you need several outputs with the same layout, prepare the visual once:
+Use `Save` for everyday exports. When you need several outputs with the same layout, prepare the visual once:
 
 ```csharp
 using ChartForgeX;
@@ -233,9 +230,9 @@ using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .XLabels("North", "South", "East", "West")
-    .AddBar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
+    .Bar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
 
 var context = new VisualRenderContext(
     new VisualLayoutOptions(new VisualSize(800, 440)),
@@ -251,13 +248,13 @@ The prepared scene captures geometry, text, colors, and semantic regions. SVG an
 
 | Output | Return content | Save a file |
 | --- | --- | --- |
-| SVG | `chart.ToSvg()` | `chart.SaveSvg("chart.svg")` |
-| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtmlPage()` | `chart.SaveHtml("chart.html")` |
-| PNG | `chart.ToPng()` | `chart.SavePng("chart.png")` |
-| Other still images | `chart.ToRasterImage(...)` | `chart.Save("chart.jpg")`, `.bmp`, `.ppm`, or `.tiff` |
+| SVG | `chart.ToSvg()` | `chart.Save("chart.svg")` |
+| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtml()` | `chart.Save("chart.html")` |
+| PNG | `chart.ToPng()` | `chart.Save("chart.png")` |
+| Other still images | `chart.Render(OutputFormat.Jpeg)` | `chart.Save("chart.jpg")`, `.bmp`, `.ppm`, or `.tiff` |
 | Reusable semantic handoff | `chart.ToVisualArtifact()` | Export or pass the artifact to a host adapter |
 
-`To*` returns content, `Save*` writes files, and `Write*` streams output where supported. See the [artifact guide](docs/visual-artifacts.md) for Office/document integration and the [rendering architecture](docs/v2/architecture.md) for scene and export contracts.
+`Save` picks the format from the extension; `Save(path, format)` and `Save(stream, format)` name it. Text files are UTF-8 without a byte order mark, and a missing folder is created. `Render(format)` returns the bytes and media type, and works from PowerShell too: `$chart.Render('Png').Save('chart.png')`. See the [artifact guide](docs/visual-artifacts.md) for Office/document integration and the [rendering architecture](docs/v2/architecture.md) for scene and export contracts.
 
 ## Reports, dashboards, and composed images
 
@@ -267,21 +264,20 @@ Use `ChartGrid` to arrange charts without turning page layout into chart data:
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var trend = Chart.Create().Title("Orders over time")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
-var regions = Chart.Create().Title("Orders by region")
+var trend = Chart.Line("Orders over time", c => c
+    .Series("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32)));
+var regions = Chart.Bar("Orders by region", c => c
     .XLabels("North", "South", "East")
-    .AddBar("Orders", ChartPoints.FromValues(52, 38, 46));
+    .Series("Orders", ChartPoints.FromValues(52, 38, 46)));
 
-var report = ChartGrid.Create()
-    .Title("Order summary")
+var report = Chart.Grid("Order summary", g => g
     .Columns(2)
     .PanelSize(520, 320)
     .Add(trend)
-    .Add(regions);
+    .Add(regions));
 
-report.SaveHtml("summary.html");
-report.SavePng("summary.png");
+report.Save("summary.html");
+report.Save("summary.png");
 ```
 
 Add `ChartForgeX.Visuals` for factual tables, lists, metric cards, mixed visual grids, and fixed-size canvases such as wallpapers or social images. Add `ChartForgeX.Stories` for ordered scenes, code and terminal presentations, transcripts, and story animation exports. GIF/APNG encoding of existing pixels is in core. These packages use core visuals and remain independent of each other.
@@ -290,7 +286,7 @@ See [visual blocks](docs/visual-blocks.md), [visual canvases](docs/visual-canvas
 
 ## Diagrams and Mermaid
 
-Build product-neutral relationship diagrams with `TopologyChart`, or use the typed flow and sequence artifact models for process and interaction diagrams. Topology supports regions, ports, routed edges, semantic health rings, badges, icons, and several layout modes. `AddHierarchy` builds trees with per-relationship labels and health. SVG and PNG share the native scene; the HTML adapter adds keyboard navigation and linked-view events. See the [topology examples and contracts](docs/topology.md#model). Applications supply their own data and keep collection, filters, inspectors, and dashboard layout in their host.
+Build product-neutral relationship diagrams with `TopologyChart`, or use the typed flow and sequence artifact models for process and interaction diagrams. Topology supports regions, ports, routed edges, semantic health rings, badges, icons, and several layout modes. `Hierarchy` builds trees with per-relationship labels and health. SVG and PNG share the native scene; the HTML adapter adds keyboard navigation and linked-view events. See the [topology examples and contracts](docs/topology.md#model). Applications supply their own data and keep collection, filters, inspectors, and dashboard layout in their host.
 
 For Mermaid input, install the optional language package:
 
@@ -341,10 +337,10 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Weekly orders")
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
+    .Line("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
 
 chart.SaveInteractiveHtml("explore.html", options => {
     options.Interaction.Enable(
@@ -375,7 +371,7 @@ For a page that refreshes data, prepare a new chart section in C# and pass it to
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |
 | `ChartForgeX.Interactivity.Html` | Self-contained browser adapters for charts, stories, and topology exploration |
 
-Keep the ChartForgeX packages on the same coordinated version. Projects upgrading from 4.x can follow the [5.0 upgrade guide](docs/v5/migration.md); the [consumer migration notes](docs/v2/migration.md) cover earlier upgrades in more detail. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+Keep the ChartForgeX packages on the same coordinated version. The [migration notes](docs/v2/migration.md) cover [5 to 6](docs/v2/migration.md#upgrading-from-5-to-6) and earlier upgrades, and the [5.0 upgrade guide](docs/v5/migration.md) covers 4.x. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ## Development and quality checks
 
@@ -396,6 +392,5 @@ Contributions are welcome. [Contributing](CONTRIBUTING.md) explains how to build
 - [Interaction adapters](docs/interactivity.md), [graph explorer](docs/graph-explorer.md) and [migrating from vis-network](docs/vis-network-migration.md)
 - [Architecture](docs/v2/architecture.md), the [5.0 upgrade guide](docs/v5/migration.md), the [fluent API map](docs/v2/fluent-api-map.md) and the [consumer migration notes](docs/v2/migration.md)
 - [Unified authoring convention](docs/design/unified-authoring.md) for ChartForgeX, ConsoleMonster, CanopyX and CodeGlyphX
-- [Next-major API proposal](docs/design/next-major-api.md) and [example migrations](docs/design/next-major-api-examples.md)
 
 ChartForgeX is maintained by [EvotecIT](https://github.com/EvotecIT). Ask questions in [Discord](https://evo.yt/discord) or report reproducible problems in [GitHub Issues](https://github.com/EvotecIT/ChartForgeX/issues). If the library helps your work, you can support its development through [GitHub Sponsors](https://github.com/sponsors/PrzemyslawKlys).

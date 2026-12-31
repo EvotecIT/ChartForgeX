@@ -32,18 +32,18 @@ var latency = ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency",
     ChartPoints.FromValues(120, 95, 110));
 latency.SecondaryAxis();
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Theme(VisualTheme.Graphite())
     .Title("Orders and response time")
     .XLabels("Monday", "Tuesday", "Wednesday")
     .YAxis(y => y.Title("Orders"))
     .SecondaryYAxis(s => s.Title("Latency (ms)"))
-    .AddSeries(orders)
-    .AddSeries(latency);
+    .Series(orders)
+    .Series(latency);
 chart.YAxis(axis => axis.Min = 0);
 chart.SecondaryYAxis(axis => axis.Min = 0);
-chart.SaveSvg("orders-and-latency.svg");
-chart.SavePng("orders-and-latency.png");
+chart.Save("orders-and-latency.svg");
+chart.Save("orders-and-latency.png");
 ```
 
 A horizontal mixture uses the same `ValueAxis` assignment and configures its two physical X axes:
@@ -52,9 +52,9 @@ A horizontal mixture uses the same `ValueAxis` assignment and configures its two
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 
-var chart = Chart.Create().Size(800, 440)
-    .AddHorizontalBar("Orders", new[] { new ChartPoint(1, 28), new ChartPoint(2, 34), new ChartPoint(3, 41) })
-    .AddLine("Latency", new[] { new ChartPoint(1, 120), new ChartPoint(2, 95), new ChartPoint(3, 110) })
+var chart = new Chart().Size(800, 440)
+    .HorizontalBar("Orders", new[] { new ChartPoint(1, 28), new ChartPoint(2, 34), new ChartPoint(3, 41) })
+    .Line("Latency", new[] { new ChartPoint(1, 120), new ChartPoint(2, 95), new ChartPoint(3, 110) })
     .XAxis(x => x.Title("Orders")).SecondaryXAxis(s => s.Title("Latency (ms)"))
     .XAxis(x => x.Bounds(0, 50)).SecondaryXAxis(s => s.Bounds(0, 150))
     .XLabels("Monday", "Tuesday", "Wednesday");
