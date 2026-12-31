@@ -123,10 +123,7 @@
       if (opened.end !== undefined) return clamp(opened.end, axis.minimum, axis.maximum);
       value = opened.value;
     }
-    const base = axis.logarithmBase ?? 10;
-    const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : axis.scale === 'logarithmic'
-      ? axis.logarithmicDomain === 'negative' ? -Math.pow(base, -value) : Math.pow(base, value)
-      : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * symmetricPower(axis, Math.abs(value)) : value;
+    const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : unscaledAxisValue(axis, value);
     return clamp(raw, axis.minimum, axis.maximum);
   };
   const axisLogarithm = (axis, value) => (axis.logarithmBase ?? 10) === 10 ? Math.log10(value) : Math.log(value) / Math.log(axis.logarithmBase);
@@ -146,6 +143,10 @@
   const scaledAxisValue = (axis, value) => axis.timeSpacing ? transformedSpacingValue(axis.timeSpacing, value) : axis.timeSessions ? transformedSessionValue(axis.timeSessions, value)
     : axis.scale === 'logarithmic' ? axis.logarithmicDomain === 'negative' ? -axisLogarithm(axis, -value) : axisLogarithm(axis, value)
     : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * symmetricLogarithm(axis, Math.abs(value)) : value;
+  // The numeric inverse of scaledAxisValue.
+  const unscaledAxisValue = (axis, value) => axis.scale === 'logarithmic'
+    ? axis.logarithmicDomain === 'negative' ? -Math.pow(axis.logarithmBase ?? 10, -value) : Math.pow(axis.logarithmBase ?? 10, value)
+    : axis.scale === 'symmetriclogarithmic' && value !== 0 ? Math.sign(value) * symmetricPower(axis, Math.abs(value)) : value;
   const enclosingAxisTicks = (axis, values) => {
     const ticks = [...(axis.displayTicks || []), ...(axis.displayBounds || [])]
       .filter(tick => tick.value >= axis.minimum && tick.value <= axis.maximum);

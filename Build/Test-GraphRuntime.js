@@ -56,6 +56,7 @@ const tests = [
   'tests/chart-runtime/native-physical-axes.test.js',
   'tests/chart-runtime/native-hierarchy.test.js',
   'tests/chart-runtime/calendar-window-boundary.test.js',
+  'tests/chart-runtime/standalone-windows.test.js',
   'tests/graph-neighborhood/planner.test.js',
   'tests/graph-neighborhood/navigation.test.js',
   'tests/graph-quality/overlaps.test.js',

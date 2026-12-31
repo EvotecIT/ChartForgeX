@@ -43,25 +43,51 @@
   // ChartTicks.GenerateTransformed: nice steps in the symmetric-log space, mapped back to data values.
   const standaloneSymmetricTicks = (axis, limit) => {
     const low = transformedAxisValue(axis, axis.minimum), high = transformedAxisValue(axis, axis.maximum);
-    const inverse = value => value === 0 ? 0 : Math.sign(value) * symmetricPower(axis, Math.abs(value));
-    return Array.from({ length: limit - 1 }, (_, index) => standaloneInsideTicks(low, high, index + 2, false).values.map(inverse));
+    return Array.from({ length: limit - 1 }, (_, index) => standaloneInsideTicks(low, high, index + 2, false).values.map(value => unscaledAxisValue(axis, value)));
   };
-  // ChartValueFormat's invariant compact captions ("0.##", or "0.#" with k/M/B), with the
-  // native plain-significant fallback when a caption would not name its own tick.
+  // ChartNumericFormatter.FormatCompactScaleValues: invariant compact captions ("0.##", or "0.#" with k/M/B). Captions
+  // that would not name their own ticks take the step's grouped decimals, then six significant digits, then every digit.
   const standaloneCompact = value => {
     const fixed = (number, digits) => String(Number(number.toFixed(digits)) || 0), magnitude = Math.abs(value);
     return magnitude >= 1e9 ? fixed(value / 1e9, 1) + 'B' : magnitude >= 1e6 ? fixed(value / 1e6, 1) + 'M'
       : magnitude >= 1e3 ? fixed(value / 1e3, 1) + 'k' : fixed(value, 2);
   };
-  const standaloneCompactValue = text => Number(text.replace(/[kMB]$/, '')) * ({ k: 1e3, M: 1e6, B: 1e9 }[text.slice(-1)] || 1);
+  const standaloneCompactValue = text => Number(text.replace(/[kMB]$/, '').replace(/,/g, '')) * ({ k: 1e3, M: 1e6, B: 1e9 }[text.slice(-1)] || 1);
+  const standaloneDecimalPlaces = value => {
+    const fraction = Math.abs(value - Math.trunc(value));
+    for (let places = 0; places < 15; places++) {
+      const scaled = fraction * Math.pow(10, places);
+      if (Math.abs(scaled - Math.round(scaled)) <= Math.abs(scaled) * 1e-10) return places;
+    }
+    return 15;
+  };
+  const standaloneSignificant = value => String(Number(value.toPrecision(6)));
+  const standaloneExact = value => String(value).replace(/^-?\d+(?![\d]*e)/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ','));
+  const standaloneScaleCaptions = (values, step) => {
+    const names = texts => texts.every((text, index) => Math.abs(standaloneCompactValue(text) - values[index]) <= step * .01);
+    const places = Math.max(standaloneDecimalPlaces(step), standaloneDecimalPlaces(values[0] ?? 0));
+    const grouped = value => Math.abs(value) < .001 ? standaloneSignificant(value) : value.toLocaleString('en-US', { maximumFractionDigits: places });
+    let texts;
+    for (const format of [standaloneCompact, grouped, standaloneSignificant, standaloneExact]) {
+      texts = values.map(value => value === 0 ? '0' : format(value));
+      if (names(texts)) break;
+    }
+    return texts;
+  };
   const standaloneCaptions = (axis, values, step) => {
     const captured = [...(axis.displayTicks || []), ...(axis.displayBounds || [])];
-    const exact = value => captured.find(tick => Math.abs(tick.value - value) <= Math.abs(value) * 1e-12)?.text;
+    // A captured caption names one tick, never its neighbours a small step away at a large value.
+    const exact = value => captured.find(tick => Math.abs(tick.value - value) <= Math.min(Math.abs(value) * 1e-12, step * 1e-6))?.text;
     if (axis.scale === 'time') return values.map(value => exact(value) ?? String(dataValue(value, value >= 0)));
-    let texts = values.map(value => standaloneCompact(value));
-    if (texts.some((text, index) => Math.abs(standaloneCompactValue(text) - values[index]) > step * .01))
-      texts = values.map(value => value === 0 ? '0' : String(Number(value.toPrecision(6))));
-    return values.map((value, index) => exact(value) ?? texts[index]);
+    const texts = standaloneScaleCaptions(values, step);
+    // A default caption follows the other ticks' precision; an authored one keeps its own words.
+    return values.map((value, index) => { const own = exact(value); return own === undefined || own === standaloneCompact(value) ? texts[index] : own; });
+  };
+  // The captions of a painted window's own ends, which a brush beyond the outer ticks reads.
+  const standaloneBounds = (view, axis, ticks) => {
+    const ends = [axis.minimum, axis.maximum], calendar = axis.captions === 'calendar' && (view.calendar ||= standaloneCalendar(axis));
+    const texts = calendar ? ends.map(value => standaloneTimeCaption(value, ticks, calendar)) : standaloneCaptions(axis, ends, ends[1] - ends[0]);
+    return ends.map((value, index) => ({ value, text: texts[index] }));
   };
   // ChartAxisTickPolicy: explicit values inside the window, or whole multiples of a fixed step
   // (whole powers of the base on a logarithmic axis, mirrored for a negative domain).
@@ -71,7 +97,7 @@
     if (!step) return null;
     const at = value => log ? Math.log(value * sign) / Math.log(base) : value, ends = [at(axis.minimum), at(axis.maximum)].sort((a, b) => a - b), ticks = [];
     for (let index = Math.ceil(ends[0] / step - 1e-9); index <= ends[1] / step + 1e-9 && ticks.length < 1000; index++) {
-      const value = Number((index * step).toPrecision(12));
+      const value = cleanCoordinate(index * step);
       ticks.push(log ? sign * Math.pow(base, value) : value);
     }
     return ticks.sort((a, b) => a - b);

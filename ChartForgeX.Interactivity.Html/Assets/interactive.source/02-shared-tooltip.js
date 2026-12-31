@@ -13,7 +13,7 @@
       const candidate = point.dataset;
 
       if (candidate.cfxTooltipText === '' || !sharedXObservation(candidate) || !tooltipNumber(candidate.cfxX) || !tooltipNumber(sharedXValue(candidate))
-        || Number(candidate.cfxX) !== x || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
+        || !sameCoordinate(Number(candidate.cfxX), x) || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
         || point.closest('.cfx-series-muted,[data-cfx-role="legend-item"]')) return;
       const paint = pointerTargetPaint(point, styles);
       if (!paint) return;
@@ -25,8 +25,9 @@
     };
 
     addObservation(node);
-    // Only observations at the same x can join the readout; the chart model groups them by x once.
-    (modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => [Number(point.dataset.cfxX)])).get(x) || []).forEach(addObservation);
+    // Only observations at the same x can join the readout; the chart model groups them by x once, up to its binary noise.
+    const position = value => Number(value).toPrecision(12);
+    (modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => [position(point.dataset.cfxX)])).get(position(x)) || []).forEach(addObservation);
     const priority = { danger: 5, warning: 4, info: 3, none: 2, neutral: 1, quiet: 0, success: 0 };
     const stacked = data.cfxStackTotal !== undefined;
     const rows = Array.from(points.values()).sort((a, b) => {

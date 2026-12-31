@@ -255,6 +255,31 @@
     }
     return view.moves;
   };
+  // Readers of the drawing (brush selections, navigator captions, hosts) see the windows and ticks on screen.
+  const publishStandaloneViewport = (root, view) => {
+    const painted = view.axes.filter(axis => axis.layer && axis.currentTicks);
+    if (!Object.keys(view.windows).length && !view.stacks?.active && !painted.length) {
+      if (view.published) root.dataset.cfxPreparedChart = JSON.stringify(view.source);
+      view.published = null; root._cfxDataProjection = view.source.dataProjection;
+      return;
+    }
+    // A glide's closing paint republishes its opening one.
+    const key = JSON.stringify([view.windows, painted.map(axis => [axis.name, axis.currentTicks])]);
+    if (view.published?.key !== key) {
+      const metadata = copyHostValue(view.source);
+      for (const name of standaloneAxisNames) {
+        const axis = standaloneAxis(root, name), ticks = painted.find(item => item.name === name)?.currentTicks; if (!axis) continue;
+        if (ticks) {
+          axis.displayBounds = standaloneBounds(view, axis, ticks);
+          axis.displayTicks = Array.from(ticks);
+        }
+        metadata[name + 'Projection'] = axis;
+        if (metadata.dataProjection[name]) metadata.dataProjection[name] = axis;
+      }
+      view.published = { key, json: JSON.stringify(metadata), projection: metadata.dataProjection };
+    }
+    root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;
+  };
   const paintStandaloneViewport = root => {
     const view = standaloneViewport(root); if (!view) return false;
     // A glide's closing paint keeps its measure: the drawing's size did not change while it eased.
@@ -263,10 +288,9 @@
     if (view.printing) return true;
     if (!Object.keys(view.windows).length && !view.stacks?.active) {
       // Drawn as captured (at binding or after a restore), the marks and published metadata are already the source's.
-      if (view.moved) { restoreStandaloneGeometry(view); root.dataset.cfxPreparedChart = JSON.stringify(view.source); }
+      if (view.moved) restoreStandaloneGeometry(view);
       setStandaloneClip(view, false);
-      root._cfxDataProjection = view.source.dataProjection;
-      paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
+      paintStandaloneAxes(root, view, measure); publishStandaloneViewport(root, view); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
       resetCrosshair(root); refreshTooltipPosition(root);
       return true;
     }
@@ -321,19 +345,7 @@
       } finally { resume?.(); }
     }
     paintStandaloneAnnotations(view, axisOf);
-    // The published metadata depends only on the windows; a glide's closing paint republishes its opening one.
-    const key = JSON.stringify(view.windows);
-    if (view.published?.key !== key) {
-      const metadata = copyHostValue(view.source);
-      for (const name of standaloneAxisNames) {
-        const axis = standaloneAxis(root, name); if (!axis) continue;
-        metadata[name + 'Projection'] = axis;
-        if (metadata.dataProjection[name]) metadata.dataProjection[name] = axis;
-      }
-      view.published = { key, json: JSON.stringify(metadata), projection: metadata.dataProjection };
-    }
-    root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;
-    paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
+    paintStandaloneAxes(root, view, measure); publishStandaloneViewport(root, view); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
     resetCrosshair(root); refreshTooltipPosition(root);
     return true;
   };
@@ -543,6 +555,15 @@
     delete root._cfxStandaloneViewport;
     root.removeAttribute('data-cfx-standalone-projection');
   };
+  // Leaves a twentieth of the drawn length around fitted values, measured on the axis's own scale: linear room
+  // around 1 to 100 would push a logarithmic window below zero.
+  const standalonePaddedRange = (axis, minimum, maximum, anchored) => {
+    if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; return { minimum: minimum - pad, maximum: maximum + pad }; }
+    if (anchored) return { minimum, maximum };
+    const low = scaledAxisValue(axis, minimum), high = scaledAxisValue(axis, maximum), pad = high * .05 - low * .05;
+    const padded = [unscaledAxisValue(axis, low - pad), unscaledAxisValue(axis, high + pad)];
+    return padded.every(Number.isFinite) ? { minimum: padded[0], maximum: padded[1] } : { minimum, maximum };
+  };
   const rescaleStandaloneSeries = root => {
     const view = standaloneViewport(root); if (!view || nativeLegendConnected(root)) return;
     // Only hidden data counts; legend paint can keep a stale isolation class until its own sync.
@@ -561,9 +582,7 @@
       let minimum = Infinity, maximum = -Infinity;
       for (const value of values) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
       if (axis.scale === 'logarithmic') { minimum = Math.max(axis.fullMinimum, minimum); maximum = Math.min(axis.fullMaximum, maximum); }
-      if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; minimum -= pad; maximum += pad; }
-      else if (!values.includes(0)) { const pad = (maximum - minimum) * .05; minimum -= pad; maximum += pad; }
-      view.windows[name] = view.fits[name] = { minimum, maximum, fitted: true };
+      view.windows[name] = view.fits[name] = { ...standalonePaddedRange(axis, minimum, maximum, values.includes(0)), fitted: true };
     }
     view.moved = true;
     view.points.forEach(point => { point.node.style.visibility = point.node.closest('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : ''; });

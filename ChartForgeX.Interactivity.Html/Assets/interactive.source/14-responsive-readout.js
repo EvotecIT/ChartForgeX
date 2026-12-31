@@ -101,7 +101,7 @@
       placeHeading(!printing && compact && !!title && headings.length > 0, !printing);
       headings.forEach(node => node.style.visibility = compact && !printing ? 'hidden' : visibility.get(node));
       const view = standaloneViewport(root);
-      if (view) paintStandaloneAxes(root, view, axes);
+      if (view) { paintStandaloneAxes(root, view, axes); publishStandaloneViewport(root, view); }
     };
     const queue = () => { if (!frame) frame = requestAnimationFrame(refresh); };
     // The toolbar matters only for its height; Reset zoom widening it must not repaint the axes. A chart that kept its
