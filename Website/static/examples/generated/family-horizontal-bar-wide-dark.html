@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds horizontal regional order bars and normalized grouped stacks.&lt;/summary&gt;
@@ -114,7 +114,7 @@ public static class HorizontalBarRecipe {
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;).XAxis(x =&gt; x.Title(&quot;Share (%)&quot;));
             var names = new[] { &quot;First half &#183; Completed&quot;, &quot;First half &#183; Remaining&quot;, &quot;Second half &#183; Completed&quot;, &quot;Second half &#183; Remaining&quot; };
@@ -124,7 +124,7 @@ public static class HorizontalBarRecipe {
                 var points = values[index].Select((value, point) =&gt; new ChartPoint(point + 1, value));
                 var series = new ChartSeries(new ChartSeriesId(ids[index]), names[index], ChartSeriesKind.HorizontalBar, points)
                     .StackGroup(index &lt; 2 ? &quot;first-half&quot; : &quot;second-half&quot;).NormalizedTo(100);
-                chart.AddSeries(series);
+                chart.Series(series);
             }
             chart.Options.XAxis.Bounds(0, 100).LabelBy(Percent).Reversed(variant == &quot;compact-options&quot;);
             chart.Bars(b =&gt; b.Style(ChartBarStyle.SegmentedCapsule).ShowTotals()).DataLabels(false);
@@ -133,7 +133,7 @@ public static class HorizontalBarRecipe {
             var points = Enumerable.Range(1, 6).Where(index =&gt; variant != &quot;sparse&quot; || index is 1 or 3 or 6)
                 .Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29));
             var orders = new ChartSeries(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, ChartSeriesKind.HorizontalBar, points);
-            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;).AddSeries(orders);
+            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;).Series(orders);
         }
         return chart;
     }
@@ -165,7 +165,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds horizontal regional order bars and normalized grouped stacks.&lt;/summary&gt;
@@ -174,7 +174,7 @@ public static class HorizontalBarRecipe {
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;).XAxis(x =&gt; x.Title(&quot;Share (%)&quot;));
             var names = new[] { &quot;First half &#183; Completed&quot;, &quot;First half &#183; Remaining&quot;, &quot;Second half &#183; Completed&quot;, &quot;Second half &#183; Remaining&quot; };
@@ -184,7 +184,7 @@ public static class HorizontalBarRecipe {
                 var points = values[index].Select((value, point) =&gt; new ChartPoint(point + 1, value));
                 var series = new ChartSeries(new ChartSeriesId(ids[index]), names[index], ChartSeriesKind.HorizontalBar, points)
                     .StackGroup(index &lt; 2 ? &quot;first-half&quot; : &quot;second-half&quot;).NormalizedTo(100);
-                chart.AddSeries(series);
+                chart.Series(series);
             }
             chart.Options.XAxis.Bounds(0, 100).LabelBy(Percent).Reversed(variant == &quot;compact-options&quot;);
             chart.Bars(b =&gt; b.Style(ChartBarStyle.SegmentedCapsule).ShowTotals()).DataLabels(false);
@@ -193,7 +193,7 @@ public static class HorizontalBarRecipe {
             var points = Enumerable.Range(1, 6).Where(index =&gt; variant != &quot;sparse&quot; || index is 1 or 3 or 6)
                 .Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29));
             var orders = new ChartSeries(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, ChartSeriesKind.HorizontalBar, points);
-            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;).AddSeries(orders);
+            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;).Series(orders);
         }
         return chart;
     }

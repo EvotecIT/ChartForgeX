@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Directed team transfers retain parallel, reciprocal, self and zero-valued flow identities.</summary>
@@ -42,7 +42,7 @@ public static class ChordRecipe {
             new ChartFlowLink("support-return", "south-support", "north", 4), new ChartFlowLink("support-internal", "south-support", "south-support", 3),
             new ChartFlowLink("zero-transfer", "north-support", "south-support", 0)
         });
-        var chart = Chart.Create().AddSeries(transfers);
+        var chart = new Chart().Series(transfers);
         if (configured) {
             chart.Chord(options => {
                 options.StartAngleDegrees = -120; options.SweepAngleDegrees = 300;

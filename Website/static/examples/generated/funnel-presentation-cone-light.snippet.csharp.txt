@@ -18,7 +18,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().Size(800, 620)
+var chart = new Chart().Size(800, 620)
     .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Requests through the intake stages")
     .Subtitle("Native paint and captions retain every source value, including the zero completion stage")
     .Legend(false).DataLabels().XLabels("Received", "Reviewed", "Qualified", "Completed");
@@ -28,7 +28,7 @@ var series = new ChartSeries(new ChartSeriesId("requests"), "Requests", ChartSer
     .PointColor(0, ChartColor.FromHex("#2978A5")).PointColor(1, ChartColor.FromHex("#3C8D70")).PointColor(2, ChartColor.FromHex("#BA7834"))
     .PointFillPattern(1, ChartFillPattern.DiagonalForward)
     .PointStrokeColor(1, ChartColor.FromHex("#93455E"));
-chart.AddSeries(series).Funnel(options => {
+chart.Series(series).Funnel(options => {
     options.Form = ChartFunnelForm.Cone;
     options.Orientation = ChartOrientation.Vertical;
     options.LabelContent = ChartStageLabelContent.Separate;
@@ -52,5 +52,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

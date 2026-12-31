@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Places proposed work into effort and impact regions.&lt;/summary&gt;
@@ -121,12 +121,12 @@ public static class ScatterQuadrantsRecipe {
             new ChartPoint(1.4, 8.1), new ChartPoint(3.1, 7.3), new ChartPoint(7.2, 8.8),
             new ChartPoint(8.4, 6.8), new ChartPoint(2.5, 2.1), new ChartPoint(6.5, 3.2)
         });
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
-            .XAxis(x =&gt; x.Title(&quot;Effort (days)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).AddSeries(proposed)
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#328c68&quot;), xMaximum: 4, yMinimum: 6, label: &quot;Prioritize&quot;, opacity: .18))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 4, yMinimum: 6, label: &quot;Plan&quot;, opacity: .15))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), xMaximum: 4, yMaximum: 6, label: &quot;Consider&quot;, opacity: .13))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 4, yMaximum: 6, label: &quot;Reassess&quot;, opacity: .13));
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
+            .XAxis(x =&gt; x.Title(&quot;Effort (days)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).Series(proposed)
+            .PlotRegion(new(ChartColor.FromHex(&quot;#328c68&quot;), xMaximum: 4, yMinimum: 6, label: &quot;Prioritize&quot;, opacity: .18))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 4, yMinimum: 6, label: &quot;Plan&quot;, opacity: .15))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), xMaximum: 4, yMaximum: 6, label: &quot;Consider&quot;, opacity: .13))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 4, yMaximum: 6, label: &quot;Reassess&quot;, opacity: .13));
     }
 }
 </code></pre><pre data-visual-theme="dark"><code data-example-source>#region Setup
@@ -154,7 +154,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Places proposed work into effort and impact regions.&lt;/summary&gt;
@@ -170,12 +170,12 @@ public static class ScatterQuadrantsRecipe {
             new ChartPoint(1.4, 8.1), new ChartPoint(3.1, 7.3), new ChartPoint(7.2, 8.8),
             new ChartPoint(8.4, 6.8), new ChartPoint(2.5, 2.1), new ChartPoint(6.5, 3.2)
         });
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
-            .XAxis(x =&gt; x.Title(&quot;Effort (days)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).AddSeries(proposed)
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#328c68&quot;), xMaximum: 4, yMinimum: 6, label: &quot;Prioritize&quot;, opacity: .18))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 4, yMinimum: 6, label: &quot;Plan&quot;, opacity: .15))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), xMaximum: 4, yMaximum: 6, label: &quot;Consider&quot;, opacity: .13))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 4, yMaximum: 6, label: &quot;Reassess&quot;, opacity: .13));
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
+            .XAxis(x =&gt; x.Title(&quot;Effort (days)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).Series(proposed)
+            .PlotRegion(new(ChartColor.FromHex(&quot;#328c68&quot;), xMaximum: 4, yMinimum: 6, label: &quot;Prioritize&quot;, opacity: .18))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 4, yMinimum: 6, label: &quot;Plan&quot;, opacity: .15))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), xMaximum: 4, yMaximum: 6, label: &quot;Consider&quot;, opacity: .13))
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 4, yMaximum: 6, label: &quot;Reassess&quot;, opacity: .13));
     }
 }
 </code></pre></section></main><footer><a href="catalog.html">Explore more examples</a><a href="fonts/OFL.txt">Font license</a></footer><script data-gallery-script>(() => {

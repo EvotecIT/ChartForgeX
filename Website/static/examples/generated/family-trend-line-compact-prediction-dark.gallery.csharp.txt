@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Fits the selected native model to retained measurements with a pointwise interval.</summary>
@@ -58,7 +58,7 @@ public static class TrendLineModelRecipe {
             options.Interval = selection == "prediction" ? ChartTrendLineIntervalKind.Prediction : ChartTrendLineIntervalKind.Confidence;
             options.ConfidenceLevel = .95;
         });
-        return Chart.Create().XAxis(xAxis => xAxis.Title("Source X")).YAxis(y => y.Title("Observed response")).Legend(true).DataLabels(false)
-            .AddSeries(observations).AddSeries(fit);
+        return new Chart().XAxis(xAxis => xAxis.Title("Source X")).YAxis(y => y.Title("Observed response")).Legend(true).DataLabels(false)
+            .Series(observations).Series(fit);
     }
 }

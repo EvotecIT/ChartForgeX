@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a sunburst showing allocation through a team hierarchy.&lt;/summary&gt;
@@ -128,7 +128,7 @@ public static class SunburstRecipe {
             new ChartHierarchyItem(&quot;reserve&quot;, &quot;Reserve&quot;, &quot;operations&quot;, 0)
         };
         var allocation = ChartSeries.CreateSunburst(new ChartSeriesId(&quot;allocation-source&quot;), &quot;Allocated work&quot;, items);
-        var chart = Chart.Create().DataLabels().AddSeries(allocation);
+        var chart = new Chart().DataLabels().Series(allocation);
         if (configured) {
             var colors = VisualTheme.Graphite().Resolve(mode);
             var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);
@@ -173,7 +173,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a sunburst showing allocation through a team hierarchy.&lt;/summary&gt;
@@ -196,7 +196,7 @@ public static class SunburstRecipe {
             new ChartHierarchyItem(&quot;reserve&quot;, &quot;Reserve&quot;, &quot;operations&quot;, 0)
         };
         var allocation = ChartSeries.CreateSunburst(new ChartSeriesId(&quot;allocation-source&quot;), &quot;Allocated work&quot;, items);
-        var chart = Chart.Create().DataLabels().AddSeries(allocation);
+        var chart = new Chart().DataLabels().Series(allocation);
         if (configured) {
             var colors = VisualTheme.Graphite().Resolve(mode);
             var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);

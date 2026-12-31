@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Colors dated activity from quiet to busy on a fixed numeric scale.&lt;/summary&gt;
@@ -114,8 +114,8 @@ public static class CalendarHeatmapColorScaleRecipe {
     public static Chart Create(string variant = &quot;color-scale&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-scale&quot; or &quot;compact-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Daily observations&quot;, Enumerable.Range(0, 120)
+        return new Chart().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
+            .CalendarHeatmap(&quot;Daily observations&quot;, Enumerable.Range(0, 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 7 % 13)),
                 id: new ChartSeriesId(&quot;daily-observations&quot;))
@@ -148,7 +148,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Colors dated activity from quiet to busy on a fixed numeric scale.&lt;/summary&gt;
@@ -157,8 +157,8 @@ public static class CalendarHeatmapColorScaleRecipe {
     public static Chart Create(string variant = &quot;color-scale&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-scale&quot; or &quot;compact-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Daily observations&quot;, Enumerable.Range(0, 120)
+        return new Chart().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
+            .CalendarHeatmap(&quot;Daily observations&quot;, Enumerable.Range(0, 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 7 % 13)),
                 id: new ChartSeriesId(&quot;daily-observations&quot;))

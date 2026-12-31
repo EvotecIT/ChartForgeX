@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats daily temperature independently from the calendar&#39;s numeric observations.&lt;/summary&gt;
@@ -114,9 +114,9 @@ public static class CalendarHeatmapColorDimensionRecipe {
     public static Chart Create(string variant = &quot;color-dimension&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-dimension&quot; or &quot;compact-color-dimension&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
             .Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Daily mean&quot;, Enumerable.Range(0, 120)
+            .CalendarHeatmap(&quot;Daily mean&quot;, Enumerable.Range(0, 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 2.5 % 13)),
                 id: new ChartSeriesId(&quot;daily-mean&quot;))
@@ -153,7 +153,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats daily temperature independently from the calendar&#39;s numeric observations.&lt;/summary&gt;
@@ -162,9 +162,9 @@ public static class CalendarHeatmapColorDimensionRecipe {
     public static Chart Create(string variant = &quot;color-dimension&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-dimension&quot; or &quot;compact-color-dimension&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
             .Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Daily mean&quot;, Enumerable.Range(0, 120)
+            .CalendarHeatmap(&quot;Daily mean&quot;, Enumerable.Range(0, 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 2.5 % 13)),
                 id: new ChartSeriesId(&quot;daily-mean&quot;))

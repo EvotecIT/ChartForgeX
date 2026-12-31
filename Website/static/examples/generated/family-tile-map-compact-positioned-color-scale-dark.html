@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map whose temperature scale has authored numeric color stops.&lt;/summary&gt;
@@ -123,7 +123,7 @@ public static class TileMapPositionedColorScaleRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().AddTileMap(&quot;Temperature&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().TileMap(&quot;Temperature&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId(&quot;state-temperatures&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(scale));
     }
@@ -153,7 +153,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map whose temperature scale has authored numeric color stops.&lt;/summary&gt;
@@ -171,7 +171,7 @@ public static class TileMapPositionedColorScaleRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().AddTileMap(&quot;Temperature&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().TileMap(&quot;Temperature&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId(&quot;state-temperatures&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(scale));
     }

@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion
 
 /// <summary>Creates explicitly curved native self messages with measured badge and mirrored lifetime geometry.</summary>
@@ -31,8 +31,8 @@ public static class SequenceSelfRoutesRecipe {
     /// <summary>Creates a compact or wide native sequence; omitted self routing remains the ordinary 56/24 law.</summary>
     public static SequenceArtifact Create(string variant="wide",ThemeMode mode=ThemeMode.Light) {
         if(variant is not ("compact" or "wide"))throw new ArgumentOutOfRangeException(nameof(variant));
-        var model=SequenceArtifact.Create("sequence-self-routes").Width(variant=="compact"?390:1000).Height(820).Title("Self routes")
-            .AddParticipant("A","Review").AddMessage("A","A","Check").AddMessage("A","A","Save");
+        var model=new SequenceArtifact("sequence-self-routes").Width(variant=="compact"?390:1000).Height(820).Title("Self routes")
+            .Participant("A","Review").Message("A","A","Check").Message("A","A","Save");
         model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:64,participantMinimumHeight:60,participantSpacing:8,wrapPadding:8,selfMessageRouting:SequenceSelfMessageRouting.Curved);
         model.Typography=new SequenceTypography(participant:new TextStyleOverride{FontSize=14},message:new TextStyleOverride{FontSize=12});model.Theme=VisualTheme.Graphite();model.ThemeMode=mode;return model;
     }

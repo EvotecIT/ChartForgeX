@@ -25,8 +25,8 @@ var names = new[] { "Observed checks across all locations", "Expected coverage o
 var capacity = ChartSeries.CreateBar(new ChartSeriesId("capacity"), names[2], Points(count, 2, false));
 var expected = ChartSeries.CreateArea(new ChartSeriesId("expected"), names[1], Points(count, 1));
 var observed = ChartSeries.CreateLine(new ChartSeriesId("observed"), names[0], Points(count, 0));
-var chart = Chart.Create().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
-    .AddSeries(capacity).AddSeries(expected).AddSeries(observed);
+var chart = new Chart().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
+    .Series(capacity).Series(expected).Series(observed);
 
 #region Output
 var context = new VisualRenderContext(
@@ -35,7 +35,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class ComparisonRecipe {

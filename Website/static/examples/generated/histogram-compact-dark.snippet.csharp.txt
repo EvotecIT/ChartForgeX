@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().DataLabels();
+var chart = new Chart().DataLabels();
 ChartSeries observations;
 var encoding = ChartHistogramEncoding.Value;
 // Hours to resolve each service desk ticket closed in October 2026; the intervals widen as tickets get rarer.
@@ -33,7 +33,7 @@ observations = ChartSeries.CreateHistogram(new ChartSeriesId("resolution-time"),
 chart.XAxis(x => x.Title("Resolution time (hours)")).YAxis(y => y.Title("Tickets"));
 chart.Options.XAxis.Bounds(0, 24);
 foreach (var bin in observations.HistogramBins) observations.PointLabel(bin.Index, bin.Count.ToString(CultureInfo.InvariantCulture));
-chart.AddSeries(observations);
+chart.Series(observations);
 
 #region Output
 var context = new VisualRenderContext(
@@ -42,5 +42,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

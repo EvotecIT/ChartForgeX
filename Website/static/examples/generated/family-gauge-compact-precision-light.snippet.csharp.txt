@@ -20,7 +20,7 @@ var theme = VisualTheme.Graphite();
 
 var tolerance = ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance",
     new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) }));
-var chart = Chart.Create().AddSeries(tolerance).Gauge(options => {
+var chart = new Chart().Series(tolerance).Gauge(options => {
     options.Form = ChartGaugeForm.Linear;
 });
 
@@ -31,5 +31,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

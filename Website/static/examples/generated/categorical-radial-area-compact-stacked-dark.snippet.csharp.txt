@@ -25,14 +25,14 @@ completed.StackGroup("requests");
 followup.StackGroup("requests");
 // Zero baseline makes nominal sector area proportional to the source value. A nonzero
 // visible minimum encodes only the displayed interval; gaps/corners are separate paint.
-var chart = Chart.Create().Size(390, 520)
+var chart = new Chart().Size(390, 520)
     .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Requests by region and intake channel")
     .XAxis(x => x.Title("Region")).YAxis(y => y.Title("Requests")).XLabels("North", "South", "East", "West")
     .YAxis(y => y.Bounds(0, 120)).Legend().DataLabels(false)
     .ValueFormat(ChartValueFormat.Number("0' requests'"))
     .RadialGeometry(new ChartRadialGeometryOptions(-90, 270, .12, .12, .08,
         valueEncoding: ChartRadialValueEncoding.Area))
-    .AddSeries(completed).AddSeries(followup);
+    .Series(completed).Series(followup);
 
 #region Output
 var context = new VisualRenderContext(
@@ -41,7 +41,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class CategoricalRadialAreaRecipe {

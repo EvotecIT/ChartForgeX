@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats heatmap temperatures with independent color-dimension captions and legends.&lt;/summary&gt;
@@ -118,9 +118,9 @@ public static class HeatmapColorDimensionRecipe {
         var gradient = variant is &quot;gradient-color-legend&quot; or &quot;compact-gradient-color-legend&quot;;
         var swatches = variant is &quot;swatch-color-legend&quot; or &quot;compact-swatch-color-legend&quot;;
         var values = new double?[] { -30, -20, -3, 0, 2.5, 5, 10, 22.5, 40, 55, null, null };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;).XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
-            .AddHeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;).XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
+            .HeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(TemperatureScale().WithNoDataColor(colors.Border)))
             .Heatmap(heatmap =&gt; heatmap.ColorDimension(options =&gt; {
                 options.Name = &quot;Temperature&quot;; options.ValueFormat = ChartValueFormat.Number(&quot;#,0.### &#39;&#176;C&#39;&quot;, CultureInfo.InvariantCulture);
@@ -159,7 +159,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats heatmap temperatures with independent color-dimension captions and legends.&lt;/summary&gt;
@@ -172,9 +172,9 @@ public static class HeatmapColorDimensionRecipe {
         var gradient = variant is &quot;gradient-color-legend&quot; or &quot;compact-gradient-color-legend&quot;;
         var swatches = variant is &quot;swatch-color-legend&quot; or &quot;compact-swatch-color-legend&quot;;
         var values = new double?[] { -30, -20, -3, 0, 2.5, 5, 10, 22.5, 40, 55, null, null };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;).XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
-            .AddHeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;).XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
+            .HeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(TemperatureScale().WithNoDataColor(colors.Border)))
             .Heatmap(heatmap =&gt; heatmap.ColorDimension(options =&gt; {
                 options.Name = &quot;Temperature&quot;; options.ValueFormat = ChartValueFormat.Number(&quot;#,0.### &#39;&#176;C&#39;&quot;, CultureInfo.InvariantCulture);

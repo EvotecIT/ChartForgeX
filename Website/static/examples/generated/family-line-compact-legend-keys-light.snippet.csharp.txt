@@ -23,15 +23,15 @@ if (!Options.Contains("legend-keys")) throw new ArgumentOutOfRangeException("var
 // Twelve months of revenue and cost, in dollars, against a 1.2M monthly target and a tolerance band.
 var months = Enumerable.Range(1, 12).ToArray();
 var target = ChartColor.FromHex("#D97706");
-var chart = Chart.Create().XAxis(x => x.Title("Month")).YAxis(y => y.Title("USD")).ValueFormat(ChartValueFormat.Compact())
-    .AddLine("Revenue", months.Select(month => new ChartPoint(month, 940_000 + month * 31_000 + month % 3 * 42_000)).ToArray())
-    .AddLine("Cost", months.Select(month => new ChartPoint(month, 610_000 + month * 18_000 + month % 4 * 25_000)).ToArray());
+var chart = new Chart().XAxis(x => x.Title("Month")).YAxis(y => y.Title("USD")).ValueFormat(ChartValueFormat.Compact())
+    .Line("Revenue", months.Select(month => new ChartPoint(month, 940_000 + month * 31_000 + month % 3 * 42_000)).ToArray())
+    .Line("Cost", months.Select(month => new ChartPoint(month, 610_000 + month * 18_000 + month % 4 * 25_000)).ToArray());
 switch ("legend-keys") {
     case "legend-reference":
         // The target line and its tolerance band are annotations; the legend names them beside the series.
-        chart.AddHorizontalBand(1_100_000, 1_300_000, color: target, opacity: .12).AddHorizontalLine(1_200_000, color: target)
-            .AddLegendItem(ChartLegendItem.Line("Target 1.2M", target, ChartLegendItem.ReferenceDash, 1.6))
-            .AddLegendItem(ChartLegendItem.Band("Tolerance ±100k", target, .12));
+        chart.HorizontalBand(1_100_000, 1_300_000, color: target, opacity: .12).HorizontalLine(1_200_000, color: target)
+            .Legend(n => n.Item(ChartLegendItem.Line("Target 1.2M", target, ChartLegendItem.ReferenceDash, 1.6)))
+            .Legend(n => n.Item(ChartLegendItem.Band("Tolerance ±100k", target, .12)));
         break;
     case "legend-values":
         // Each series entry carries its annual total, formatted like the value axis.
@@ -41,8 +41,8 @@ switch ("legend-keys") {
         // Diamond and square markers on every point, larger legend keys that draw them, and an entry for the review lines.
         chart.Series[0].Markers(markers => { markers.Enabled = true; markers.Shape = ChartMarkerShape.Diamond; });
         chart.Series[1].Markers(markers => { markers.Enabled = true; markers.Shape = ChartMarkerShape.Square; });
-        chart.Legend(l => l.KeyShape(ChartLegendKeyShape.Marker).KeySize(12)).AddVerticalLine(6, "H1 review", target).AddVerticalLine(12, "Year end", target)
-            .AddLegendItem(ChartLegendItem.Line("Review month", target, ChartLegendItem.ReferenceDash, 1.6));
+        chart.Legend(l => l.KeyShape(ChartLegendKeyShape.Marker).KeySize(12)).VerticalLine(6, "H1 review", target).VerticalLine(12, "Year end", target)
+            .Legend(n => n.Item(ChartLegendItem.Line("Review month", target, ChartLegendItem.ReferenceDash, 1.6)));
         break;
 }
 
@@ -53,7 +53,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class LegendControlRecipe {

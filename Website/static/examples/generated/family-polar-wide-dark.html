@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Directional readings with numeric angles, degree captions and optional reversed angles.&lt;/summary&gt;
@@ -117,7 +117,7 @@ public static class PolarRecipe {
         if (variant is &quot;angular-reversal&quot; or &quot;compact-angular-reversal&quot;) return Reversed();
         var observed = new ChartSeries(new ChartSeriesId(&quot;observed&quot;), &quot;Observed&quot;, ChartSeriesKind.Polar,
             Enumerable.Range(0, 6).Select(index =&gt; new ChartPoint(index * Math.PI / 3, 25 + index * 7)));
-        var chart = Chart.Create().AddSeries(observed).XAxis(axis =&gt; axis.LabelFormatter = Degrees);
+        var chart = new Chart().Series(observed).XAxis(axis =&gt; axis.LabelFormatter = Degrees);
         if (variant == &quot;options&quot;) {
             chart.Options.YAxis.Bounds(0, 100);
             chart.Options.YAxis.TickCount = 6;
@@ -134,9 +134,9 @@ public static class PolarRecipe {
             angles.Select((angle, index) =&gt; new ChartPoint(angle, readings[index])));
         var target = new ChartSeries(new ChartSeriesId(&quot;target&quot;), &quot;Expected&quot;, ChartSeriesKind.Polar,
             angles.Select((angle, index) =&gt; new ChartPoint(angle, expected[index])));
-        return Chart.Create().YAxis(y =&gt; y.Bounds(0, 100)).DataLabels(false)
+        return new Chart().YAxis(y =&gt; y.Bounds(0, 100)).DataLabels(false)
             .XAxis(axis =&gt; { axis.LabelFormatter = Degrees; axis.Reversed(); })
-            .AddSeries(observed).AddSeries(target);
+            .Series(observed).Series(target);
     }
 
     private static string Degrees(double angle) =&gt; (angle * 180 / Math.PI).ToString(&quot;0&quot;, System.Globalization.CultureInfo.InvariantCulture) + &quot;&#176;&quot;;
@@ -166,7 +166,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Directional readings with numeric angles, degree captions and optional reversed angles.&lt;/summary&gt;
@@ -178,7 +178,7 @@ public static class PolarRecipe {
         if (variant is &quot;angular-reversal&quot; or &quot;compact-angular-reversal&quot;) return Reversed();
         var observed = new ChartSeries(new ChartSeriesId(&quot;observed&quot;), &quot;Observed&quot;, ChartSeriesKind.Polar,
             Enumerable.Range(0, 6).Select(index =&gt; new ChartPoint(index * Math.PI / 3, 25 + index * 7)));
-        var chart = Chart.Create().AddSeries(observed).XAxis(axis =&gt; axis.LabelFormatter = Degrees);
+        var chart = new Chart().Series(observed).XAxis(axis =&gt; axis.LabelFormatter = Degrees);
         if (variant == &quot;options&quot;) {
             chart.Options.YAxis.Bounds(0, 100);
             chart.Options.YAxis.TickCount = 6;
@@ -195,9 +195,9 @@ public static class PolarRecipe {
             angles.Select((angle, index) =&gt; new ChartPoint(angle, readings[index])));
         var target = new ChartSeries(new ChartSeriesId(&quot;target&quot;), &quot;Expected&quot;, ChartSeriesKind.Polar,
             angles.Select((angle, index) =&gt; new ChartPoint(angle, expected[index])));
-        return Chart.Create().YAxis(y =&gt; y.Bounds(0, 100)).DataLabels(false)
+        return new Chart().YAxis(y =&gt; y.Bounds(0, 100)).DataLabels(false)
             .XAxis(axis =&gt; { axis.LabelFormatter = Degrees; axis.Reversed(); })
-            .AddSeries(observed).AddSeries(target);
+            .Series(observed).Series(target);
     }
 
     private static string Degrees(double angle) =&gt; (angle * 180 / Math.PI).ToString(&quot;0&quot;, System.Globalization.CultureInfo.InvariantCulture) + &quot;&#176;&quot;;

@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Regional requests and follow-ups encoded as numeric angular bars.&lt;/summary&gt;
@@ -117,9 +117,9 @@ public static class RadialBarRecipe {
         if (variant is &quot;all-labels&quot; or &quot;compact-all-labels&quot;) return AllLabels();
         var requests = new ChartSeries(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, ChartSeriesKind.RadialBar, Points(1200, 950, 680, 1050));
         var followUps = new ChartSeries(new ChartSeriesId(&quot;follow-ups&quot;), &quot;Follow-ups&quot;, ChartSeriesKind.RadialBar, Points(320, 410, 260, 360));
-        var chart = Chart.Create().XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;)
+        var chart = new Chart().XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;)
             .RadialGeometry(new ChartRadialGeometryOptions(-90, 180, .22, .22, .15))
-            .AddSeries(requests).AddSeries(followUps).DataLabels().DataLabels(d =&gt; d.Placement(ChartDataLabelPlacement.Inside));
+            .Series(requests).Series(followUps).DataLabels().DataLabels(d =&gt; d.Placement(ChartDataLabelPlacement.Inside));
         if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             requests.StackGroup(&quot;work&quot;).NormalizedTo(100);
             followUps.StackGroup(&quot;work&quot;).NormalizedTo(100).PointFillPattern(1, ChartFillPattern.DiagonalForward);
@@ -140,10 +140,10 @@ public static class RadialBarRecipe {
     private static Chart AllLabels() {
         var requests = new ChartSeries(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, ChartSeriesKind.RadialBar,
             Enumerable.Range(1, 20).Select(index =&gt; new ChartPoint(index, 500 + index * 20)));
-        var chart = Chart.Create().XLabels(Enumerable.Range(1, 20).Select(index =&gt; &quot;Region &quot; + index + &quot; request volume&quot;).ToArray())
+        var chart = new Chart().XLabels(Enumerable.Range(1, 20).Select(index =&gt; &quot;Region &quot; + index + &quot; request volume&quot;).ToArray())
             .RadialGeometry(new ChartRadialGeometryOptions(-75, 195, .2, .25, .1))
             .YAxis(y =&gt; y.Bounds(0, 1500)).DataLabels(false).XAxis(x =&gt; x.Title(&quot;All region captions; overlaps are intentional&quot;))
-            .XAxis(axis =&gt; axis.LabelDensity = ChartLabelDensity.All).AddSeries(requests);
+            .XAxis(axis =&gt; axis.LabelDensity = ChartLabelDensity.All).Series(requests);
         chart.Options.YAxis.Visible = false;
         return chart;
     }
@@ -175,7 +175,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Regional requests and follow-ups encoded as numeric angular bars.&lt;/summary&gt;
@@ -187,9 +187,9 @@ public static class RadialBarRecipe {
         if (variant is &quot;all-labels&quot; or &quot;compact-all-labels&quot;) return AllLabels();
         var requests = new ChartSeries(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, ChartSeriesKind.RadialBar, Points(1200, 950, 680, 1050));
         var followUps = new ChartSeries(new ChartSeriesId(&quot;follow-ups&quot;), &quot;Follow-ups&quot;, ChartSeriesKind.RadialBar, Points(320, 410, 260, 360));
-        var chart = Chart.Create().XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;)
+        var chart = new Chart().XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;)
             .RadialGeometry(new ChartRadialGeometryOptions(-90, 180, .22, .22, .15))
-            .AddSeries(requests).AddSeries(followUps).DataLabels().DataLabels(d =&gt; d.Placement(ChartDataLabelPlacement.Inside));
+            .Series(requests).Series(followUps).DataLabels().DataLabels(d =&gt; d.Placement(ChartDataLabelPlacement.Inside));
         if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             requests.StackGroup(&quot;work&quot;).NormalizedTo(100);
             followUps.StackGroup(&quot;work&quot;).NormalizedTo(100).PointFillPattern(1, ChartFillPattern.DiagonalForward);
@@ -210,10 +210,10 @@ public static class RadialBarRecipe {
     private static Chart AllLabels() {
         var requests = new ChartSeries(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, ChartSeriesKind.RadialBar,
             Enumerable.Range(1, 20).Select(index =&gt; new ChartPoint(index, 500 + index * 20)));
-        var chart = Chart.Create().XLabels(Enumerable.Range(1, 20).Select(index =&gt; &quot;Region &quot; + index + &quot; request volume&quot;).ToArray())
+        var chart = new Chart().XLabels(Enumerable.Range(1, 20).Select(index =&gt; &quot;Region &quot; + index + &quot; request volume&quot;).ToArray())
             .RadialGeometry(new ChartRadialGeometryOptions(-75, 195, .2, .25, .1))
             .YAxis(y =&gt; y.Bounds(0, 1500)).DataLabels(false).XAxis(x =&gt; x.Title(&quot;All region captions; overlaps are intentional&quot;))
-            .XAxis(axis =&gt; axis.LabelDensity = ChartLabelDensity.All).AddSeries(requests);
+            .XAxis(axis =&gt; axis.LabelDensity = ChartLabelDensity.All).Series(requests);
         chart.Options.YAxis.Visible = false;
         return chart;
     }

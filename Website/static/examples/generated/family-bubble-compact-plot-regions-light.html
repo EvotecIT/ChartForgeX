@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows work queues against bounded target and review regions.&lt;/summary&gt;
@@ -121,12 +121,12 @@ public static class BubblePlotRegionsRecipe {
             new ChartBubble(1.2, 8.2, 12), new ChartBubble(3.2, 5.1, 36), new ChartBubble(5.9, 4.2, 20),
             new ChartBubble(8.1, 3.8, 49), new ChartBubble(8.7, 7.9, 16)
         });
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
-            .XAxis(x =&gt; x.Title(&quot;Delay (hours)&quot;)).YAxis(y =&gt; y.Title(&quot;Available capacity (score)&quot;)).AddSeries(queues)
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
+            .XAxis(x =&gt; x.Title(&quot;Delay (hours)&quot;)).YAxis(y =&gt; y.Title(&quot;Available capacity (score)&quot;)).Series(queues)
             .Bubble(options =&gt; { options.MinimumRadius = 5; options.MaximumRadius = 14; })
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
                 label: &quot;Target&quot;, opacity: .16))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 7, yMaximum: 3, label: &quot;Review&quot;, opacity: .18));
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 7, yMaximum: 3, label: &quot;Review&quot;, opacity: .18));
     }
 }
 </code></pre><pre data-visual-theme="dark"><code data-example-source>#region Setup
@@ -154,7 +154,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows work queues against bounded target and review regions.&lt;/summary&gt;
@@ -170,12 +170,12 @@ public static class BubblePlotRegionsRecipe {
             new ChartBubble(1.2, 8.2, 12), new ChartBubble(3.2, 5.1, 36), new ChartBubble(5.9, 4.2, 20),
             new ChartBubble(8.1, 3.8, 49), new ChartBubble(8.7, 7.9, 16)
         });
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
-            .XAxis(x =&gt; x.Title(&quot;Delay (hours)&quot;)).YAxis(y =&gt; y.Title(&quot;Available capacity (score)&quot;)).AddSeries(queues)
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).DataLabels(false)
+            .XAxis(x =&gt; x.Title(&quot;Delay (hours)&quot;)).YAxis(y =&gt; y.Title(&quot;Available capacity (score)&quot;)).Series(queues)
             .Bubble(options =&gt; { options.MinimumRadius = 5; options.MaximumRadius = 14; })
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
                 label: &quot;Target&quot;, opacity: .16))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 7, yMaximum: 3, label: &quot;Review&quot;, opacity: .18));
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ba6d67&quot;), xMinimum: 7, yMaximum: 3, label: &quot;Review&quot;, opacity: .18));
     }
 }
 </code></pre></section></main><footer><a href="catalog.html">Explore more examples</a><a href="fonts/OFL.txt">Font license</a></footer><script data-gallery-script>(() => {

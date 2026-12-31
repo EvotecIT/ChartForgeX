@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Bars, a forecast area and an observed line share daily categories, including explicit missing and empty states.</summary>
@@ -46,8 +46,8 @@ public static class ComparisonRecipe {
                 : colors.Palette.Take(3).ToArray();
             observed.Color(selected[0]); expected.Color(selected[1]); capacity.Color(selected[2]);
         }
-        return Chart.Create().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
-            .AddSeries(capacity).AddSeries(expected).AddSeries(observed);
+        return new Chart().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
+            .Series(capacity).Series(expected).Series(observed);
     }
 
     private static IEnumerable<ChartPoint> Points(int count, string variant, int series, bool allowBreaks = true) {

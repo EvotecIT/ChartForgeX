@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds running-balance waterfalls with signed changes and explicit checkpoints.&lt;/summary&gt;
@@ -124,7 +124,7 @@ public static class WaterfallRecipe {
             imported.Series[0].UpdateWaterfallItem(3, ChartWaterfallItem.Delta(4, -125));
             return imported;
         }
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;) {
             var horizontal = variant is &quot;horizontal&quot; or &quot;compact-horizontal&quot;;
             var movement = ChartSeries.CreateWaterfall(new ChartSeriesId(&quot;movement&quot;), &quot;Movement&quot;, new[] {
@@ -134,7 +134,7 @@ public static class WaterfallRecipe {
             }).ObservationId(3, new ChartObservationId(&quot;cost-change&quot;))
                 .ObservationId(4, new ChartObservationId(&quot;cost-checkpoint&quot;))
                 .PointColor(4, ChartColor.FromHex(&quot;#A5358A&quot;));
-            chart.XLabels(&quot;Open&quot;, &quot;Adjust&quot;, &quot;Stage&quot;, &quot;Costs&quot;, &quot;Cost sum&quot;, &quot;Recover&quot;, &quot;Balance&quot;).AddSeries(movement)
+            chart.XLabels(&quot;Open&quot;, &quot;Adjust&quot;, &quot;Stage&quot;, &quot;Costs&quot;, &quot;Cost sum&quot;, &quot;Recover&quot;, &quot;Balance&quot;).Series(movement)
                 .Waterfall(options =&gt; options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
             if (horizontal) chart.XAxis(x =&gt; x.Title(&quot;Running balance&quot;)).YAxis(y =&gt; y.Title(&quot;Stage&quot;)).Bars(b =&gt; b.Style(ChartBarStyle.SegmentedCapsule));
             else chart.YAxis(y =&gt; y.Title(&quot;Running balance&quot;));
@@ -146,7 +146,7 @@ public static class WaterfallRecipe {
             var changes = new ChartSeries(new ChartSeriesId(&quot;changes&quot;), &quot;Changes&quot;, ChartSeriesKind.Waterfall, new[] {
                 new ChartPoint(1, 60), new ChartPoint(2, -15), new ChartPoint(3, 25), new ChartPoint(4, -10), new ChartPoint(5, 12)
             });
-            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Total&quot;).AddSeries(changes);
+            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Total&quot;).Series(changes);
         }
         return chart;
     }
@@ -176,7 +176,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds running-balance waterfalls with signed changes and explicit checkpoints.&lt;/summary&gt;
@@ -195,7 +195,7 @@ public static class WaterfallRecipe {
             imported.Series[0].UpdateWaterfallItem(3, ChartWaterfallItem.Delta(4, -125));
             return imported;
         }
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;) {
             var horizontal = variant is &quot;horizontal&quot; or &quot;compact-horizontal&quot;;
             var movement = ChartSeries.CreateWaterfall(new ChartSeriesId(&quot;movement&quot;), &quot;Movement&quot;, new[] {
@@ -205,7 +205,7 @@ public static class WaterfallRecipe {
             }).ObservationId(3, new ChartObservationId(&quot;cost-change&quot;))
                 .ObservationId(4, new ChartObservationId(&quot;cost-checkpoint&quot;))
                 .PointColor(4, ChartColor.FromHex(&quot;#A5358A&quot;));
-            chart.XLabels(&quot;Open&quot;, &quot;Adjust&quot;, &quot;Stage&quot;, &quot;Costs&quot;, &quot;Cost sum&quot;, &quot;Recover&quot;, &quot;Balance&quot;).AddSeries(movement)
+            chart.XLabels(&quot;Open&quot;, &quot;Adjust&quot;, &quot;Stage&quot;, &quot;Costs&quot;, &quot;Cost sum&quot;, &quot;Recover&quot;, &quot;Balance&quot;).Series(movement)
                 .Waterfall(options =&gt; options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
             if (horizontal) chart.XAxis(x =&gt; x.Title(&quot;Running balance&quot;)).YAxis(y =&gt; y.Title(&quot;Stage&quot;)).Bars(b =&gt; b.Style(ChartBarStyle.SegmentedCapsule));
             else chart.YAxis(y =&gt; y.Title(&quot;Running balance&quot;));
@@ -217,7 +217,7 @@ public static class WaterfallRecipe {
             var changes = new ChartSeries(new ChartSeriesId(&quot;changes&quot;), &quot;Changes&quot;, ChartSeriesKind.Waterfall, new[] {
                 new ChartPoint(1, 60), new ChartPoint(2, -15), new ChartPoint(3, 25), new ChartPoint(4, -10), new ChartPoint(5, 12)
             });
-            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Total&quot;).AddSeries(changes);
+            chart.XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Total&quot;).Series(changes);
         }
         return chart;
     }

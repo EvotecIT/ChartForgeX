@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Overlapping and open incidents share a deliberate current instant.&lt;/summary&gt;
@@ -121,10 +121,10 @@ public static class GanttLaneRecipe {
         var secondary = ChartSeries.CreateGanttLane(new ChartSeriesId(&quot;secondary&quot;), &quot;Secondary&quot;, new[] {
             new ChartGanttLaneItem(start.AddHours(2), start.AddHours(6), &quot;warning&quot;, &quot;Maintenance&quot;)
         }, &quot;Production&quot;);
-        return Chart.Create().StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
+        return new Chart().StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
             new ChartStateCategory(&quot;warning&quot;, &quot;Review&quot;, colors.Status.Medium.Fill, ChartStatePattern.Hatched),
             new ChartStateCategory(&quot;critical&quot;, &quot;Unavailable&quot;, colors.Status.Critical.Fill, ChartStatePattern.CrossHatched))
-            .GanttLaneNow(start.AddHours(12)).AddSeries(primary).AddSeries(secondary);
+            .GanttLaneNow(start.AddHours(12)).Series(primary).Series(secondary);
     }
 }
 </code></pre><pre data-visual-theme="dark"><code data-example-source>#region Setup
@@ -152,7 +152,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Overlapping and open incidents share a deliberate current instant.&lt;/summary&gt;
@@ -168,10 +168,10 @@ public static class GanttLaneRecipe {
         var secondary = ChartSeries.CreateGanttLane(new ChartSeriesId(&quot;secondary&quot;), &quot;Secondary&quot;, new[] {
             new ChartGanttLaneItem(start.AddHours(2), start.AddHours(6), &quot;warning&quot;, &quot;Maintenance&quot;)
         }, &quot;Production&quot;);
-        return Chart.Create().StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
+        return new Chart().StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
             new ChartStateCategory(&quot;warning&quot;, &quot;Review&quot;, colors.Status.Medium.Fill, ChartStatePattern.Hatched),
             new ChartStateCategory(&quot;critical&quot;, &quot;Unavailable&quot;, colors.Status.Critical.Fill, ChartStatePattern.CrossHatched))
-            .GanttLaneNow(start.AddHours(12)).AddSeries(primary).AddSeries(secondary);
+            .GanttLaneNow(start.AddHours(12)).Series(primary).Series(secondary);
     }
 }
 </code></pre></section></main><footer><a href="catalog.html">Explore more examples</a><a href="fonts/OFL.txt">Font license</a></footer><script data-gallery-script>(() => {

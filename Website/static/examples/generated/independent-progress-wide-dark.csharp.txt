@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Identified progress rows retain their own measurement domain and source units.</summary>
@@ -37,7 +37,7 @@ public static class IndependentProgressRecipe {
         }).ObservationId(0, new ChartObservationId("reviewed"))
             .ObservationId(1, new ChartObservationId("verified"))
             .ObservationId(2, new ChartObservationId("temperature"));
-        return Chart.Create().Size(variant == "compact" ? 390 : 760, 340).Title("Progress in each row's units")
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(rows);
+        return new Chart().Size(variant == "compact" ? 390 : 760, 340).Title("Progress in each row's units")
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(rows);
     }
 }

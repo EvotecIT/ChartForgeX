@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(2, 8)));
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Authored requests and utilization retain outside observations while selecting X 2–8 for rendering.&lt;/summary&gt;
@@ -115,14 +115,14 @@ public static class StepLineViewportRecipe {
         var observed = new ChartSeries(new ChartSeriesId(&quot;observed&quot;), &quot;Observed&quot;, ChartSeriesKind.StepLine,
             Points(88, 44, 34, 56, 46, 64, 42, 58, 50, 38, 82)).Markers(markers =&gt; markers.Radius = 3);
         observed.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
-        var chart = Chart.Create().XAxis(x =&gt; x.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(x =&gt; x.Bounds(0, 10)).DataLabels().AddSeries(observed);
+        var chart = new Chart().XAxis(x =&gt; x.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(x =&gt; x.Bounds(0, 10)).DataLabels().Series(observed);
         if (!compact) {
             observed.ShowDataLabels(false);
             var utilization = new ChartSeries(new ChartSeriesId(&quot;utilization&quot;), &quot;Utilization&quot;, ChartSeriesKind.StepLine,
                 Points(96, 72, 48, 61, 55, 76, 49, 67, 59, 84, 100))
                 .SecondaryAxis().Markers(markers =&gt; markers.Radius = 3);
             utilization.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
-            chart.AddSeries(utilization).SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
+            chart.Series(utilization).SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
             chart.Options.SecondaryYAxis.TickCount = 4;
         }
         chart.Options.XAxis.Reversed();
@@ -158,7 +158,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(2, 8)));
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Authored requests and utilization retain outside observations while selecting X 2–8 for rendering.&lt;/summary&gt;
@@ -168,14 +168,14 @@ public static class StepLineViewportRecipe {
         var observed = new ChartSeries(new ChartSeriesId(&quot;observed&quot;), &quot;Observed&quot;, ChartSeriesKind.StepLine,
             Points(88, 44, 34, 56, 46, 64, 42, 58, 50, 38, 82)).Markers(markers =&gt; markers.Radius = 3);
         observed.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
-        var chart = Chart.Create().XAxis(x =&gt; x.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(x =&gt; x.Bounds(0, 10)).DataLabels().AddSeries(observed);
+        var chart = new Chart().XAxis(x =&gt; x.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(x =&gt; x.Bounds(0, 10)).DataLabels().Series(observed);
         if (!compact) {
             observed.ShowDataLabels(false);
             var utilization = new ChartSeries(new ChartSeriesId(&quot;utilization&quot;), &quot;Utilization&quot;, ChartSeriesKind.StepLine,
                 Points(96, 72, 48, 61, 55, 76, 49, 67, 59, 84, 100))
                 .SecondaryAxis().Markers(markers =&gt; markers.Radius = 3);
             utilization.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
-            chart.AddSeries(utilization).SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
+            chart.Series(utilization).SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
             chart.Options.SecondaryYAxis.TickCount = 4;
         }
         chart.Options.XAxis.Reversed();

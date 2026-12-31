@@ -19,9 +19,9 @@ var theme = VisualTheme.Graphite();
 var model = TopologyRecipe.Create("compact", mode);
 if ((object)model is TopologyChart topology && topology.DefaultRenderOptions?.FitContentToViewport == false) {
     var natural = topology.Title("Service request topology").Subtitle("The same source fitted to a compact viewport").Theme(theme).ThemeMode(mode).ToVisualArtifact();
-    natural.SaveSvg("visual.svg");
+    natural.Save("visual.svg");
     File.WriteAllBytes("visual.png", natural.ToPng());
-    File.WriteAllText("visual.html", natural.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+    File.WriteAllText("visual.html", natural.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
     return;
 }
 var context = new VisualRenderContext(
@@ -30,7 +30,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtml());
 #endregion
 
 /// <summary>Creates a service topology or an atlas of the available node shapes.</summary>
@@ -43,7 +43,7 @@ public static class TopologyRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant), variant, "Use wide, expanded, compact or shapes.");
 
         var atlas = variant == "shapes";
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         chart.ThemeMode = mode;
         chart.Id = atlas ? "shape-atlas" : "service-topology";
         chart.DefaultRenderOptions = new TopologyRenderOptions {
@@ -116,11 +116,11 @@ public static class TopologyRecipe {
             Id = "persist", SourceNodeId = "worker", TargetNodeId = "store", Label = "Persist",
             Routing = TopologyEdgeRouting.Orthogonal, Direction = VisualLinkDirection.Forward
         });
-        chart.Legend = TopologyLegend.Create()
-            .AddStatus("Available", TopologyHealthStatus.Healthy)
-            .AddStatus("Review", TopologyHealthStatus.Warning)
-            .AddNodeKind("Service", TopologyNodeKind.Server)
-            .AddEdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
+        chart.Legend = new TopologyLegend()
+            .Status("Available", TopologyHealthStatus.Healthy)
+            .Status("Review", TopologyHealthStatus.Warning)
+            .NodeKind("Service", TopologyNodeKind.Server)
+            .EdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
         return chart;
     }
 }

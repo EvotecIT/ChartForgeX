@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Different measurement units retain independent domains, captions and targets in horizontal or vertical bullet tracks.&lt;/summary&gt;
@@ -119,8 +119,8 @@ public static class IndependentBulletRecipe {
         var queue = ChartSeries.CreateBullet(new ChartSeriesId(&quot;queue&quot;), &quot;Queue&quot;, new ChartBulletValue(1250, 900, 100, 1100, new[] { 500d, 900 }))
             .ObservationId(0, new ChartObservationId(&quot;current&quot;))
             .BulletAxis(axis =&gt; { axis.Reversed = true; axis.TickCount = 3; axis.ValueFormat(ChartValueFormat.Number(&quot;0&#39; jobs&#39;&quot;)); });
-        return Chart.Create().Size(compact ? 390 : 760, vertical ? 480 : 340).Title(&quot;Independent operating measurements&quot;)
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(load).AddSeries(queue)
+        return new Chart().Size(compact ? 390 : 760, vertical ? 480 : 340).Title(&quot;Independent operating measurements&quot;)
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(load).Series(queue)
             .Bullet(options =&gt; { options.IndependentAxes = true; options.Orientation = vertical ? ChartOrientation.Vertical : ChartOrientation.Horizontal; });
     }
 }
@@ -149,7 +149,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Different measurement units retain independent domains, captions and targets in horizontal or vertical bullet tracks.&lt;/summary&gt;
@@ -163,8 +163,8 @@ public static class IndependentBulletRecipe {
         var queue = ChartSeries.CreateBullet(new ChartSeriesId(&quot;queue&quot;), &quot;Queue&quot;, new ChartBulletValue(1250, 900, 100, 1100, new[] { 500d, 900 }))
             .ObservationId(0, new ChartObservationId(&quot;current&quot;))
             .BulletAxis(axis =&gt; { axis.Reversed = true; axis.TickCount = 3; axis.ValueFormat(ChartValueFormat.Number(&quot;0&#39; jobs&#39;&quot;)); });
-        return Chart.Create().Size(compact ? 390 : 760, vertical ? 480 : 340).Title(&quot;Independent operating measurements&quot;)
-            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(load).AddSeries(queue)
+        return new Chart().Size(compact ? 390 : 760, vertical ? 480 : 340).Title(&quot;Independent operating measurements&quot;)
+            .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(load).Series(queue)
             .Bullet(options =&gt; { options.IndependentAxes = true; options.Orientation = vertical ? ChartOrientation.Vertical : ChartOrientation.Horizontal; });
     }
 }

@@ -26,7 +26,7 @@ var scale = ChartColorScale.Diverging(new[] {
 }, new ChartColorStop(0, ChartColor.FromHex("#D1D5DB")), new[] {
     new ChartColorStop(5, ChartColor.FromHex("#D9A441")), new ChartColorStop(40, ChartColor.FromHex("#B2182B"))
 }).WithLabels("Cold", "Freezing", "Warm").WithNoDataColor(colors.Border);
-var chart = Chart.Create().AddTileMap("Temperature", ChartTileMapCatalog.Get("us-states"),
+var chart = new Chart().TileMap("Temperature", ChartTileMapCatalog.Get("us-states"),
         codes.Select((code, index) => new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId("state-temperatures"))
     .Map(m => m.ShowLabels().ColorScale(scale));
 
@@ -37,5 +37,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

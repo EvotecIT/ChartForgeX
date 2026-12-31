@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats a temperature color dimension independently from processing time.&lt;/summary&gt;
@@ -130,10 +130,10 @@ public static class ScatterColorDimensionRecipe {
             options.LegendStyle = gradient ? ChartColorLegendStyle.Gradient : swatches ? ChartColorLegendStyle.Swatches : ChartColorLegendStyle.Auto;
         });
         return NumericAxes().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .ValueFormat(ChartValueFormat.Number(&quot;0.0 &#39;min&#39;&quot;, CultureInfo.InvariantCulture)).AddSeries(recorded);
+            .ValueFormat(ChartValueFormat.Number(&quot;0.0 &#39;min&#39;&quot;, CultureInfo.InvariantCulture)).Series(recorded);
     }
 
-    private static Chart NumericAxes() =&gt; Chart.Create().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
+    private static Chart NumericAxes() =&gt; new Chart().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
         .XAxis(x =&gt; x.Bounds(0, 100)).YAxis(y =&gt; y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() =&gt; ChartColorScale.Diverging(new[] {
@@ -167,7 +167,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Formats a temperature color dimension independently from processing time.&lt;/summary&gt;
@@ -192,10 +192,10 @@ public static class ScatterColorDimensionRecipe {
             options.LegendStyle = gradient ? ChartColorLegendStyle.Gradient : swatches ? ChartColorLegendStyle.Swatches : ChartColorLegendStyle.Auto;
         });
         return NumericAxes().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .ValueFormat(ChartValueFormat.Number(&quot;0.0 &#39;min&#39;&quot;, CultureInfo.InvariantCulture)).AddSeries(recorded);
+            .ValueFormat(ChartValueFormat.Number(&quot;0.0 &#39;min&#39;&quot;, CultureInfo.InvariantCulture)).Series(recorded);
     }
 
-    private static Chart NumericAxes() =&gt; Chart.Create().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
+    private static Chart NumericAxes() =&gt; new Chart().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
         .XAxis(x =&gt; x.Bounds(0, 100)).YAxis(y =&gt; y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() =&gt; ChartColorScale.Diverging(new[] {

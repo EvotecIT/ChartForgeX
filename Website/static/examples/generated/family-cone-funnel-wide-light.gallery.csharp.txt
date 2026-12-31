@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>A cone funnel: trial sign-ups narrowing to renewed subscriptions, with retention captions.</summary>
@@ -37,8 +37,8 @@ public static class ConeFunnelRecipe {
         };
         var series = new ChartSeries(new ChartSeriesId("customers"), "Customers", ChartSeriesKind.Funnel,
             stages.Select((stage, index) => new ChartPoint(index + 1, stage.Count)));
-        return Chart.Create().Legend(false).DataLabels().XLabels(stages.Select(stage => stage.Name).ToArray())
-            .AddSeries(series).Funnel(options => {
+        return new Chart().Legend(false).DataLabels().XLabels(stages.Select(stage => stage.Name).ToArray())
+            .Series(series).Funnel(options => {
                 options.Form = ChartFunnelForm.Cone;
                 // Stage names and retention sit beside the cone, so narrow stages keep their full captions.
                 options.LabelContent = ChartStageLabelContent.Separate;

@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds a filled area showing weekly capacity use.&lt;/summary&gt;
@@ -117,15 +117,15 @@ public static class AreaRecipe {
         if (variant == &quot;sparse&quot;) {
             var sparse = Enumerable.Range(1, 6).Where(index =&gt; index is 1 or 3 or 6)
                 .Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29, index == 6));
-            return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-                .AddSeries(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, sparse));
+            return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+                .Series(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, sparse));
         }
         // Two weeks of peak cluster capacity in use (%): busy weekdays, quiet weekends and a release on day 10.
         var points = Enumerable.Range(0, 14).Select(index =&gt; new ChartPoint(index + 1,
             Math.Round((index % 7 &gt;= 5 ? 34 : 58) + index * .9 + Math.Sin(index * 1.9) * 6 + (index == 9 ? 14 : 0))));
         var capacity = ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, points);
-        var chart = Chart.Create().XLabels(Enumerable.Range(0, 14).Select(index =&gt; (index + 2) + &quot; Nov&quot;).ToArray())
-            .YAxis(y =&gt; y.Title(&quot;Capacity used (%)&quot;).Bounds(0, 100)).AddSeries(capacity);
+        var chart = new Chart().XLabels(Enumerable.Range(0, 14).Select(index =&gt; (index + 2) + &quot; Nov&quot;).ToArray())
+            .YAxis(y =&gt; y.Title(&quot;Capacity used (%)&quot;).Bounds(0, 100)).Series(capacity);
         if (variant == &quot;options&quot;) {
             capacity.FillPattern(ChartFillPattern.Crosshatch).StateRole(ChartSeriesState.Warning);
             chart.DataLabels();
@@ -158,7 +158,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds a filled area showing weekly capacity use.&lt;/summary&gt;
@@ -170,15 +170,15 @@ public static class AreaRecipe {
         if (variant == &quot;sparse&quot;) {
             var sparse = Enumerable.Range(1, 6).Where(index =&gt; index is 1 or 3 or 6)
                 .Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29, index == 6));
-            return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-                .AddSeries(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, sparse));
+            return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+                .Series(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, sparse));
         }
         // Two weeks of peak cluster capacity in use (%): busy weekdays, quiet weekends and a release on day 10.
         var points = Enumerable.Range(0, 14).Select(index =&gt; new ChartPoint(index + 1,
             Math.Round((index % 7 &gt;= 5 ? 34 : 58) + index * .9 + Math.Sin(index * 1.9) * 6 + (index == 9 ? 14 : 0))));
         var capacity = ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, points);
-        var chart = Chart.Create().XLabels(Enumerable.Range(0, 14).Select(index =&gt; (index + 2) + &quot; Nov&quot;).ToArray())
-            .YAxis(y =&gt; y.Title(&quot;Capacity used (%)&quot;).Bounds(0, 100)).AddSeries(capacity);
+        var chart = new Chart().XLabels(Enumerable.Range(0, 14).Select(index =&gt; (index + 2) + &quot; Nov&quot;).ToArray())
+            .YAxis(y =&gt; y.Title(&quot;Capacity used (%)&quot;).Bounds(0, 100)).Series(capacity);
         if (variant == &quot;options&quot;) {
             capacity.FillPattern(ChartFillPattern.Crosshatch).StateRole(ChartSeriesState.Warning);
             chart.DataLabels();

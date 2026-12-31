@@ -18,8 +18,8 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
-chart.Title("One observed range").AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("expected-range"), "Expected range",
+var chart = new Chart();
+chart.Title("One observed range").Series(ChartSeries.CreateRangeArea(new ChartSeriesId("expected-range"), "Expected range",
     new[] { new ChartRangeBand(0, 0, 7) }).ObservationId(0, new ChartObservationId("only-range")));
 
 #region Output
@@ -29,5 +29,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 
@@ -52,11 +52,11 @@ public static class ServerRenderedRecipe {
                 cssClass: publisher ? "publisher-mark" : "activity-mark",
                 dataAttributes: new Dictionary<string, string> { ["data-day"] = day, ["data-kind"] = publisher ? "publisher" : "update" }));
         }
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Bars(b => b.Stacked().Style(ChartBarStyle.Flat))
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Bars(b => b.Stacked().Style(ChartBarStyle.Flat))
             .Legend(false).XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
             .YAxis(y => y.Bounds(0, 24)).YAxis(axis => { axis.TickCount = 4; axis.IntegerTicks = true; })
-            .AddBar("Updates", updates.Select((value, index) => Point(index, value, false)), Color("--updates", mode))
-            .AddBar("Publisher notes", notes.Select((value, index) => Point(index, value, true)), Color("--publisher-notes", mode));
+            .Bar("Updates", updates.Select((value, index) => Point(index, value, false)), Color("--updates", mode))
+            .Bar("Publisher notes", notes.Select((value, index) => Point(index, value, true)), Color("--publisher-notes", mode));
         chart.Series[0].MarkOptions(new ChartMarkOptions(cssClass: "activity-series",
             dataAttributes: new Dictionary<string, string> { ["data-feed"] = "daily-updates" }));
         chart.Series[1].MarkOptions(new ChartMarkOptions(cssClass: "publisher-series",
@@ -67,13 +67,13 @@ public static class ServerRenderedRecipe {
     /// <summary>Creates three support rows, including an open task and independently current row metadata.</summary>
     public static Chart SupportSchedule(ThemeMode mode = ThemeMode.Light, string summaryPage = "") {
         var chart = Schedule(mode);
-        for (var row = 0; row < 3; row++) chart.AddSeries(SupportRow(row, mode, summaryPage));
+        for (var row = 0; row < 3; row++) chart.Series(SupportRow(row, mode, summaryPage));
         return chart.GanttToday(new DateTime(2026, 7, 15));
     }
 
     /// <summary>Creates one support row for plot-only preparation; HTML owns the row label.</summary>
     public static Chart CreateStrip(int row, ThemeMode mode = ThemeMode.Light, string summaryPage = "") =>
-        Schedule(mode).AddSeries(SupportRow(row, mode, summaryPage));
+        Schedule(mode).Series(SupportRow(row, mode, summaryPage));
 
     /// <summary>Creates an explicit 1 January 2026 to 1 January 2027 domain shared by every strip and the axis.</summary>
     public static ChartStripScale SharedScale() {
@@ -82,7 +82,7 @@ public static class ServerRenderedRecipe {
         return new ChartStripScale(axis);
     }
 
-    private static Chart Schedule(ThemeMode mode) => Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode)
+    private static Chart Schedule(ThemeMode mode) => new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode)
         .Legend(false).Gantt(g => g.OpenEndStyle(ChartGanttOpenEndStyle.Fade))
         .XAxis(x => x.Bounds(new DateTime(2026, 1, 1).ToOADate(), new DateTime(2027, 1, 1).ToOADate()))
         .XAxis(ConfigureTimeAxis);

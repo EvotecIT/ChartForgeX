@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows positive and negative measurements on a diverging heatmap scale.&lt;/summary&gt;
@@ -118,9 +118,9 @@ public static class HeatmapColorScaleRecipe {
             ? ChartColorScale.Diverging(new[] { colors.Status.Critical.Fill }, colors.Surface,
                 new[] { colors.SequentialRamp[2], colors.SequentialRamp[3], colors.SequentialRamp[4] }, 0)
             : ChartColorScale.Diverging(colors.Status.Critical.Fill, colors.Surface, colors.Palette[0], 0);
-        return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
-            .AddHeatmapRow(&quot;Primary&quot;, new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
+            .HeatmapRow(&quot;Primary&quot;, new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(scale.WithValueRange(-20, 20).WithLabels(&quot;Below target&quot;, &quot;Target&quot;, &quot;Above target&quot;)));
     }
 }
@@ -149,7 +149,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows positive and negative measurements on a diverging heatmap scale.&lt;/summary&gt;
@@ -162,9 +162,9 @@ public static class HeatmapColorScaleRecipe {
             ? ChartColorScale.Diverging(new[] { colors.Status.Critical.Fill }, colors.Surface,
                 new[] { colors.SequentialRamp[2], colors.SequentialRamp[3], colors.SequentialRamp[4] }, 0)
             : ChartColorScale.Diverging(colors.Status.Critical.Fill, colors.Surface, colors.Palette[0], 0);
-        return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
-            .AddHeatmapRow(&quot;Primary&quot;, new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
+            .HeatmapRow(&quot;Primary&quot;, new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(scale.WithValueRange(-20, 20).WithLabels(&quot;Below target&quot;, &quot;Target&quot;, &quot;Above target&quot;)));
     }
 }

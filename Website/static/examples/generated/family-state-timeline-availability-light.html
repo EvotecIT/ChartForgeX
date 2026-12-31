@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows 24 hours of availability for nine targets in three sites, with the available share per lane.&lt;/summary&gt;
@@ -115,7 +115,7 @@ public static class AvailabilityLanesRecipe {
         if (variant is not (&quot;availability&quot; or &quot;compact-availability&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().XAxis(x =&gt; x.TimeScale(timeZone: TimeZoneInfo.Utc))
+        var chart = new Chart().XAxis(x =&gt; x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .StateCategories(new ChartStateCategory(&quot;up&quot;, &quot;Up&quot;, colors.Status.Pass.Fill),
                 new ChartStateCategory(&quot;degraded&quot;, &quot;Degraded&quot;, colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory(&quot;down&quot;, &quot;Down&quot;, colors.Status.Critical.Fill, ChartStatePattern.CrossHatched));
@@ -140,7 +140,7 @@ public static class AvailabilityLanesRecipe {
             }
             segments.Add(new ChartStateTimelineSegment(cursor, start.AddHours(24), &quot;up&quot;));
             var available = 1 - down / (24 * 60);
-            chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId(&quot;target-&quot; + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString(&quot;0.0%&quot;, CultureInfo.InvariantCulture)));
+            chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId(&quot;target-&quot; + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString(&quot;0.0%&quot;, CultureInfo.InvariantCulture)));
         }
         return chart;
     }
@@ -178,7 +178,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows 24 hours of availability for nine targets in three sites, with the available share per lane.&lt;/summary&gt;
@@ -188,7 +188,7 @@ public static class AvailabilityLanesRecipe {
         if (variant is not (&quot;availability&quot; or &quot;compact-availability&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 27, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().XAxis(x =&gt; x.TimeScale(timeZone: TimeZoneInfo.Utc))
+        var chart = new Chart().XAxis(x =&gt; x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .StateCategories(new ChartStateCategory(&quot;up&quot;, &quot;Up&quot;, colors.Status.Pass.Fill),
                 new ChartStateCategory(&quot;degraded&quot;, &quot;Degraded&quot;, colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory(&quot;down&quot;, &quot;Down&quot;, colors.Status.Critical.Fill, ChartStatePattern.CrossHatched));
@@ -213,7 +213,7 @@ public static class AvailabilityLanesRecipe {
             }
             segments.Add(new ChartStateTimelineSegment(cursor, start.AddHours(24), &quot;up&quot;));
             var available = 1 - down / (24 * 60);
-            chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId(&quot;target-&quot; + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString(&quot;0.0%&quot;, CultureInfo.InvariantCulture)));
+            chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId(&quot;target-&quot; + index.ToString(CultureInfo.InvariantCulture)), name, segments, site, available.ToString(&quot;0.0%&quot;, CultureInfo.InvariantCulture)));
         }
         return chart;
     }

@@ -23,13 +23,13 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Labeled progress rows with a shared maximum and optional track styling.</summary>
 public static class ProgressBarRecipe {
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
-        var chart = Chart.Create().AddProgressBars("Delivery", new[] {
+        var chart = new Chart().ProgressBars("Delivery", new[] {
             new ChartProgressItem("Reviewed", 76), new ChartProgressItem("Verified", 58), new ChartProgressItem("Complete", 42)
         });
         if (variant == "options") chart.Progress(p => p.Max(120).BarThicknessRatio(.42).TrackOpacity(.3));

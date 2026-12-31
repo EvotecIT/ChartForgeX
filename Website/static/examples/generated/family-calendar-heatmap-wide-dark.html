@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows dated activity in a calendar heatmap with Monday-first weeks.&lt;/summary&gt;
@@ -113,8 +113,8 @@ public static class CalendarHeatmapRecipe {
     /// &lt;summary&gt;Creates four months of observations, or a shorter sparse window.&lt;/summary&gt;
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
-        return Chart.Create().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Observations&quot;, Enumerable.Range(0, variant == &quot;sparse&quot; ? 35 : 120)
+        return new Chart().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
+            .CalendarHeatmap(&quot;Observations&quot;, Enumerable.Range(0, variant == &quot;sparse&quot; ? 35 : 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 7 % 13)),
                 id: new ChartSeriesId(&quot;daily-observations&quot;));
@@ -145,7 +145,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows dated activity in a calendar heatmap with Monday-first weeks.&lt;/summary&gt;
@@ -153,8 +153,8 @@ public static class CalendarHeatmapRecipe {
     /// &lt;summary&gt;Creates four months of observations, or a shorter sparse window.&lt;/summary&gt;
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
-        return Chart.Create().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
-            .AddCalendarHeatmap(&quot;Observations&quot;, Enumerable.Range(0, variant == &quot;sparse&quot; ? 35 : 120)
+        return new Chart().Calendar(options =&gt; options.FirstDayOfWeek = DayOfWeek.Monday)
+            .CalendarHeatmap(&quot;Observations&quot;, Enumerable.Range(0, variant == &quot;sparse&quot; ? 35 : 120)
                 .Where(index =&gt; index % 7 != 0 &amp;&amp; index % 9 != 0)
                 .Select(index =&gt; new ChartCalendarHeatmapItem(new DateTime(2026, 1, 1).AddDays(index), index * 7 % 13)),
                 id: new ChartSeriesId(&quot;daily-observations&quot;));

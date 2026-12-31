@@ -18,7 +18,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().AddSankey("Requests", new[] {
+var chart = new Chart().Sankey("Requests", new[] {
     new ChartNode("received", "Received"), new ChartNode("review", "Review"), new ChartNode("ready", "Ready")
 }, new[] {
     new ChartFlowLink("standard", "received", "review", 60),
@@ -40,5 +40,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

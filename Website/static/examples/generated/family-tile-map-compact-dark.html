@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map showing service coverage by state.&lt;/summary&gt;
@@ -115,7 +115,7 @@ public static class TileMapRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;compact-options&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
 
-        return Chart.Create().AddTileMap(&quot;Observations&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;), new[] {
+        return new Chart().TileMap(&quot;Observations&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;), new[] {
                 new ChartRegionMapItem(&quot;CA&quot;, 82), new ChartRegionMapItem(&quot;TX&quot;, 64),
                 new ChartRegionMapItem(&quot;NY&quot;, 91), new ChartRegionMapItem(&quot;FL&quot;, 47),
                 new ChartRegionMapItem(&quot;WA&quot;, 74), new ChartRegionMapItem(&quot;IL&quot;, 58),
@@ -149,7 +149,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map showing service coverage by state.&lt;/summary&gt;
@@ -159,7 +159,7 @@ public static class TileMapRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;compact-options&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
 
-        return Chart.Create().AddTileMap(&quot;Observations&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;), new[] {
+        return new Chart().TileMap(&quot;Observations&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;), new[] {
                 new ChartRegionMapItem(&quot;CA&quot;, 82), new ChartRegionMapItem(&quot;TX&quot;, 64),
                 new ChartRegionMapItem(&quot;NY&quot;, 91), new ChartRegionMapItem(&quot;FL&quot;, 47),
                 new ChartRegionMapItem(&quot;WA&quot;, 74), new ChartRegionMapItem(&quot;IL&quot;, 58),

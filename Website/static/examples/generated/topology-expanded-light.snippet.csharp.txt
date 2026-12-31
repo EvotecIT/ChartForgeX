@@ -18,7 +18,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = TopologyChart.Create();
+var chart = new TopologyChart();
 chart.ThemeMode = mode;
 chart.Id = "service-topology";
 chart.DefaultRenderOptions = new TopologyRenderOptions {
@@ -69,18 +69,18 @@ chart.Edges.Add(new TopologyEdge {
     Id = "persist", SourceNodeId = "worker", TargetNodeId = "store", Label = "Persist",
     Routing = TopologyEdgeRouting.Orthogonal, Direction = VisualLinkDirection.Forward
 });
-chart.Legend = TopologyLegend.Create()
-    .AddStatus("Available", TopologyHealthStatus.Healthy)
-    .AddStatus("Review", TopologyHealthStatus.Warning)
-    .AddNodeKind("Service", TopologyNodeKind.Server)
-    .AddEdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
+chart.Legend = new TopologyLegend()
+    .Status("Available", TopologyHealthStatus.Healthy)
+    .Status("Review", TopologyHealthStatus.Warning)
+    .NodeKind("Service", TopologyNodeKind.Server)
+    .EdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
 
 #region Output
 if ((object)chart is TopologyChart topology && topology.DefaultRenderOptions?.FitContentToViewport == false) {
     var natural = topology.Title("Service request topology").Subtitle("Groups, status, details and routed links").Theme(theme).ThemeMode(mode).ToVisualArtifact();
-    natural.SaveSvg("visual.svg");
+    natural.Save("visual.svg");
     File.WriteAllBytes("visual.png", natural.ToPng());
-    File.WriteAllText("visual.html", natural.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+    File.WriteAllText("visual.html", natural.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
     return;
 }
 var context = new VisualRenderContext(
@@ -89,5 +89,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtml());
 #endregion

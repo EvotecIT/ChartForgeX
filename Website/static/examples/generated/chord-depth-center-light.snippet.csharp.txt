@@ -29,7 +29,7 @@ var source = ChartSeries.CreateChord(new ChartSeriesId("service-transfers"), "Tr
     new ChartFlowLink("data-self", "data", "data", 2, 0),
     new ChartFlowLink("zero", "ops", "api", 0, null)
 });
-var chart = Chart.Create().AddSeries(source).Title("Directed service transfers")
+var chart = new Chart().Series(source).Title("Directed service transfers")
     .Size(800, 520).Legend(false)
     .Theme(VisualTheme.Graphite()).ThemeMode(mode);
 source.FlowStyle("api-priority", new ChartFlowStyle(stroke: ChartColor.FromHex("#A56421"),
@@ -49,5 +49,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

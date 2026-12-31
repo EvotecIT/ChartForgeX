@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Groups rectangular matrix columns and source row slots through the ordinary axis-label owner.&lt;/summary&gt;
@@ -118,22 +118,22 @@ public static class HeatmapHierarchicalAxesRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;states-wide&quot; or &quot;states-compact&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant.EndsWith(&quot;compact&quot;, StringComparison.Ordinal); var states = variant.StartsWith(&quot;states&quot;, StringComparison.Ordinal);
         var theme = VisualTheme.Graphite(); var colors = theme.Resolve(mode);
-        var chart = Chart.Create().Size(compact ? 390 : 1000, 560).Theme(theme).ThemeMode(mode)
+        var chart = new Chart().Size(compact ? 390 : 1000, 560).Theme(theme).ThemeMode(mode)
             .Title(states ? &quot;Service states by region and work window&quot; : &quot;Service measurements by region and work window&quot;)
             .XAxis(x =&gt; x.Title(&quot;Work window&quot;)).YAxis(y =&gt; y.Title(&quot;Source row slots&quot;)).DataLabels(false)
             .Heatmap(h =&gt; h.CellGap(3));
         if (states) {
             chart.StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
                 new ChartStateCategory(&quot;review&quot;, &quot;Review&quot;, colors.Status.Medium.Fill));
-            chart.AddSeries(States(&quot;west&quot;, &quot;West service&quot;, new[] { &quot;pass&quot;, null, &quot;review&quot;, &quot;pass&quot; }));
-            chart.AddSeries(States(&quot;unknown&quot;, &quot;Unknown service&quot;, new string?[] { null, null, null, null }));
-            chart.AddSeries(States(&quot;east&quot;, &quot;East service&quot;, new[] { &quot;review&quot;, &quot;pass&quot;, &quot;pass&quot;, &quot;review&quot; }));
-            chart.AddSeries(States(&quot;return&quot;, &quot;Return service&quot;, new[] { null, &quot;pass&quot;, &quot;review&quot;, &quot;pass&quot; }));
+            chart.Series(States(&quot;west&quot;, &quot;West service&quot;, new[] { &quot;pass&quot;, null, &quot;review&quot;, &quot;pass&quot; }));
+            chart.Series(States(&quot;unknown&quot;, &quot;Unknown service&quot;, new string?[] { null, null, null, null }));
+            chart.Series(States(&quot;east&quot;, &quot;East service&quot;, new[] { &quot;review&quot;, &quot;pass&quot;, &quot;pass&quot;, &quot;review&quot; }));
+            chart.Series(States(&quot;return&quot;, &quot;Return service&quot;, new[] { null, &quot;pass&quot;, &quot;review&quot;, &quot;pass&quot; }));
         } else {
-            chart.AddHeatmapRow(&quot;West service&quot;, new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId(&quot;west&quot;))
-                .AddHeatmapRow(&quot;Unknown service&quot;, new double?[] { null, null, null, null }, id: new ChartSeriesId(&quot;unknown&quot;))
-                .AddHeatmapRow(&quot;East service&quot;, new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId(&quot;east&quot;))
-                .AddHeatmapRow(&quot;Return service&quot;, new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId(&quot;return&quot;));
+            chart.HeatmapRow(&quot;West service&quot;, new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId(&quot;west&quot;))
+                .HeatmapRow(&quot;Unknown service&quot;, new double?[] { null, null, null, null }, id: new ChartSeriesId(&quot;unknown&quot;))
+                .HeatmapRow(&quot;East service&quot;, new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId(&quot;east&quot;))
+                .HeatmapRow(&quot;Return service&quot;, new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId(&quot;return&quot;));
             foreach (var row in chart.Series) row.ObservationIds(row.Points.Select(point =&gt; new ChartObservationId(&quot;column-&quot; + point.X.ToString(&quot;0&quot;, CultureInfo.InvariantCulture))));
             chart.Heatmap(h =&gt; h.ColorScale(ChartColorScale.Sequential(colors.Surface, colors.Accent).WithValueRange(0, 24)));
         }
@@ -179,7 +179,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Groups rectangular matrix columns and source row slots through the ordinary axis-label owner.&lt;/summary&gt;
@@ -192,22 +192,22 @@ public static class HeatmapHierarchicalAxesRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;states-wide&quot; or &quot;states-compact&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant.EndsWith(&quot;compact&quot;, StringComparison.Ordinal); var states = variant.StartsWith(&quot;states&quot;, StringComparison.Ordinal);
         var theme = VisualTheme.Graphite(); var colors = theme.Resolve(mode);
-        var chart = Chart.Create().Size(compact ? 390 : 1000, 560).Theme(theme).ThemeMode(mode)
+        var chart = new Chart().Size(compact ? 390 : 1000, 560).Theme(theme).ThemeMode(mode)
             .Title(states ? &quot;Service states by region and work window&quot; : &quot;Service measurements by region and work window&quot;)
             .XAxis(x =&gt; x.Title(&quot;Work window&quot;)).YAxis(y =&gt; y.Title(&quot;Source row slots&quot;)).DataLabels(false)
             .Heatmap(h =&gt; h.CellGap(3));
         if (states) {
             chart.StateCategories(new ChartStateCategory(&quot;pass&quot;, &quot;Available&quot;, colors.Status.Pass.Fill),
                 new ChartStateCategory(&quot;review&quot;, &quot;Review&quot;, colors.Status.Medium.Fill));
-            chart.AddSeries(States(&quot;west&quot;, &quot;West service&quot;, new[] { &quot;pass&quot;, null, &quot;review&quot;, &quot;pass&quot; }));
-            chart.AddSeries(States(&quot;unknown&quot;, &quot;Unknown service&quot;, new string?[] { null, null, null, null }));
-            chart.AddSeries(States(&quot;east&quot;, &quot;East service&quot;, new[] { &quot;review&quot;, &quot;pass&quot;, &quot;pass&quot;, &quot;review&quot; }));
-            chart.AddSeries(States(&quot;return&quot;, &quot;Return service&quot;, new[] { null, &quot;pass&quot;, &quot;review&quot;, &quot;pass&quot; }));
+            chart.Series(States(&quot;west&quot;, &quot;West service&quot;, new[] { &quot;pass&quot;, null, &quot;review&quot;, &quot;pass&quot; }));
+            chart.Series(States(&quot;unknown&quot;, &quot;Unknown service&quot;, new string?[] { null, null, null, null }));
+            chart.Series(States(&quot;east&quot;, &quot;East service&quot;, new[] { &quot;review&quot;, &quot;pass&quot;, &quot;pass&quot;, &quot;review&quot; }));
+            chart.Series(States(&quot;return&quot;, &quot;Return service&quot;, new[] { null, &quot;pass&quot;, &quot;review&quot;, &quot;pass&quot; }));
         } else {
-            chart.AddHeatmapRow(&quot;West service&quot;, new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId(&quot;west&quot;))
-                .AddHeatmapRow(&quot;Unknown service&quot;, new double?[] { null, null, null, null }, id: new ChartSeriesId(&quot;unknown&quot;))
-                .AddHeatmapRow(&quot;East service&quot;, new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId(&quot;east&quot;))
-                .AddHeatmapRow(&quot;Return service&quot;, new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId(&quot;return&quot;));
+            chart.HeatmapRow(&quot;West service&quot;, new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId(&quot;west&quot;))
+                .HeatmapRow(&quot;Unknown service&quot;, new double?[] { null, null, null, null }, id: new ChartSeriesId(&quot;unknown&quot;))
+                .HeatmapRow(&quot;East service&quot;, new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId(&quot;east&quot;))
+                .HeatmapRow(&quot;Return service&quot;, new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId(&quot;return&quot;));
             foreach (var row in chart.Series) row.ObservationIds(row.Points.Select(point =&gt; new ChartObservationId(&quot;column-&quot; + point.X.ToString(&quot;0&quot;, CultureInfo.InvariantCulture))));
             chart.Heatmap(h =&gt; h.ColorScale(ChartColorScale.Sequential(colors.Surface, colors.Accent).WithValueRange(0, 24)));
         }

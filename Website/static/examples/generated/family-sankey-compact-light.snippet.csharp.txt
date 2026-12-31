@@ -37,7 +37,7 @@ for (var index = 0; index < 5; index++) requests.PointColor(index, colors.Palett
 requests.NodeState("completed", ChartSeriesState.Success)
     .NodeState("review", ChartSeriesState.Warning)
     .NodeState("rejected", ChartSeriesState.Danger);
-var chart = Chart.Create().AddSeries(requests);
+var chart = new Chart().Series(requests);
 
 #region Output
 var context = new VisualRenderContext(
@@ -46,5 +46,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

@@ -19,11 +19,11 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 520)).Legend((TopologyLegend?)null);
+var chart = new TopologyChart().Viewport(new TopologyViewport(960, 520)).Legend((TopologyLegend?)null);
 chart.Theme = VisualTheme.Graphite();
 chart.ThemeMode = mode;
 chart.DefaultRenderOptions = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true };
-chart.AddTeam("company", "Northwind Services", new[] {
+chart.Team("company", "Northwind Services", new[] {
     // Wide charts keep each team in one row; compact ones stack every team under its manager.
     Person("avery", "Avery Quinn", "Managing director", policy: null),
     Person("jordan", "Jordan Vale", "Engineering", "avery"),
@@ -43,7 +43,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtml());
 #endregion
 
 static class OrgChartRecipe {

@@ -29,7 +29,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class AxisControlRecipe {
@@ -39,7 +39,7 @@ static class AxisControlRecipe {
     internal static Chart Weekly() {
         var start = new DateTime(2026, 8, 3, 0, 0, 0, DateTimeKind.Utc);
         var days = Enumerable.Range(0, 90).Select(day => new ChartPoint(start.AddDays(day).ToOADate(), 12 + day % 7 * 3 + Math.Round(8 * Math.Sin(day / 9d)))).ToArray();
-        return Chart.Create().YAxis(y => y.Title("Deployments")).AddLine("Deployments", days)
+        return new Chart().YAxis(y => y.Title("Deployments")).Line("Deployments", days)
             .XAxis(axis => axis.TimeScale().TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Week, 2))
                 .MinorTickCount(1).Grid(grid => grid.ShowLines(true).Opacity(.8)));
     }

@@ -18,11 +18,11 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var points = Enumerable.Range(1, 6).Where(index => true)
     .Select(index => new ChartPoint(index, 20 + index * 7 % 29));
 var orders = new ChartSeries(new ChartSeriesId("orders"), "Orders", ChartSeriesKind.HorizontalBar, points);
-chart.XLabels("North", "South", "East", "West", "Central", "Online").AddSeries(orders);
+chart.XLabels("North", "South", "East", "West", "Central", "Online").Series(orders);
 
 #region Output
 var context = new VisualRenderContext(
@@ -31,5 +31,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

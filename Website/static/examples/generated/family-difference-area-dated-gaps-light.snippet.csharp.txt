@@ -23,12 +23,12 @@ var actual = new[] { 42d, 68, 48, 60, 74, 46, 62 };
 var forecast = new[] { 56d, 54, 60, 60, 58, 64, 50 };
 var pairs = new ChartDifferencePoint[actual.Length];
 for (var item = 0; item < pairs.Length; item++) pairs[item] = new ChartDifferencePoint(day.AddDays(item + (item >= 4 ? 2 : 0)), actual[item], forecast[item], item == 4);
-var chart = Chart.Create().XAxis(x => x.Title("Observation date (UTC)"))
+var chart = new Chart().XAxis(x => x.Title("Observation date (UTC)"))
     .YAxis(y => y.Title("Primary reference"));
 chart.XAxis(axis => axis.TimeScale());
 var reference = ChartSeries.CreateLine(new ChartSeriesId("primary-reference"), "Primary reference",
     new[] { new ChartPoint(day, 1), new ChartPoint(day.AddDays(8), 2) });
-chart.AddSeries(reference);
+chart.Series(reference);
 var comparison = ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast", pairs);
 comparison.DifferenceArea(options => {
     options.FirstName = "Actual"; options.SecondName = "Forecast";
@@ -37,7 +37,7 @@ comparison.DifferenceArea(options => {
 }).Markers(markers => markers.Radius = 3);
 comparison.SecondaryAxis().FillPattern(ChartFillPattern.DiagonalForward);
 chart.SecondaryYAxis(s => s.Title("Completed requests"));
-chart.AddSeries(comparison);
+chart.Series(comparison);
 
 #region Output
 var context = new VisualRenderContext(
@@ -46,5 +46,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

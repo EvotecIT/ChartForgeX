@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Captures self-contained artwork and retains fractional counts through the shared pictorial clip owner.&lt;/summary&gt;
@@ -118,10 +118,10 @@ public static class PictorialArtworkRecipe {
             new[] { new ChartPoint(1, 2.5), new ChartPoint(2, 1.25), new ChartPoint(3, .75) })
             .ObservationId(0, new ChartObservationId(&quot;team-a&quot;)).ObservationId(1, new ChartObservationId(&quot;team-b&quot;))
             .ObservationId(2, new ChartObservationId(&quot;team-c&quot;));
-        var chart = Chart.Create().Size(variant == &quot;compact&quot; ? 390 : 900, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(variant == &quot;compact&quot; ? 390 : 900, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title(&quot;Completed assessments by team&quot;).Legend(false).Axes(false).ShowGrid(false)
             .XLabels(&quot;Team A&quot;, &quot;Team B&quot;, &quot;Team C&quot;).Pictorial(p =&gt; p.Columns(4).ValuePerSymbol(1).SvgPath(&quot;M1 1H23V23H1Z M8 8V16H16V8Z&quot;).EmptyOpacity(.16))
-            .ValueFormat(ChartValueFormat.Number(&quot;0.##&#39; units&#39;&quot;, CultureInfo.InvariantCulture)).AddSeries(series);
+            .ValueFormat(ChartValueFormat.Number(&quot;0.##&#39; units&#39;&quot;, CultureInfo.InvariantCulture)).Series(series);
         if (variant != &quot;contour&quot;) {
             chart.Pictorial(p =&gt; p.Artwork(variant == &quot;image&quot; ? ChartPictorialArtwork.FromImage(Image()) : ChartPictorialArtwork.FromSvg(
                 &quot;&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 24 16&#39;&gt;&lt;rect x=&#39;1&#39; y=&#39;1&#39; width=&#39;22&#39; height=&#39;14&#39; rx=&#39;3&#39; fill=&#39;#347B59&#39;/&gt;&lt;path d=&#39;M5 8L10 12L19 4&#39; fill=&#39;none&#39; stroke=&#39;#FFFFFF&#39; stroke-width=&#39;2&#39;/&gt;&lt;/svg&gt;&quot;, 96, 64)));
@@ -170,7 +170,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Captures self-contained artwork and retains fractional counts through the shared pictorial clip owner.&lt;/summary&gt;
@@ -183,10 +183,10 @@ public static class PictorialArtworkRecipe {
             new[] { new ChartPoint(1, 2.5), new ChartPoint(2, 1.25), new ChartPoint(3, .75) })
             .ObservationId(0, new ChartObservationId(&quot;team-a&quot;)).ObservationId(1, new ChartObservationId(&quot;team-b&quot;))
             .ObservationId(2, new ChartObservationId(&quot;team-c&quot;));
-        var chart = Chart.Create().Size(variant == &quot;compact&quot; ? 390 : 900, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(variant == &quot;compact&quot; ? 390 : 900, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title(&quot;Completed assessments by team&quot;).Legend(false).Axes(false).ShowGrid(false)
             .XLabels(&quot;Team A&quot;, &quot;Team B&quot;, &quot;Team C&quot;).Pictorial(p =&gt; p.Columns(4).ValuePerSymbol(1).SvgPath(&quot;M1 1H23V23H1Z M8 8V16H16V8Z&quot;).EmptyOpacity(.16))
-            .ValueFormat(ChartValueFormat.Number(&quot;0.##&#39; units&#39;&quot;, CultureInfo.InvariantCulture)).AddSeries(series);
+            .ValueFormat(ChartValueFormat.Number(&quot;0.##&#39; units&#39;&quot;, CultureInfo.InvariantCulture)).Series(series);
         if (variant != &quot;contour&quot;) {
             chart.Pictorial(p =&gt; p.Artwork(variant == &quot;image&quot; ? ChartPictorialArtwork.FromImage(Image()) : ChartPictorialArtwork.FromSvg(
                 &quot;&lt;svg xmlns=&#39;http://www.w3.org/2000/svg&#39; viewBox=&#39;0 0 24 16&#39;&gt;&lt;rect x=&#39;1&#39; y=&#39;1&#39; width=&#39;22&#39; height=&#39;14&#39; rx=&#39;3&#39; fill=&#39;#347B59&#39;/&gt;&lt;path d=&#39;M5 8L10 12L19 4&#39; fill=&#39;none&#39; stroke=&#39;#FFFFFF&#39; stroke-width=&#39;2&#39;/&gt;&lt;/svg&gt;&quot;, 96, 64)));

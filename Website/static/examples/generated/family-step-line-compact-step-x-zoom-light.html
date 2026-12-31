@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 
@@ -127,15 +127,15 @@ public static class XZoomRecipe {
         var steps = kind == ChartSeriesKind.StepLine;
         var x = new[] { 0d, .86, 1, 2, 3, 4, 5, 5.87, 8, 10 };
         ChartPoint[] Points(params double[] values) =&gt; values.Select((value, index) =&gt; new ChartPoint(x[index], value, x[index] == 4)).ToArray();
-        var chart = Chart.Create().XAxis(xAxis =&gt; xAxis.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(xAxis =&gt; xAxis.Bounds(0, 10)).DataLabels()
+        var chart = new Chart().XAxis(xAxis =&gt; xAxis.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(xAxis =&gt; xAxis.Bounds(0, 10)).DataLabels()
             .ValueFormat(ChartValueFormat.Number(&quot;0.##&quot;, CultureInfo.InvariantCulture));
         var observed = Points(88, 44, 34, 56, 46, 64, 42, 58, 50, 82);
-        if (steps) chart.AddStepLine(&quot;Observed&quot;, observed);
-        else chart.AddLine(&quot;Observed&quot;, observed);
+        if (steps) chart.StepLine(&quot;Observed&quot;, observed);
+        else chart.Line(&quot;Observed&quot;, observed);
         if (!compact) {
             var utilization = Points(96, 72, 48, 61, 55, 76, 49, 67, 84, 100);
-            if (steps) chart.AddStepLine(&quot;Utilization&quot;, utilization);
-            else chart.AddLine(&quot;Utilization&quot;, utilization);
+            if (steps) chart.StepLine(&quot;Utilization&quot;, utilization);
+            else chart.Line(&quot;Utilization&quot;, utilization);
             chart.Series[1].SecondaryAxis();
             chart.SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
             chart.Options.SecondaryYAxis.TickCount = 4;
@@ -146,10 +146,10 @@ public static class XZoomRecipe {
             series.Markers(markers =&gt; { markers.Enabled = true; markers.Radius = 3; });
             if (steps) series.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
         }
-        return chart.AddVerticalLine(2, &quot;Deployment&quot;).AddHorizontalLine(60, &quot;Target&quot;)
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2.5, xMaximum: 6.5,
+        return chart.VerticalLine(2, &quot;Deployment&quot;).HorizontalLine(60, &quot;Target&quot;)
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2.5, xMaximum: 6.5,
                 label: &quot;Observation period&quot;, showLabel: true, opacity: .12))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), yMinimum: 65, yMaximum: 80,
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), yMinimum: 65, yMaximum: 80,
                 label: &quot;High load&quot;, showLabel: true, opacity: .10));
     }
 }
@@ -178,7 +178,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 
@@ -200,15 +200,15 @@ public static class XZoomRecipe {
         var steps = kind == ChartSeriesKind.StepLine;
         var x = new[] { 0d, .86, 1, 2, 3, 4, 5, 5.87, 8, 10 };
         ChartPoint[] Points(params double[] values) =&gt; values.Select((value, index) =&gt; new ChartPoint(x[index], value, x[index] == 4)).ToArray();
-        var chart = Chart.Create().XAxis(xAxis =&gt; xAxis.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(xAxis =&gt; xAxis.Bounds(0, 10)).DataLabels()
+        var chart = new Chart().XAxis(xAxis =&gt; xAxis.Title(&quot;Sample&quot;)).YAxis(y =&gt; y.Title(&quot;Requests&quot;)).XAxis(xAxis =&gt; xAxis.Bounds(0, 10)).DataLabels()
             .ValueFormat(ChartValueFormat.Number(&quot;0.##&quot;, CultureInfo.InvariantCulture));
         var observed = Points(88, 44, 34, 56, 46, 64, 42, 58, 50, 82);
-        if (steps) chart.AddStepLine(&quot;Observed&quot;, observed);
-        else chart.AddLine(&quot;Observed&quot;, observed);
+        if (steps) chart.StepLine(&quot;Observed&quot;, observed);
+        else chart.Line(&quot;Observed&quot;, observed);
         if (!compact) {
             var utilization = Points(96, 72, 48, 61, 55, 76, 49, 67, 84, 100);
-            if (steps) chart.AddStepLine(&quot;Utilization&quot;, utilization);
-            else chart.AddLine(&quot;Utilization&quot;, utilization);
+            if (steps) chart.StepLine(&quot;Utilization&quot;, utilization);
+            else chart.Line(&quot;Utilization&quot;, utilization);
             chart.Series[1].SecondaryAxis();
             chart.SecondaryYAxis(s =&gt; s.Title(&quot;Utilization (%)&quot;));
             chart.Options.SecondaryYAxis.TickCount = 4;
@@ -219,10 +219,10 @@ public static class XZoomRecipe {
             series.Markers(markers =&gt; { markers.Enabled = true; markers.Radius = 3; });
             if (steps) series.Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
         }
-        return chart.AddVerticalLine(2, &quot;Deployment&quot;).AddHorizontalLine(60, &quot;Target&quot;)
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2.5, xMaximum: 6.5,
+        return chart.VerticalLine(2, &quot;Deployment&quot;).HorizontalLine(60, &quot;Target&quot;)
+            .PlotRegion(new(ChartColor.FromHex(&quot;#5487b8&quot;), xMinimum: 2.5, xMaximum: 6.5,
                 label: &quot;Observation period&quot;, showLabel: true, opacity: .12))
-            .AddPlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), yMinimum: 65, yMaximum: 80,
+            .PlotRegion(new(ChartColor.FromHex(&quot;#ac9148&quot;), yMinimum: 65, yMaximum: 80,
                 label: &quot;High load&quot;, showLabel: true, opacity: .10));
     }
 }

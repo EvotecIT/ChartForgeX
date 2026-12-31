@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds a triangular allocation chart from ordered service values.&lt;/summary&gt;
@@ -114,18 +114,18 @@ public static class PyramidRecipe {
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot; or &quot;dense&quot; or &quot;compact-dense&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().DataLabels();
+        var chart = new Chart().DataLabels();
         if (variant is &quot;dense&quot; or &quot;compact-dense&quot;) {
             chart.Title(&quot;Allocation by service&quot;)
                 .XLabels(Enumerable.Range(1, 16).Select(index =&gt; &quot;Regional service &quot; + index).ToArray())
-                .AddPyramid(&quot;Allocation&quot;, Enumerable.Range(1, 16).Select(index =&gt; new ChartPoint(index, 17 - index)));
+                .Pyramid(&quot;Allocation&quot;, Enumerable.Range(1, 16).Select(index =&gt; new ChartPoint(index, 17 - index)));
         }
         else if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             var allocation = new ChartSeries(new ChartSeriesId(&quot;allocation&quot;), &quot;Allocation&quot;, ChartSeriesKind.Pyramid, new[] {
                 new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20), new ChartPoint(4, 0)
             }).PointColor(0, ChartColor.FromHex(&quot;#2F78C4&quot;)).PointColor(1, ChartColor.FromHex(&quot;#E2A644&quot;)).PointColor(2, ChartColor.FromHex(&quot;#34957A&quot;))
                 .PointFillPattern(1, ChartFillPattern.DiagonalForward);
-            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;, &quot;Unassigned&quot;).AddSeries(allocation)
+            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;, &quot;Unassigned&quot;).Series(allocation)
                 .Pyramid(options =&gt; {
                     options.ValueEncoding = ChartPyramidValueEncoding.Area;
                     options.Orientation = ChartOrientation.Horizontal;
@@ -136,7 +136,7 @@ public static class PyramidRecipe {
         else {
             var allocation = new ChartSeries(new ChartSeriesId(&quot;allocation&quot;), &quot;Allocation&quot;, ChartSeriesKind.Pyramid,
                 new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
-            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;).AddSeries(allocation);
+            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;).Series(allocation);
         }
         return chart;
     }
@@ -166,7 +166,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds a triangular allocation chart from ordered service values.&lt;/summary&gt;
@@ -175,18 +175,18 @@ public static class PyramidRecipe {
     public static Chart Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot; or &quot;dense&quot; or &quot;compact-dense&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().DataLabels();
+        var chart = new Chart().DataLabels();
         if (variant is &quot;dense&quot; or &quot;compact-dense&quot;) {
             chart.Title(&quot;Allocation by service&quot;)
                 .XLabels(Enumerable.Range(1, 16).Select(index =&gt; &quot;Regional service &quot; + index).ToArray())
-                .AddPyramid(&quot;Allocation&quot;, Enumerable.Range(1, 16).Select(index =&gt; new ChartPoint(index, 17 - index)));
+                .Pyramid(&quot;Allocation&quot;, Enumerable.Range(1, 16).Select(index =&gt; new ChartPoint(index, 17 - index)));
         }
         else if (variant is &quot;options&quot; or &quot;compact-options&quot;) {
             var allocation = new ChartSeries(new ChartSeriesId(&quot;allocation&quot;), &quot;Allocation&quot;, ChartSeriesKind.Pyramid, new[] {
                 new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20), new ChartPoint(4, 0)
             }).PointColor(0, ChartColor.FromHex(&quot;#2F78C4&quot;)).PointColor(1, ChartColor.FromHex(&quot;#E2A644&quot;)).PointColor(2, ChartColor.FromHex(&quot;#34957A&quot;))
                 .PointFillPattern(1, ChartFillPattern.DiagonalForward);
-            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;, &quot;Unassigned&quot;).AddSeries(allocation)
+            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;, &quot;Unassigned&quot;).Series(allocation)
                 .Pyramid(options =&gt; {
                     options.ValueEncoding = ChartPyramidValueEncoding.Area;
                     options.Orientation = ChartOrientation.Horizontal;
@@ -197,7 +197,7 @@ public static class PyramidRecipe {
         else {
             var allocation = new ChartSeries(new ChartSeriesId(&quot;allocation&quot;), &quot;Allocation&quot;, ChartSeriesKind.Pyramid,
                 new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) });
-            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;).AddSeries(allocation);
+            chart.XLabels(&quot;Services&quot;, &quot;Platform&quot;, &quot;Support&quot;).Series(allocation);
         }
         return chart;
     }

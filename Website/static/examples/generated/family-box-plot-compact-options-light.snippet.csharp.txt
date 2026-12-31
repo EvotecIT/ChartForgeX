@@ -18,7 +18,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var expected = ChartSeries.CreateBoxPlot(new ChartSeriesId("expected"), "Expected", new[] {
     new ChartBoxPlot(1, 10, 20, 25, 30, 40), new ChartBoxPlot(2, 5, 10, 15, 25, 35),
     new ChartBoxPlot(3, 12, 20, 28, 35, 45), new ChartBoxPlot(4, 20, 30, 35, 45, 55)
@@ -27,7 +27,7 @@ var observed = ChartSeries.CreateBoxPlot(new ChartSeriesId("observed"), "Observe
     new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42),
     new ChartBoxPlot(3, 15, 24, 32, 40, 50), new ChartBoxPlot(4, 22, 35, 40, 48, 58)
 }).PointFillPattern(2, ChartFillPattern.DiagonalForward);
-chart.XLabels("Standard", "Express", "Premium", "Bulk").AddSeries(expected).AddSeries(observed)
+chart.XLabels("Standard", "Express", "Premium", "Bulk").Series(expected).Series(observed)
     .BoxPlot(options => options.Orientation = ChartOrientation.Vertical)
     .DataLabels();
 chart.YAxis(y => y.Title("Delivery time (minutes)"));
@@ -39,5 +39,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

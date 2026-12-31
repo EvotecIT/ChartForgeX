@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A measured value, target and qualitative bands on an arc, needle or precision scale.&lt;/summary&gt;
@@ -117,7 +117,7 @@ public static class GaugeRecipe {
                 new ChartGaugeTarget(1800, &quot;Baseline&quot;), new ChartGaugeTarget(9500, &quot;Expected&quot;),
                 new ChartGaugeTarget(10500, &quot;Goal&quot;), new ChartGaugeTarget(19000, &quot;Limit&quot;)
             });
-            return Chart.Create().Title(&quot;Processed requests&quot;).AddSeries(ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;, reading))
+            return new Chart().Title(&quot;Processed requests&quot;).Series(ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;, reading))
                 .Gauge(options =&gt; {
                     options.Form = ChartGaugeForm.Linear; options.TickCount = 11; options.Caption = &quot;Processed requests&quot;;
                     options.Bands.Add(new ChartGaugeBand(0, 10000, ChartSeriesState.Warning));
@@ -127,7 +127,7 @@ public static class GaugeRecipe {
         if (variant is &quot;precision&quot; or &quot;compact-precision&quot;) {
             var tolerance = ChartSeries.CreateGauge(new ChartSeriesId(&quot;tolerance&quot;), &quot;Tolerance&quot;,
                 new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) }));
-            return Chart.Create().AddSeries(tolerance).Gauge(options =&gt; {
+            return new Chart().Series(tolerance).Gauge(options =&gt; {
                 options.Form = ChartGaugeForm.Linear;
             });
         }
@@ -136,7 +136,7 @@ public static class GaugeRecipe {
         var configured = variant is &quot;vertical&quot; or &quot;compact-vertical&quot; or &quot;semicircle&quot; or &quot;compact-semicircle&quot; or &quot;full-circle&quot; or &quot;compact-full-circle&quot;;
         var capacity = ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;,
             new ChartGaugeValue(76, targets: configured ? new[] { new ChartGaugeTarget(60, &quot;Baseline&quot;), new ChartGaugeTarget(85, &quot;Goal&quot;) } : new[] { new ChartGaugeTarget(85) }));
-        return Chart.Create().AddSeries(capacity)
+        return new Chart().Series(capacity)
             .Gauge(options =&gt; {
                 options.Form = variant is &quot;options&quot; or &quot;compact-options&quot; ? ChartGaugeForm.Needle : ChartGaugeForm.Arc;
                 if (configured) options.TickCount = 5;
@@ -175,7 +175,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A measured value, target and qualitative bands on an arc, needle or precision scale.&lt;/summary&gt;
@@ -187,7 +187,7 @@ public static class GaugeRecipe {
                 new ChartGaugeTarget(1800, &quot;Baseline&quot;), new ChartGaugeTarget(9500, &quot;Expected&quot;),
                 new ChartGaugeTarget(10500, &quot;Goal&quot;), new ChartGaugeTarget(19000, &quot;Limit&quot;)
             });
-            return Chart.Create().Title(&quot;Processed requests&quot;).AddSeries(ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;, reading))
+            return new Chart().Title(&quot;Processed requests&quot;).Series(ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;, reading))
                 .Gauge(options =&gt; {
                     options.Form = ChartGaugeForm.Linear; options.TickCount = 11; options.Caption = &quot;Processed requests&quot;;
                     options.Bands.Add(new ChartGaugeBand(0, 10000, ChartSeriesState.Warning));
@@ -197,7 +197,7 @@ public static class GaugeRecipe {
         if (variant is &quot;precision&quot; or &quot;compact-precision&quot;) {
             var tolerance = ChartSeries.CreateGauge(new ChartSeriesId(&quot;tolerance&quot;), &quot;Tolerance&quot;,
                 new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) }));
-            return Chart.Create().AddSeries(tolerance).Gauge(options =&gt; {
+            return new Chart().Series(tolerance).Gauge(options =&gt; {
                 options.Form = ChartGaugeForm.Linear;
             });
         }
@@ -206,7 +206,7 @@ public static class GaugeRecipe {
         var configured = variant is &quot;vertical&quot; or &quot;compact-vertical&quot; or &quot;semicircle&quot; or &quot;compact-semicircle&quot; or &quot;full-circle&quot; or &quot;compact-full-circle&quot;;
         var capacity = ChartSeries.CreateGauge(new ChartSeriesId(&quot;capacity&quot;), &quot;Capacity&quot;,
             new ChartGaugeValue(76, targets: configured ? new[] { new ChartGaugeTarget(60, &quot;Baseline&quot;), new ChartGaugeTarget(85, &quot;Goal&quot;) } : new[] { new ChartGaugeTarget(85) }));
-        return Chart.Create().AddSeries(capacity)
+        return new Chart().Series(capacity)
             .Gauge(options =&gt; {
                 options.Form = variant is &quot;options&quot; or &quot;compact-options&quot; ? ChartGaugeForm.Needle : ChartGaugeForm.Arc;
                 if (configured) options.TickCount = 5;

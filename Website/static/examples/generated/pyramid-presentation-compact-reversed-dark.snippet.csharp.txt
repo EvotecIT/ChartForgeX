@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().Size(390, 500)
+var chart = new Chart().Size(390, 500)
     .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Allocation by service")
     .Subtitle("Partition area encodes values; caption placement and borders preserve source order")
     .Legend(false).DataLabels().XLabels("Services", "Platform", "Support", "Unassigned");
@@ -27,7 +27,7 @@ var series = new ChartSeries(new ChartSeriesId("allocation"), "Allocation", Char
     .ObservationIds(new[] { new ChartObservationId("services"), new ChartObservationId("platform"), new ChartObservationId("support"), new ChartObservationId("unassigned") })
     .PointColor(0, ChartColor.FromHex("#357BA4")).PointColor(1, ChartColor.FromHex("#C18B3D")).PointColor(2, ChartColor.FromHex("#4D947D"))
     .PointFillPattern(1, ChartFillPattern.DiagonalForward).PointStrokeColor(1, ChartColor.FromHex("#8D3E69"));
-chart.AddSeries(series).Pyramid(options => {
+chart.Series(series).Pyramid(options => {
     options.ValueEncoding = ChartPyramidValueEncoding.Area; options.Reversed = true;
     options.Orientation = ChartOrientation.Vertical;
     options.LabelContent = ChartStageLabelContent.Separate;
@@ -44,5 +44,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

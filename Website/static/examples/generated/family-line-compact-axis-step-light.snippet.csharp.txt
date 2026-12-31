@@ -22,9 +22,9 @@ var theme = VisualTheme.Graphite();
 if (!Options.Contains("axis-step")) throw new ArgumentOutOfRangeException("variant");
 // Twenty-four hourly p95 latency readings against an 80 ms objective.
 var hours = Enumerable.Range(0, 25).ToArray();
-var chart = Chart.Create().XAxis(x => x.Title("Hour")).YAxis(y => y.Title("p95 latency (ms)")).XAxis(x => x.Bounds(0, 24))
-    .AddLine("API", hours.Select(hour => new ChartPoint(hour, Math.Round(44 + 22 * Math.Sin((hour - 6) / 24d * 2 * Math.PI) + hour % 5 * 2.5))).ToArray())
-    .AddLine("Portal", hours.Select(hour => new ChartPoint(hour, Math.Round(31 + 15 * Math.Sin((hour - 9) / 24d * 2 * Math.PI) + hour % 3 * 3))).ToArray());
+var chart = new Chart().XAxis(x => x.Title("Hour")).YAxis(y => y.Title("p95 latency (ms)")).XAxis(x => x.Bounds(0, 24))
+    .Line("API", hours.Select(hour => new ChartPoint(hour, Math.Round(44 + 22 * Math.Sin((hour - 6) / 24d * 2 * Math.PI) + hour % 5 * 2.5))).ToArray())
+    .Line("Portal", hours.Select(hour => new ChartPoint(hour, Math.Round(31 + 15 * Math.Sin((hour - 9) / 24d * 2 * Math.PI) + hour % 3 * 3))).ToArray());
 switch ("axis-step") {
     case "axis-step":
         // Every six hours across, and every 15 ms up: the automatic value domain ends on the next multiple of 15.
@@ -60,7 +60,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class AxisControlRecipe {

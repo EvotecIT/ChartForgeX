@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Weighted requests flow from their channels through automatic and manual processing to an outcome.</summary>
@@ -56,6 +56,6 @@ public static class SankeyRecipe {
                 .NodeState("review", ChartSeriesState.Warning)
                 .NodeState("rejected", ChartSeriesState.Danger);
         }
-        return Chart.Create().AddSeries(requests);
+        return new Chart().Series(requests);
     }
 }

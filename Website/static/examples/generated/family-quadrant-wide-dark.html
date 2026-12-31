@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A quadrant chart: proposed projects placed by effort and impact, with four labelled regions.&lt;/summary&gt;
@@ -124,12 +124,12 @@ public static class QuadrantChartRecipe {
         for (var index = 0; index &lt; count; index++) series.PointLabel(index, projects[index].Name);
         series.Markers(markers =&gt; { markers.Radius = 6; });
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).Legend(false).DataLabels()
-            .XAxis(x =&gt; x.Title(&quot;Effort (person-months)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).AddSeries(series)
-            .AddPlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: &quot;Quick wins&quot;, opacity: .14))
-            .AddPlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: &quot;Major projects&quot;, opacity: .12))
-            .AddPlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: &quot;Fill-ins&quot;, opacity: .12))
-            .AddPlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: &quot;Thankless tasks&quot;, opacity: .1));
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).Legend(false).DataLabels()
+            .XAxis(x =&gt; x.Title(&quot;Effort (person-months)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).Series(series)
+            .PlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: &quot;Quick wins&quot;, opacity: .14))
+            .PlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: &quot;Major projects&quot;, opacity: .12))
+            .PlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: &quot;Fill-ins&quot;, opacity: .12))
+            .PlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: &quot;Thankless tasks&quot;, opacity: .1));
     }
 }
 </code></pre><pre data-visual-theme="dark"><code data-example-source>#region Setup
@@ -157,7 +157,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A quadrant chart: proposed projects placed by effort and impact, with four labelled regions.&lt;/summary&gt;
@@ -176,12 +176,12 @@ public static class QuadrantChartRecipe {
         for (var index = 0; index &lt; count; index++) series.PointLabel(index, projects[index].Name);
         series.Markers(markers =&gt; { markers.Radius = 6; });
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).Legend(false).DataLabels()
-            .XAxis(x =&gt; x.Title(&quot;Effort (person-months)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).AddSeries(series)
-            .AddPlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: &quot;Quick wins&quot;, opacity: .14))
-            .AddPlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: &quot;Major projects&quot;, opacity: .12))
-            .AddPlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: &quot;Fill-ins&quot;, opacity: .12))
-            .AddPlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: &quot;Thankless tasks&quot;, opacity: .1));
+        return new Chart().XAxis(x =&gt; x.Bounds(0, 10)).YAxis(y =&gt; y.Bounds(0, 10)).Legend(false).DataLabels()
+            .XAxis(x =&gt; x.Title(&quot;Effort (person-months)&quot;)).YAxis(y =&gt; y.Title(&quot;Impact (score)&quot;)).Series(series)
+            .PlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: &quot;Quick wins&quot;, opacity: .14))
+            .PlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: &quot;Major projects&quot;, opacity: .12))
+            .PlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: &quot;Fill-ins&quot;, opacity: .12))
+            .PlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: &quot;Thankless tasks&quot;, opacity: .1));
     }
 }
 </code></pre></section></main><footer><a href="catalog.html">Explore more examples</a><a href="fonts/OFL.txt">Font license</a></footer><script data-gallery-script>(() => {

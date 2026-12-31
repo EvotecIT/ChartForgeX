@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Combines geographic service zones, independently colored weighted depots and retained route facts.&lt;/summary&gt;
@@ -136,10 +136,10 @@ public static class GeographicDatasetsRecipe {
             options.SizeDimension.Name = &quot;Traffic&quot;; options.SizeDimension.ShowLegend = true;
             options.SizeDimension.ValueFormat = ChartValueFormat.Number(&quot;0 &#39;routes&#39;&quot;, CultureInfo.InvariantCulture);
         });
-        return Chart.Create().Size(variant.StartsWith(&quot;compact&quot;, StringComparison.Ordinal) ? 390 : 800, 600)
+        return new Chart().Size(variant.StartsWith(&quot;compact&quot;, StringComparison.Ordinal) ? 390 : 800, 600)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title(&quot;Coverage and delivery routes&quot;)
             .Subtitle(&quot;Regions show coverage; depot color shows delay and size shows traffic&quot;)
-            .Legend().Map(m =&gt; m.ShowLabels(false)).DataLabels().AddSeries(coverage).AddSeries(depots);
+            .Legend().Map(m =&gt; m.ShowLabels(false)).DataLabels().Series(coverage).Series(depots);
     }
 
     // The rectangles are authored service zones rather than administrative borders. Every importer reads the same source facts.
@@ -180,7 +180,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Combines geographic service zones, independently colored weighted depots and retained route facts.&lt;/summary&gt;
@@ -211,10 +211,10 @@ public static class GeographicDatasetsRecipe {
             options.SizeDimension.Name = &quot;Traffic&quot;; options.SizeDimension.ShowLegend = true;
             options.SizeDimension.ValueFormat = ChartValueFormat.Number(&quot;0 &#39;routes&#39;&quot;, CultureInfo.InvariantCulture);
         });
-        return Chart.Create().Size(variant.StartsWith(&quot;compact&quot;, StringComparison.Ordinal) ? 390 : 800, 600)
+        return new Chart().Size(variant.StartsWith(&quot;compact&quot;, StringComparison.Ordinal) ? 390 : 800, 600)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title(&quot;Coverage and delivery routes&quot;)
             .Subtitle(&quot;Regions show coverage; depot color shows delay and size shows traffic&quot;)
-            .Legend().Map(m =&gt; m.ShowLabels(false)).DataLabels().AddSeries(coverage).AddSeries(depots);
+            .Legend().Map(m =&gt; m.ShowLabels(false)).DataLabels().Series(coverage).Series(depots);
     }
 
     // The rectangles are authored service zones rather than administrative borders. Every importer reads the same source facts.

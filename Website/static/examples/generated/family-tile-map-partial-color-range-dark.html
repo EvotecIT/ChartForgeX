@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map with a fixed zero and an observed upper color bound.&lt;/summary&gt;
@@ -118,8 +118,8 @@ public static class TileMapPartialColorRangeRecipe {
         var colors = VisualTheme.Graphite().Resolve(mode);
         var codes = new[] { &quot;CA&quot;, &quot;TX&quot;, &quot;NY&quot;, &quot;FL&quot;, &quot;WA&quot;, &quot;IL&quot; };
         var counts = new[] { 0d, 18, 42, 76, 29, 51 };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not reported&quot;)
-            .AddTileMap(&quot;Requests&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not reported&quot;)
+            .TileMap(&quot;Requests&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, counts[index])), id: new ChartSeriesId(&quot;state-requests&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(ChartColorScale.Sequential(colors.SequentialRamp)
                 .WithValueRange(0, null).WithLabels(&quot;None&quot;, null, &quot;Observed peak&quot;).WithNoDataColor(colors.Border)))
@@ -155,7 +155,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map with a fixed zero and an observed upper color bound.&lt;/summary&gt;
@@ -168,8 +168,8 @@ public static class TileMapPartialColorRangeRecipe {
         var colors = VisualTheme.Graphite().Resolve(mode);
         var codes = new[] { &quot;CA&quot;, &quot;TX&quot;, &quot;NY&quot;, &quot;FL&quot;, &quot;WA&quot;, &quot;IL&quot; };
         var counts = new[] { 0d, 18, 42, 76, 29, 51 };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not reported&quot;)
-            .AddTileMap(&quot;Requests&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not reported&quot;)
+            .TileMap(&quot;Requests&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, counts[index])), id: new ChartSeriesId(&quot;state-requests&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(ChartColorScale.Sequential(colors.SequentialRamp)
                 .WithValueRange(0, null).WithLabels(&quot;None&quot;, null, &quot;Observed peak&quot;).WithNoDataColor(colors.Border)))

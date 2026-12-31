@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Groups numeric hexbin measurements into named color bands.&lt;/summary&gt;
@@ -114,9 +114,9 @@ public static class HexbinHeatmapColorScaleRecipe {
     public static Chart Create(string variant = &quot;color-scale&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-scale&quot; or &quot;compact-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
-            .AddHexbinHeatmapRow(&quot;Primary&quot;, new double?[] { 0, 30, 40, null, 80, 100 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHexbinHeatmapRow(&quot;Secondary&quot;, new double?[] { 15, 40, 60, 80, null, 120 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
+            .HexbinHeatmapRow(&quot;Primary&quot;, new double?[] { 0, 30, 40, null, 80, 100 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HexbinHeatmapRow(&quot;Secondary&quot;, new double?[] { 15, 40, 60, 80, null, 120 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(ChartColorScale.Discrete(new[] {
                 new ChartColorBand(40, colors.SequentialRamp[0], &quot;Low&quot;),
                 new ChartColorBand(80, colors.SequentialRamp[colors.SequentialRamp.Count / 2], &quot;Medium&quot;),
@@ -149,7 +149,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Groups numeric hexbin measurements into named color bands.&lt;/summary&gt;
@@ -158,9 +158,9 @@ public static class HexbinHeatmapColorScaleRecipe {
     public static Chart Create(string variant = &quot;color-scale&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;color-scale&quot; or &quot;compact-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
-            .AddHexbinHeatmapRow(&quot;Primary&quot;, new double?[] { 0, 30, 40, null, 80, 100 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHexbinHeatmapRow(&quot;Secondary&quot;, new double?[] { 15, 40, 60, 80, null, 120 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;).DataLabels()
+            .HexbinHeatmapRow(&quot;Primary&quot;, new double?[] { 0, 30, 40, null, 80, 100 }, id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HexbinHeatmapRow(&quot;Secondary&quot;, new double?[] { 15, 40, 60, 80, null, 120 }, id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(ChartColorScale.Discrete(new[] {
                 new ChartColorBand(40, colors.SequentialRamp[0], &quot;Low&quot;),
                 new ChartColorBand(80, colors.SequentialRamp[colors.SequentialRamp.Count / 2], &quot;Medium&quot;),

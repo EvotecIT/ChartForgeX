@@ -18,8 +18,8 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().Title("Observed and forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
-            .AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast",
+var chart = new Chart().Title("Observed and forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
+            .Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast",
                 Enumerable.Range(0, 32).Select(index => new ChartDifferencePoint(index,
                     index % 7 == 0 ? 0 : Math.Sin(index * .6) * 9,
                     index % 7 == 0 ? 0 : Math.Cos(index * .6) * 7, index == 16)))
@@ -33,5 +33,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

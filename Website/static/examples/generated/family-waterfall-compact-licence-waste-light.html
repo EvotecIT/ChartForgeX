@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds the bridge from purchased to effectively used Microsoft 365 licences, as a licence report shows it.&lt;/summary&gt;
@@ -117,8 +117,8 @@ public static class LicenceWasteRecipe {
             ChartWaterfallItem.OpeningBalance(1, 1200), ChartWaterfallItem.Delta(2, -86), ChartWaterfallItem.Delta(3, -142),
             ChartWaterfallItem.Delta(4, -57), ChartWaterfallItem.Total(5), ChartWaterfallItem.Delta(6, -38), ChartWaterfallItem.Total(7)
         });
-        var chart = Chart.Create().XLabels(&quot;Purchased&quot;, &quot;Unassigned&quot;, &quot;Inactive&quot;, &quot;Disabled&quot;, &quot;In use&quot;, &quot;Duplicates&quot;, &quot;Effective&quot;)
-            .AddSeries(bridge).DataLabels().ValueFormat(ChartValueFormat.Number(&quot;0&quot;, CultureInfo.InvariantCulture));
+        var chart = new Chart().XLabels(&quot;Purchased&quot;, &quot;Unassigned&quot;, &quot;Inactive&quot;, &quot;Disabled&quot;, &quot;In use&quot;, &quot;Duplicates&quot;, &quot;Effective&quot;)
+            .Series(bridge).DataLabels().ValueFormat(ChartValueFormat.Number(&quot;0&quot;, CultureInfo.InvariantCulture));
         // Seven named steps read better as rows on a phone than as shortened column captions.
         if (variant == &quot;compact-licence-waste&quot;) {
             chart.Waterfall(options =&gt; options.Orientation = ChartOrientation.Horizontal).XAxis(x =&gt; x.Title(&quot;Licences&quot;));
@@ -154,7 +154,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds the bridge from purchased to effectively used Microsoft 365 licences, as a licence report shows it.&lt;/summary&gt;
@@ -166,8 +166,8 @@ public static class LicenceWasteRecipe {
             ChartWaterfallItem.OpeningBalance(1, 1200), ChartWaterfallItem.Delta(2, -86), ChartWaterfallItem.Delta(3, -142),
             ChartWaterfallItem.Delta(4, -57), ChartWaterfallItem.Total(5), ChartWaterfallItem.Delta(6, -38), ChartWaterfallItem.Total(7)
         });
-        var chart = Chart.Create().XLabels(&quot;Purchased&quot;, &quot;Unassigned&quot;, &quot;Inactive&quot;, &quot;Disabled&quot;, &quot;In use&quot;, &quot;Duplicates&quot;, &quot;Effective&quot;)
-            .AddSeries(bridge).DataLabels().ValueFormat(ChartValueFormat.Number(&quot;0&quot;, CultureInfo.InvariantCulture));
+        var chart = new Chart().XLabels(&quot;Purchased&quot;, &quot;Unassigned&quot;, &quot;Inactive&quot;, &quot;Disabled&quot;, &quot;In use&quot;, &quot;Duplicates&quot;, &quot;Effective&quot;)
+            .Series(bridge).DataLabels().ValueFormat(ChartValueFormat.Number(&quot;0&quot;, CultureInfo.InvariantCulture));
         // Seven named steps read better as rows on a phone than as shortened column captions.
         if (variant == &quot;compact-licence-waste&quot;) {
             chart.Waterfall(options =&gt; options.Orientation = ChartOrientation.Horizontal).XAxis(x =&gt; x.Title(&quot;Licences&quot;));

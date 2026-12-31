@@ -18,9 +18,9 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var model=SequenceArtifact.Create("sequence-source-defaults").Width(1000).Height(820).AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","A","Check").AddMessage("A","B","Save");
-model.AddBlock(SequenceArtifactBlockKind.Loop,"Review work",0,1);
-model.AddNote(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Complete note");
+var model=new SequenceArtifact("sequence-source-defaults").Width(1000).Height(820).Participant("A","Review").Participant("B","Archive").Message("A","A","Check").Message("A","B","Save");
+model.Block(SequenceArtifactBlockKind.Loop,"Review work",0,1);
+model.Note(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Complete note");
 model.Notes[0].StepIndex=1;
 model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:150,participantMinimumHeight:65,participantSpacing:50,fragmentMargin:10,fragmentLabelPadding:5,mirrorParticipants:true,messageAlignment:TextAlignment.Center,noteAlignment:TextAlignment.Center,selfMessageRouting:SequenceSelfMessageRouting.Curved,footerBottomMargin:1,fragmentTabMinimumWidth:50,fragmentTabMinimumHeight:20);
 model.Typography=new SequenceTypography(participant:new TextStyleOverride{FontSize=14},message:new TextStyleOverride{FontSize=16},note:new TextStyleOverride{FontSize=14},fragment:new TextStyleOverride{FontSize=16});
@@ -34,5 +34,5 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion

@@ -27,8 +27,8 @@ var expected = ChartSeries.CreateRangeBand(new ChartSeriesId("expected-range"), 
 var observed = ChartSeries.CreateLine(new ChartSeriesId("observed"), "Observed",
     middle.Select((value, index) => new ChartPoint(index + 1,
         Math.Round(value + Math.Sin(index * 2.3) * .8 + (index * step is >= 14 and <= 16 ? 2.6 : 0), 1))));
-var chart = Chart.Create().XLabels(Enumerable.Range(0, hours).Select(index => (index * step).ToString("00", CultureInfo.InvariantCulture) + ":00").ToArray())
-    .YAxis(y => y.Title("Temperature (°C)")).AddSeries(expected).AddSeries(observed);
+var chart = new Chart().XLabels(Enumerable.Range(0, hours).Select(index => (index * step).ToString("00", CultureInfo.InvariantCulture) + ":00").ToArray())
+    .YAxis(y => y.Title("Temperature (°C)")).Series(expected).Series(observed);
 
 #region Output
 var context = new VisualRenderContext(
@@ -37,5 +37,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

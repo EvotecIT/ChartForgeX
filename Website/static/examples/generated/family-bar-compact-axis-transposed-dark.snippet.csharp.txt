@@ -1,0 +1,40 @@
+#region Setup
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using ChartForgeX;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
+using ChartForgeX.Themes;
+using ChartForgeX.Topology;
+using ChartForgeX.Typography;
+using ChartForgeX.VisualArtifacts;
+using ChartForgeX.VisualBlocks;
+using static AxisBreakRecipe;
+
+var mode = ThemeMode.Dark;
+var theme = VisualTheme.Graphite();
+#endregion
+
+var chart = Requests().Transpose();
+
+#region Output
+var context = new VisualRenderContext(
+    new VisualLayoutOptions(new VisualSize(360, 360)), theme, mode,
+    new VisualFrame("The same requests, transposed", "Categories and the break move with their axes", showLegend: false, showSurface: false));
+var prepared = chart.Prepare(context);
+File.WriteAllText("visual.svg", prepared.ToSvg());
+File.WriteAllBytes("visual.png", prepared.ToPng());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
+#endregion
+
+static class AxisBreakRecipe {
+    // One service handles over ten times the traffic of the others. The break keeps the small columns readable.
+    internal static Chart Requests() => new Chart()
+        .XLabels("Search", "Orders", "Billing", "Sign-in", "Reports")
+        .Bar("Requests", new[] { 42d, 65, 88, 1240, 57 }.Select((value, index) => new ChartPoint(index + 1, value)).ToArray())
+        .YAxis(axis => axis.Title("Requests per second").Break(120, 1100));
+}

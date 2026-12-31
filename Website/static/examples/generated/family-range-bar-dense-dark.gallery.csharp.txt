@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Builds delivery-time intervals, grouped comparisons and endpoint labels.</summary>
@@ -39,19 +39,19 @@ public static class RangeBarRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         Chart chart;
         if (variant is "dense" or "compact-dense" or "dense-horizontal" or "compact-dense-horizontal") {
-            chart = Chart.Create().Title("Signed delivery intervals")
+            chart = new Chart().Title("Signed delivery intervals")
                 .XLabels(Enumerable.Range(1, 24).Select(index => "R" + index.ToString("00", CultureInfo.InvariantCulture)).ToArray())
                 .Bars(b => b.Style(ChartBarStyle.Flat)).DataLabels()
                 .RangeBar(options => options.Orientation = variant.Contains("horizontal") ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
-                .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range", Enumerable.Range(1, 24).Select(index => {
+                .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range", Enumerable.Range(1, 24).Select(index => {
                     var start = index % 6 == 0 ? 0 : Math.Sin(index * .9) * 20;
                     return new ChartInterval(index, start, index % 6 == 0 ? 0 : start + (index % 3 == 0 ? -10 : 10));
                 })));
         }
         else if (variant is "sparse-catalog" or "compact-sparse-catalog")
-            chart = Chart.Create().Title("Observed service intervals")
+            chart = new Chart().Title("Observed service intervals")
                 .XLabels(Enumerable.Range(1, 8).Select(index => "Region " + index).ToArray()).DataLabels()
-                .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range",
+                .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range",
                     new[] { new ChartInterval(1, -7, -1), new ChartInterval(4, 0, 0), new ChartInterval(8, 4, -4) }));
         else if (variant is "endpoint-labels" or "compact-endpoint-labels" or "horizontal-endpoint-labels" or "compact-horizontal-endpoint-labels"
             or "independent-endpoint-labels" or "compact-independent-endpoint-labels" or "horizontal-independent-endpoint-labels" or "compact-horizontal-independent-endpoint-labels")
@@ -62,7 +62,7 @@ public static class RangeBarRecipe {
             var count = variant == "sparse" ? 2 : 5;
             var intervals = Enumerable.Range(1, count).Select(index => new ChartInterval(index, 20 + index * 2, 40 + index * 4));
             var range = ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Range", intervals);
-            chart = Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk", "Return").AddSeries(range);
+            chart = new Chart().XLabels("Standard", "Express", "Premium", "Bulk", "Return").Series(range);
         }
         return chart;
     }
@@ -75,7 +75,7 @@ public static class RangeBarRecipe {
         var observed = ChartSeries.CreateRangeBar(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartInterval(1, 22, 45), new ChartInterval(2, 32, 12), new ChartInterval(3, 18, 42), new ChartInterval(4, 28, 55)
         });
-        var chart = Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk").AddSeries(expected).AddSeries(observed)
+        var chart = new Chart().XLabels("Standard", "Express", "Premium", "Bulk").Series(expected).Series(observed)
             .RangeBar(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
             .Bars(b => b.Style(ChartBarStyle.SegmentedCapsule)).DataLabels();
         if (horizontal) chart.XAxis(x => x.Title("Delivery time (minutes)")).YAxis(y => y.Title("Service"));
@@ -91,7 +91,7 @@ public static class RangeBarRecipe {
         var observed = ChartSeries.CreateRangeBar(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartInterval(1, 20, 42), new ChartInterval(2, 32, 12), new ChartInterval(3, 30, 55)
         }).PointLabel(1, "Recorded express delivery");
-        var chart = Chart.Create().XLabels("Standard", "Express", "Bulk").AddSeries(expected).AddSeries(observed)
+        var chart = new Chart().XLabels("Standard", "Express", "Bulk").Series(expected).Series(observed)
             .RangeBar(options => {
                 options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
                 options.LabelContent = ChartRangeBarLabelContent.Endpoints;

@@ -105,20 +105,20 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A three-panel comparison with shared Cartesian axes.&lt;/summary&gt;
 public static class ChartGridRecipe {
     public static ChartGrid Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         var observations = Enumerable.Range(1, 6).Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29)).ToArray();
-        var requests = Chart.Create().Title(&quot;Observed requests&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, observations));
-        var reviewed = Chart.Create().Title(&quot;Reviewed requests&quot;).XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;)
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, observations));
-        var capacity = Chart.Create().Title(&quot;Capacity used&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-            .AddSeries(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, observations));
-        return ChartGrid.Create().Columns(2).Gap(16).PanelSize(600, 375)
+        var requests = new Chart().Title(&quot;Observed requests&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, observations));
+        var reviewed = new Chart().Title(&quot;Reviewed requests&quot;).XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;)
+            .Series(ChartSeries.CreateBar(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, observations));
+        var capacity = new Chart().Title(&quot;Capacity used&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+            .Series(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, observations));
+        return new ChartGrid().Columns(2).Gap(16).PanelSize(600, 375)
             .Add(requests).Add(reviewed).Add(capacity, 2).ShareAxes();
     }
 }
@@ -147,20 +147,20 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;A three-panel comparison with shared Cartesian axes.&lt;/summary&gt;
 public static class ChartGridRecipe {
     public static ChartGrid Create(string variant = &quot;wide&quot;, ThemeMode mode = ThemeMode.Light) {
         var observations = Enumerable.Range(1, 6).Select(index =&gt; new ChartPoint(index, 20 + index * 7 % 29)).ToArray();
-        var requests = Chart.Create().Title(&quot;Observed requests&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, observations));
-        var reviewed = Chart.Create().Title(&quot;Reviewed requests&quot;).XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;)
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, observations));
-        var capacity = Chart.Create().Title(&quot;Capacity used&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
-            .AddSeries(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, observations));
-        return ChartGrid.Create().Columns(2).Gap(16).PanelSize(600, 375)
+        var requests = new Chart().Title(&quot;Observed requests&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId(&quot;requests&quot;), &quot;Requests&quot;, observations));
+        var reviewed = new Chart().Title(&quot;Reviewed requests&quot;).XLabels(&quot;North&quot;, &quot;South&quot;, &quot;East&quot;, &quot;West&quot;, &quot;Central&quot;, &quot;Online&quot;)
+            .Series(ChartSeries.CreateBar(new ChartSeriesId(&quot;orders&quot;), &quot;Orders&quot;, observations));
+        var capacity = new Chart().Title(&quot;Capacity used&quot;).XLabels(&quot;Mon&quot;, &quot;Tue&quot;, &quot;Wed&quot;, &quot;Thu&quot;, &quot;Fri&quot;, &quot;Sat&quot;)
+            .Series(ChartSeries.CreateArea(new ChartSeriesId(&quot;used-capacity&quot;), &quot;Used capacity&quot;, observations));
+        return new ChartGrid().Columns(2).Gap(16).PanelSize(600, 375)
             .Add(requests).Add(reviewed).Add(capacity, 2).ShareAxes();
     }
 }

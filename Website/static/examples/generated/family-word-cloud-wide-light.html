@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Deterministic placement of weighted service-observation terms.&lt;/summary&gt;
@@ -121,7 +121,7 @@ public static class WordCloudRecipe {
             (&quot;Inventory&quot;, 8), (&quot;Tickets&quot;, 8), (&quot;Compliance&quot;, 7), (&quot;Endpoints&quot;, 7), (&quot;Mail flow&quot;, 6), (&quot;Quotas&quot;, 6)
         };
         var count = variant == &quot;compact&quot; ? 20 : terms.Length;
-        return Chart.Create().AddWordCloud(&quot;Mentions&quot;, terms.Take(count).Select(term =&gt; new ChartWordCloudItem(term.Text, term.Mentions)).ToArray());
+        return new Chart().WordCloud(&quot;Mentions&quot;, terms.Take(count).Select(term =&gt; new ChartWordCloudItem(term.Text, term.Mentions)).ToArray());
     }
 }
 </code></pre><pre data-visual-theme="dark"><code data-example-source>#region Setup
@@ -149,7 +149,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Deterministic placement of weighted service-observation terms.&lt;/summary&gt;
@@ -165,7 +165,7 @@ public static class WordCloudRecipe {
             (&quot;Inventory&quot;, 8), (&quot;Tickets&quot;, 8), (&quot;Compliance&quot;, 7), (&quot;Endpoints&quot;, 7), (&quot;Mail flow&quot;, 6), (&quot;Quotas&quot;, 6)
         };
         var count = variant == &quot;compact&quot; ? 20 : terms.Length;
-        return Chart.Create().AddWordCloud(&quot;Mentions&quot;, terms.Take(count).Select(term =&gt; new ChartWordCloudItem(term.Text, term.Mentions)).ToArray());
+        return new Chart().WordCloud(&quot;Mentions&quot;, terms.Take(count).Select(term =&gt; new ChartWordCloudItem(term.Text, term.Mentions)).ToArray());
     }
 }
 </code></pre></section></main><footer><a href="catalog.html">Explore more examples</a><a href="fonts/OFL.txt">Font license</a></footer><script data-gallery-script>(() => {

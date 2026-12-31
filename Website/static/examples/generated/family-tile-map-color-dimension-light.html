@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map with independently formatted temperature values and color legends.&lt;/summary&gt;
@@ -125,8 +125,8 @@ public static class TileMapColorDimensionRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .AddTileMap(&quot;Daily mean&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+            .TileMap(&quot;Daily mean&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId(&quot;state-temperatures&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(scale))
             .Map(map =&gt; map.ColorDimension(options =&gt; {
@@ -162,7 +162,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a tile map with independently formatted temperature values and color legends.&lt;/summary&gt;
@@ -182,8 +182,8 @@ public static class TileMapColorDimensionRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .AddTileMap(&quot;Daily mean&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+            .TileMap(&quot;Daily mean&quot;, ChartTileMapCatalog.Get(&quot;us-states&quot;),
                 codes.Select((code, index) =&gt; new ChartRegionMapItem(code, values[index])), id: new ChartSeriesId(&quot;state-temperatures&quot;))
             .Map(m =&gt; m.ShowLabels().ColorScale(scale))
             .Map(map =&gt; map.ColorDimension(options =&gt; {

@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Builds a before-and-after comparison of service capacity.</summary>
@@ -36,6 +36,6 @@ public static class DumbbellRecipe {
         var changes = Enumerable.Range(1, count).Select(index => new ChartDumbbell(index, 20 + index * 2, 40 + index * 3));
         var change = ChartSeries.CreateDumbbell(new ChartSeriesId("change"), "Change", changes);
         if (variant != "sparse") change.PointLabel(2, "Premium regional service capacity").ShowDataLabels(true);
-        return Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk", "Return").AddSeries(change);
+        return new Chart().XLabels("Standard", "Express", "Premium", "Bulk", "Return").Series(change);
     }
 }

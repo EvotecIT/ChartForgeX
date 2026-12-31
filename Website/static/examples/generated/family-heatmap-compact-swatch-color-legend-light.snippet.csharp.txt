@@ -21,9 +21,9 @@ var theme = VisualTheme.Graphite();
 
 var colors = VisualTheme.Graphite().Resolve(mode);
 var values = new double?[] { -30, -20, -3, 0, 2.5, 5, 10, 22.5, 40, 55, null, null };
-var chart = Chart.Create().Labels(labels => labels.NoData = "Not sampled").XLabels("A", "B", "C", "D", "E", "F")
-    .AddHeatmapRow("Primary", values.Take(6), id: new ChartSeriesId("primary-measurements"))
-    .AddHeatmapRow("Secondary", values.Skip(6), id: new ChartSeriesId("secondary-measurements"))
+var chart = new Chart().Labels(labels => labels.NoData = "Not sampled").XLabels("A", "B", "C", "D", "E", "F")
+    .HeatmapRow("Primary", values.Take(6), id: new ChartSeriesId("primary-measurements"))
+    .HeatmapRow("Secondary", values.Skip(6), id: new ChartSeriesId("secondary-measurements"))
     .Heatmap(h => h.ColorScale(TemperatureScale().WithNoDataColor(colors.Border)))
     .Heatmap(heatmap => heatmap.ColorDimension(options => {
         options.Name = "Temperature"; options.ValueFormat = ChartValueFormat.Number("#,0.### '°C'", CultureInfo.InvariantCulture);
@@ -37,7 +37,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class HeatmapColorDimensionRecipe {

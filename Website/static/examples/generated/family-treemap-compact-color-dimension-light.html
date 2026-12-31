@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a treemap with task counts and independently formatted temperature colors.&lt;/summary&gt;
@@ -130,9 +130,9 @@ public static class TreemapColorDimensionRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
             .ValueFormat(ChartValueFormat.Number(&quot;0 &#39;tasks&#39;&quot;, System.Globalization.CultureInfo.InvariantCulture)).DataLabels()
-            .AddSeries(allocation).Treemap(options =&gt; {
+            .Series(allocation).Treemap(options =&gt; {
                 options.Gap = 3;
                 options.GroupPadding = 6;
                 options.ColorScale = scale;
@@ -167,7 +167,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a treemap with task counts and independently formatted temperature colors.&lt;/summary&gt;
@@ -192,9 +192,9 @@ public static class TreemapColorDimensionRecipe {
         }, new ChartColorStop(0, ChartColor.FromHex(&quot;#D1D5DB&quot;)), new[] {
             new ChartColorStop(5, ChartColor.FromHex(&quot;#D9A441&quot;)), new ChartColorStop(40, ChartColor.FromHex(&quot;#B2182B&quot;))
         }).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border);
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
             .ValueFormat(ChartValueFormat.Number(&quot;0 &#39;tasks&#39;&quot;, System.Globalization.CultureInfo.InvariantCulture)).DataLabels()
-            .AddSeries(allocation).Treemap(options =&gt; {
+            .Series(allocation).Treemap(options =&gt; {
                 options.Gap = 3;
                 options.GroupPadding = 6;
                 options.ColorScale = scale;

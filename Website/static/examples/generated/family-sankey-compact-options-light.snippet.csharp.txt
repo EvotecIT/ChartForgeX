@@ -33,7 +33,7 @@ requests.NodeState("north-support", ChartSeriesState.Warning).PointColor(0, Char
     .FlowStyle("north-priority", new ChartFlowStyle(fill: ChartColor.FromHex("#AF6B24"), fillOpacity: .7,
         fillPattern: ChartFillPattern.DiagonalForward, stroke: ChartColor.FromHex("#764415"), strokeWidth: 1))
     .FlowState("north-priority", ChartSeriesState.Warning);
-var chart = Chart.Create().AddSeries(requests).Sankey(options => {
+var chart = new Chart().Series(requests).Sankey(options => {
     options.Alignment = ChartSankeyAlignment.Center;
     options.VerticalAlignment = ChartSankeyVerticalAlignment.Top;
     options.NodeOrder = ChartSankeyNodeOrder.LabelAscending;
@@ -50,5 +50,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

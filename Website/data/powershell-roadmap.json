@@ -52,7 +52,7 @@
           "commands": [
             "New-ImageChart"
           ],
-          "note": "No dedicated commands yet. The ChartForgeX methods (AddSankey, AddSunburst, AddGanttTask and others) are reachable from -ChartScript.",
+          "note": "No dedicated commands yet. The ChartForgeX methods (Sankey, Sunburst, GanttTask and others) are reachable from -ChartScript.",
           "native": {
             "summary": "Native APIs cover these families, including dated schedules and Sunburst/Treemap views that retain source IDs, authored parents and values.",
             "url": "/api/chartforgex-core-chart/",
@@ -65,9 +65,9 @@
           "commands": [
             "New-ImageChart"
           ],
-          "note": "Reachable from -ChartScript with AddDottedMap, AddRegionMap and AddTileMap; no map commands yet.",
+          "note": "Reachable from -ChartScript with DottedMap, RegionMap and TileMap; no map commands yet.",
           "native": {
-            "summary": "Available through AddDottedMap, AddRegionMap and AddTileMap, with independent weight and color values.",
+            "summary": "Available through DottedMap, RegionMap and TileMap, with independent weight and color values.",
             "url": "/api/chartforgex-core-chart/",
             "linkText": "Map chart APIs"
           }

@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Creates a geographic map of regional service coverage or signed temperature measurements.</summary>
@@ -36,7 +36,7 @@ public static class RegionMapRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is "color-dimension" or "compact-color-dimension") return Temperature(mode);
 
-        var chart = Chart.Create().AddRegionMap("Observations", ChartMapCatalog.Get("us-states"), RegionValues(),
+        var chart = new Chart().RegionMap("Observations", ChartMapCatalog.Get("us-states"), RegionValues(),
             id: new ChartSeriesId("regional-observations")).Map(m => m.ShowLabels(false));
         if (variant == "options") {
             var colors = VisualTheme.Graphite().Resolve(mode);
@@ -53,8 +53,8 @@ public static class RegionMapRecipe {
             new ChartRegionMapItem("FL", 2.5), new ChartRegionMapItem("WA", 5), new ChartRegionMapItem("IL", 22.5),
             new ChartRegionMapItem("CO", 55)
         };
-        return Chart.Create().Labels(labels => labels.NoData = "Not sampled")
-            .AddRegionHeatmap("Daily mean", ChartMapCatalog.Get("us-states"), values,
+        return new Chart().Labels(labels => labels.NoData = "Not sampled")
+            .RegionHeatmap("Daily mean", ChartMapCatalog.Get("us-states"), values,
                 ChartColorScale.Diverging(ChartColor.FromHex("#2166AC"), ChartColor.FromHex("#D1D5DB"), ChartColor.FromHex("#B2182B"), 0)
                     .WithValueRange(-20, 40).WithLabels("Cold", "Freezing", "Warm").WithNoDataColor(colors.Border),
                 new ChartSeriesId("state-temperatures"))

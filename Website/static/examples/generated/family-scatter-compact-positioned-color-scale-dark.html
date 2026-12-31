@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Maps observed temperatures to explicitly positioned color stops.&lt;/summary&gt;
@@ -123,10 +123,10 @@ public static class ScatterPositionedColorScaleRecipe {
         var recorded = ChartSeries.CreateScatter(new ChartSeriesId(&quot;recorded-batches&quot;), &quot;Recorded batches&quot;, temperatures.Select((value, index) =&gt;
             new ChartPoint((index + 1) * 8, minutes[index]).WithColorValue(value)));
         recorded.ColorScale(TemperatureScale().WithNoDataColor(colors.Border));
-        return NumericAxes().Labels(labels =&gt; { labels.Color = &quot;Temperature (&#176;C)&quot;; labels.NoData = &quot;Not sampled&quot;; }).AddSeries(recorded);
+        return NumericAxes().Labels(labels =&gt; { labels.Color = &quot;Temperature (&#176;C)&quot;; labels.NoData = &quot;Not sampled&quot;; }).Series(recorded);
     }
 
-    private static Chart NumericAxes() =&gt; Chart.Create().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
+    private static Chart NumericAxes() =&gt; new Chart().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
         .XAxis(x =&gt; x.Bounds(0, 100)).YAxis(y =&gt; y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() =&gt; ChartColorScale.Diverging(new[] {
@@ -160,7 +160,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Maps observed temperatures to explicitly positioned color stops.&lt;/summary&gt;
@@ -178,10 +178,10 @@ public static class ScatterPositionedColorScaleRecipe {
         var recorded = ChartSeries.CreateScatter(new ChartSeriesId(&quot;recorded-batches&quot;), &quot;Recorded batches&quot;, temperatures.Select((value, index) =&gt;
             new ChartPoint((index + 1) * 8, minutes[index]).WithColorValue(value)));
         recorded.ColorScale(TemperatureScale().WithNoDataColor(colors.Border));
-        return NumericAxes().Labels(labels =&gt; { labels.Color = &quot;Temperature (&#176;C)&quot;; labels.NoData = &quot;Not sampled&quot;; }).AddSeries(recorded);
+        return NumericAxes().Labels(labels =&gt; { labels.Color = &quot;Temperature (&#176;C)&quot;; labels.NoData = &quot;Not sampled&quot;; }).Series(recorded);
     }
 
-    private static Chart NumericAxes() =&gt; Chart.Create().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
+    private static Chart NumericAxes() =&gt; new Chart().XAxis(x =&gt; x.Title(&quot;Batch size (items)&quot;)).YAxis(y =&gt; y.Title(&quot;Processing time (minutes)&quot;))
         .XAxis(x =&gt; x.Bounds(0, 100)).YAxis(y =&gt; y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() =&gt; ChartColorScale.Diverging(new[] {

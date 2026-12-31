@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Availability intervals retain state keys, details and lane grouping.</summary>
@@ -40,9 +40,9 @@ public static class StateTimelineRecipe {
             new ChartStateTimelineSegment(start, start.AddHours(6), "pass"),
             new ChartStateTimelineSegment(start.AddHours(7), start.AddHours(10), "critical", "No response")
         }, group: "Production");
-        return Chart.Create().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
+        return new Chart().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
             new ChartStateCategory("warning", "Review", colors.Status.Medium.Fill, ChartStatePattern.Hatched),
             new ChartStateCategory("critical", "Unavailable", colors.Status.Critical.Fill, ChartStatePattern.CrossHatched))
-            .AddSeries(primary).AddSeries(secondary);
+            .Series(primary).Series(secondary);
     }
 }

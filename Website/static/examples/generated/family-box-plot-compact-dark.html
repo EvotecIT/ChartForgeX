@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds delivery-time distributions from typed five-number summaries.&lt;/summary&gt;
@@ -115,7 +115,7 @@ public static class BoxPlotRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;
             or &quot;statistic-labels&quot; or &quot;compact-statistic-labels&quot; or &quot;horizontal-statistic-labels&quot; or &quot;compact-horizontal-statistic-labels&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant.Contains(&quot;statistic-labels&quot;)) chart = StatisticLabels(variant, mode);
         else if (variant is &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;) {
             var horizontal = variant is &quot;horizontal&quot; or &quot;compact-horizontal&quot;;
@@ -127,7 +127,7 @@ public static class BoxPlotRecipe {
                 new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42),
                 new ChartBoxPlot(3, 15, 24, 32, 40, 50), new ChartBoxPlot(4, 22, 35, 40, 48, 58)
             }).PointFillPattern(2, ChartFillPattern.DiagonalForward);
-            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;).AddSeries(expected).AddSeries(observed)
+            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;).Series(expected).Series(observed)
                 .BoxPlot(options =&gt; options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
                 .DataLabels();
             if (horizontal) chart.XAxis(x =&gt; x.Title(&quot;Delivery time (minutes)&quot;)).YAxis(y =&gt; y.Title(&quot;Service&quot;));
@@ -138,15 +138,15 @@ public static class BoxPlotRecipe {
             var distributions = Enumerable.Range(1, count)
                 .Select(index =&gt; new ChartBoxPlot(index, 10 + index, 20 + index, 30 + index, 38 + index, 50 + index));
             var delivery = ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery-time&quot;), &quot;Delivery time&quot;, distributions);
-            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;, &quot;Return&quot;).AddSeries(delivery);
+            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;, &quot;Return&quot;).Series(delivery);
         }
         return chart;
     }
 
     private static Chart StatisticLabels(string variant, ThemeMode mode) {
         var horizontal = variant.Contains(&quot;horizontal&quot;);
-        var chart = Chart.Create().Title(&quot;Five-number delivery summaries&quot;).XLabels(&quot;Standard&quot;, &quot;Express&quot;)
-            .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery&quot;), &quot;Delivery time&quot;, new[] {
+        var chart = new Chart().Title(&quot;Five-number delivery summaries&quot;).XLabels(&quot;Standard&quot;, &quot;Express&quot;)
+            .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery&quot;), &quot;Delivery time&quot;, new[] {
                 new ChartBoxPlot(1, 10, 20, 30, 40, 50), new ChartBoxPlot(2, 5, 15, 25, 35, 45)
             }).PointLabel(0, &quot;Standard delivery summary&quot;))
             .BoxPlot(options =&gt; {
@@ -189,7 +189,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Builds delivery-time distributions from typed five-number summaries.&lt;/summary&gt;
@@ -199,7 +199,7 @@ public static class BoxPlotRecipe {
         if (variant is not (&quot;wide&quot; or &quot;compact&quot; or &quot;sparse&quot; or &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;
             or &quot;statistic-labels&quot; or &quot;compact-statistic-labels&quot; or &quot;horizontal-statistic-labels&quot; or &quot;compact-horizontal-statistic-labels&quot;))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant.Contains(&quot;statistic-labels&quot;)) chart = StatisticLabels(variant, mode);
         else if (variant is &quot;options&quot; or &quot;compact-options&quot; or &quot;horizontal&quot; or &quot;compact-horizontal&quot;) {
             var horizontal = variant is &quot;horizontal&quot; or &quot;compact-horizontal&quot;;
@@ -211,7 +211,7 @@ public static class BoxPlotRecipe {
                 new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42),
                 new ChartBoxPlot(3, 15, 24, 32, 40, 50), new ChartBoxPlot(4, 22, 35, 40, 48, 58)
             }).PointFillPattern(2, ChartFillPattern.DiagonalForward);
-            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;).AddSeries(expected).AddSeries(observed)
+            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;).Series(expected).Series(observed)
                 .BoxPlot(options =&gt; options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
                 .DataLabels();
             if (horizontal) chart.XAxis(x =&gt; x.Title(&quot;Delivery time (minutes)&quot;)).YAxis(y =&gt; y.Title(&quot;Service&quot;));
@@ -222,15 +222,15 @@ public static class BoxPlotRecipe {
             var distributions = Enumerable.Range(1, count)
                 .Select(index =&gt; new ChartBoxPlot(index, 10 + index, 20 + index, 30 + index, 38 + index, 50 + index));
             var delivery = ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery-time&quot;), &quot;Delivery time&quot;, distributions);
-            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;, &quot;Return&quot;).AddSeries(delivery);
+            chart.XLabels(&quot;Standard&quot;, &quot;Express&quot;, &quot;Premium&quot;, &quot;Bulk&quot;, &quot;Return&quot;).Series(delivery);
         }
         return chart;
     }
 
     private static Chart StatisticLabels(string variant, ThemeMode mode) {
         var horizontal = variant.Contains(&quot;horizontal&quot;);
-        var chart = Chart.Create().Title(&quot;Five-number delivery summaries&quot;).XLabels(&quot;Standard&quot;, &quot;Express&quot;)
-            .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery&quot;), &quot;Delivery time&quot;, new[] {
+        var chart = new Chart().Title(&quot;Five-number delivery summaries&quot;).XLabels(&quot;Standard&quot;, &quot;Express&quot;)
+            .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId(&quot;delivery&quot;), &quot;Delivery time&quot;, new[] {
                 new ChartBoxPlot(1, 10, 20, 30, 40, 50), new ChartBoxPlot(2, 5, 15, 25, 35, 45)
             }).PointLabel(0, &quot;Standard delivery summary&quot;))
             .BoxPlot(options =&gt; {

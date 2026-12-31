@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Uses the existing categorical radial column owner for grouped or stacked sector-area measurements.</summary>
@@ -45,14 +45,14 @@ public static class CategoricalRadialAreaRecipe {
         if (stacked) { completed.StackGroup("requests"); followup.StackGroup("requests"); }
         // Zero baseline makes nominal sector area proportional to the source value. A nonzero
         // visible minimum encodes only the displayed interval; gaps/corners are separate paint.
-        return Chart.Create().Size(compact ? 390 : 900, compact ? 520 : 600)
+        return new Chart().Size(compact ? 390 : 900, compact ? 520 : 600)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Requests by region and intake channel")
             .XAxis(x => x.Title("Region")).YAxis(y => y.Title("Requests")).XLabels("North", "South", "East", "West")
             .YAxis(y => y.Bounds(0, 120)).Legend().DataLabels(false)
             .ValueFormat(ChartValueFormat.Number("0' requests'"))
             .RadialGeometry(new ChartRadialGeometryOptions(-90, 270, .12, .12, .08,
                 valueEncoding: radius ? ChartRadialValueEncoding.Radius : ChartRadialValueEncoding.Area))
-            .AddSeries(completed).AddSeries(followup);
+            .Series(completed).Series(followup);
     }
 
     private static ChartSeries Values(string key, string name, double[] values) {

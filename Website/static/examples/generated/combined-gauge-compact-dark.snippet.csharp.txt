@@ -21,8 +21,8 @@ var theme = VisualTheme.Graphite();
 var series = ChartSeries.CreateGauge(new ChartSeriesId("pressure"), "Pressure",
     new ChartGaugeValue(3.25, 2, 3, new[] { new ChartGaugeTarget(2.4, "Minimum"), new ChartGaugeTarget(2.8, "Target") }), ChartColor.FromHex("#176B88"))
     .ObservationId(0, new ChartObservationId("current"));
-var chart = Chart.Create().Size(390, 360).Title("Pressure against operating bands")
-    .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).AddSeries(series)
+var chart = new Chart().Size(390, 360).Title("Pressure against operating bands")
+    .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).Series(series)
     .ValueFormat(ChartValueFormat.Number("0.00' MPa'"))
     .Gauge(options => {
         options.Form = ChartGaugeForm.ArcWithNeedle; options.StartAngleDegrees = 180; options.SweepAngleDegrees = 180;
@@ -39,5 +39,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

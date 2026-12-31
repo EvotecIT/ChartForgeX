@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Regional review rates compared with separate targets and qualitative ranges.&lt;/summary&gt;
@@ -116,8 +116,8 @@ public static class BulletRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is &quot;dense&quot; or &quot;compact-dense&quot;) {
             var values = new[] { 0d, 2611.111, 3722.222, 4833.333, 5944.444, 7055.555, 8166.666, 12345.6789 };
-            var chart = Chart.Create().Title(&quot;Service completion against target&quot;).DataLabels();
-            for (var index = 0; index &lt; values.Length; index++) chart.AddBullet(&quot;Regional service &quot; + (index + 1), values[index], 9500.125,
+            var chart = new Chart().Title(&quot;Service completion against target&quot;).DataLabels();
+            for (var index = 0; index &lt; values.Length; index++) chart.Bullet(&quot;Regional service &quot; + (index + 1), values[index], 9500.125,
                 0, 10000, new[] { 4000d, 8000 });
             return chart;
         }
@@ -127,9 +127,9 @@ public static class BulletRecipe {
             (&quot;north&quot;, &quot;North&quot;, 86, 90, 60, 80), (&quot;south&quot;, &quot;South&quot;, 74, 85, 55, 75), (&quot;east&quot;, &quot;East&quot;, 91, 90, 60, 80),
             (&quot;west&quot;, &quot;West&quot;, 68, 80, 50, 70), (&quot;central&quot;, &quot;Central&quot;, 79, 85, 55, 75), (&quot;online&quot;, &quot;Online&quot;, 95, 92, 70, 85)
         };
-        var review = Chart.Create().ValueFormat(ChartValueFormat.Number(&quot;0&#39;%&#39;&quot;, CultureInfo.InvariantCulture));
+        var review = new Chart().ValueFormat(ChartValueFormat.Number(&quot;0&#39;%&#39;&quot;, CultureInfo.InvariantCulture));
         foreach (var region in variant == &quot;sparse&quot; ? regions.Take(2) : regions)
-            review.AddSeries(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
+            review.Series(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
                 rangeEnds: new[] { region.Poor, region.Acceptable }));
         return review;
     }
@@ -159,7 +159,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Regional review rates compared with separate targets and qualitative ranges.&lt;/summary&gt;
@@ -170,8 +170,8 @@ public static class BulletRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is &quot;dense&quot; or &quot;compact-dense&quot;) {
             var values = new[] { 0d, 2611.111, 3722.222, 4833.333, 5944.444, 7055.555, 8166.666, 12345.6789 };
-            var chart = Chart.Create().Title(&quot;Service completion against target&quot;).DataLabels();
-            for (var index = 0; index &lt; values.Length; index++) chart.AddBullet(&quot;Regional service &quot; + (index + 1), values[index], 9500.125,
+            var chart = new Chart().Title(&quot;Service completion against target&quot;).DataLabels();
+            for (var index = 0; index &lt; values.Length; index++) chart.Bullet(&quot;Regional service &quot; + (index + 1), values[index], 9500.125,
                 0, 10000, new[] { 4000d, 8000 });
             return chart;
         }
@@ -181,9 +181,9 @@ public static class BulletRecipe {
             (&quot;north&quot;, &quot;North&quot;, 86, 90, 60, 80), (&quot;south&quot;, &quot;South&quot;, 74, 85, 55, 75), (&quot;east&quot;, &quot;East&quot;, 91, 90, 60, 80),
             (&quot;west&quot;, &quot;West&quot;, 68, 80, 50, 70), (&quot;central&quot;, &quot;Central&quot;, 79, 85, 55, 75), (&quot;online&quot;, &quot;Online&quot;, 95, 92, 70, 85)
         };
-        var review = Chart.Create().ValueFormat(ChartValueFormat.Number(&quot;0&#39;%&#39;&quot;, CultureInfo.InvariantCulture));
+        var review = new Chart().ValueFormat(ChartValueFormat.Number(&quot;0&#39;%&#39;&quot;, CultureInfo.InvariantCulture));
         foreach (var region in variant == &quot;sparse&quot; ? regions.Take(2) : regions)
-            review.AddSeries(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
+            review.Series(ChartSeries.CreateBullet(new ChartSeriesId(region.Id), region.Name, region.Reviewed, region.Target,
                 rangeEnds: new[] { region.Poor, region.Acceptable }));
         return review;
     }

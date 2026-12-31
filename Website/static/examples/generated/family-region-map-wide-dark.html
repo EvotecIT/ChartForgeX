@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a geographic map of regional service coverage or signed temperature measurements.&lt;/summary&gt;
@@ -116,7 +116,7 @@ public static class RegionMapRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is &quot;color-dimension&quot; or &quot;compact-color-dimension&quot;) return Temperature(mode);
 
-        var chart = Chart.Create().AddRegionMap(&quot;Observations&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), RegionValues(),
+        var chart = new Chart().RegionMap(&quot;Observations&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), RegionValues(),
             id: new ChartSeriesId(&quot;regional-observations&quot;)).Map(m =&gt; m.ShowLabels(false));
         if (variant == &quot;options&quot;) {
             var colors = VisualTheme.Graphite().Resolve(mode);
@@ -133,8 +133,8 @@ public static class RegionMapRecipe {
             new ChartRegionMapItem(&quot;FL&quot;, 2.5), new ChartRegionMapItem(&quot;WA&quot;, 5), new ChartRegionMapItem(&quot;IL&quot;, 22.5),
             new ChartRegionMapItem(&quot;CO&quot;, 55)
         };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .AddRegionHeatmap(&quot;Daily mean&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), values,
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+            .RegionHeatmap(&quot;Daily mean&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), values,
                 ChartColorScale.Diverging(ChartColor.FromHex(&quot;#2166AC&quot;), ChartColor.FromHex(&quot;#D1D5DB&quot;), ChartColor.FromHex(&quot;#B2182B&quot;), 0)
                     .WithValueRange(-20, 40).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border),
                 new ChartSeriesId(&quot;state-temperatures&quot;))
@@ -177,7 +177,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Creates a geographic map of regional service coverage or signed temperature measurements.&lt;/summary&gt;
@@ -188,7 +188,7 @@ public static class RegionMapRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         if (variant is &quot;color-dimension&quot; or &quot;compact-color-dimension&quot;) return Temperature(mode);
 
-        var chart = Chart.Create().AddRegionMap(&quot;Observations&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), RegionValues(),
+        var chart = new Chart().RegionMap(&quot;Observations&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), RegionValues(),
             id: new ChartSeriesId(&quot;regional-observations&quot;)).Map(m =&gt; m.ShowLabels(false));
         if (variant == &quot;options&quot;) {
             var colors = VisualTheme.Graphite().Resolve(mode);
@@ -205,8 +205,8 @@ public static class RegionMapRecipe {
             new ChartRegionMapItem(&quot;FL&quot;, 2.5), new ChartRegionMapItem(&quot;WA&quot;, 5), new ChartRegionMapItem(&quot;IL&quot;, 22.5),
             new ChartRegionMapItem(&quot;CO&quot;, 55)
         };
-        return Chart.Create().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
-            .AddRegionHeatmap(&quot;Daily mean&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), values,
+        return new Chart().Labels(labels =&gt; labels.NoData = &quot;Not sampled&quot;)
+            .RegionHeatmap(&quot;Daily mean&quot;, ChartMapCatalog.Get(&quot;us-states&quot;), values,
                 ChartColorScale.Diverging(ChartColor.FromHex(&quot;#2166AC&quot;), ChartColor.FromHex(&quot;#D1D5DB&quot;), ChartColor.FromHex(&quot;#B2182B&quot;), 0)
                     .WithValueRange(-20, 40).WithLabels(&quot;Cold&quot;, &quot;Freezing&quot;, &quot;Warm&quot;).WithNoDataColor(colors.Border),
                 new ChartSeriesId(&quot;state-temperatures&quot;))

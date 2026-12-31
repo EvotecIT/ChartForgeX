@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Opts into bounded caption shrinking and whole-text-element ellipsis while retaining complete source names.&lt;/summary&gt;
@@ -113,8 +113,8 @@ public static class TreemapCaptionPoliciesRecipe {
     /// &lt;summary&gt;Creates the complete source model; layout and exports use the existing Treemap owner.&lt;/summary&gt;
     public static Chart Create(string variant = &quot;caption-policies&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;caption-policies&quot; or &quot;compact-caption-policies&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-            .AddTreemap(&quot;Reconciliation&quot;, new[] {
+        var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+            .Treemap(&quot;Reconciliation&quot;, new[] {
                 new ChartHierarchyItem(&quot;all&quot;, &quot;International reconciliation, settlement and regional ownership — complete source caption&quot;),
                 new ChartHierarchyItem(&quot;processing&quot;, &quot;Regional processing reconciliation and settlement allocation&quot;, &quot;all&quot;, 55),
                 new ChartHierarchyItem(&quot;regional&quot;, &quot;North America processing&quot;, &quot;all&quot;, 30),
@@ -153,7 +153,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Opts into bounded caption shrinking and whole-text-element ellipsis while retaining complete source names.&lt;/summary&gt;
@@ -161,8 +161,8 @@ public static class TreemapCaptionPoliciesRecipe {
     /// &lt;summary&gt;Creates the complete source model; layout and exports use the existing Treemap owner.&lt;/summary&gt;
     public static Chart Create(string variant = &quot;caption-policies&quot;, ThemeMode mode = ThemeMode.Light) {
         if (variant is not (&quot;caption-policies&quot; or &quot;compact-caption-policies&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-            .AddTreemap(&quot;Reconciliation&quot;, new[] {
+        var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+            .Treemap(&quot;Reconciliation&quot;, new[] {
                 new ChartHierarchyItem(&quot;all&quot;, &quot;International reconciliation, settlement and regional ownership — complete source caption&quot;),
                 new ChartHierarchyItem(&quot;processing&quot;, &quot;Regional processing reconciliation and settlement allocation&quot;, &quot;all&quot;, 55),
                 new ChartHierarchyItem(&quot;regional&quot;, &quot;North America processing&quot;, &quot;all&quot;, 30),

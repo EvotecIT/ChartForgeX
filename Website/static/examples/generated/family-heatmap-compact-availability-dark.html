@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows two weeks of daily availability for ten targets, with days that have no measurements left empty.&lt;/summary&gt;
@@ -115,7 +115,7 @@ public static class AvailabilityHeatmapRecipe {
         if (variant is not (&quot;availability&quot; or &quot;compact-availability&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 14);
-        var chart = Chart.Create().Labels(labels =&gt; labels.NoData = &quot;No measurements&quot;)
+        var chart = new Chart().Labels(labels =&gt; labels.NoData = &quot;No measurements&quot;)
             .XLabels(Enumerable.Range(0, 14).Select(day =&gt; start.AddDays(day).ToString(&quot;d MMM&quot;, CultureInfo.InvariantCulture)).ToArray())
             .Heatmap(h =&gt; h.CellGap(2)).ValueUnit(&quot;%&quot;).ValueFormat(ChartValueFormat.Number(&quot;0.#&quot;, CultureInfo.InvariantCulture));
         var targets = new[] { &quot;dc1&quot;, &quot;dc2&quot;, &quot;dc3&quot;, &quot;dc4&quot;, &quot;dc5&quot;, &quot;adfs&quot;, &quot;dns&quot;, &quot;exchange&quot;, &quot;1.1.1.1&quot;, &quot;8.8.8.8&quot; };
@@ -126,7 +126,7 @@ public static class AvailabilityHeatmapRecipe {
                 var loss = (row * 7 + day * 3) % 23 == 0 ? 6.5 : (row + day) % 11 == 0 ? 1.2 : (row * day) % 17 == 5 ? .4 : 0;
                 days[day] = row == 7 &amp;&amp; day &lt; 3 ? null : Math.Round(100 - loss, 1);
             }
-            chart.AddHeatmapRow(targets[row], days, id: new ChartSeriesId(&quot;availability-&quot; + targets[row]));
+            chart.HeatmapRow(targets[row], days, id: new ChartSeriesId(&quot;availability-&quot; + targets[row]));
         }
         // Named bands read faster than a gradient: a complete day, a short loss, and an outage.
         return chart.Heatmap(h =&gt; h.ColorScale(ChartColorScale.Discrete(new[] {
@@ -161,7 +161,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Shows two weeks of daily availability for ten targets, with days that have no measurements left empty.&lt;/summary&gt;
@@ -171,7 +171,7 @@ public static class AvailabilityHeatmapRecipe {
         if (variant is not (&quot;availability&quot; or &quot;compact-availability&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var start = new DateTime(2026, 10, 14);
-        var chart = Chart.Create().Labels(labels =&gt; labels.NoData = &quot;No measurements&quot;)
+        var chart = new Chart().Labels(labels =&gt; labels.NoData = &quot;No measurements&quot;)
             .XLabels(Enumerable.Range(0, 14).Select(day =&gt; start.AddDays(day).ToString(&quot;d MMM&quot;, CultureInfo.InvariantCulture)).ToArray())
             .Heatmap(h =&gt; h.CellGap(2)).ValueUnit(&quot;%&quot;).ValueFormat(ChartValueFormat.Number(&quot;0.#&quot;, CultureInfo.InvariantCulture));
         var targets = new[] { &quot;dc1&quot;, &quot;dc2&quot;, &quot;dc3&quot;, &quot;dc4&quot;, &quot;dc5&quot;, &quot;adfs&quot;, &quot;dns&quot;, &quot;exchange&quot;, &quot;1.1.1.1&quot;, &quot;8.8.8.8&quot; };
@@ -182,7 +182,7 @@ public static class AvailabilityHeatmapRecipe {
                 var loss = (row * 7 + day * 3) % 23 == 0 ? 6.5 : (row + day) % 11 == 0 ? 1.2 : (row * day) % 17 == 5 ? .4 : 0;
                 days[day] = row == 7 &amp;&amp; day &lt; 3 ? null : Math.Round(100 - loss, 1);
             }
-            chart.AddHeatmapRow(targets[row], days, id: new ChartSeriesId(&quot;availability-&quot; + targets[row]));
+            chart.HeatmapRow(targets[row], days, id: new ChartSeriesId(&quot;availability-&quot; + targets[row]));
         }
         // Named bands read faster than a gradient: a complete day, a short loss, and an outage.
         return chart.Heatmap(h =&gt; h.ColorScale(ChartColorScale.Discrete(new[] {

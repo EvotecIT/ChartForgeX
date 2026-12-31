@@ -18,11 +18,11 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().DataLabels();
+var chart = new Chart().DataLabels();
 var requests = new ChartSeries(new ChartSeriesId("requests"), "Requests", ChartSeriesKind.Funnel, new[] {
     new ChartPoint(1, 100), new ChartPoint(2, 75), new ChartPoint(3, 25), new ChartPoint(4, 0)
 });
-chart.XLabels("Received", "Reviewed", "Qualified", "Completed").AddSeries(requests)
+chart.XLabels("Received", "Reviewed", "Qualified", "Completed").Series(requests)
     .Funnel(options => {
         options.Form = ChartFunnelForm.Cone;
         options.Orientation = ChartOrientation.Vertical;
@@ -35,5 +35,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

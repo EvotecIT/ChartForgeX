@@ -105,7 +105,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Maps heatmap temperatures to explicitly positioned color stops.&lt;/summary&gt;
@@ -115,9 +115,9 @@ public static class HeatmapPositionedColorScaleRecipe {
         if (variant is not (&quot;positioned-color-scale&quot; or &quot;compact-positioned-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var values = new double?[] { -30, -20, -3, 0, 2.5, 5, 10, 22.5, 40, 55, null, null };
-        return Chart.Create().XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
-            .AddHeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
+            .HeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(TemperatureScale().WithNoDataColor(colors.Border)).CellGap(3).CellRadius(3).ValueTextMode(ChartHeatmapValueTextMode.Auto)).DataLabels();
     }
 
@@ -152,7 +152,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText(&quot;visual.svg&quot;, prepared.ToSvg());
 File.WriteAllBytes(&quot;visual.png&quot;, prepared.ToPng());
-File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText(&quot;visual.html&quot;, prepared.ToArtifact(&quot;example&quot;, VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// &lt;summary&gt;Maps heatmap temperatures to explicitly positioned color stops.&lt;/summary&gt;
@@ -162,9 +162,9 @@ public static class HeatmapPositionedColorScaleRecipe {
         if (variant is not (&quot;positioned-color-scale&quot; or &quot;compact-positioned-color-scale&quot;)) throw new ArgumentOutOfRangeException(nameof(variant));
         var colors = VisualTheme.Graphite().Resolve(mode);
         var values = new double?[] { -30, -20, -3, 0, 2.5, 5, 10, 22.5, 40, 55, null, null };
-        return Chart.Create().XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
-            .AddHeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
-            .AddHeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
+        return new Chart().XLabels(&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&quot;, &quot;E&quot;, &quot;F&quot;)
+            .HeatmapRow(&quot;Primary&quot;, values.Take(6), id: new ChartSeriesId(&quot;primary-measurements&quot;))
+            .HeatmapRow(&quot;Secondary&quot;, values.Skip(6), id: new ChartSeriesId(&quot;secondary-measurements&quot;))
             .Heatmap(h =&gt; h.ColorScale(TemperatureScale().WithNoDataColor(colors.Border)).CellGap(3).CellRadius(3).ValueTextMode(ChartHeatmapValueTextMode.Auto)).DataLabels();
     }
 

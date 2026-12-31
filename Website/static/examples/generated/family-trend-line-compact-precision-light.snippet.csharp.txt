@@ -20,7 +20,7 @@ var theme = VisualTheme.Graphite();
 
 var drift = ChartSeries.CreateTrendLine(new ChartSeriesId("least-squares-drift"), "Least-squares drift",
     Enumerable.Range(0, 4096).Select(index => new ChartPoint(index % 10 + .5, index % 7 - 3)));
-var chart = Chart.Create().XAxis(x => x.Title("Measurement")).YAxis(y => y.Title("Fitted drift")).AddSeries(drift);
+var chart = new Chart().XAxis(x => x.Title("Measurement")).YAxis(y => y.Title("Fitted drift")).Series(drift);
 
 #region Output
 var context = new VisualRenderContext(
@@ -29,5 +29,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
