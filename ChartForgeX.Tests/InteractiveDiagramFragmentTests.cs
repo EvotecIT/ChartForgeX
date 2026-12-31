@@ -196,11 +196,5 @@ public sealed class InteractiveDiagramFragmentTests {
     private static string Section(string html) => Regex.Match(html, "<section class=\"cfx-diagram\".*?</section>", RegexOptions.Singleline).Value;
     private static string Name(string html) => WebUtility.HtmlDecode(Regex.Match(html, "<section class=\"cfx-diagram\"[^>]*?aria-label=\"([^\"]*)\"").Groups[1].Value);
     private static string Svg(string html) => Regex.Match(html, "<svg.*?</svg>", RegexOptions.Singleline).Value;
-    private static string BundledFont() {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent) {
-            var font = Path.Combine(folder.FullName, "ChartForgeX", "Typography", "Fonts", "Archivo.ttf");
-            if (File.Exists(font)) return font;
-        }
-        throw new FileNotFoundException("The repository's Archivo font was not found.");
-    }
+    private static string BundledFont() => Path.Combine(TestRepository.Root, "ChartForgeX", "Typography", "Fonts", "Archivo.ttf");
 }
