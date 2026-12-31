@@ -20,7 +20,13 @@ internal static partial class VisualAnnotationCompiler {
             var visible = isVisible == null || isVisible(annotation);
             var secondary = annotation.ValueAxis == ChartAxisSide.Secondary && secondaryMapY != null;
             var valueY = secondary ? secondaryMapY! : mapY;
-            var position = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, valueY(annotation.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.Value)));
+            var mapped = horizontal ? valueY(annotation.Value) : mapX(annotation.Value);
+            var mappedEnd = !annotation.EndValue.HasValue ? mapped : horizontal ? valueY(annotation.EndValue.Value) : mapX(annotation.EndValue.Value);
+            // A reference beyond the scale has no position in the plot. Painting it at the edge would state a wrong value.
+            var outside = IsOutside(mapped, mappedEnd, horizontal ? plot.Top : plot.Left, horizontal ? plot.Bottom : plot.Right);
+            if (outside && visible) builder.AddDiagnostic(new VisualDiagnostic("annotation.outside-scale", "An annotation lies outside the axis range and was not drawn."));
+            visible &= !outside;
+            var position = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, mapped)) : Math.Max(plot.Left, Math.Min(plot.Right, mapped));
             var color = annotation.UsesThemeColor ? colors.MutedForeground : annotation.Color;
             var annotationColorRole = annotation.UsesThemeColor ? SvgColorRole.Text : colorRole;
             var bounds = horizontal ? new ChartRect(plot.Left, position, plot.Width, 0) : new ChartRect(position, plot.Top, 0, plot.Height);
@@ -28,7 +34,8 @@ internal static partial class VisualAnnotationCompiler {
                 ? VisualAnnotationIdentity.SourceIdFor(authoredId) : idScope + Number(index);
             var description = kind + (secondary ? " (secondary axis)" : string.Empty) + ": " + Number(annotation.Value)
                 + (annotation.EndValue.HasValue ? " to " + Number(annotation.EndValue.Value) : string.Empty)
-                + (annotation.Label.Length > 0 ? ": " + annotation.Label : string.Empty);
+                + (annotation.Label.Length > 0 ? ": " + annotation.Label : string.Empty)
+                + (outside ? " (outside the axis range)" : string.Empty);
             var metadata = new Dictionary<string, string> {
                 ["data-cfx-kind"] = kind.ToString(), ["data-cfx-value"] = Number(annotation.Value),
                 ["data-cfx-end-value"] = annotation.EndValue.HasValue ? Number(annotation.EndValue.Value) : string.Empty,
@@ -43,7 +50,7 @@ internal static partial class VisualAnnotationCompiler {
             using (clipGeometry ? builder.PushClip(plot) : null) {
             using var sourcePaint = sourceX.HasValue ? builder.PushSourceX(sourceX.Value) : null;
             if (annotation.EndValue.HasValue) {
-                var end = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, valueY(annotation.EndValue.Value))) : Math.Max(plot.Left, Math.Min(plot.Right, mapX(annotation.EndValue.Value)));
+                var end = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, mappedEnd)) : Math.Max(plot.Left, Math.Min(plot.Right, mappedEnd));
                 bounds = horizontal ? new ChartRect(plot.Left, Math.Min(position, end), plot.Width, Math.Abs(end - position))
                     : new ChartRect(Math.Min(position, end), plot.Top, Math.Abs(end - position), plot.Height);
                 if (visible) builder.Rect(bounds, ChartColorMath.WithOpacity(color, annotation.Opacity), role: "annotation-band",
@@ -116,6 +123,14 @@ internal static partial class VisualAnnotationCompiler {
             }
             }
         }
+    }
+
+    private static bool IsOutside(double start, double end, double minimum, double maximum) {
+        const double tolerance = .01;
+        var first = Math.Min(start, end); var last = Math.Max(start, end);
+        // A band that only touches the edge from outside has nothing to show there, unlike a line on the edge.
+        return last < minimum - tolerance || first > maximum + tolerance
+            || last - first > tolerance && (last <= minimum + tolerance || first >= maximum - tolerance);
     }
 
     /// <summary>Keeps captions close to their guide, then tries measured parallel lanes before shortening.</summary>
