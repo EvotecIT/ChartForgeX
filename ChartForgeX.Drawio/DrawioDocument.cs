@@ -33,32 +33,9 @@ public sealed class DrawioDocument
         writer.Write(_sourceXml);
     }
 
-    /// <summary>Saves the native draw.io source as a UTF-8 file using a same-directory replacement.</summary>
+    /// <summary>Saves the native draw.io source as a UTF-8 file, creating its folder when needed. A save that fails leaves an existing file as it was.</summary>
     /// <param name="path">The destination file path.</param>
-    public void Save(string path)
-    {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        var target = Path.GetFullPath(path);
-        if (Path.GetFileName(target).Length == 0) throw new ArgumentException("Expected a file path.", nameof(path));
-
-        var temporary = Path.Combine(Path.GetDirectoryName(target)!, "." + Guid.NewGuid().ToString("N") + ".drawio.tmp");
-        bool ownsTemporary = false;
-        try
-        {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                ownsTemporary = true;
-                Save(stream);
-            }
-
-            if (File.Exists(target)) File.Replace(temporary, target, null);
-            else File.Move(temporary, target);
-        }
-        finally
-        {
-            if (ownsTemporary && File.Exists(temporary)) File.Delete(temporary);
-        }
-    }
+    public void Save(string path) => OutputFiles.Write(path, Save);
 
     /// <summary>Reads draw.io XML, including plain and compressed pages.</summary>
     /// <param name="xml">An mxfile document or a standalone mxGraphModel.</param>

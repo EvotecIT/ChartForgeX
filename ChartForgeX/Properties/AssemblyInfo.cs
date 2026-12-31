@@ -10,3 +10,4 @@ using System.Runtime.CompilerServices;
 [assembly: InternalsVisibleTo("ChartForgeX.Mermaid")]
 [assembly: InternalsVisibleTo("ChartForgeX.Drawio")]
 [assembly: InternalsVisibleTo("ChartForgeX.Markup")]
+[assembly: InternalsVisibleTo("ChartForgeX.Markup.Cli")]

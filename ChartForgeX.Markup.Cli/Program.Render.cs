@@ -152,14 +152,12 @@ internal static partial class Program {
             return;
         }
 
-        EnsureOutputDirectory(output!);
-        File.WriteAllText(output, content, new UTF8Encoding(false));
+        OutputFiles.WriteText(output!, content);
         Console.Error.WriteLine("Wrote " + output);
     }
 
     private static void WriteBytes(string output, byte[] content) {
-        EnsureOutputDirectory(output);
-        File.WriteAllBytes(output, content);
+        OutputFiles.WriteBytes(output, content);
         Console.Error.WriteLine("Wrote " + output);
     }
 }

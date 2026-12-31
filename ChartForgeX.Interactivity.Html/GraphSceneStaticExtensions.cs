@@ -37,7 +37,7 @@ public static class GraphSceneStaticExtensions {
             }
             if ((options.Formats & GraphSceneStaticImageFormat.Png) != 0) {
                 pngPath = Path.GetFullPath(Path.Combine(outputDirectory, baseName + ".png"));
-                File.WriteAllBytes(pngPath, renderer.RenderStaticPng(scene, stage, render => CopyRenderOptions(options.Render, render)));
+                OutputFiles.WriteBytes(pngPath, renderer.RenderStaticPng(scene, stage, render => CopyRenderOptions(options.Render, render)));
             }
             results.Add(new GraphSceneStageImageResult(stage, svgPath, pngPath));
         }

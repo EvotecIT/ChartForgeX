@@ -106,8 +106,7 @@ internal static partial class Program {
         if (string.IsNullOrWhiteSpace(output)) {
             Console.Write(html);
         } else {
-            EnsureOutputDirectory(output);
-            File.WriteAllText(output, html);
+            OutputFiles.WriteText(output, html);
             Console.WriteLine("Wrote " + output);
         }
 
@@ -125,8 +124,7 @@ internal static partial class Program {
         if (string.IsNullOrWhiteSpace(output)) {
             Console.Write(code);
         } else {
-            EnsureOutputDirectory(output);
-            File.WriteAllText(output, code);
+            OutputFiles.WriteText(output, code);
             Console.WriteLine("Wrote " + output);
         }
 
@@ -207,11 +205,6 @@ internal static partial class Program {
     }
 
     private static bool IsOptionName(string value) => value.StartsWith("-", StringComparison.Ordinal);
-
-    private static void EnsureOutputDirectory(string path) {
-        var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
-    }
 
     private static bool IsHelp(string value) => value == "-h" || value == "--help" || value == "help";
     private static bool IsCommand(string value) => value == "validate" || value == "preview" || value == "export" || value == "emit" || value == "render";

@@ -60,12 +60,7 @@ public sealed class RenderedOutput {
         stream.Write(bytes, 0, bytes.Length);
     }
 
-    /// <summary>Writes the content to a file, creating its folder when needed.</summary>
+    /// <summary>Writes the content to a file, creating its folder when needed. A save that fails leaves an existing file as it was.</summary>
     /// <param name="path">The file to create or replace.</param>
-    public void Save(string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        OutputFiles.CreateFolder(path);
-        using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.Read);
-        Save(stream);
-    }
+    public void Save(string path) => OutputFiles.Write(path, Save);
 }

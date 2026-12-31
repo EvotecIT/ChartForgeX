@@ -15,8 +15,6 @@ public static partial class TopologyIconPackJson {
     /// <summary>Gets the manifest schema identifier.</summary>
     public const string Schema = "chartforgex.topology.iconPack";
 
-    private static readonly Encoding Utf8NoBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-
     /// <summary>
     /// Adds a JSON manifest icon pack to the catalog.
     /// </summary>
@@ -334,7 +332,7 @@ public static partial class TopologyIconPackJson {
     }
 
     internal static void WriteUtf8NoBomFile(string path, string content) {
-        File.WriteAllText(path, NormalizeNewLines(content), Utf8NoBom);
+        OutputFiles.WriteText(path, NormalizeNewLines(content));
     }
 
     internal static string NormalizeNewLines(string content) {
