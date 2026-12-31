@@ -37,7 +37,7 @@ internal static class VisualChartCompiler {
 
     internal static IReadOnlyList<VisualLegendEntry> LegendEntries(VisualChartFamily family, Chart chart, VisualThemeColors colors,
         ChartAxisValueFormatter.Cache? axisLabels = null, ChartBubbleSizeScale? bubbleScale = null, ChartColorPresentationSet? colorScales = null) =>
-        VisualLegendControl.Apply(chart, FamilyLegendEntries(family, chart, colors, axisLabels, bubbleScale, colorScales));
+        VisualLegendControl.Apply(chart, FamilyLegendEntries(family, chart.WithCategories(), colors, axisLabels, bubbleScale, colorScales));
 
     private static IReadOnlyList<VisualLegendEntry> FamilyLegendEntries(VisualChartFamily family, Chart chart, VisualThemeColors colors,
         ChartAxisValueFormatter.Cache? axisLabels, ChartBubbleSizeScale? bubbleScale, ChartColorPresentationSet? colorScales) => family switch {

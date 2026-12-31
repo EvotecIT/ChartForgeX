@@ -23,12 +23,11 @@ internal static class ChartSeriesColours {
     internal static bool IsOtherSeries(ChartSeries series) => series.Kind is ChartSeriesKind.Bar or ChartSeriesKind.HorizontalBar && IsOther(series.Name);
 
     /// <summary>Whether a part-to-whole point is the authored Other category of its chart's category labels.</summary>
-    internal static bool IsOtherCategory(ChartSeries series, int point) {
-        if (series.Owner == null || point < 0 || point >= series.RenderPoints.Count || !ChartSeriesKindTraits.IsPieLikeKind(series.Kind)) return false;
-        var x = series.RenderPoints[point].X;
-        foreach (var label in series.Owner.Options.XAxis.Labels) if (Math.Abs(label.Value - x) < 0.000001) return IsOther(label.Text);
-        return false;
-    }
+    internal static bool IsOtherCategory(ChartSeries series, int point) =>
+        point >= 0 && ChartSeriesKindTraits.IsPieLikeKind(series.Kind) && Categories(series).IsOther(point);
+
+    // A prepared series carries its categories; an authored one can still change, so it resolves them again.
+    private static ChartCategoryPalette Categories(ChartSeries series) => series.Categories ?? new ChartCategoryPalette(series);
 
     internal static ChartColor Palette(ChartSeries series, int index, VisualThemeColors colors, int offset = 0) =>
         colors.CategoricalColor(PaletteIndex(series, index, colors.Palette.Count) + offset);
@@ -54,20 +53,8 @@ internal static class ChartSeriesColours {
         return -1;
     }
 
-    // Filtered Pie/Donut models keep source category palette identity while sparse overrides follow the visible native ordinal.
-    private static int CategorySourceOrdinal(ChartSeries series, int point) {
-        if (!ChartSeriesKindTraits.IsPieLikeKind(series.Kind) || point < 0) return point;
-        if (series.CategoryPaletteOrdinals != null && point < series.CategoryPaletteOrdinals.Length) return series.CategoryPaletteOrdinals[point];
-        // Other takes no hue, so the ranked categories keep contiguous palette slots without it.
-        return CategoryRank(series.RenderPoints, point, other => IsOtherCategory(series, other));
-    }
-
-    internal static int CategoryRank(IReadOnlyList<ChartPoint> points, int point, Func<int, bool>? excluded = null) {
-        var rank = 0;
-        for (var i = 0; i < points.Count; i++)
-            if (excluded?.Invoke(i) != true && (points[i].Y > points[point].Y || points[i].Y.Equals(points[point].Y) && i < point)) rank++;
-        return rank;
-    }
+    private static int CategorySourceOrdinal(ChartSeries series, int point) =>
+        point < 0 || !ChartSeriesKindTraits.IsPieLikeKind(series.Kind) ? point : Categories(series).Ordinal(point);
 
     /// <summary>The share of white each successive funnel or pyramid stage blends into the series colour (about 12% lightness on a mid-tone).</summary>
     internal const double StageWhiteStep = .24;

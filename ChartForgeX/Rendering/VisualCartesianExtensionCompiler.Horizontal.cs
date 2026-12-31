@@ -96,17 +96,17 @@ internal static partial class VisualCartesianCompiler {
         var style = chart.Options.TickLabelStyle.Resolve(new TextStyle { Font = context.Font, FontSize = context.Theme.Typography.AxisSize, Color = colors.MutedForeground });
         var categories = UsesGeneratedHorizontalCategoryTicks(chart, axes.Category)
             ? cache.Ticks(axes.Category, range.MinY, range.MaxY) : HorizontalCategoryTicks(chart, range, axes.Category);
-        var widest = 0d; var tallest = 0d;
+        var widest = 0d; var tallest = 0d; var measure = builder.TextMeasurer(style);
         foreach (var category in categories) {
             var text = cache.Format(axes.Category, category, null, categories);
             if (cache.HasAuthoredTicks(axes.Category) && VisualAxisText.Angle(axes.Category.LabelAngle) == 0) {
                 var width = Math.Max(0, viewport.Width * .35 / ((cache.CategoryGroups?.Depth ?? 0) + 1) - spacing);
                 text = axes.Category.Labels.Count > 0 && axes.Category.Scale != ChartScaleKind.Time
-                    ? VisualAxisText.FitWrappedCategory(builder, text, style, width, out _)
+                    ? VisualAxisText.FitWrappedCategory(measure, text, style, width, out _)
                     : string.Join("\n", ChartLabelWrapping.BalancedTwoLine(text, style.EffectiveFontSize,
-                        width, (value, _) => builder.MeasureText(value, style).Width));
+                        width, (value, _) => measure(value).Width));
             }
-            var metrics = VisualAxisText.RotatedMetrics(builder.MeasureText(text, style), axes.Category.LabelAngle);
+            var metrics = VisualAxisText.RotatedMetrics(measure(text), axes.Category.LabelAngle);
             widest = Math.Max(widest, metrics.Width); tallest = Math.Max(tallest, metrics.Height);
         }
         var left = chart.Options.YAxis.Visible ? Math.Min(viewport.Width * .35, widest + spacing) : 0;

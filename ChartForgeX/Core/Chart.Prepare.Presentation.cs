@@ -11,9 +11,10 @@ public sealed partial class Chart {
         var view = (Chart)MemberwiseClone();
         view.Options = PresentationOptions(context, captionNamesTimeZone);
         view._annotationsView = PresentationAnnotations();
-        // Theme defaults per series kind resolve here, once, so every renderer reads ordinary series settings.
+        // Theme defaults per series kind and the palette slots of pie categories resolve here, once, so every renderer reads ordinary series settings.
         var theme = context.Theme;
-        if (Series.Any(series => series.HasPresentationCallbacks || theme.SeriesStyles.Count > 0 || theme.HasSeriesDefaults(series.Kind)))
+        if (Series.Any(series => series.HasPresentationCallbacks || theme.SeriesStyles.Count > 0 || theme.HasSeriesDefaults(series.Kind)
+            || ChartSeriesKindTraits.IsPieLikeKind(series.Kind)))
             view._preparationSeries = Array.AsReadOnly(Series.Select((series, index) => series.PrepareItemStyles().WithThemeDefaults(theme, view.Options, index)).ToArray());
         return view;
     }

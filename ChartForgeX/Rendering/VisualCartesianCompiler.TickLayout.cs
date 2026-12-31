@@ -262,8 +262,10 @@ internal static partial class VisualCartesianCompiler {
         var keepEndpoints = labels.HasAuthoredTicks(axis) && axis.Labels.Count > 0 && axis.Scale != ChartScaleKind.Time
             && ticks.All(tick => new System.Globalization.StringInfo(labels.Format(axis, tick, fallback, ticks)).LengthInTextElements <= 3);
         for (var stride = 1; stride <= ticks.Count; stride++) {
-            var selected = ticks.Where((_, index) => index % stride == 0).ToList();
-            if (keepEndpoints && ticks.Count > 1 && !selected.Contains(ticks[ticks.Count - 1])) {
+            // Stepping keeps a hundred thousand categories from being read again for every stride.
+            var selected = new List<double>((ticks.Count - 1) / stride + 1);
+            for (var index = 0; index < ticks.Count; index += stride) selected.Add(ticks[index]);
+            if (keepEndpoints && ticks.Count > 1 && (ticks.Count - 1) % stride != 0) {
                 selected.Add(ticks[ticks.Count - 1]);
                 // A final partial stride may crowd its neighbour. Keep the endpoint and
                 // remove only that neighbour rather than shortening a month to "A…".
@@ -278,11 +280,11 @@ internal static partial class VisualCartesianCompiler {
     private static bool AxisLabelSequenceFits(VisualSceneBuilder builder, ChartAxis axis, IReadOnlyList<double> ticks,
         Func<double, double> coordinate, bool horizontal, TextStyle style, double gap, Func<double, string>? fallback, AxisLabelCache labels,
         Func<double, string>? display = null, bool comfortable = false) {
-        var previousPosition = 0d; var previousExtent = 0d; var hasPrevious = false;
+        var previousPosition = 0d; var previousExtent = 0d; var hasPrevious = false; var measure = builder.TextMeasurer(style);
         foreach (var tick in ticks) {
             var text = display?.Invoke(tick) ?? labels.Format(axis, tick, fallback, ticks);
             if (text.Length == 0) continue;
-            var metrics = VisualAxisText.RotatedMetrics(builder.MeasureText(text, style), axis.LabelAngle);
+            var metrics = VisualAxisText.RotatedMetrics(measure(text), axis.LabelAngle);
             var extent = horizontal ? metrics.Width : metrics.Height;
             var position = coordinate(tick);
             var length = ticks.Count > 1 ? Math.Abs(coordinate(ticks[ticks.Count - 1]) - coordinate(ticks[0])) : 0;

@@ -36,7 +36,7 @@ internal static partial class ScriptShaper {
         }
         glyphs.Clear(); glyphs.AddRange(output); return true;
     }
-    private static void Feature(OpenTypeLayout layout, List<LayoutGlyph> glyphs, string tag, string feature, OpenTypeLayout.LayoutExecution budget) => layout.Apply(glyphs, tag, new[] { feature }, budget: budget);
+    private static void Feature(OpenTypeLayout layout, List<LayoutGlyph> glyphs, string tag, string feature, OpenTypeLayout.LayoutExecution budget) => layout.Apply(glyphs, tag, OpenTypeLayout.Single(feature), budget: budget);
 
     private static bool IsConsonant(LayoutGlyph glyph) => IndicCharacterData.Category(glyph.CodePoint) == IndicCategory.Consonant;
     private static bool IsLetter(int cp) { var kind = IndicCharacterData.Category(cp); return kind == IndicCategory.Consonant || kind == IndicCategory.Vowel || kind == IndicCategory.Matra; }

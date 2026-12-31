@@ -15,8 +15,10 @@ public sealed partial class ChartSeries {
     /// </summary>
     internal ChartSeries WithThemeDefaults(VisualTheme theme, ChartOptions options, int index = -1) {
         var defaults = theme.SeriesDefaultsSnapshot(Kind);
-        if (defaults == null && (index < 0 || theme.SeriesStyles.Count == 0)) return this;
+        var partToWhole = ChartSeriesKindTraits.IsPieLikeKind(Kind);
+        if (defaults == null && !partToWhole && (index < 0 || theme.SeriesStyles.Count == 0)) return this;
         var view = (ChartSeries)MemberwiseClone();
+        if (partToWhole) view.Categories = new ChartCategoryPalette(this);
         if (defaults != null) ApplyKindDefaults(view, defaults, options);
         if (index >= 0) ApplySlotStyle(view, theme, index);
         return view;
@@ -27,7 +29,7 @@ public sealed partial class ChartSeries {
             // Slices take one slot each, so every slice takes the style of its own slot.
             if (HasExplicitFillPattern || theme.SeriesStyles.Count == 0) return;
             view.PointFillPatterns = Enumerable.Range(0, RenderPoints.Count).Select(point =>
-                (point < PointFillPatterns.Count ? PointFillPatterns[point] : null) ?? theme.SeriesStyle(ChartSeriesColours.SlotOrdinal(this, point))?.FillPattern).ToList();
+                (point < PointFillPatterns.Count ? PointFillPatterns[point] : null) ?? theme.SeriesStyle(ChartSeriesColours.SlotOrdinal(view, point))?.FillPattern).ToList();
             return;
         }
         var style = theme.SeriesStyle(ChartSeriesColours.PaletteIndex(this, index, theme.Resolve(ThemeMode.Light).Palette.Count));

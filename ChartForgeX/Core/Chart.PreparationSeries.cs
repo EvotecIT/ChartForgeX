@@ -11,4 +11,8 @@ public sealed partial class Chart {
         view._preparationSeries = Array.AsReadOnly(series.ToArray());
         return view;
     }
+
+    /// <summary>Returns a view whose part-to-whole series carry their resolved categories, or this chart when none needs them.
+    /// Counting a legend reads the authored chart, which would otherwise rank every category again for each slice.</summary>
+    internal Chart WithCategories() => Series.Any(series => series.NeedsCategories) ? WithPreparationSeries(Series.Select(series => series.WithCategories())) : this;
 }

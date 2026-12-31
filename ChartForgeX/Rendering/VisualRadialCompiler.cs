@@ -16,7 +16,7 @@ internal static partial class VisualRadialCompiler {
 
     internal static IReadOnlyList<VisualLegendEntry> LegendEntries(Chart chart, VisualThemeColors colors) {
         var entries = new List<VisualLegendEntry>();
-        var bands = ChartRadialBandResolver.Resolve(chart);
+        var bands = ChartRadialBandResolver.Resolve(chart); var percentages = PercentageFormat(chart);
         for (var seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             var series = chart.Series[seriesIndex];
             if (!series.ShowInLegend) continue;
@@ -25,7 +25,7 @@ internal static partial class VisualRadialCompiler {
                 slice.Color, SliceId(slice), series.Kind, slice.Pattern, series.StateRole, series.InteractionIdentityKey,
                 paint: SlicePaint(chart, slice),
                 value: chart.Options.Pie.LegendContent == ChartPieLegendContent.Label ? null : DisplayValue(chart, slice),
-                percentage: chart.Options.Pie.LegendContent.HasValue ? null : FormatPercentage(chart, Fraction(chart, slice, total)),
+                percentage: chart.Options.Pie.LegendContent.HasValue ? null : percentages.Format(Fraction(chart, slice, total)),
                 metadata: Metadata(chart, slice, Fraction(chart, slice, total), null, !total.FiniteTotal.HasValue, bands[seriesIndex]))));
         }
         return entries;
@@ -90,6 +90,7 @@ internal static partial class VisualRadialCompiler {
         }
         var start = -Math.PI / 2;
         var labels = frame?.Labels ?? new List<RadialLabel>();
+        var percentages = PercentageFormat(chart);
         using (builder.PushClip(plot)) {
             foreach (var slice in slices) {
                 if (slice.Value <= 0) continue;
@@ -109,7 +110,7 @@ internal static partial class VisualRadialCompiler {
                 var sliceY = cy + Math.Sin(mid) * offset;
                 var role = inner > 0 ? "donut-slice" : "pie-slice";
                 var formattedValue = DisplayValue(chart, slice);
-                var resolvedLabel = (series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false)) ? FormatLabel(chart, slice, percent, formattedValue) : null;
+                var resolvedLabel = (series.ShowDataLabels ?? (chart.Options.DataLabels.Visible ?? false)) ? FormatLabel(chart, slice, percent, formattedValue, percentages) : null;
                 if (painted) using (builder.PushGroup(null, "radial-point", Metadata(chart, slice, percent, resolvedLabel, !total.FiniteTotal.HasValue, band))) {
                     PaintSlice(chart, builder, series, slice, sliceX, sliceY, sliceRadius, inner, start, sweep, role, colors);
                     if (slice.Pattern != ChartFillPattern.None)
@@ -159,8 +160,8 @@ internal static partial class VisualRadialCompiler {
         if (positive.Count <= chart.Options.Pie.MaxSlices)
             return chart.Options.Pie.PreserveSourceOrder ? slices.ToArray()
                 : slices.OrderByDescending(slice => slice.Value).ThenBy(slice => slice.PointIndex).ToArray();
-        var retained = positive.OrderByDescending(slice => slice.Value).ThenBy(slice => slice.PointIndex)
-            .Take(chart.Options.Pie.MaxSlices - 1).Select(slice => slice.PointIndex).ToArray();
+        var retained = new HashSet<int>(positive.OrderByDescending(slice => slice.Value).ThenBy(slice => slice.PointIndex)
+            .Take(chart.Options.Pie.MaxSlices - 1).Select(slice => slice.PointIndex));
         var rest = positive.Where(slice => !retained.Contains(slice.PointIndex)).ToArray();
         var retainedSlices = slices.Where(slice => retained.Contains(slice.PointIndex));
         var result = (chart.Options.Pie.PreserveSourceOrder ? retainedSlices.OrderBy(slice => slice.PointIndex)
@@ -207,8 +208,9 @@ internal static partial class VisualRadialCompiler {
 
     private static List<RadialSlice> GetSourceSlices(Chart chart, VisualThemeColors colors, int seriesIndex) {
         var series = chart.Series[seriesIndex];
+        var labels = new ChartAxisLabelIndex(chart.Options.XAxis.Labels);
         return series.RenderPoints.Select((point, index) => new RadialSlice(seriesIndex, index, new[] { index },
-            Label(chart, point, series.IsVisibilityPreparation && series.SourcePointIndices != null ? series.SourcePointIndices[index] : index), point.Y, ChartSeriesColours.CategoryPoint(series, index, colors),
+            Label(labels, point, series.IsVisibilityPreparation && series.SourcePointIndices != null ? series.SourcePointIndices[index] : index), point.Y, ChartSeriesColours.CategoryPoint(series, index, colors),
             index < series.PointFillPatterns.Count && series.PointFillPatterns[index].HasValue ? series.PointFillPatterns[index]!.Value : series.FillPattern, radiusRatio: series.SliceRadiusRatio(index), sourceOrdinals: series.IsVisibilityPreparation && series.SourcePointIndices != null ? new[] { series.SourcePointIndices[index] } : null)).ToList();
     }
 
@@ -224,10 +226,8 @@ internal static partial class VisualRadialCompiler {
         return contributors.Any(slice => slice.RadiusRatio.HasValue) ? ratio : (double?)null;
     }
 
-    private static string Label(Chart chart, ChartPoint point, int index) {
-        foreach (var label in chart.Options.XAxis.Labels) if (Math.Abs(label.Value - point.X) < 0.000001) return label.Text;
-        return "Slice " + (index + 1).ToString(CultureInfo.InvariantCulture);
-    }
+    private static string Label(ChartAxisLabelIndex labels, ChartPoint point, int index) =>
+        labels.Find(point.X) ?? "Slice " + (index + 1).ToString(CultureInfo.InvariantCulture);
 
     private static string SliceId(RadialSlice slice) => "series-" + slice.SeriesIndex.ToString(CultureInfo.InvariantCulture)
         + (slice.PointIndex < 0 ? "-point-other" : "-point-" + slice.PointIndex.ToString(CultureInfo.InvariantCulture));
@@ -267,10 +267,10 @@ internal static partial class VisualRadialCompiler {
         return metadata;
     }
 
-    private static string FormatLabel(Chart chart, RadialSlice slice, double percent, string value) {
+    private static string FormatLabel(Chart chart, RadialSlice slice, double percent, string value, ChartValueFormat percentages) {
         var captured = chart.Series[slice.SeriesIndex].PreparedLabel(slice.PointIndex);
         if (captured != null) return captured;
-        var percentage = FormatPercentage(chart, percent);
+        var percentage = percentages.Format(percent);
         if (chart.Options.Pie.SliceLabelFormatter != null && ChartMath.IsFinite(slice.Value))
             return chart.Options.Pie.SliceLabelFormatter(new ChartPieSliceLabelContext(chart.Series[slice.SeriesIndex].Name, slice.Label,
                 slice.Value, percent, value, percentage, slice.PointIndex)) ?? string.Empty;
