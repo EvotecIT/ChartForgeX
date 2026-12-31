@@ -162,6 +162,14 @@ var theme = VisualTheme.Graphite().Configure(builder => builder.Series(ChartSeri
 }));
 ```
 
+`marker` also takes `fill`, `stroke`, `strokeDashOffset`, an `outline` with
+`color`, `width`, `opacity` and `dash`, and a custom `path`: a list of
+`["moveTo", x, y]`, `["lineTo", x, y]` and `["cubicTo", x1, y1, x2, y2, x, y]`
+commands between -1 and 1. `dataLabel` also takes `fontFamily`, `letterSpacing`,
+`italic`, `underline`, `strikethrough`, `baseline`, `textCase`, `language`,
+`colorPalette` and `variations`. `VisualTheme.ToJson` writes every one that is
+set, so a saved theme loads back unchanged.
+
 Keys are camel-case `ChartSeriesKind` names (`line`, `stepLine`, `area`,
 `horizontalBar`, `rangeBar` and so on). Curves are `linear`, `smooth` or `step`;
 marker shapes are the `ChartMarkerShape` names. An unknown kind, curve or shape
