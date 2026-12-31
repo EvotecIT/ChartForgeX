@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using ChartForgeX.Core;
 
@@ -148,7 +149,11 @@ internal static class ChartAxisTickPolicy {
 
     /// <summary>Drops floating-point noise from a tick while keeping every digit an authored value carries.</summary>
     internal static double Clean(double value, double step) {
-        var digits = Math.Max(0, Math.Min(15, 15 - (int)Math.Floor(Math.Log10(Math.Max(Math.Abs(value), step)))));
-        return Math.Round(value, digits);
+        if (value == 0 || !ChartMath.IsFinite(value)) return value;
+        var scale = (int)Math.Floor(Math.Log10(Math.Max(Math.Abs(value), step)));
+        if (scale >= 0) return Math.Round(value, Math.Max(0, 15 - scale));
+        // Below one the decimals follow the scale: fifteen fixed decimals would turn a tick of 1e-18 into zero.
+        var digits = Math.Min(15, 15 - scale + (int)Math.Floor(Math.Log10(Math.Abs(value))));
+        return digits <= 0 ? 0 : double.Parse(value.ToString("E" + (digits - 1).ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
     }
 }

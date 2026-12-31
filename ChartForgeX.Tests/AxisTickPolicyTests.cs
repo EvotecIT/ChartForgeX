@@ -16,7 +16,7 @@ public sealed class AxisTickPolicyTests {
         Assert.Equal(new double[] { 0, 25, 50, 75, 100, 125 }, ChartTicks.Generate(axis, 3, 110));
         Assert.Equal(new double[] { -50, -25, 0 }, ChartTicks.GenerateInside(axis, -60, 10));
         // Decimal steps keep their decimal values instead of accumulating binary error (0.30000000000000004).
-        Assert.Equal(new[] { 0, .1, .2, .3, .4, .5 }, ChartTicks.GenerateInside(new ChartAxis().TickStep(.1), 0, .5));
+        Assert.Equal(new double[] { 0, .1, .2, .3, .4, .5 }, ChartTicks.GenerateInside(new ChartAxis().TickStep(.1), 0, .5));
     }
 
     [Fact]
@@ -34,6 +34,16 @@ public sealed class AxisTickPolicyTests {
         Assert.Equal(new double[] { 10, 50, 100 }, ChartTicks.GenerateInside(axis, 5, 120));
         Assert.Equal(new double[] { 0, 10, 50, 100, 500 }, ChartTicks.Generate(axis, 5, 120));
         Assert.Equal(new double[] { 10, 50, 100 }, ChartTicks.ForAxis(axis, 5, 120));
+    }
+
+    [Fact]
+    public void TicksOfVerySmallValuesKeepTheirPositionsAndCaptions() {
+        var chart = new Chart().Size(600, 320).Line("Charge", new[] { new ChartPoint(1, 1e-18), new ChartPoint(2, 3e-18), new ChartPoint(3, 5e-18) });
+        Assert.Equal(new double[] { 0, 1e-18, 2e-18, 3e-18 }, ChartAxisTickPolicy.Linear(0, 3e-18, 1e-18, inside: true));
+        Assert.Equal(new double[] { 0, .1, .2, .3 }, ChartAxisTickPolicy.Linear(0, .3, .1, inside: true));
+        var captions = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Regions.Where(region => region.Role == "axis-y-label").Select(region => region.Label!.Split('(')[0]).ToArray();
+        Assert.True(captions.Length > 3, string.Join("|", captions));
+        Assert.Equal(captions.Length, captions.Distinct().Count());
     }
 
     [Fact]
