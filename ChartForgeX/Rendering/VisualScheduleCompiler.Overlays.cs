@@ -38,10 +38,10 @@ internal static partial class VisualScheduleCompiler {
 
     private static void ScheduleBands(Chart chart, VisualRenderContext context, VisualSceneBuilder builder,
         ChartRect plot, Func<double, double> project) {
-        var bands = chart.Annotations.Where(annotation => annotation.Kind == ChartAnnotationKind.VerticalBand).ToArray();
-        if (bands.Length == 0) return;
-        VisualAnnotationCompiler.Draw(bands, context, builder, plot, project, _ => 0,
-            context.Theme.Resolve(context.ThemeMode), true, new List<LabelObstacle>(), clipGeometry: true);
+        // The whole list, so a band without an id takes its own position in it, as a line does.
+        VisualAnnotationCompiler.Draw(chart.Annotations, context, builder, plot, project, _ => 0,
+            context.Theme.Resolve(context.ThemeMode), true, new List<LabelObstacle>(),
+            annotation => annotation.Kind == ChartAnnotationKind.VerticalBand, clipGeometry: true);
     }
 
     private static void OpenEndFade(Chart chart, VisualSceneBuilder builder, ChartRect bounds,

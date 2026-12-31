@@ -25,6 +25,20 @@ public sealed class AnnotationOutsideScaleTests {
         Assert.Equal("Partly", Assert.Single(Role(svg, "annotation-label")).Value);
     }
 
+    [Fact]
+    public void AScheduleReportsALineOutsideItsRangeAndTellsUnnamedAnnotationsApart() {
+        var start = new DateTime(2026, 3, 2);
+        var chart = new Chart().Size(800, 320).GanttTask("Build", start, start.AddDays(5), 0)
+            .XAxis(axis => axis.Bounds(start.ToOADate(), start.AddDays(5).ToOADate()))
+            .VerticalLine(start.AddDays(1), "Review").VerticalBand(start.AddDays(2), start.AddDays(3), "Freeze").VerticalLine(start.AddDays(400), "Audit");
+        var svg = XDocument.Parse(chart.ToSvg());
+
+        Assert.Contains(chart.Prepare(VisualExportRequest.ForChart(chart).Context).Diagnostics, item => item.Code == "annotation.outside-scale");
+        Assert.Single(Role(svg, "annotation-line"));
+        Assert.Equal(new[] { "annotation-0", "annotation-1", "annotation-2" },
+            Role(svg, "annotation").Select(group => (string?)group.Attribute("data-cfx-source-id") ?? (string?)group.Attribute("id")).OrderBy(id => id));
+    }
+
     private static Chart Bounded() => new Chart().Size(600, 320).Line("Load", new[] { new ChartPoint(1, 2), new ChartPoint(2, 6), new ChartPoint(3, 4) })
         .YAxis(axis => axis.Bounds(0, 10)).XAxis(axis => axis.Bounds(1, 3));
 
