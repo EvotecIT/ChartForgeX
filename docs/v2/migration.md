@@ -97,9 +97,15 @@ Two things change in the files themselves. Text files are written as UTF-8 witho
 
 ### Changes the compiler does not catch
 
-- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Files with two or more series colours contain an extra `<style>` rule set and pattern definitions. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()` leaves them out.
+- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Files with two or more series colours contain an extra `<style>` rule set and pattern definitions. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()`, `RenderWidths` and stories leave them out.
 - **Theme character.** `VisualTheme` can now set the bar style and a pattern, marker and dash per series. The built-in themes set none, so existing charts look the same.
 - **Severity names.** `VisualDiagnosticSeverity` (`Info`, `Warning`, `Error`) replaces `VisualCanvasLayoutDiagnosticSeverity` and `TopologyIconValidationSeverity`, so the text `Information` in serialized diagnostics is now `Info`.
+- **Local references on schedules.** Classic Gantt charts and timelines draw authored clock times. `VerticalLine`, `VerticalBand` and `XDateLabels` with `DateTimeKind.Local` values now do the same there, instead of being shifted to UTC. Other charts still treat them as instants. In timeline markup a date with an offset is read as UTC instead of the machine's time zone.
+- **References outside the axis.** A line or band wholly outside an authored axis range is no longer drawn at the edge of the plot. Its group stays, says so in its description, and preparation reports `annotation.outside-scale`. A band that crosses the edge is cut there.
+- **An authored maximum below the data** stays the upper end of the axis. The automatic minimum moves below it.
+- **A second Pareto** joins the categories already on the X axis by label. One with other categories throws `ArgumentException` before the chart changes.
+- **Equal values** draw a line at the mean instead of failing in `StandardDeviationBand`.
+- **Dense bars.** Static drawings write 4,096 or more bars thinner than a pixel as [one path](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings).
 
 ## Mermaid diagrams keep ranks on one line
 
