@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-f8ee249a" width="742" height="557" viewBox="8 0 742 556.5" role="img" aria-labelledby="cfx-visual-f8ee249a-title cfx-visual-f8ee249a-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0">
-<title id="cfx-visual-f8ee249a-title">Why the release slipped</title>
-<desc id="cfx-visual-f8ee249a-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-5b20e33b" width="742" height="557" viewBox="8 0 742 556.5" role="img" aria-labelledby="cfx-visual-5b20e33b-title cfx-visual-5b20e33b-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-label-layout="measured" data-cfx-label-count="10" data-cfx-label-dropped="0" data-cfx-forced="cfx-visual-5b20e33b">
+<title id="cfx-visual-5b20e33b-title">Why the release slipped</title>
+<desc id="cfx-visual-5b20e33b-desc">Static ChartForgeX visual block.</desc><style>@media (forced-colors:active){[data-cfx-forced="cfx-visual-5b20e33b"]{[fill="#121317"],[fill="#16181C"]{fill:Canvas}[stroke="#22B39E"],[stroke="#4A90EA"],[stroke="#B0B4BC"],[stroke="#EE8A3A"]{stroke:CanvasText}[stroke="#2A2D33"]{stroke:GrayText}:is(text){fill:CanvasText;stroke:Canvas;stroke-width:3px;paint-order:stroke}}}</style>
 <defs>
-<style>#cfx-visual-f8ee249a .cfx-guide-stroke,#cfx-visual-f8ee249a .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-f8ee249a text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-f8ee249a-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
+<style>#cfx-visual-5b20e33b .cfx-guide-stroke,#cfx-visual-5b20e33b .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-5b20e33b text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-5b20e33b-visualCardClip"><rect x="0" y="0" width="760" height="570" rx="10"/></clipPath>
 </defs>
 <rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="569" rx="10" fill="#16181C" stroke="#2A2D33"/>
 <text data-cfx-role="visual-title" x="30" y="44.926" text-anchor="start" fill="#F2F3F5" font-family="Archivo, &quot;Segoe UI Variable Text&quot;, &quot;Segoe UI&quot;, system-ui, -apple-system, sans-serif" font-size="17" font-weight="700" data-cfx-label-original="Why the release slipped" data-cfx-label-status="placed" data-cfx-label-x="30" data-cfx-label-y="30" data-cfx-label-width="191.284" data-cfx-label-height="18.496">Why the release slipped</text>

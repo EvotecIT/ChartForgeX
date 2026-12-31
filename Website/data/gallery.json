@@ -11751,6 +11751,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -11843,6 +11847,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -11963,6 +11971,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -12031,6 +12043,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12103,6 +12119,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -12159,6 +12179,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12397,6 +12421,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -12531,6 +12559,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -12587,6 +12619,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12669,6 +12705,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12787,6 +12827,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13149,6 +13193,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -13217,6 +13265,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13335,6 +13387,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13485,6 +13541,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -13577,6 +13637,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13695,6 +13759,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13901,6 +13969,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -13957,6 +14029,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14027,6 +14103,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14256,7 +14336,7 @@
         },
         {
           "name": "Form",
-          "summary": "Gets or sets the radar form. Area preserves the default of AddRadar."
+          "summary": "Gets or sets the radar form. Area preserves the default of Radar."
         },
         {
           "name": "FillOpacity",
@@ -14451,6 +14531,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -14507,6 +14591,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14749,6 +14837,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -14917,6 +15009,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -15021,6 +15117,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15141,6 +15241,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -15233,6 +15337,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15415,6 +15523,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -15533,6 +15645,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -15613,6 +15729,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15971,6 +16091,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -16039,6 +16163,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16209,6 +16337,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -16313,6 +16445,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16685,6 +16821,10 @@
         {
           "name": "Add",
           "summary": "Adds a chart to the grid."
+        },
+        {
+          "name": "ShareAxes",
+          "summary": "Applies shared cartesian x-axis and y-axis ranges to all compatible charts in the grid."
         }
       ],
       "variants": [
@@ -16725,6 +16865,14 @@
         {
           "name": "LayoutMode",
           "summary": "Sets LayoutMode: Gets or sets the deterministic layout mode."
+        },
+        {
+          "name": "Node",
+          "summary": "Adds an item to Nodes: Gets the topology nodes."
+        },
+        {
+          "name": "Edge",
+          "summary": "Adds an item to Edges: Gets the topology edges."
         }
       ],
       "variants": [
@@ -16825,6 +16973,18 @@
         {
           "name": "Height",
           "summary": "Sets Height: Gets or sets the static preview height."
+        },
+        {
+          "name": "Lane",
+          "summary": "Adds a flow lane."
+        },
+        {
+          "name": "Step",
+          "summary": "Adds a flow step."
+        },
+        {
+          "name": "Connector",
+          "summary": "Adds a flow connector."
         }
       ],
       "variants": []
@@ -16852,6 +17012,18 @@
         {
           "name": "Height",
           "summary": "Sets Height: Gets or sets the natural preview height."
+        },
+        {
+          "name": "Participant",
+          "summary": "Adds or updates a participant."
+        },
+        {
+          "name": "Message",
+          "summary": "Adds a message."
+        },
+        {
+          "name": "Block",
+          "summary": "Adds a block span."
         }
       ],
       "variants": [
@@ -16916,6 +17088,10 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
+        },
+        {
           "name": "Legend",
           "summary": "Shows or hides the legend. A default legend with one entry stays hidden; an explicit true also shows a single entry."
         },
@@ -16961,6 +17137,14 @@
         {
           "name": "LayoutMode",
           "summary": "Sets LayoutMode: Gets or sets the deterministic layout mode."
+        },
+        {
+          "name": "Node",
+          "summary": "Adds an item to Nodes: Gets the topology nodes."
+        },
+        {
+          "name": "Edge",
+          "summary": "Adds an item to Edges: Gets the topology edges."
         }
       ],
       "variants": []
@@ -17055,6 +17239,10 @@
         {
           "name": "Add",
           "summary": "Adds a chart to the grid."
+        },
+        {
+          "name": "ShareAxes",
+          "summary": "Applies shared cartesian x-axis and y-axis ranges to all compatible charts in the grid."
         }
       ],
       "variants": []
@@ -17129,6 +17317,10 @@
         {
           "name": "XLabels",
           "summary": "Sets x-axis labels for one-based x values."
+        },
+        {
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
