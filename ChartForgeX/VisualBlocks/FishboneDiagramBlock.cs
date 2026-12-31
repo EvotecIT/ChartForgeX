@@ -19,7 +19,7 @@ public sealed class FishboneDiagramBlock : VisualBlock<FishboneDiagramBlock> {
     internal bool UsesNaturalLayout { get; private set; }
 
     /// <summary>Measures a complete, wrapped cause tree at native typography before raster allocation.</summary>
-    /// <remarks>The ordinary fixed layout remains unchanged until WithNaturalSize is called.</remarks>
+    /// <remarks>The ordinary fixed layout remains unchanged until NaturalSize is called.</remarks>
     public ChartSize MeasureNaturalSize() => VisualBlockRendering.MeasureFishboneNatural(this).Size;
 
     /// <summary>Selects measured parent-connected cause lanes and sets their complete natural frame.</summary>

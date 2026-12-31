@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 
 namespace ChartForgeX.Markup;
@@ -43,7 +44,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static string ValidateChartType(string type) {
-        switch (NormalizeKey(type)) {
+        switch (SourceText.Key(type)) {
             case "stackedbar":
             case "stackedhorizontalbar":
             case "percentstackedbar":

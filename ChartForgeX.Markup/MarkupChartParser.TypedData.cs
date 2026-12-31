@@ -17,10 +17,10 @@ public sealed partial class MarkupChartParser {
         internal double GaugeMinimum, GaugeMaximum = 100;
     }
 
-    private static bool UsesTypedData(string type) => NormalizeKey(type) is "chord" or "sankey" or "treemap" or "candlestick" or "ohlc";
+    private static bool UsesTypedData(string type) => SourceText.Key(type) is "chord" or "sankey" or "treemap" or "candlestick" or "ohlc";
 
     private static bool TryParseFamilyCommand(ChartState state, List<string> tokens, int lineNumber) {
-        switch (NormalizeKey(tokens[0].TrimEnd(':'))) {
+        switch (SourceText.Key(tokens[0].TrimEnd(':'))) {
             case "candle":
                 RequireTokenCount(tokens, 6, "candle");
                 if (tokens.Count != 6) throw new ArgumentException("Candle commands require x, open, high, low and close values.");
@@ -72,7 +72,7 @@ public sealed partial class MarkupChartParser {
         string section, string line, int number) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        if (NormalizeKey(tokens[0]) == (section == "candles" ? "candle" : "item")) ParseCommand(result, state, line, number);
+        if (SourceText.Key(tokens[0]) == (section == "candles" ? "candle" : "item")) ParseCommand(result, state, line, number);
         else Add(result, number, MarkupDiagnosticSeverity.Error, "Chart command requires end before leaving the " + section + " section.");
     }
 
@@ -98,12 +98,12 @@ public sealed partial class MarkupChartParser {
     }
 
     private static void ValidateTypedSource(MarkupParseResult<MarkupChartDocument> result, ChartState state, int fenceLine) {
-        var type = NormalizeKey(state.Type);
+        var type = SourceText.Key(state.Type);
         if (state.GaugeOptionLine is int optionLine) {
             try { _ = new ChartGaugeValue(0, state.GaugeMinimum, state.GaugeMaximum); }
             catch (ArgumentException ex) { Add(result, optionLine, MarkupDiagnosticSeverity.Error, ex.Message); }
         }
-        if (state.Series.Any(series => UsesTypedData(series.Type) && NormalizeKey(series.Type) != "chord"))
+        if (state.Series.Any(series => UsesTypedData(series.Type) && SourceText.Key(series.Type) != "chord"))
             Add(result, fenceLine, MarkupDiagnosticSeverity.Error, "Typed chart families require their chart type and typed data declarations instead of numeric series.");
         if (state.Candles.Count > 0 && type is not ("candlestick" or "ohlc"))
             Add(result, state.CandleLine ?? fenceLine, MarkupDiagnosticSeverity.Error, "Candle declarations require type candlestick or ohlc.");
@@ -124,7 +124,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static bool BuildTypedChart(Chart chart, ChartState state) {
-        switch (NormalizeKey(state.Type)) {
+        switch (SourceText.Key(state.Type)) {
             case "chord": BuildChord(chart, state); return true;
             case "candlestick":
                 chart.Candlestick(state.SeriesName, state.Candles);

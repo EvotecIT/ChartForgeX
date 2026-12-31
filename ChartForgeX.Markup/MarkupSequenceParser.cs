@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -61,7 +62,7 @@ public sealed class MarkupSequenceParser {
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             if (IsSection(line)) {
-                section = NormalizeKey(line.TrimEnd(':'));
+                section = SourceText.Key(line.TrimEnd(':'));
                 tableHeaders = null;
                 continue;
             }
@@ -104,7 +105,7 @@ public sealed class MarkupSequenceParser {
     private static void ParseCommand(MarkupParseResult<SequenceArtifact> result, SequenceArtifact sequence, string line, int lineNumber, string section) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
 
         if (section == "participants" && !IsParticipantCommand(command)) {
             if (IsKnownSequenceCommand(command)) {
@@ -200,7 +201,7 @@ public sealed class MarkupSequenceParser {
         var cells = SplitTableCells(line);
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
-        if (headers == null) return cells.Select(NormalizeKey).ToList();
+        if (headers == null) return cells.Select(SourceText.Key).ToList();
 
         try {
             var row = Row(headers, cells);
@@ -303,7 +304,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static SequenceArtifactParticipantKind ParseParticipantKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "participant": return SequenceArtifactParticipantKind.Participant;
             case "actor": return SequenceArtifactParticipantKind.Actor;
             case "boundary": return SequenceArtifactParticipantKind.Boundary;
@@ -320,7 +321,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static SequenceArtifactMessageLineStyle ParseLineStyle(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "solid": return SequenceArtifactMessageLineStyle.Solid;
             case "dash":
             case "dashed": return SequenceArtifactMessageLineStyle.Dashed;
@@ -330,7 +331,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static SequenceArtifactMessageKind ParseMessageKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "call": return SequenceArtifactMessageKind.Call;
             case "return":
             case "response": return SequenceArtifactMessageKind.Return;
@@ -344,7 +345,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static SequenceArtifactNotePlacement ParseNotePlacement(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "left":
             case "leftof": return SequenceArtifactNotePlacement.LeftOf;
             case "over":
@@ -357,7 +358,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static SequenceArtifactBlockKind ParseBlockKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "loop": return SequenceArtifactBlockKind.Loop;
             case "alt": return SequenceArtifactBlockKind.Alt;
             case "opt":
@@ -388,7 +389,7 @@ public sealed class MarkupSequenceParser {
         for (var i = start; i < tokens.Count; i++) {
             var split = AttributeSplitIndex(tokens[i]);
             if (split <= 0) continue;
-            attributes[NormalizeKey(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
+            attributes[SourceText.Key(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
         }
 
         return attributes;
@@ -403,7 +404,7 @@ public sealed class MarkupSequenceParser {
     }
 
     private static bool IsSection(string line) {
-        var value = NormalizeKey(line.TrimEnd(':'));
+        var value = SourceText.Key(line.TrimEnd(':'));
         return line.EndsWith(":", StringComparison.Ordinal) && (value == "participants" || value == "messages" || value == "notes" || value == "blocks");
     }
 
@@ -522,15 +523,6 @@ public sealed class MarkupSequenceParser {
 
         if (current.Length > 0) tokens.Add(current.ToString());
         return tokens;
-    }
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
     }
 
     private static void Add<TDocument>(MarkupParseResult<TDocument> result, int line, MarkupDiagnosticSeverity severity, string message) where TDocument : class =>

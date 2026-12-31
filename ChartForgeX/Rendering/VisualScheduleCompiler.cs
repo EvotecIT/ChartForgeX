@@ -62,7 +62,7 @@ internal static partial class VisualScheduleCompiler {
             builder.AddRegion(new VisualSemanticRegion("schedule-plot", "schedule-plot", plot));
         }
         using (builder.PushGroup("state-timeline", "state-timeline", Window(model.Min, model.Max))) {
-            if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, plot));
+            if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, plot), model.Min, model.Max);
             if (frame == null) Axis(chart, context, builder, viewport, layout, model.Ticks, value => model.X(value, plot), model.FormatTick);
             if (frame == null && chart.Options.ShowAxes && chart.Options.YAxis.Visible) foreach (var group in model.Groups)
                 using (builder.PushGroup(null, null, HeaderMetadata(chart, model.GroupPlan, group.Header, plot.Top + group.Offset * model.LaneSlot(plot))))
@@ -142,7 +142,7 @@ internal static partial class VisualScheduleCompiler {
             builder.AddRegion(new VisualSemanticRegion("schedule-plot", "schedule-plot", plot));
         }
         using (builder.PushGroup("gantt-lanes", "gantt-lanes", Window(model.Min, model.Max))) {
-            if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, projection));
+            if (frame == null) ScheduleBands(chart, context, builder, plot, value => model.X(value, projection), model.Min, model.Max);
             if (frame == null) Axis(chart, context, builder, viewport, layout, model.Ticks, value => model.X(value, projection), model.FormatTick);
             for (var rowIndex = 0; rowIndex < model.Rows.Count; rowIndex++) {
                 var row = model.Rows[rowIndex]; var rowBounds = model.RowBounds(plot, rowIndex, tops);

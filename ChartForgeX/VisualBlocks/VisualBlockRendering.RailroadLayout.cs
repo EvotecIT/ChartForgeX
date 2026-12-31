@@ -13,7 +13,7 @@ internal static partial class VisualBlockRendering {
     public static void ValidateRailroadDiagram(RailroadDiagramBlock block) {
         var layout = RailroadLayout(block);
         if (block.Options.Size.Width < layout.Size.Width || block.Options.Size.Height < layout.Size.Height)
-            throw new InvalidOperationException("The railroad frame is smaller than its measured grammar. Call WithNaturalSize after changing its rules or typography.");
+            throw new InvalidOperationException("The railroad frame is smaller than its measured grammar. Call NaturalSize after changing its rules or typography.");
     }
 
     internal static RailroadLayoutPlan RailroadLayout(RailroadDiagramBlock block) {

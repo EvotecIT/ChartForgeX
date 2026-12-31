@@ -247,10 +247,6 @@ public static class TopologyGraphExplorerExtensions {
         return graphEdge;
     }
 
-    private static string TopologySceneId(TopologyChart chart) {
-        return string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
-    }
-
     private static string TopologySceneTitle(TopologyChart chart) {
         if (!string.IsNullOrWhiteSpace(chart.Title)) return chart.Title!;
         return string.IsNullOrWhiteSpace(chart.Id) ? "Topology" : chart.Id!;

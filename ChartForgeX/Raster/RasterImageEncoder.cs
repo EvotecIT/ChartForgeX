@@ -9,10 +9,6 @@ internal static class RasterImageEncoder {
         if (stream == null) throw new ArgumentNullException(nameof(stream));
     }
 
-    internal static void ThrowIfUnsupported(OutputFormat format) {
-        if (!format.IsRasterImage()) throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported raster image format.");
-    }
-
     internal static byte[] Encode(RgbaImage image, OutputFormat format, RasterImageOptions? options = null) {
         switch (format) {
             case OutputFormat.Png:

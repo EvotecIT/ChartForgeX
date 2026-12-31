@@ -131,7 +131,7 @@ public sealed partial class Chart {
                 }
             }
         }
-        if (!hasDottedMap) throw new System.InvalidOperationException("Map routes between points require AddDottedMap to be called before the route is added.");
+        if (!hasDottedMap) throw new System.InvalidOperationException("Map routes between points need a dotted map: call DottedMap first.");
         if (found.HasValue) return found.Value;
         throw new System.ArgumentException("Map point label was not found in the current dotted map: " + trimmed + ".", parameterName);
     }

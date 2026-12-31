@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 
@@ -9,7 +10,7 @@ public sealed partial class MarkupChartParser {
         for (var i = start; i < tokens.Count; i++) {
             var split = AttributeSplitIndex(tokens[i]);
             if (split <= 0) continue;
-            attributes[NormalizeKey(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
+            attributes[SourceText.Key(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
         }
 
         return attributes;

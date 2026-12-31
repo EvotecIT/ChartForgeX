@@ -176,7 +176,7 @@ public sealed class TopologyTeamMember {
     /// <summary>Gets or sets an optional icon id from a topology icon catalog.</summary>
     public string? IconId { get; set; }
 
-    /// <summary>Gets or sets this member's node artwork, including an embedded portrait captured by AddTeam.</summary>
+    /// <summary>Gets or sets this member's node artwork, including an embedded portrait captured by Team.</summary>
     public TopologyIconArtwork? Artwork { get; set; }
 
     /// <summary>Gets or sets the layout policy applied to this member and its descendant subtree. Null inherits the manager policy.</summary>

@@ -163,12 +163,6 @@ public static partial class VisualArtifactRendering {
         return new TopologyHtmlRenderer().RenderPreparedPage(model, options, TopologyArtifactSvg(artifact, prepared), prepared.Width);
     }
 
-    private static byte[] RenderTopologyPng(VisualArtifact artifact, TopologyChart topology, VisualArtifactRenderOptions? renderOptions) {
-        var model = TopologyModel(artifact, topology);
-        var options = TopologyOptions(artifact, renderOptions);
-        return PrepareTopologyArtifact(artifact, model, options).ToPng();
-    }
-
     internal static PreparedTopology PrepareTopologyArtifact(VisualArtifact artifact, TopologyChart model, TopologyRenderOptions? options) {
         var prepared = model.Prepare(options);
         if (UsesPreparedNaturalSize(artifact)) {

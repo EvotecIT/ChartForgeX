@@ -15,7 +15,7 @@ internal sealed partial class SequencePreparedLayout {
     private readonly Dictionary<Item, double> _fragmentContent = new();
     private readonly Dictionary<int,double> _activationOccurrenceY=new();
 
-    // Native AddBlock/AddBranch callers keep their established block/branch/note fallback order.
+    // Native Block/Branch callers keep their established block/branch/note fallback order.
     // Located adapters also supply close occurrences so a note-only branch stays inside its frame.
     private void PlaceAnnotations(SequenceArtifact model, VisualArtifactInterchangeEnvelope semantics,
         VisualSceneBuilder builder, ChartRect plot, int step, double size, double gap, double noteWidth, double boxWidth, ref double y) {

@@ -7,11 +7,11 @@ namespace ChartForgeX.Interactivity.Html;
 public enum HtmlChartScheduleEditingTargets {
     /// <summary>No items.</summary>
     None = 0,
-    /// <summary>Gantt lane items (<c>AddGanttLane</c>).</summary>
+    /// <summary>Gantt lane items (<c>GanttLane</c>).</summary>
     GanttLanes = 1,
-    /// <summary>Classic Gantt tasks and milestones (<c>AddGanttTask</c>, <c>AddGanttMilestone</c>).</summary>
+    /// <summary>Classic Gantt tasks and milestones (<c>GanttTask</c>, <c>GanttMilestone</c>).</summary>
     GanttTasks = 2,
-    /// <summary>State timeline segments (<c>AddStateTimelineLane</c>).</summary>
+    /// <summary>State timeline segments (<c>StateTimelineLane</c>).</summary>
     StateTimelines = 4,
     /// <summary>Every editable kind.</summary>
     All = GanttLanes | GanttTasks | StateTimelines

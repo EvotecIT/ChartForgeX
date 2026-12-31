@@ -7,7 +7,7 @@ namespace ChartForgeX.VisualBlocks;
 
 /// <summary>A reusable static directory tree with source-ordered rows and shared SVG/native PNG geometry.</summary>
 /// <remarks>Rows use contiguous preorder and parent-before-child IDs. Native limits are 10000 rows,
-/// 128 levels and an 8192-pixel frame per axis. Call WithNaturalSize after changing data, width,
+/// 128 levels and an 8192-pixel frame per axis. Call NaturalSize after changing data, width,
 /// typography or padding. An undersized explicit frame rejects rather than reducing text to unreadable sizes.</remarks>
 [Fluent]
 public sealed class TreeViewBlock : VisualBlock<TreeViewBlock> {

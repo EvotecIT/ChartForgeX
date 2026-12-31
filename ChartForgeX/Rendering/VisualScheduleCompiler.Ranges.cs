@@ -113,7 +113,7 @@ internal static partial class VisualScheduleCompiler {
         if (context.CaptureScheduleRows) LinkLayoutMetadata(window, context, plot, slot, height);
         using (builder.PushGroup(gantt ? "gantt" : "timeline", gantt ? "gantt-chart" : "timeline", window)) {
             if (gantt) RangeSectionBands(chart, context, builder, viewport, plot, items, slot, sectionColumn, collapsible);
-            if (frame == null) ScheduleBands(chart, context, builder, plot, Project);
+            if (frame == null) ScheduleBands(chart, context, builder, plot, Project, min, max);
             var obstacles = new List<LabelObstacle>();
             if (frame == null) Axis(chart, context, builder, viewport, layout, ticks, Project, Format,
                 minimum: gantt ? min : null, maximum: gantt ? max : null, calendarAnchor: gantt ? items.Min(item => item.Start) : null);

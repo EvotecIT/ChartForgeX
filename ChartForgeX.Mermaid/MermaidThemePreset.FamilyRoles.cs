@@ -32,7 +32,6 @@ internal sealed partial class MermaidThemePreset {
         _ => DefaultPlotPalette
     };
     internal static bool IsColorPreset(string? name) => name is "redux-color" or "redux-dark-color";
-    private static bool IsMonochromePreset(string? name) => name is "redux" or "redux-dark";
     internal static bool IsDarkPreset(string? name) => name is "neo-dark" or "redux-dark" or "redux-dark-color";
 
     /// <summary>

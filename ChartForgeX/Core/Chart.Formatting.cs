@@ -11,7 +11,7 @@ public sealed partial class Chart {
     /// </summary>
     /// <remarks>
     /// Numbers keep their value format; pass the culture to it as well, for example
-    /// <c>WithValueFormat(ChartValueFormat.Number("0.#", culture))</c>.
+    /// <c>ValueFormat(ChartValueFormat.Number("0.#", culture))</c>.
     /// </remarks>
     public Chart Culture(CultureInfo culture) {
         if (culture == null) throw new ArgumentNullException(nameof(culture));

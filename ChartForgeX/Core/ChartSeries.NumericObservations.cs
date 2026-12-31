@@ -75,6 +75,6 @@ public sealed partial class ChartSeries {
         public void CopyTo(ChartPoint[] array, int arrayIndex) => _owner._points.CopyTo(array, arrayIndex);
         public IEnumerator<ChartPoint> GetEnumerator() => _owner._points.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-        private void Writable() => _owner.RequireMutableNumericObservations();
+        private void Writable() { _owner.RequireMutableNumericObservations(); _owner._readDatePositions = false; }
     }
 }

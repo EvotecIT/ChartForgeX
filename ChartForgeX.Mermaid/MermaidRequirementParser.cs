@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 
@@ -80,7 +81,7 @@ internal static partial class MermaidRequirementParser {
     }
 
     private static void ReadRequirementField(MermaidRequirementNode requirement, string key, string value, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "id": requirement.RequirementId = value; return;
             case "text":
                 requirement.Text = value;
@@ -102,7 +103,7 @@ internal static partial class MermaidRequirementParser {
     }
 
     private static void ReadElementField(MermaidRequirementElement element, string key, string value, MermaidSourceSpan span, MermaidParseResult<MermaidDocument> result) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "type": element.ElementType = value; break;
             case "docref": element.DocumentReference = value; break;
             default: MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning, "Unknown element field: " + key, MermaidDiagnosticCodes.UnsupportedStatement); break;
@@ -246,12 +247,6 @@ internal static partial class MermaidRequirementParser {
     private static bool StartsWithKeyword(string text, string keyword) {
         if (!text.StartsWith(keyword, StringComparison.OrdinalIgnoreCase)) return false;
         return text.Length == keyword.Length || char.IsWhiteSpace(text[keyword.Length]);
-    }
-
-    private static string NormalizeKey(string key) {
-        var chars = new List<char>(key.Length);
-        foreach (var ch in key) if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        return new string(chars.ToArray());
     }
 
     private static string CleanName(string value) => MermaidParserUtilities.Unquote(value.Trim().TrimEnd(';').TrimEnd());

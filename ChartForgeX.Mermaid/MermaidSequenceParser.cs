@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -71,7 +72,7 @@ internal static partial class MermaidSequenceParser {
         if (!StartsCommand(text, "autonumber")) return false;
         var tail = text.Length == "autonumber".Length ? string.Empty : text.Substring("autonumber".Length).Trim();
         var disabled = tail.Equals("off", StringComparison.OrdinalIgnoreCase);
-        var tokens = disabled ? new List<string>() : SplitWhitespace(tail);
+        var tokens = disabled ? new List<string>() : SourceText.Words(tail);
         if (tokens.Count > 2 || tokens.Count > 0 && !decimal.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out _)
             || tokens.Count > 1 && !decimal.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out _)) {
             Invalid(result, span, "Sequence autonumber accepts 'off' or at most a finite decimal start and increment.");
@@ -267,7 +268,7 @@ internal static partial class MermaidSequenceParser {
     }
 
     private static MermaidSequenceParticipantKind? ParseParticipantKind(string value) {
-        switch (Normalize(value)) {
+        switch (SourceText.Key(value)) {
             case "participant":
                 return MermaidSequenceParticipantKind.Participant;
             case "actor":
@@ -342,12 +343,6 @@ internal static partial class MermaidSequenceParser {
         return text;
     }
 
-    private static List<string> SplitWhitespace(string text) {
-        var values = new List<string>();
-        foreach (var token in text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)) values.Add(token);
-        return values;
-    }
-
     private static IEnumerable<string> SplitCsv(string text) {
         foreach (var value in text.Split(',')) {
             var trimmed = value.Trim();
@@ -366,20 +361,6 @@ internal static partial class MermaidSequenceParser {
         (text.StartsWith(command, StringComparison.OrdinalIgnoreCase) && text.Length > command.Length && char.IsWhiteSpace(text[command.Length]));
 
     private static bool IsComment(string text) => text.StartsWith("%%", StringComparison.Ordinal);
-
-    private static string Normalize(string value) {
-        var builder = new System.Text.StringBuilder();
-        foreach (var ch in value) {
-            if (char.IsLetterOrDigit(ch)) builder.Append(char.ToLowerInvariant(ch));
-        }
-
-        return builder.ToString();
-    }
-
-    private static string Unquote(string value) {
-        if (value.Length >= 2 && ((value[0] == '"' && value[value.Length - 1] == '"') || (value[0] == '\'' && value[value.Length - 1] == '\''))) return value.Substring(1, value.Length - 2);
-        return value;
-    }
 
     private static int LeadingWhitespace(string value) {
         var index = 0;

@@ -16,7 +16,7 @@ public sealed partial class ImageComposition {
     /// the fixed composition frame. Device units do not scale again on internally scaled compositions. New effect pixels
     /// use gamma-encoded sRGB premultiplied 16-bit and one final ordered-dither conversion; zero sigma preserves original bytes.
     /// Rejection or cancellation before commit leaves the original pixels unchanged. Do not mutate this composition concurrently.
-    /// SVG can use the existing VisualCanvas.AddImage snapshot to embed these computed pixels; no SVG filter is required.</remarks>
+    /// SVG can use the existing VisualCanvas.Image snapshot to embed these computed pixels; no SVG filter is required.</remarks>
     public ImageComposition Blur(double sigmaX, double? sigmaY = null, CancellationToken cancellationToken = default) {
         var x = EffectSigma(sigmaX, nameof(sigmaX)); var y = EffectSigma(sigmaY ?? sigmaX, nameof(sigmaY)); cancellationToken.ThrowIfCancellationRequested();
         if (x == 0 && y == 0) return this;

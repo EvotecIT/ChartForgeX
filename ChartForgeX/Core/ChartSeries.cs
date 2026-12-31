@@ -358,7 +358,7 @@ public sealed partial class ChartSeries {
         _points.AddRange(ChartGuards.Points(points, nameof(points)));
         DetachedSampleSlots = ChartMissingSlots.EmptyPositions(points);
         if (UsesTypedObservations && _points.Count > 0) throw new ArgumentException("This series kind requires typed observations. Use its typed series factory or chart Add method.", nameof(points));
-        if (IsRelationshipKind(kind) && _points.Count > 0) throw new ArgumentException("Relationship series use typed nodes, links or items. Use AddSankey, AddChord, AddTree, AddSunburst or AddTreemap.", nameof(points));
+        if (IsRelationshipKind(kind) && _points.Count > 0) throw new ArgumentException("Relationship series use typed nodes, links or items. Call Sankey, Chord, Tree, Sunburst or Treemap on the chart.", nameof(points));
         SourcePointCount = _points.Count;
     }
 

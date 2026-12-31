@@ -513,20 +513,6 @@ public static partial class VisualArtifactInterchangeMapping {
         return mapped.Steps.Count == 0 ? null : mapped;
     }
 
-    private static string InvariantNumber(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
-
-    private static string InvariantNumbers(IEnumerable<double> values) {
-        var parts = new List<string>();
-        foreach (double value in values) parts.Add(InvariantNumber(value));
-        return string.Join(",", parts);
-    }
-
-    private static string InvariantWaypoints(TopologyEdge edge) {
-        var parts = new List<string>();
-        foreach (var point in edge.Waypoints) parts.Add(InvariantNumber(point.X) + "," + InvariantNumber(point.Y));
-        return string.Join(";", parts);
-    }
-
     private static Dictionary<string, string> Copy(IEnumerable<KeyValuePair<string, string>> source, IDictionary<string, string> target) {
         var projectedKeys = new Dictionary<string, string>(StringComparer.Ordinal);
         var pairs = new List<KeyValuePair<string, string>>(source);

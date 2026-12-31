@@ -26,7 +26,7 @@ public sealed partial class VisualDesignTokens {
     /// Returns the custom property name for a token path, or null to leave that token literal. Null names every token
     /// <c>--cfx-</c> followed by its path in kebab case, for example <c>--cfx-surface-card-alt</c> or <c>--cfx-series-1</c>.
     /// </param>
-    /// <returns>The colour variables, for <c>Chart.WithSvgColorVariables</c>, <c>ChartGrid.WithSvgColorVariables</c>, or <c>TopologyRenderOptions.SvgColorVariables</c>.</returns>
+    /// <returns>The colour variables, for <c>Chart.SvgColorVariables</c>, <c>ChartGrid.SvgColorVariables</c>, or <c>TopologyRenderOptions.SvgColorVariables</c>.</returns>
     /// <exception cref="ArgumentException"><paramref name="variableName"/> returned a name that is not a valid custom property name.</exception>
     public SvgColorVariables ToSvgColorVariables(Func<string, string?>? variableName = null) {
         var name = variableName ?? DefaultSvgVariableName;

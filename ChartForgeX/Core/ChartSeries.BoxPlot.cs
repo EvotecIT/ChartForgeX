@@ -104,7 +104,7 @@ public sealed partial class ChartSeries {
         var summaries = results.Select(result => result.Summary).ToArray();
         BoxPlotSourceGroups = groups; BoxPlotDistributions = Array.AsReadOnly(results);
         BoxPlotSourceSamples = Array.AsReadOnly(samples); _boxPlots = Array.AsReadOnly(summaries);
-        _boxPlotStatistics = options; _isRawBoxPlot = true; _renderPoints = null;
+        _boxPlotStatistics = options; _isRawBoxPlot = true; _renderPoints = null; _readDatePositions = false;
         SourcePointCount = samples.Length; SourcePointIndices = Array.Empty<int>(); DecimationMode = null;
     }
 

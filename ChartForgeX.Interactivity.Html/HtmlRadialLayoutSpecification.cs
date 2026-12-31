@@ -19,10 +19,11 @@ internal static class HtmlRadialLayoutSpecification {
     internal static VisualRenderContext SourceContext(Chart chart, VisualRenderContext source) {
         var frame = source.Frame;
         var colors = source.Theme.Resolve(source.ThemeMode);
+        var alignment = chart.Options.TitleAlignment ?? source.Theme.TitleAlignment;
         var complete = new VisualFrame(frame.Title, frame.Subtitle, frame.ShowLegend, frame.LegendPosition,
             frame.ShowSurface, frame.TransparentBackground,
-            Chart.ResolveFrameTextStyle(source, frame.TitleStyle, chart.Options.TitleStyle, source.Theme.Typography.TitleSize, colors.Foreground, 700),
-            Chart.ResolveFrameTextStyle(source, frame.SubtitleStyle, chart.Options.SubtitleStyle, source.Theme.Typography.SubtitleSize, colors.MutedForeground, 400),
+            Chart.ResolveFrameTextStyle(source, frame.TitleStyle, chart.Options.TitleStyle, source.Theme.Typography.TitleSize, colors.Foreground, 700, alignment),
+            Chart.ResolveFrameTextStyle(source, frame.SubtitleStyle, chart.Options.SubtitleStyle, source.Theme.Typography.SubtitleSize, colors.MutedForeground, 400, alignment),
             Chart.ResolveFrameTextStyle(source, frame.LegendStyle, chart.Options.LegendStyle, source.Theme.Typography.LegendSize, colors.Foreground, 400),
             legendMaximumHeightFraction: 1, showCard: frame.ShowCard, legendTitle: frame.LegendTitle);
         var entries = complete.ShowLegend ? VisualRadialCompiler.LegendEntries(chart, source.Theme.Resolve(source.ThemeMode)) : Array.Empty<VisualLegendEntry>();

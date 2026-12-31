@@ -15,7 +15,7 @@ public enum RailroadRuleComparison {
 
 /// <summary>A generic grammar diagram with symbolic references and native recursive railroad geometry.</summary>
 /// <remarks>Native layout accepts up to 512 rules, 32768 expression occurrences and 128 nesting levels.
-/// References and repetition counts remain symbolic. Measure or call WithNaturalSize after changing
+/// References and repetition counts remain symbolic. Measure or call NaturalSize after changing
 /// rules, padding or typography; a smaller explicit frame is rejected instead of clipping grammar.</remarks>
 [Fluent]
 public sealed class RailroadDiagramBlock : VisualBlock<RailroadDiagramBlock> {

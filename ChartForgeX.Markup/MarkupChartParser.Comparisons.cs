@@ -21,7 +21,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static bool TryParseComparisonOption(ChartState state, string key, string value) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "lollipoporientation": state.LollipopOrientation = VisualMarkupFenceOptions.ParseEnum<ChartOrientation>(value, key); return true;
             case "dumbbellorientation": state.DumbbellOrientation = VisualMarkupFenceOptions.ParseEnum<ChartOrientation>(value, key); return true;
             default: return false;

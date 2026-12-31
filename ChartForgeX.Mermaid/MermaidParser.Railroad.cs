@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System.Threading;
 
 namespace ChartForgeX.Mermaid;
@@ -14,7 +15,7 @@ public sealed partial class MermaidParser {
         return result;
     }
     private static MermaidRailroadDocument ParseRailroad(string source, string[] lines, FrontMatterResult frontMatter, HeaderLine header, MermaidParseResult<MermaidDocument> result) {
-        var normalized = Normalize(header.Text);
+        var normalized = SourceText.Key(header.Text);
         var document = new MermaidRailroadDocument {
             SourceText = source, Kind = MermaidDiagramKind.Railroad, Header = header.Text,
             HeaderSpan = new MermaidSourceSpan(header.Line, header.Column, header.Text.Length), FrontMatter = frontMatter.Text,

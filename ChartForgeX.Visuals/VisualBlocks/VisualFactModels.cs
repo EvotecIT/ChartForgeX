@@ -97,7 +97,7 @@ public sealed class ChartTable : FactualVisualBlock<ChartTable> {
 
     /// <summary>Adds one table column.</summary>
     public ChartTable Column(string header, TextAlignment alignment = TextAlignment.Left, double? width = null, string? format = null) {
-        if (_rows.Count > 0) throw new InvalidOperationException("Table columns cannot be added after rows have been populated. Use WithColumns to replace the full column set with the same count.");
+        if (_rows.Count > 0) throw new InvalidOperationException("Table columns cannot be added after rows have been populated. Call Columns to replace the full column set with the same count.");
         AddColumnCore(header, alignment, width, format);
         return this;
     }

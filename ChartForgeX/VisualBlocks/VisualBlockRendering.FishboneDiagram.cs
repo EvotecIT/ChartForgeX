@@ -14,7 +14,7 @@ internal static partial class VisualBlockRendering {
         if (!block.UsesNaturalLayout) return;
         var natural = MeasureFishboneNatural(block).Size;
         if (block.Options.Size.Width < natural.Width || block.Options.Size.Height < natural.Height)
-            throw new InvalidOperationException("The fishbone frame is smaller than its measured cause tree. Call WithNaturalSize after changing causes or typography.");
+            throw new InvalidOperationException("The fishbone frame is smaller than its measured cause tree. Call NaturalSize after changing causes or typography.");
     }
 
     private static void ValidateFishboneSource(FishboneDiagramBlock block) {

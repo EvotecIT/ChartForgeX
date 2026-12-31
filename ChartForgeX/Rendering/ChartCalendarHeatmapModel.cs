@@ -176,7 +176,7 @@ internal sealed class ChartCalendarHeatmapModel {
     /// Returns the frame a calendar is drawn in. The default padding is sized for cartesian axes and legends that a
     /// calendar does not draw (a short card would shrink the days to a pixel), so with it the calendar takes the chart
     /// area instead: below the header when one is drawn, inside the card when one is drawn, and a small gap from the
-    /// edge. Padding set on the chart (<see cref="ChartOptions.Padding"/>, <c>WithPadding</c>, or a builder that sets it)
+    /// edge. Padding set on the chart (<see cref="ChartOptions.Padding"/>, <c>Padding(...)</c>, or a builder that sets it)
     /// is honoured and the frame is <paramref name="basePlot"/>. Renderers draw the plot surface in this frame too.
     /// </summary>
     public static ChartRect Frame(Chart chart, ChartRect basePlot) {

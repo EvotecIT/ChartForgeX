@@ -58,9 +58,6 @@ public sealed partial class HtmlGraphExplorerRenderer {
     private static double PreparedNodeHalfWidth(GraphSceneNode node, bool includeLabels = true) =>
         MeasurePreparedNodeExtents(node, includeLabels).HalfWidth;
 
-    private static double PreparedNodeHalfHeight(GraphSceneNode node, bool includeLabels = true) =>
-        MeasurePreparedNodeExtents(node, includeLabels).HalfHeight;
-
     private readonly struct PreparedNodeExtents {
         internal double HalfWidth { get; }
         internal double HalfHeight { get; }

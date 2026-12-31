@@ -155,9 +155,6 @@ internal sealed class SvgElement : SvgNode {
         return this;
     }
 
-    public SvgElement SetText(string? text) =>
-        ClearChildren().Text(text);
-
     public int IndexOf(SvgNode node) {
         if (node == null) throw new ArgumentNullException(nameof(node));
         for (var i = 0; i < _children.Count; i++) {

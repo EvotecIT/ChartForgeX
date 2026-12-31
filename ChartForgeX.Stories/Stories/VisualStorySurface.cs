@@ -87,12 +87,6 @@ public abstract class VisualStorySurface {
         value == '\u2028' ||
         value == '\u2029';
 
-    internal static string OptionalSingleLineText(string value, string name) {
-        if (value == null) throw new ArgumentNullException(name);
-        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        return RequireSingleLineText(value, name);
-    }
-
     internal static string OptionalHeading(string value, string name) {
         if (value == null) throw new ArgumentNullException(name);
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;

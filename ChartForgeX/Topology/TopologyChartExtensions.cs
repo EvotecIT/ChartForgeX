@@ -15,21 +15,6 @@ namespace ChartForgeX.Topology;
 /// </summary>
 public static partial class TopologyChartExtensions {
 
-    private static TopologyChart AddNodeCore(TopologyChart chart, string id, string label, double x, double y, TopologyNodeKind kind, TopologyHealthStatus status, string? groupId, string? subtitle, string? href, string? tooltip, double width, double height, string? symbol, string? cssClass, ChartColor? color, string? iconId, ChartColor? backgroundColor, bool hasPositionOverride) {
-        if (chart == null) throw new ArgumentNullException(nameof(chart));
-        var nodeId = RequiredText(id, nameof(id), "Topology node ids");
-        var nodeLabel = RequiredText(label, nameof(label), "Topology node labels");
-        ValidateFinite(x, nameof(x), "Topology node x-coordinates");
-        ValidateFinite(y, nameof(y), "Topology node y-coordinates");
-        ValidatePositive(width, nameof(width), "Topology node widths");
-        ValidatePositive(height, nameof(height), "Topology node heights");
-        ValidateEnum(typeof(TopologyNodeKind), kind, nameof(kind), "Topology node kinds");
-        ValidateEnum(typeof(TopologyHealthStatus), status, nameof(status), "Topology health statuses");
-        var nodeGroupId = string.IsNullOrWhiteSpace(groupId) ? null : groupId!.Trim();
-        chart.Nodes.Add(new TopologyNode { Id = nodeId, Label = nodeLabel, X = x, Y = y, Kind = kind, Symbol = symbol, IconId = OptionalText(iconId), Status = status, GroupId = nodeGroupId, Subtitle = subtitle, Href = href, Tooltip = tooltip, Width = width, Height = height, CssClass = cssClass, Color = color, BackgroundColor = backgroundColor, HasPositionOverride = hasPositionOverride });
-        return chart;
-    }
-
     /// <summary>
     /// Sets explicit route bend points on an edge.
     /// </summary>

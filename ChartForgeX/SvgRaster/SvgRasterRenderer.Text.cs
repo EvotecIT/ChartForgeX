@@ -173,9 +173,6 @@ internal static partial class SvgRasterRenderer {
     private static double MeasureTextAdvance(string text, SvgRasterStyle style) =>
         text.Length == 0 ? 0 : TextAdvanceWidth(text, style.FontSize, SvgTextFace(style), style.LetterSpacing);
 
-    private static double MeasureTextPaintWidth(string text, SvgRasterStyle style) =>
-        text.Length == 0 ? 0 : TextPaintWidth(text, style.FontSize, SvgTextFace(style), IsItalic(style.FontStyle), style.LetterSpacing);
-
     // The pen advance: what the next run starts after. A synthesized bold adds its offset, a slant does not.
     private static double TextAdvanceWidth(string text, double fontSize, ResolvedTypeface face, double letterSpacing = 0) =>
         letterSpacing != 0 ? SpacedTextAdvance(text, fontSize, face, letterSpacing) :

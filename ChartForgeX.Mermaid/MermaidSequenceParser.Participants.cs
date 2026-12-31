@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 
@@ -38,7 +39,7 @@ internal static partial class MermaidSequenceParser {
         if (rest.Length > 0) {
             if (!rest.StartsWith("as ", StringComparison.OrdinalIgnoreCase) || rest.Substring(3).Trim().Length == 0)
                 Invalid(result, span, "Sequence participant declaration has unexpected trailing text.");
-            else participant.Alias = Unquote(rest.Substring(3).Trim());
+            else participant.Alias = SourceText.Unquote(rest.Substring(3).Trim());
         }
         return true;
     }

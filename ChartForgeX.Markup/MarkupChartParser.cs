@@ -59,7 +59,7 @@ public sealed partial class MarkupChartParser {
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             if (IsSection(line)) {
-                section = NormalizeKey(line.TrimEnd(':'));
+                section = SourceText.Key(line.TrimEnd(':'));
                 headers = null;
                 continue;
             }
@@ -136,7 +136,7 @@ public sealed partial class MarkupChartParser {
     private static void ParseCommand(MarkupParseResult<MarkupChartDocument> result, ChartState state, string line, int lineNumber) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
         try {
             switch (command) {
                 case "node":
@@ -295,7 +295,7 @@ public sealed partial class MarkupChartParser {
 
     private static void ParseChartOption(MarkupParseResult<MarkupChartDocument> result, ChartState state, string key, string value, int lineNumber) {
         try {
-            switch (NormalizeKey(key)) {
+            switch (SourceText.Key(key)) {
                 case "legend":
                 case "showlegend":
                     state.ShowLegend = VisualMarkupFenceOptions.ParseBoolean(value, key);
@@ -536,20 +536,11 @@ public sealed partial class MarkupChartParser {
     }
 
     private static bool IsSection(string line) {
-        var normalized = NormalizeKey(line.TrimEnd(':'));
+        var normalized = SourceText.Key(line.TrimEnd(':'));
         return normalized is "options" or "data" or "nodes" or "flows" or "candles" or "items";
     }
 
     private static bool IsSectionEnd(string line) => string.Equals(line, "end", StringComparison.OrdinalIgnoreCase);
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
-    }
 
     private static void Add(MarkupParseResult<MarkupChartDocument> result, int line, MarkupDiagnosticSeverity severity, string message) {
         result.Diagnostics.Add(new MarkupDiagnostic {

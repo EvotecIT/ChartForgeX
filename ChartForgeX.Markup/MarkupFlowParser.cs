@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -64,7 +65,7 @@ public sealed class MarkupFlowParser {
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             if (IsSection(line)) {
-                section = NormalizeKey(line.TrimEnd(':'));
+                section = SourceText.Key(line.TrimEnd(':'));
                 tableHeaders = null;
                 continue;
             }
@@ -108,7 +109,7 @@ public sealed class MarkupFlowParser {
     private static void ParseCommand(MarkupParseResult<FlowArtifact> result, FlowArtifact flow, string line, int lineNumber, string section) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
 
         if (section == "lanes" && command != "lane") {
             if (IsKnownFlowCommand(command)) {
@@ -207,7 +208,7 @@ public sealed class MarkupFlowParser {
         var cells = SplitTableCells(line);
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
-        if (headers == null) return cells.Select(NormalizeKey).ToList();
+        if (headers == null) return cells.Select(SourceText.Key).ToList();
 
         try {
             var row = Row(headers, cells);
@@ -305,7 +306,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static FlowArtifactLayoutMode ParseLayout(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "layered":
             case "layer":
                 return FlowArtifactLayoutMode.Layered;
@@ -321,7 +322,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static FlowArtifactDirection ParseDirection(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "lr":
             case "leftright":
             case "lefttoright":
@@ -345,7 +346,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static FlowArtifactStepKind ParseStepKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "step": return FlowArtifactStepKind.Step;
             case "process": return FlowArtifactStepKind.Process;
             case "decision": return FlowArtifactStepKind.Decision;
@@ -365,7 +366,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static FlowArtifactConnectorKind ParseConnectorKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "flow": return FlowArtifactConnectorKind.Flow;
             case "dependency": return FlowArtifactConnectorKind.Dependency;
             case "data": return FlowArtifactConnectorKind.Data;
@@ -381,7 +382,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static VisualLinkDirection ParseConnectorDirection(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "none": return VisualLinkDirection.None;
             case "forward":
             case "to": return VisualLinkDirection.Forward;
@@ -396,7 +397,7 @@ public sealed class MarkupFlowParser {
 
     private static Tone ParseStatus(string value) {
         if (string.IsNullOrWhiteSpace(value)) return Tone.None;
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "ok":
             case "healthy":
             case "success":
@@ -451,7 +452,7 @@ public sealed class MarkupFlowParser {
         for (var i = start; i < tokens.Count; i++) {
             var split = AttributeSplitIndex(tokens[i]);
             if (split <= 0) continue;
-            attributes[NormalizeKey(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
+            attributes[SourceText.Key(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
         }
 
         return attributes;
@@ -466,7 +467,7 @@ public sealed class MarkupFlowParser {
     }
 
     private static bool IsSection(string line) {
-        var value = NormalizeKey(line.TrimEnd(':'));
+        var value = SourceText.Key(line.TrimEnd(':'));
         return line.EndsWith(":", StringComparison.Ordinal) && (value == "lanes" || value == "steps" || value == "connectors" || value == "links");
     }
 
@@ -606,15 +607,6 @@ public sealed class MarkupFlowParser {
 
         if (current.Length > 0) tokens.Add(current.ToString());
         return tokens;
-    }
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
     }
 
     private static void Add<TDocument>(MarkupParseResult<TDocument> result, int line, MarkupDiagnosticSeverity severity, string message) where TDocument : class =>

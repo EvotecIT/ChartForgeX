@@ -13,7 +13,7 @@ internal sealed partial class SvgVisualBlockRenderer {
         RenderBlockHeading(writer, block, ref y, content.Left, content.Width);
         var rows = VisualBlockRendering.TreeViewRows(block, content.Width);
         if (block.Options.Size.Width > 8192 || block.Options.Size.Height > 8192 || rows[rows.Count - 1].Bottom > content.Bottom - y + .001)
-            throw new InvalidOperationException("The tree does not fit its native frame. Call WithNaturalSize after changing rows or typography.");
+            throw new InvalidOperationException("The tree does not fit its native frame. Call NaturalSize after changing rows or typography.");
         var byId = new Dictionary<string, VisualBlockRendering.TreeViewRowPlan>(StringComparer.Ordinal);
         var lastChildren = new Dictionary<string, VisualBlockRendering.TreeViewRowPlan>(StringComparer.Ordinal);
         foreach (var row in rows) { byId.Add(row.Item.Id, row); if (row.Item.ParentId != null) lastChildren[row.Item.ParentId] = row; }

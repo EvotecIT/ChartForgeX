@@ -27,12 +27,6 @@ internal static partial class TopologyDenseRoutePlanner {
         return (owner, tail);
     }
 
-    internal static bool IsTrunkBranch(TopologyChart chart, TopologyEdge edge) {
-        if (chart.RenderOptions?.ShareIncomingTrunks != true) return false;
-        Plan(chart);
-        return Plans.TryGetValue(chart, out var holder) && holder.TrunkOwners.TryGetValue(edge, out var owner) && !ReferenceEquals(edge, owner);
-    }
-
     /// <summary>Reports the intentional shared suffix, so diagnostics can distinguish a bus from accidental overlap.</summary>
     internal static double SharedTrunkLength(TopologyChart chart, TopologyEdge first, TopologyEdge second) {
         if (chart.RenderOptions?.ShareIncomingTrunks != true) return 0;

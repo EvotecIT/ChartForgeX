@@ -132,7 +132,7 @@ public sealed class MarkupTimelineParser {
     private static void ParseCommand(MarkupParseResult<MarkupChartDocument> result, TimelineState state, string line, int lineNumber) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
         try {
             switch (command) {
                 case "id":
@@ -205,7 +205,7 @@ public sealed class MarkupTimelineParser {
         var cells = SplitTableCells(line);
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
-        if (headers == null) return cells.Select(NormalizeKey).ToList();
+        if (headers == null) return cells.Select(SourceText.Key).ToList();
 
         try {
             var row = Row(headers, cells);
@@ -241,14 +241,14 @@ public sealed class MarkupTimelineParser {
             var split = tokens[i].IndexOf(':');
             if (split <= 0) split = tokens[i].IndexOf('=');
             if (split <= 0) continue;
-            attributes[NormalizeKey(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
+            attributes[SourceText.Key(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
         }
 
         return attributes;
     }
 
     private static TimelineMode ParseMode(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "timeline":
             case "range":
                 return TimelineMode.Timeline;
@@ -260,7 +260,7 @@ public sealed class MarkupTimelineParser {
     }
 
     private static TimelineItemKind ParseItemKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "item":
             case "range":
                 return TimelineItemKind.Item;
@@ -433,15 +433,6 @@ public sealed class MarkupTimelineParser {
 
     private static string JoinTail(List<string> tokens, int start) =>
         start >= tokens.Count ? string.Empty : string.Join(" ", tokens.Skip(start));
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
-    }
 
     private static void Add(MarkupParseResult<MarkupChartDocument> result, int line, MarkupDiagnosticSeverity severity, string message) {
         result.Diagnostics.Add(new MarkupDiagnostic { Line = line, Severity = severity, Message = message });

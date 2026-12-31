@@ -555,10 +555,6 @@ public sealed partial class HtmlGraphExplorerRenderer {
         return new Point(source.X + dx / length * inset, source.Y + dy / length * inset);
     }
 
-    private static Point DirectedTargetPoint(GraphSceneEdge edge, Point source, Point target, Point? control, GraphSceneNode? targetNode) {
-        return TargetBoundaryPoint(edge, source, target, control, targetNode, null);
-    }
-
     private static Point TargetBoundaryPoint(GraphSceneEdge edge, Point source, Point target, Point? control, GraphSceneNode? targetNode, double? targetBoundaryInset) {
         if (!HasTargetArrow(edge) && !targetBoundaryInset.HasValue) return target;
         var from = control ?? source;

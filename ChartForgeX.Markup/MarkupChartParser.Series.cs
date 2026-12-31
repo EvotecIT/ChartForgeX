@@ -15,7 +15,7 @@ public sealed partial class MarkupChartParser {
             var readingValues = false;
             for (var i = 2; i < tokens.Count; i++) {
                 if (TrySplitAttribute(tokens[i], out var attributeKey, out var attributeValue)) {
-                    var normalizedAttributeKey = NormalizeKey(attributeKey);
+                    var normalizedAttributeKey = SourceText.Key(attributeKey);
                     if (normalizedAttributeKey == "type" || normalizedAttributeKey == "kind") {
                         series.Type = ValidateChartType(attributeValue);
                         readingValues = false;
@@ -30,7 +30,7 @@ public sealed partial class MarkupChartParser {
                     }
                 }
 
-                var key = NormalizeKey(tokens[i].TrimEnd(':'));
+                var key = SourceText.Key(tokens[i].TrimEnd(':'));
                 if (key == "type" || key == "kind") {
                     if (i + 1 >= tokens.Count) throw new ArgumentException("Series type requires a value.");
                     series.Type = ValidateChartType(tokens[++i]);
@@ -78,7 +78,7 @@ public sealed partial class MarkupChartParser {
             Start = ParseDouble(tokens[2])
         };
         var next = 3;
-        var kind = NormalizeKey(annotation.Kind);
+        var kind = SourceText.Key(annotation.Kind);
         if ((kind == "horizontalband" || kind == "hband" || kind == "verticalband" || kind == "vband") && tokens.Count > 3 && !IsAttribute(tokens[3])) {
             annotation.End = ParseDouble(tokens[3]);
             next = 4;
@@ -105,7 +105,7 @@ public sealed partial class MarkupChartParser {
     private static void ApplyAnnotations(Chart chart, ChartState state) {
         foreach (var annotation in state.Annotations) {
             var color = ParseColor(annotation.Color);
-            switch (NormalizeKey(annotation.Kind)) {
+            switch (SourceText.Key(annotation.Kind)) {
                 case "horizontalline":
                 case "hline":
                     if (annotation.Id is ChartAnnotationId horizontalLine) chart.HorizontalLine(horizontalLine, annotation.Start, annotation.Label, color);

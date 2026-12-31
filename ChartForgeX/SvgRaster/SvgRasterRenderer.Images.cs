@@ -6,9 +6,6 @@ using ChartForgeX.Rendering;
 namespace ChartForgeX.SvgRaster;
 
 internal static partial class SvgRasterRenderer {
-    /// <summary>Decodes embedded image data only, retaining the same bounded SVG recursion used by image elements.</summary>
-    internal static bool TryDecodeImageResource(string? href, int width, int height, string? preserveAspectRatio, out RgbaImage image) =>
-        TryDecodeImage(href, 0, width, height, preserveAspectRatio, out image);
 
     internal static bool TryDecodeObservedRasterResource(string href, int width, int height, string? preserveAspectRatio,
         RasterDecodeOptions limits, RasterDecodeObservation observation, out RgbaImage image) =>

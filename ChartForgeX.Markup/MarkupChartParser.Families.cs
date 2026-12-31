@@ -42,7 +42,7 @@ public sealed partial class MarkupChartParser {
 
     private static void AddSeries(Chart chart, string name, string type, IEnumerable<ChartPoint> points, string? color, ChartState state) {
         var before = chart.Series.Count;
-        switch (NormalizeKey(type)) {
+        switch (SourceText.Key(type)) {
             case "line":
                 chart.Line(name, points, ParseColor(color));
                 break;
@@ -72,12 +72,12 @@ public sealed partial class MarkupChartParser {
             case "stackedbar":
             case "percentstackedbar":
                 chart.Bars(b => b.Stacked()).Bar(name, points, ParseColor(color));
-                if (NormalizeKey(type) == "percentstackedbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
+                if (SourceText.Key(type) == "percentstackedbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "stackedhorizontalbar":
             case "percentstackedhorizontalbar":
                 chart.Bars(b => b.Stacked()).HorizontalBar(name, points, ParseColor(color));
-                if (NormalizeKey(type) == "percentstackedhorizontalbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
+                if (SourceText.Key(type) == "percentstackedhorizontalbar") chart.Series[chart.Series.Count - 1].NormalizedTo(100);
                 break;
             case "heatmap":
                 chart.HeatmapRow(name, points, ParseColor(color));
@@ -86,7 +86,7 @@ public sealed partial class MarkupChartParser {
             case "lineargauge":
                 var values = points.ToArray();
                 if (values.Length != 1) throw new ArgumentException("Gauge series must declare exactly one numeric value.");
-                if (NormalizeKey(type) == "lineargauge") chart.LinearGauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
+                if (SourceText.Key(type) == "lineargauge") chart.LinearGauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
                 else chart.Gauge(name, values[0].Y, state.GaugeMinimum, state.GaugeMaximum, ParseColor(color));
                 break;
             case "stackedarea":

@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -176,7 +177,7 @@ public sealed class MarkupTopologyParser {
         var cells = SplitTableCells(line);
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
-        if (headers == null) return cells.Select(cell => NormalizeKey(cell)).ToList();
+        if (headers == null) return cells.Select(cell => SourceText.Key(cell)).ToList();
 
         var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < headers.Count && i < cells.Count; i++) row[headers[i]] = cells[i];
@@ -298,7 +299,7 @@ public sealed class MarkupTopologyParser {
             var token = tokens[i];
             var split = token.IndexOf(':');
             if (split <= 0 || !IsKnownAttribute(token.Substring(0, split))) continue;
-            attributes[NormalizeKey(token.Substring(0, split))] = token.Substring(split + 1);
+            attributes[SourceText.Key(token.Substring(0, split))] = token.Substring(split + 1);
         }
 
         return attributes;
@@ -368,16 +369,16 @@ public sealed class MarkupTopologyParser {
     }
 
     private static TEnum ParseEnum<TEnum>(string value) where TEnum : struct, Enum {
-        var normalized = NormalizeKey(value);
+        var normalized = SourceText.Key(value);
         foreach (var name in Enum.GetNames(typeof(TEnum))) {
-            if (NormalizeKey(name) == normalized) return (TEnum)Enum.Parse(typeof(TEnum), name, false);
+            if (SourceText.Key(name) == normalized) return (TEnum)Enum.Parse(typeof(TEnum), name, false);
         }
 
         throw new ArgumentException("Unknown " + typeof(TEnum).Name + " value '" + value + "'.");
     }
 
     private static TopologyLayoutDirection ParseDirection(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "lr":
             case "lefttoright":
                 return TopologyLayoutDirection.LeftToRight;
@@ -464,7 +465,7 @@ public sealed class MarkupTopologyParser {
     }
 
     private static bool IsKnownAttribute(string key) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "id":
             case "kind":
             case "status":
@@ -486,7 +487,7 @@ public sealed class MarkupTopologyParser {
     }
 
     private static bool IsKnownTableHeader(string key) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "id":
             case "from":
             case "to":
@@ -513,7 +514,6 @@ public sealed class MarkupTopologyParser {
     private static bool IsTopologyEntryCommand(string command) => command == "group" || command == "node" || command == "edge";
     private static bool IsKnownTopologyCommand(string command) => command == "id" || command == "title" || command == "subtitle" || command == "viewport" || command == "layout" || IsTopologyEntryCommand(command);
     private static string JoinTail(List<string> tokens, int start) => start >= tokens.Count ? string.Empty : string.Join(" ", tokens.Skip(start));
-    private static string NormalizeKey(string value) => new string((value ?? string.Empty).Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
     private static double ParsePositiveFinite(string value, string name) {
         var parsed = VisualMarkupFenceOptions.ParseDouble(value, name);
         if (double.IsNaN(parsed) || double.IsInfinity(parsed) || parsed <= 0) throw new ArgumentException("Topology " + name + " must be a positive finite number.");
@@ -526,13 +526,13 @@ public sealed class MarkupTopologyParser {
         return parsed;
     }
 
-    private static string? Optional(Dictionary<string, string> row, string key) => row.TryGetValue(NormalizeKey(key), out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
-    private static string Value(Dictionary<string, string> row, string key, string fallback) => row.TryGetValue(NormalizeKey(key), out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
+    private static string? Optional(Dictionary<string, string> row, string key) => row.TryGetValue(SourceText.Key(key), out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
+    private static string Value(Dictionary<string, string> row, string key, string fallback) => row.TryGetValue(SourceText.Key(key), out var value) && !string.IsNullOrWhiteSpace(value) ? value : fallback;
     private static string Required(Dictionary<string, string> row, string key) => Optional(row, key) ?? throw new ArgumentException("Missing required '" + key + "' column.");
     private static double PositiveNumber(Dictionary<string, string> row, string key, double fallback) => Number(row, key, fallback, allowZero: false);
     private static double NonNegativeNumber(Dictionary<string, string> row, string key, double fallback) => Number(row, key, fallback, allowZero: true);
     private static double Number(Dictionary<string, string> row, string key, double fallback, bool allowZero) {
-        var number = row.TryGetValue(NormalizeKey(key), out var value) && !string.IsNullOrWhiteSpace(value)
+        var number = row.TryGetValue(SourceText.Key(key), out var value) && !string.IsNullOrWhiteSpace(value)
             ? VisualMarkupFenceOptions.ParseDouble(value, key)
             : fallback;
         if (double.IsNaN(number) || double.IsInfinity(number) || (allowZero ? number < 0 : number <= 0)) {

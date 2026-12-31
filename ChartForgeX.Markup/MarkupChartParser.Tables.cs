@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -68,7 +69,7 @@ public sealed partial class MarkupChartParser {
     private static int FindHeader(List<string> headers, params string[] names) {
         for (var index = 0; index < headers.Count; index++) {
             for (var nameIndex = 0; nameIndex < names.Length; nameIndex++) {
-                if (NormalizeKey(headers[index]) == NormalizeKey(names[nameIndex])) return index;
+                if (SourceText.Key(headers[index]) == SourceText.Key(names[nameIndex])) return index;
             }
         }
 
@@ -87,14 +88,14 @@ public sealed partial class MarkupChartParser {
     private static Dictionary<string, string> Row(List<string> headers, List<string> cells) {
         if (cells.Count > headers.Count) throw new ArgumentException("Chart table row has more cells than its header.");
         var row = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        for (var i = 0; i < headers.Count && i < cells.Count; i++) row[NormalizeKey(headers[i])] = cells[i];
+        for (var i = 0; i < headers.Count && i < cells.Count; i++) row[SourceText.Key(headers[i])] = cells[i];
         return row;
     }
 
     // Typed fields normalize punctuation; numeric series retain their authored names.
     private static void ValidateTableHeaders(MarkupParseResult<MarkupChartDocument> result,
         string section, List<string> headers, int line) {
-        var normalized = headers.Select(NormalizeKey).ToArray();
+        var normalized = headers.Select(SourceText.Key).ToArray();
         var defaultValues = section == "data" && normalized.Contains("value");
         string[]? allowed = section switch {
             "data" => defaultValues ? new[] { "label", "category", "name", "value" } : null,

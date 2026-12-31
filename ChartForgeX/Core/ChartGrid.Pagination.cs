@@ -37,7 +37,7 @@ public sealed partial class ChartGrid {
                 SharedLegend = SharedLegend,
                 SharedLegendPosition = SharedLegendPosition
             };
-            grid.TitleStyle = TitleStyle.Clone();
+            grid.TitleStyle = TitleStyle.Clone(); grid.TitleAlignment = TitleAlignment;
             grid.SubtitleStyle = SubtitleStyle.Clone();
             grid.SvgColorVariables = SvgColorVariables?.Clone();
             grid.Accessibility.Name = Accessibility.Name;

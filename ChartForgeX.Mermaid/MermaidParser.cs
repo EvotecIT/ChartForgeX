@@ -65,7 +65,7 @@ public sealed partial class MermaidParser {
         MermaidDocument document;
         if (descriptor.Kind == MermaidDiagramKind.Flowchart || descriptor.Kind == MermaidDiagramKind.Swimlane) {
             document = ParseFlowchart(source, lines, frontMatter, header.Value, descriptor, result);
-            if (Normalize(descriptor.HeaderKind) == "flowchartelk") {
+            if (SourceText.Key(descriptor.HeaderKind) == "flowchartelk") {
                 Add(result, header.Value.Line, header.Value.Column, descriptor.HeaderKind.Length, MermaidDiagnosticSeverity.Warning,
                     "The flowchart-elk header uses ChartForgeX static layout; ELK layout is not applied.", MermaidDiagnosticCodes.UnsupportedLayout);
             }
@@ -278,7 +278,7 @@ public sealed partial class MermaidParser {
             Header = header.Text,
             HeaderSpan = new MermaidSourceSpan(header.Line, header.Column, header.Text.Length),
             FrontMatter = frontMatter.Text,
-            Direction = Normalize(descriptor.Direction) == "td" ? MermaidTimelineDirection.TopDown : MermaidTimelineDirection.LeftToRight
+            Direction = SourceText.Key(descriptor.Direction) == "td" ? MermaidTimelineDirection.TopDown : MermaidTimelineDirection.LeftToRight
         };
 
         MermaidTimelineParser.ParseStatements(document, lines, header.Line + 1, result);
@@ -331,7 +331,7 @@ public sealed partial class MermaidParser {
             Header = header.Text,
             HeaderSpan = new MermaidSourceSpan(header.Line, header.Column, header.Text.Length),
             FrontMatter = frontMatter.Text,
-            Orientation = Normalize(descriptor.Direction) == "horizontal" ? ChartOrientation.Horizontal : ChartOrientation.Vertical,
+            Orientation = SourceText.Key(descriptor.Direction) == "horizontal" ? ChartOrientation.Horizontal : ChartOrientation.Vertical,
             HasExplicitOrientation = !string.IsNullOrWhiteSpace(descriptor.Direction)
         };
 
@@ -453,7 +453,7 @@ public sealed partial class MermaidParser {
     private static DiagramDescriptor ResolveDiagramKind(string header) {
         var tokens = Tokenize(header);
         if (tokens.Count == 0) return new DiagramDescriptor(MermaidDiagramKind.Unknown, string.Empty, string.Empty);
-        var first = Normalize(tokens[0]);
+        var first = SourceText.Key(tokens[0]);
         var direction = tokens.Count > 1 ? tokens[1] : string.Empty;
         switch (first) {
             case "flowchart":
@@ -547,7 +547,7 @@ public sealed partial class MermaidParser {
     }
 
     private static MermaidFlowchartDirection ParseFlowchartDirection(string value) {
-        switch (Normalize(value)) {
+        switch (SourceText.Key(value)) {
             case "":
                 return MermaidFlowchartDirection.None;
             case "tb":
@@ -572,15 +572,6 @@ public sealed partial class MermaidParser {
     private static List<string> Tokenize(string text) => text.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
     private static string FirstToken(string text) => Tokenize(text).Count == 0 ? string.Empty : Tokenize(text)[0];
-
-    private static string Normalize(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
-    }
 
     private static int LeadingWhitespace(string text) {
         var count = 0;

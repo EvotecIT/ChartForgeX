@@ -60,7 +60,6 @@ public sealed class ChartVisibilityView {
     public IReadOnlyList<ChartVisibilityTarget> HiddenTargets { get; }
     /// <summary>Gets the detached native hierarchy root, or null for the complete original hierarchy.</summary>
     public ChartHierarchyView? HierarchyView { get; }
-    internal bool IsHiddenHierarchy(ChartSeriesId series, string nodeId) => _hiddenTargets.Contains((ChartVisibilityTargetKind.HierarchyItem, series.Value, nodeId));
     /// <summary>Gets the explicit native layout/domain policy.</summary>
     public ChartVisibilityLayout Layout { get; }
     /// <summary>Gets the detached authored identities hidden by this absolute view.</summary>

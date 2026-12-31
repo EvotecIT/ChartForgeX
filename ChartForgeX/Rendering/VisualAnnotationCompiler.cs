@@ -11,7 +11,7 @@ namespace ChartForgeX.Rendering;
 internal static partial class VisualAnnotationCompiler {
     private static string Number(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
     // A caller that already describes its mark can reuse annotation painting without a nested interaction target.
-    internal static void Draw(IReadOnlyList<ChartAnnotation> annotations, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, Func<double, double> mapX, Func<double, double> mapY, VisualThemeColors colors, bool bands, List<LabelObstacle> obstacles, Func<ChartAnnotation, bool>? include = null, string overflowCode = "cartesian.annotation-label-overflow", string idScope = "annotation-", bool describeAnnotations = true, SvgColorRole colorRole = SvgColorRole.Axis, Func<ChartAnnotation, ChartAnnotationKind>? kindSelector = null, Func<ChartAnnotation, bool>? isVisible = null, ChartRect? labelBounds = null, bool clipGeometry = false, CartesianXZoomLayers? zoom = null, ChartRect? outputPlot = null, Func<double, double>? secondaryMapY = null) {
+    internal static void Draw(IReadOnlyList<ChartAnnotation> annotations, VisualRenderContext context, VisualSceneBuilder builder, ChartRect plot, Func<double, double> mapX, Func<double, double> mapY, VisualThemeColors colors, bool bands, List<LabelObstacle> obstacles, Func<ChartAnnotation, bool>? include = null, string overflowCode = "cartesian.annotation-label-overflow", string idScope = "annotation-", bool describeAnnotations = true, SvgColorRole colorRole = SvgColorRole.Axis, Func<ChartAnnotation, ChartAnnotationKind>? kindSelector = null, Func<ChartAnnotation, bool>? isVisible = null, ChartRect? labelBounds = null, bool clipGeometry = false, CartesianXZoomLayers? zoom = null, ChartRect? outputPlot = null, Func<double, double>? secondaryMapY = null, (double Minimum, double Maximum)? window = null) {
         for (var index = 0; index < annotations.Count; index++) {
             var annotation = annotations[index];
             if (annotation.HasSourceGeometry || annotation.IsBand != bands || (include != null && !include(annotation))) continue;
@@ -23,7 +23,8 @@ internal static partial class VisualAnnotationCompiler {
             var mapped = horizontal ? valueY(annotation.Value) : mapX(annotation.Value);
             var mappedEnd = !annotation.EndValue.HasValue ? mapped : horizontal ? valueY(annotation.EndValue.Value) : mapX(annotation.EndValue.Value);
             // A reference beyond the scale has no position in the plot. Painting it at the edge would state a wrong value.
-            var outside = IsOutside(mapped, mappedEnd, horizontal ? plot.Top : plot.Left, horizontal ? plot.Bottom : plot.Right);
+            // A schedule maps every value into its window, so the window itself has to answer.
+            var outside = window is { } range && IsOutside(annotation.Value, annotation.EndValue ?? annotation.Value, range.Minimum, range.Maximum, 0) || IsOutside(mapped, mappedEnd, horizontal ? plot.Top : plot.Left, horizontal ? plot.Bottom : plot.Right);
             if (outside && visible) builder.AddDiagnostic(new VisualDiagnostic("annotation.outside-scale", "An annotation lies outside the axis range and was not drawn."));
             visible &= !outside;
             var position = horizontal ? Math.Max(plot.Top, Math.Min(plot.Bottom, mapped)) : Math.Max(plot.Left, Math.Min(plot.Right, mapped));
@@ -125,8 +126,7 @@ internal static partial class VisualAnnotationCompiler {
         }
     }
 
-    private static bool IsOutside(double start, double end, double minimum, double maximum) {
-        const double tolerance = .01;
+    private static bool IsOutside(double start, double end, double minimum, double maximum, double tolerance = .01) {
         var first = Math.Min(start, end); var last = Math.Max(start, end);
         // A band that only touches the edge from outside has nothing to show there, unlike a line on the edge.
         return last < minimum - tolerance || first > maximum + tolerance
