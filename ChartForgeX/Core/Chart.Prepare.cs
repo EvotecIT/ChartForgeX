@@ -124,8 +124,8 @@ public sealed partial class Chart : IVisualRenderable {
 
     /// <summary>Resolves frame typography identically for native preparation and portable layout measurements.</summary>
     internal static TextStyle ResolveFrameTextStyle(VisualRenderContext context, TextStyle? configured, TextStyleOverride model,
-        double size, ChartColor color, int weight) {
-        var fallback = configured ?? new TextStyle { Font = context.Font, FontSize = size, Color = color, LineHeight = 1 };
+        double size, ChartColor color, int weight, TextAlignment alignment = TextAlignment.Left) {
+        var fallback = configured ?? new TextStyle { Font = context.Font, FontSize = size, Color = color, LineHeight = 1, Alignment = alignment };
         if (configured == null) fallback.Font.Weight = weight;
         return model.Resolve(fallback);
     }

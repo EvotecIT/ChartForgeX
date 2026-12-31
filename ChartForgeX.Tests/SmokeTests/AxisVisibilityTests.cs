@@ -41,7 +41,7 @@ internal static partial class SmokeTests {
             .Line("Values", Points(12, 24));
         independentRules.Options.XAxis.ShowLine = false;
         independentRules.Options.YAxis.ShowLine = true;
-        var independentRulesSvg = independentRules.ToSvg();
+        var independentRulesSvg = VisualSceneSvgRenderer.WithoutTextures(independentRules.ToSvg());
         Assert(CountOccurrences(independentRulesSvg, "stroke=\"#FF00FF\"") == 1, "Disabling one axis rule should not suppress independently enabled axis rules.");
         Assert(independentRules.ToPng().Length > 64, "Independent SVG and PNG axis-rule visibility should stay aligned.");
 

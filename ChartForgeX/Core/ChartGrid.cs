@@ -4,6 +4,7 @@ using System.Linq;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
+using ChartForgeX.Typography;
 using PowerForge.Fluent;
 
 namespace ChartForgeX.Core;
@@ -158,6 +159,17 @@ public sealed partial class ChartGrid {
         set => _titleStyle = value ?? throw new ArgumentNullException(nameof(value));
     }
     private TextStyleOverride _titleStyle = new();
+    private TextAlignment? _titleAlignment;
+
+    /// <summary>Gets or sets where the title and subtitle stand. Null, the default, takes the alignment of the theme.</summary>
+    public TextAlignment? TitleAlignment {
+        get => _titleAlignment;
+        set { ValidateTitleAlignment(value); _titleAlignment = value; }
+    }
+
+    internal static void ValidateTitleAlignment(TextAlignment? value) {
+        if (value is { } alignment && !Enum.IsDefined(typeof(TextAlignment), alignment)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown title alignment.");
+    }
 
     /// <summary>
     /// Gets the text style used for the grid subtitle.

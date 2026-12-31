@@ -231,7 +231,7 @@ public sealed class DetachedVisualArtifactTests {
         .Edge("request", "api", "worker").Edge("storage", "worker", "data");
 
     private static string PaintWithoutWatermarks(string svg) {
-        var root = XDocument.Parse(svg);
+        var root = XDocument.Parse(VisualSceneSvgRenderer.WithoutTextures(svg));
         root.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "watermarks").Remove();
         foreach (var attribute in root.Descendants().Attributes().Where(attribute => attribute.Name.LocalName is "id" or "clip-path" or "aria-labelledby" or "aria-describedby").ToArray()) attribute.Remove();
         return root.ToString(SaveOptions.DisableFormatting);

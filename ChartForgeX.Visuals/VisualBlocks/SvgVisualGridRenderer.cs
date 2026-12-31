@@ -49,6 +49,8 @@ internal sealed class SvgVisualGridRenderer {
         var background = theme.Background.A == 0 ? theme.CardBackground : theme.Background;
         writer.StartElement("defs").EndStartElement().Line();
         SvgSurfacePolish.WriteScopedStrokeStyle(writer, id);
+        // Panels carry their own rules; these are only for the frame around them.
+        writer.StartElement("style").Raw("@media (forced-colors:active){#" + id + "{>rect{fill:Canvas}>[data-cfx-role=\"visual-grid-frame\"]{fill:none;stroke:GrayText}>text{fill:CanvasText}}}").EndElement().Line();
         writer.EndElement().Line();
         if (background.A > 0) writer.StartElement("rect").Attribute("width", "100%").Attribute("height", "100%").Attribute("fill", background.ToCss()).EndEmptyElement().Line();
         if (grid.FrameVisible) {

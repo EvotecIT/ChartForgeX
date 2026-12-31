@@ -17,6 +17,16 @@ public sealed class ParetoTests {
     }
 
     [Fact]
+    public void EachCumulativeLineHasItsOwnColour() {
+        var chart = new Chart().Pareto("P", new[] { new ChartParetoItem("A", 3), new ChartParetoItem("B", 1) })
+            .Pareto("Q", new[] { new ChartParetoItem("A", 1), new ChartParetoItem("B", 3) })
+            .Pareto("R", new[] { new ChartParetoItem("A", 2), new ChartParetoItem("B", 3) });
+        var colors = chart.Options.Theme.Resolve(chart.Options.ThemeMode);
+        var drawn = Enumerable.Range(0, chart.Series.Count).Select(index => ChartForgeX.Rendering.ChartSeriesColours.Resolve(chart, index, colors)).ToArray();
+        Assert.Equal(drawn.Length, drawn.Distinct().Count());
+    }
+
+    [Fact]
     public void AParetoWithOtherCategoriesIsRefusedBeforeTheChartChanges() {
         var chart = new Chart().Pareto("P", new[] { new ChartParetoItem("A", 3), new ChartParetoItem("B", 1) });
         Assert.Throws<ArgumentException>(() => chart.Pareto("Q", new[] { new ChartParetoItem("C", 1), new ChartParetoItem("B", 3) }));

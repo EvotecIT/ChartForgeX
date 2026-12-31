@@ -24,6 +24,7 @@ internal static partial class VisualScalarProgressCompiler {
         private readonly VisualRenderContext _context;
         private readonly ChartRect _plot;
         private readonly VisualThemeColors _colors;
+        private readonly VisualTrackPaint _track;
         private readonly string _seriesKey;
         private readonly string? _unit;
         private readonly bool _local, _showValues, _showHandles, _typed;
@@ -59,7 +60,7 @@ internal static partial class VisualScalarProgressCompiler {
             _context = context; _plot = plot; _colors = colors;
             _seriesKey = series.Id.Value; _unit = chart.Options.ValueUnit; _local = series.Id.IsAutomatic; _typed = series.IsTypedProgress;
             _maximum = chart.Options.Progress.Max; _thicknessRatio = chart.Options.Progress.BarThicknessRatio;
-            _trackOpacity = chart.Options.Progress.TrackOpacity; _showHandles = chart.Options.Progress.ShowHandles || context.EditableProgress;
+            _trackOpacity = chart.Options.Progress.TrackOpacity; _track = VisualTrackPaint.Of(chart, context, colors, colors.Border, _trackOpacity); _showHandles = chart.Options.Progress.ShowHandles || context.EditableProgress;
             _showValues = series.ResolveDataLabels(chart.Options, defaultVisible: true) && chart.Options.Progress.ShowValues;
             _format = chart.Options.ValueFormat.CapturedValuePolicy;
             if (_format != null) {
@@ -157,8 +158,8 @@ internal static partial class VisualScalarProgressCompiler {
                     VisualRadialPrimitives.Text(builder, row.Label, new ChartRect(_plot.Left, bounds.Top, Math.Max(0, labelWidth - gap / 2), rowHeight),
                         _tickPaintStyle, "progress-label", Id(0, index) + "-label", capturedFace: captured ? _tickPaintFace : null);
                     var corner = Math.Min(ChartMarkSurface.DataEndRadius, thickness / 2);
-                    builder.Rect(new ChartRect(left, y - thickness / 2, width, thickness), ChartColorMath.WithOpacity(_colors.Border, _trackOpacity), radius: corner, role: "progress-track",
-                        paint: VisualChartPaint.Fill(SvgPaint.Of(_colors.Border, SvgColorRole.Surface).WithOpacity(ChartColorMath.WithOpacity(_colors.Border, _trackOpacity), _trackOpacity)));
+                    builder.Rect(new ChartRect(left, y - thickness / 2, width, thickness), _track.Color, radius: corner, role: "progress-track",
+                        paint: VisualChartPaint.Fill(_track.Paint));
                     builder.Rect(new ChartRect(left, y - thickness / 2, width * ratio, thickness), row.Color,
                         radius: Math.Min(corner, width * ratio / 2), role: "progress-fill", paint: VisualChartPaint.Fill(row.Paint));
                     if (_showHandles) builder.Ellipse(left + width * ratio, y, handleRadius, handleRadius, _colors.Surface, row.Color,

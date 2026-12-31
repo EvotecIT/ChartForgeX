@@ -105,7 +105,8 @@ internal static partial class VisualGaugeCompiler {
         var bandWidth = Math.Min(context.Theme.GaugeBandWidth, outer * .1);
         var radius = Math.Max(stroke / 2, outer - stroke / 2 - (data.Bands.Length > 0 ? bandWidth + gap / 2 : 0));
         var start = Start(chart.Options); var sweep = Sweep(chart.Options);
-        VisualRadialPrimitives.Arc(builder, cx, cy, radius, stroke, start, sweep, colors.Neutral2, "gauge-track", paint: SvgPaint.Of(colors.Neutral2, SvgColorRole.Surface));
+        var trackPaint = chart.Track;
+        VisualRadialPrimitives.Arc(builder, cx, cy, radius, stroke, start, sweep, trackPaint.Color, "gauge-track", paint: trackPaint.Paint);
         for (var index = 0; index < data.Bands.Length; index++) {
             var band = data.Bands[index];
             BandRatios(chart, data, band, outer - bandWidth / 2, true, out var lo, out var hi);
@@ -297,7 +298,8 @@ internal static partial class VisualGaugeCompiler {
         var trackTop = Math.Min(maximumTrackTop, Math.Max(plot.Top + plot.Height * .45, plot.Top + summaryHeight + gap / 3 + height / 2));
         var track = new ChartRect(plot.Left + gap, trackTop, Math.Max(0, plot.Width - gap * 2), height);
         if (track.Width <= 0 || height <= 0) { builder.AddDiagnostic(new VisualDiagnostic("gauge.insufficient-space", "The viewport is too small for a linear gauge.")); return; }
-        builder.Rect(track, colors.Neutral2, role: "gauge-track", paint: VisualChartPaint.Fill(colors.Neutral2, SvgColorRole.Surface));
+        var trackPaint = chart.Track;
+        builder.Rect(track, trackPaint.Color, role: "gauge-track", paint: VisualChartPaint.Fill(trackPaint.Paint));
         for (var index = 0; index < data.Bands.Length; index++) {
             var band = data.Bands[index];
             BandRatios(chart, data, band, track.Width, false, out var lo, out var hi);

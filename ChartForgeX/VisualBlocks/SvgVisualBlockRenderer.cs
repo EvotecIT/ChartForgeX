@@ -32,6 +32,9 @@ internal sealed partial class SvgVisualBlockRenderer {
         using var measurement = ChartLabelScene.OpenFontScope(font);
         svg = ChartLabelScene.Create(svg, font, layoutLabels).ToSvg();
         if (block.Options.SvgColorVariables != null) svg = block.Options.SvgColorVariables.Apply(svg);
+        var theme = block.Options.ResolvedTheme;
+        svg = SvgForcedColors.Apply(svg, provisionalId, new[] { theme.CardBackground, theme.PlotBackground, theme.Background },
+            new[] { theme.CardBorder, theme.PlotBorder, theme.Grid });
         return BindVisualIdentity(svg, provisionalId, scope);
     }
 

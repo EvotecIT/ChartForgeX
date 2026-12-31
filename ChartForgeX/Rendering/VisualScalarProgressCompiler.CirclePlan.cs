@@ -12,6 +12,7 @@ internal static partial class VisualScalarProgressCompiler {
     internal sealed class CirclePlan : IVisualValuePlan {
         private readonly VisualRenderContext _context;
         private readonly VisualThemeColors _colors;
+        private readonly VisualTrackPaint _track;
         private readonly ChartRect _plot, _valueArea, _titleArea, _statusArea;
         private readonly string _seriesKey, _caption, _display;
         private readonly string? _observationId, _authoredLabel, _unit;
@@ -28,7 +29,7 @@ internal static partial class VisualScalarProgressCompiler {
             && _valueStyle.Baseline == TextBaseline.Normal && _titleStyle.Baseline == TextBaseline.Normal && _statusStyle.Baseline == TextBaseline.Normal;
 
         internal CirclePlan(Chart chart, VisualRenderContext context, ChartRect plot, VisualThemeColors colors) {
-            var series = chart.Series[0]; _context = context; _colors = colors; _plot = plot;
+            var series = chart.Series[0]; _context = context; _colors = colors; _plot = plot; _track = VisualTrackPaint.Of(chart, context, colors, colors.Border);
             Range(series, out var min, out var max); _minimum = min; _maximum = max; _raw = series.RenderPoints[0].Y;
             _seriesKey = series.Id.Value; _local = series.Id.IsAutomatic; _caption = series.Name; _display = Value(chart, series, 0, _raw);
             _unit = chart.Options.ValueUnit;
@@ -112,7 +113,7 @@ internal static partial class VisualScalarProgressCompiler {
                 if (_observationId != null) metadata["data-cfx-observation-id"] = _observationId;
             }
             using (builder.PushGroup(Id(0), "circle-chart", metadata)) {
-                VisualRadialPrimitives.Arc(builder, _cx, _cy, _radius, _stroke, -Math.PI / 2, Math.PI * 2, _colors.Border, "circle-track", paint: SvgPaint.Of(_colors.Border, SvgColorRole.Surface));
+                VisualRadialPrimitives.Arc(builder, _cx, _cy, _radius, _stroke, -Math.PI / 2, Math.PI * 2, _track.Color, "circle-track", paint: _track.Paint);
                 var valuePaint = SvgPaint.Of(color, _pointColor.HasValue || _seriesColor.HasValue ? SvgColorRole.Series : SvgColorRole.Status);
                 VisualRadialPrimitives.Arc(builder, _cx, _cy, _radius, _stroke, -Math.PI / 2, Math.PI * 2 * ratio, color, "circle-value", round: true, paint: valuePaint);
                 builder.Ellipse(_cx, _cy, _inner, _inner, _colors.Surface, _colors.Border, role: "circle-center", paint: new VisualScenePaintBinding(SvgPaint.Of(_colors.Surface, SvgColorRole.Surface), SvgPaint.Of(_colors.Border, SvgColorRole.Surface)));

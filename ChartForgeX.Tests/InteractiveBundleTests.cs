@@ -41,14 +41,16 @@ public sealed class InteractiveBundleTests {
     // may take 1.2 KiB more to the report runtimes, so the tooltip raw budget moved up 1 KiB, the report raw budgets 2 KiB and their gzip budgets 1 KiB.
     // Closing the readout with Escape, counting scatter points in the legend and translating the legend summaries added about 0.9 KiB raw
     // to every runtime, so the tooltip raw budget moved up 1 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 36 * 1024)]
+    // Formatting very small axis ticks, zoomed ticks on every scale and hidden stacks as the static drawing does added about 0.7 KiB gzip to
+    // the report runtimes and 0.2 KiB to the tooltip reader, so the three gzip budgets and the full raw budget moved up 1 KiB.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 37 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 321 * 1024 + 512, 100 * 1024 + 448)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 321 * 1024 + 512, 101 * 1024 + 448)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
     // Copied colours that follow a theme switch, except where a host stylesheet overrides them, add about 0.1 KiB to both.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 391 * 1024 + 512, 120 * 1024 + 512)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 392 * 1024 + 512, 121 * 1024 + 512)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);

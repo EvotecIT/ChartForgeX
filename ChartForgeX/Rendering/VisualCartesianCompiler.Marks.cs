@@ -214,16 +214,14 @@ internal static partial class VisualCartesianCompiler {
         if (markers.Enabled.HasValue) return markers.Enabled.Value;
         if (series.Kind == ChartSeriesKind.Scatter) return true;
         if (chart.Options.IsSparkline) return false;
+        if (VisualMarkerScene.ShowsLineMarkers(chart, markers)) return true;
         // Design rule 5: no lone dot on the last point unless that point carries a label. A point the author singled out
         // (its own colour or label) is an emphasis and keeps its marker.
         if (!chart.Options.Lines.MarkerMode.HasValue && (pointIndex < series.PointColors.Count && series.PointColors[pointIndex].HasValue
             || pointIndex < series.PreparedLabels.Count && series.PreparedLabels[pointIndex] != null)) return true;
         var mode = chart.Options.Lines.MarkerMode ?? (series.ShowDataLabels ?? chart.Options.DataLabels.Visible ?? false
             ? ChartLineMarkerMode.Last : ChartLineMarkerMode.None);
-        if (mode == ChartLineMarkerMode.None) return false;
-        if (mode == ChartLineMarkerMode.All) return true;
-        if (mode == ChartLineMarkerMode.Last) return pointIndex == series.RenderPoints.Count - 1;
-        return false;
+        return mode == ChartLineMarkerMode.Last && pointIndex == series.RenderPoints.Count - 1;
     }
 
     private static TextStyle SeriesLabelStyle(Chart chart, VisualRenderContext context, ChartSeries series, VisualThemeColors colors) =>

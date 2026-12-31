@@ -18,6 +18,7 @@ internal static partial class VisualGaugeCompiler {
         internal readonly string? ObservationId, AuthoredValue, Unit;
         internal readonly bool Local, ShowValue, ShowAxes, PinStateColors;
         internal readonly VisualValueTextPolicy TextPolicy;
+        internal readonly VisualTrackPaint Track;
         private readonly ChartColor? _pointColor, _seriesColor;
         private readonly ChartSeriesState _state;
         private readonly GaugeData _data;
@@ -33,7 +34,9 @@ internal static partial class VisualGaugeCompiler {
             LabelTarget = chart.Options.Labels.Target; Unit = chart.Options.ValueUnit; PinStateColors = chart.Options.StateTimeline.PinColorsInForcedColors;
             ShowValue = series.ResolveDataLabels(chart.Options, defaultVisible: true); ShowAxes = chart.Options.ShowAxes;
             _pointColor = series.PointColors.Count > 0 ? series.PointColors[0] : null; _seriesColor = series.Color; _state = series.StateRole;
-            _data = Read(chart, context.Theme.Resolve(context.ThemeMode)); TextPolicy = new VisualValueTextPolicy(chart, series, context);
+            var colors = context.Theme.Resolve(context.ThemeMode);
+            Track = VisualTrackPaint.Of(chart, context, colors, colors.Neutral2);
+            _data = Read(chart, colors); TextPolicy = new VisualValueTextPolicy(chart, series, context);
             _format = chart.Options.ValueFormat.CapturedValuePolicy;
             if (_format != null) {
                 try { _formatKey = _format.PortablePolicy(); } catch (NotSupportedException) { } catch (ArgumentException) { }
@@ -78,6 +81,7 @@ internal static partial class VisualGaugeCompiler {
         internal GaugePaintContext(GaugePlan plan, bool captured) { _plan = plan; Captured = captured; }
         internal bool Captured { get; }
         internal ChartGaugeOptions Options => _plan.Options;
+        internal VisualTrackPaint Track => _plan.Track;
         internal bool ShowValue => _plan.ShowValue;
         internal bool ShowAxes => _plan.ShowAxes;
         internal bool Local => _plan.Local;

@@ -75,7 +75,7 @@ public sealed class AutoThemeHtmlTests {
         var section = new HtmlInteractiveChartRenderer().PrepareSection(Line(ThemeMode.Auto));
         var style = Regex.Match(section.Html, "<section[^>]*\\sstyle=\"([^\"]*)\"").Groups[1].Value;
         Assert.DoesNotContain("--cfx-tooltip-surface", style);
-        Assert.DoesNotContain("<style", section.Html);
+        Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(section.Html));
         var css = section.AutoThemeStyleSheet!;
         Assert.Equal(css, HtmlInteractiveChartRenderer.AutoThemeStyleSheet(Line(ThemeMode.Auto)));
         var dark = VisualTheme.Graphite().Resolve(ThemeMode.Dark).Chrome.Surface.ToCss();
@@ -89,7 +89,7 @@ public sealed class AutoThemeHtmlTests {
         Assert.Null(chart.Options.SvgColorVariables);
         var css = HtmlResponsiveChartRenderer.AutoThemeStyleSheet(chart);
         Assert.NotNull(css);
-        Assert.DoesNotContain("<style", fragment);
+        Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(fragment));
         var scope = Regex.Match(fragment, "data-cfx-auto-theme=\"(cfx-auto-[0-9a-f]+)\"").Groups[1].Value;
         Assert.StartsWith("[data-cfx-auto-theme=\"" + scope + "\"]{", css);
         Assert.Null(HtmlResponsiveChartRenderer.AutoThemeStyleSheet(Line(ThemeMode.Light)));

@@ -22,6 +22,7 @@ public static partial class ChartExtensions {
         if (block == null) throw new ArgumentNullException(nameof(block));
         var svg = block.RenderSvg(idScope ?? string.Empty);
         if (!SvgVisualBlockRenderer.IsNativeBlock(block) && block is not ICompactBlockSource { OwnsMarkup: true }) return svg;
+        svg = VisualSceneSvgRenderer.WithoutTextures(svg);
         return CompactSvgDrawing.CreateStandalone(svg, VisualSvgOptions.CompactNamespace(svg, false), visualBlock: true);
     }
 }

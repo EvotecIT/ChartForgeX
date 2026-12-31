@@ -15,7 +15,8 @@ public sealed class ChartLineOptions {
     }
     private ChartLineMarkerMode? _lineMarkerMode;
 
-    /// <summary>Gets or sets optional line-marker visibility. Null uses the shared default (last point).</summary>
+    /// <summary>Gets or sets which points of a line or area show a marker. Null shows every marker of a series that is given a marker shape, path,
+    /// fill or outline by itself or its theme, and otherwise marks the last point of a series with data labels.</summary>
     public ChartLineMarkerMode? MarkerMode { get => _lineMarkerMode; set { if (value.HasValue && !Enum.IsDefined(typeof(ChartLineMarkerMode), value.Value)) throw new ArgumentOutOfRangeException(nameof(value)); _lineMarkerMode = value; } }
 
     private ChartLineVisualStyle _lineVisualStyle = ChartLineVisualStyle.Plain();

@@ -26,7 +26,7 @@ public sealed partial class ChartGrid : IVisualRenderable {
         var colors = context.Theme.Resolve(context.ThemeMode);
         TextStyle Heading(TextStyle? explicitStyle, TextStyleOverride modelStyle, double size, ChartColor color, int weight) {
             var font = context.Font; font.Weight = weight;
-            return modelStyle.Resolve(explicitStyle ?? new TextStyle { Font = font, FontSize = size, Color = color });
+            return modelStyle.Resolve(explicitStyle ?? new TextStyle { Font = font, FontSize = size, Color = color, Alignment = TitleAlignment ?? context.Theme.TitleAlignment });
         }
         var explicitLegendWeight = frame.HasExplicitLegendWeight;
         frame = new VisualFrame(frame.Title ?? Title, frame.Subtitle ?? Subtitle, frame.ShowLegend, SharedLegend && !frame.HasExplicitLegendPosition ? SharedLegendPosition : frame.LegendPosition,
@@ -68,6 +68,7 @@ public sealed partial class ChartGrid : IVisualRenderable {
                 var panelFont = PanelThemes ? VisualExportRequest.ChartFont(options) : context.Font;
                 panelFont.Weight = panelType.PanelTitleWeight;
                 var panelTitle = options.TitleStyle.Resolve(new TextStyle { Font = panelFont, FontSize = panelType.TileLabelSize,
+                    Alignment = options.TitleAlignment ?? panelTheme.TitleAlignment,
                     Color = panelTheme.Resolve(PanelThemes ? options.ThemeMode : context.ThemeMode).Foreground });
                 var panelFrame = new VisualFrame(options.ShowHeader && modelFrame ? chart.Title : string.Empty,
                     options.ShowHeader && modelFrame ? chart.Subtitle : string.Empty,

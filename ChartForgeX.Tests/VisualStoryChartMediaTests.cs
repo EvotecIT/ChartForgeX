@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using ChartForgeX.Rendering;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Raster;
@@ -48,7 +49,8 @@ public sealed class VisualStoryChartMediaTests {
         Assert.NotEmpty(text);
         Assert.All(text, element => Assert.Contains("font-palette:normal", (string)element.Attribute("style")!));
         var media = new VisualStoryMediaSurface(png, "Weekly builds chart", svg);
-        Assert.Equal(svg, media.Svg);
+        // A story looks the same for every viewer, so its media leaves the forced-colours rules out.
+        Assert.Equal(VisualSceneSvgRenderer.WithoutTextures(svg), media.Svg);
         Assert.Equal(420, media.Raster.Width); Assert.Equal(260, media.Raster.Height);
         var story = new VisualStory("Build results").Size(640, 400);
         story.Scene("result", "See the generated chart", .25).Panel("chart", media);

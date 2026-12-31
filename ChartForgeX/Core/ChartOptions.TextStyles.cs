@@ -1,4 +1,5 @@
 using System;
+using ChartForgeX.Typography;
 
 namespace ChartForgeX.Core;
 
@@ -11,6 +12,13 @@ public sealed partial class ChartOptions {
         set => _titleStyle = value ?? throw new ArgumentNullException(nameof(value));
     }
     private TextStyleOverride _titleStyle = new();
+    private TextAlignment? _titleAlignment;
+
+    /// <summary>Gets or sets where the title and subtitle stand. Null, the default, takes the alignment of the theme.</summary>
+    public TextAlignment? TitleAlignment {
+        get => _titleAlignment;
+        set { ChartGrid.ValidateTitleAlignment(value); _titleAlignment = value; }
+    }
 
     /// <summary>
     /// Gets the text style used for chart subtitles.

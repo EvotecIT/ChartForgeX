@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ChartForgeX.Rendering;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
@@ -46,7 +47,7 @@ public sealed class NativePreparedDefaultMarkupTests {
         var renderer = new HtmlInteractiveTopologyRenderer();
         var first = renderer.RenderFragmentWithoutAssets(chart, options); var second = renderer.RenderFragmentWithoutAssets(chart, options);
         Assert.Equal(first, second); Assert.Contains("data-node-id=\"lead\"", first); Assert.Contains("data-node-id=\"member\"", first);
-        Assert.DoesNotContain("<script", first, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("<style", first, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", first, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(first), StringComparison.OrdinalIgnoreCase);
         var native = chart.Prepare(options);
         Save("ordinary-topology-fragment", first, new { producer = nameof(HtmlInteractiveTopologyRenderer) + ".RenderFragmentWithoutAssets",
             id = "default2-topology", idScope = "default2-topology-svg", nodes = new[] { "lead", "member" }, width = 640, height = 400,

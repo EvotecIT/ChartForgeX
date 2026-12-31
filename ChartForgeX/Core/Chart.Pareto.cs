@@ -51,7 +51,10 @@ public sealed partial class Chart {
 
         Add(name, ChartSeriesKind.Bar, bars, barColor);
         Series[Series.Count - 1].ShowDataLabels = false;
-        Add("Cumulative " + name, ChartSeriesKind.Line, cumulative, cumulativeColor ?? Options.ResolvedTheme.Warning);
+        // The first cumulative line takes the warning colour; the next ones take the palette, so each stays its own line.
+        ChartColor? lineColor = Options.ResolvedTheme.Warning;
+        if (Series.Any(series => series.Kind == ChartSeriesKind.Line && series.Color.Equals(lineColor))) lineColor = null;
+        Add("Cumulative " + name, ChartSeriesKind.Line, cumulative, cumulativeColor ?? lineColor);
         return this;
     }
 

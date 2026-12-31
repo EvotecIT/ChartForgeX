@@ -53,7 +53,7 @@ public Func<ChartLegendItemContext, string?>? ItemFormatter { get; set; }
         protected override void InsertItem(int index, ChartLegendItem item) => base.InsertItem(index, item ?? throw new ArgumentNullException(nameof(item)));
         protected override void SetItem(int index, ChartLegendItem item) => base.SetItem(index, item ?? throw new ArgumentNullException(nameof(item)));
     }
-    private ChartLegendPosition _legendPosition = ChartLegendPosition.TopLeft;
+    private ChartLegendPosition? _legendPosition, _themePosition;
 
     private bool _showLegend = true;
 
@@ -78,21 +78,21 @@ public Func<ChartLegendItemContext, string?>? ItemFormatter { get; set; }
 
 
     /// <summary>
-    /// Gets or sets where the legend is placed relative to the plot area.
+    /// Gets or sets where the legend is placed relative to the plot area. The theme can give the default.
     /// </summary>
     public ChartLegendPosition Position {
-        get => _legendPosition;
+        get => _legendPosition ?? _themePosition ?? ChartLegendPosition.TopLeft;
         set {
             if (!Enum.IsDefined(typeof(ChartLegendPosition), value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown legend position.");
             _legendPosition = value;
-            HasExplicitPosition = true;
         }
     }
 
 
-    internal bool HasExplicitPosition { get; private set; }
+    /// <summary>Gets whether the chart or its theme names a position, so automatic placement stays out of the way.</summary>
+    internal bool HasExplicitPosition => _legendPosition.HasValue || _themePosition.HasValue;
 
-    internal void SetDefaultPosition(ChartLegendPosition position) { if (!HasExplicitPosition) _legendPosition = position; }
+    internal void ApplyTheme(ChartForgeX.Themes.VisualTheme theme) => _themePosition = theme.LegendPosition;
 
     private double _legendMaximumHeightFraction = 0.35;
 

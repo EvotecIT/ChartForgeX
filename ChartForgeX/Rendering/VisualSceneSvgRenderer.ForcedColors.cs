@@ -11,12 +11,16 @@ using ChartForgeX.Themes;
 namespace ChartForgeX.Rendering;
 
 /// <summary>
-/// Forced colours leave one ink, so every categorical colour in a drawing gets its own texture and dash. The rules select marks
-/// by the paint they already carry: a legend key, a line and its wash share one paint and so one texture, and ordinary
-/// viewing is unchanged. No script is involved and equal drawings give equal markup.
+/// Forced colours leave one ink. Surfaces take the page colour, guides and borders the quiet one, and marks the ink; every
+/// further categorical or status colour in a drawing gets its own texture and dash. The rules select marks by the paint they
+/// already carry: a legend key, a line and its wash share one paint and so one texture, and ordinary viewing is unchanged.
+/// Ramps and colours of no role keep their paint, because there the colour is the value. No script is involved and equal drawings give equal markup.
 /// </summary>
 internal static partial class VisualSceneSvgRenderer {
     private const string TextureScope = "data-cfx-textures";
+    private const string TrackSuffix = "-track";
+    // The plate behind a caption: painted like a mark it would hide the text it carries.
+    private static readonly string[] PlateSuffixes = { "label-surface", "chip-surface", "badge-surface" };
     private const int TexturePatterns = 8;
     // Three spacings of each pattern stay distinguishable; past that a drawing needs its labels.
     private const int MaximumTextures = TexturePatterns * 3;
@@ -29,8 +33,14 @@ internal static partial class VisualSceneSvgRenderer {
         internal Dictionary<string, int> Strokes { get; } = new(StringComparer.Ordinal);
         internal HashSet<string> Decorations { get; } = new(StringComparer.Ordinal);
         internal HashSet<string> Surfaces { get; } = new(StringComparer.Ordinal);
+        internal HashSet<string> SurfaceStrokes { get; } = new(StringComparer.Ordinal);
         internal HashSet<string> Guides { get; } = new(StringComparer.Ordinal);
-        internal bool IsActive => _ordinals.Count > 1;
+        internal HashSet<string> GuideFills { get; } = new(StringComparer.Ordinal);
+        internal HashSet<string> Inks { get; } = new(StringComparer.Ordinal);
+        internal HashSet<string> InkFills { get; } = new(StringComparer.Ordinal);
+        internal bool HasTrack { get; set; }
+        internal SortedSet<string> Plates { get; } = new(StringComparer.Ordinal);
+        internal bool IsActive => HasTrack || Plates.Count > 0 || _ordinals.Count + Surfaces.Count + SurfaceStrokes.Count + Guides.Count + GuideFills.Count + Inks.Count + InkFills.Count > 0;
         internal int Ordinal(ChartColor color) {
             var key = color.R << 16 | color.G << 8 | color.B;
             if (!_ordinals.TryGetValue(key, out var ordinal)) _ordinals.Add(key, ordinal = _ordinals.Count);
@@ -38,7 +48,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
     }
 
-    /// <summary>Plans textures for a drawing with two or more categorical colours; null when colour identifies nothing.</summary>
+    /// <summary>Plans the forced-colours rules of a drawing; null when none of its marks carries a theme, series or status paint.</summary>
     private static TexturePlan? PlanTextures(VisualScene scene, VisualSvgOptions? options, VisualSvgOptions?[]? colorScopes, string prefix) {
         var plan = new TexturePlan();
         for (var index = 0; index < scene.Nodes.Count; index++) {
@@ -59,17 +69,28 @@ internal static partial class VisualSceneSvgRenderer {
         return plan.IsActive ? plan : null;
 
         void Mark(VisualSceneMark mark, VisualSvgOptions? paintOptions, bool fill = true) {
-            if (fill && mark.Fill is { A: > 0 } area && mark.Paint?.Fill is { } fillPaint) {
+            // The unfilled range takes its own rule: painted like a surface it would disappear.
+            var track = mark.Role?.EndsWith(TrackSuffix, StringComparison.Ordinal) == true;
+            plan.HasTrack |= track;
+            var plate = mark.Role == null ? null : Array.Find(PlateSuffixes, suffix => mark.Role.EndsWith(suffix, StringComparison.Ordinal));
+            if (plate != null) { plan.Plates.Add(plate); return; }
+            if (!track && fill && mark.Fill is { A: > 0 } area && mark.Paint?.Fill is { } fillPaint) {
                 var css = ResolvePaint(area, fillPaint, paintOptions);
-                if (fillPaint.TrySeriesColor(out var source)) (area.A * mark.Opacity < 128 ? plan.Washes : plan.Fills)[css] = plan.Ordinal(source);
+                var faint = area.A * mark.Opacity < 128;
+                if (fillPaint.TrySeriesColor(out var source)) (faint ? plan.Washes : plan.Fills)[css] = plan.Ordinal(source);
+                else if (fillPaint.TryStatusColor(out var status)) { if (faint) plan.Surfaces.Add(css); else plan.Fills[css] = plan.Ordinal(status); }
                 else if (fillPaint.HasRole(SvgColorRole.Surface)) plan.Surfaces.Add(css);
+                else if (fillPaint.HasRole(SvgColorRole.Grid) || fillPaint.HasRole(SvgColorRole.Axis)) plan.GuideFills.Add(css);
+                else if (fillPaint.HasRole(SvgColorRole.Text)) plan.InkFills.Add(css);
             }
-            if (mark.Stroke is { A: > 0 } line && mark.StrokeWidth > 0 && mark.Paint?.Stroke is { } strokePaint) {
+            if (!track && mark.Stroke is { A: > 0 } line && mark.StrokeWidth > 0 && mark.Paint?.Stroke is { } strokePaint) {
                 var css = ResolvePaint(line, strokePaint, paintOptions);
-                if (strokePaint.TrySeriesColor(out var source)) {
+                if (strokePaint.TrySeriesColor(out var source) || strokePaint.TryStatusColor(out source)) {
                     // Halos and soft shadows would turn into solid bands of ink.
                     if (line.A * mark.Opacity < 96) plan.Decorations.Add(css); else plan.Strokes[css] = plan.Ordinal(source);
                 } else if (strokePaint.HasRole(SvgColorRole.Grid) || strokePaint.HasRole(SvgColorRole.Axis)) plan.Guides.Add(css);
+                else if (strokePaint.HasRole(SvgColorRole.Surface)) plan.SurfaceStrokes.Add(css);
+                else if (strokePaint.HasRole(SvgColorRole.Text)) plan.Inks.Add(css);
             }
         }
     }
@@ -78,6 +99,8 @@ internal static partial class VisualSceneSvgRenderer {
         // Lines take a dash instead of a texture, so a drawing of lines defines no patterns.
         var used = new SortedSet<int>(plan.Fills.Values);
         used.UnionWith(plan.Washes.Values);
+        // The first colour is the plain ink.
+        used.Remove(0);
         if (used.Count > 0) writer.StartElement("defs").EndStartElement();
         foreach (var ordinal in used) {
             var size = 6 + 4 * (ordinal / TexturePatterns);
@@ -93,15 +116,24 @@ internal static partial class VisualSceneSvgRenderer {
         // Nested rules name the drawing once. Every engine with a forced-colours mode reads them.
         var css = new StringBuilder("@media (forced-colors:active){[" + TextureScope + "=\"" + TextureScopeId(prefix) + "\"]{");
         Rule(plan.Surfaces, "fill", "fill:Canvas");
-        Rule(plan.Guides, "stroke", "stroke:GrayText");
+        // An outline in the surface colour separates marks; in any other neutral it is a border.
+        Rule(plan.SurfaceStrokes.Where(plan.Surfaces.Contains), "stroke", "stroke:Canvas");
+        Rule(plan.Guides.Union(plan.SurfaceStrokes.Where(css => !plan.Surfaces.Contains(css))), "stroke", "stroke:GrayText");
+        Rule(plan.GuideFills, "fill", "fill:GrayText");
+        Rule(plan.Inks, "stroke", "stroke:CanvasText");
+        Rule(plan.InkFills, "fill", "fill:CanvasText");
         Rule(plan.Decorations, "stroke", "stroke:none");
-        foreach (var fill in ByTexture(plan.Fills)) Rule(fill, "fill", "fill:url(#" + TextureId(prefix, fill.Key) + ");stroke:CanvasText;stroke-width:1");
-        foreach (var fill in ByTexture(plan.Washes)) Rule(fill, "fill", "fill:url(#" + TextureId(prefix, fill.Key) + ")");
+        foreach (var fill in ByTexture(plan.Fills)) Rule(fill, "fill", Ink(fill.Key) + ";stroke:CanvasText;stroke-width:1");
+        foreach (var fill in ByTexture(plan.Washes)) Rule(fill, "fill", Ink(fill.Key));
         Rule(plan.Strokes.Keys, "stroke", "stroke:CanvasText");
         foreach (var stroke in ByTexture(plan.Strokes, TexturePatterns))
             if (stroke.Key != 0) Rule(stroke, "stroke", "stroke-dasharray:" + TextureDashes[stroke.Key], "[fill=\"none\"]");
+        if (plan.HasTrack) css.Append("[data-cfx-role$=\"" + TrackSuffix + "\"]{stroke:GrayText}[data-cfx-role$=\"" + TrackSuffix + "\"]:not([fill=\"none\"]){fill:Canvas;stroke-width:1}");
+        foreach (var plate in plan.Plates) css.Append("[data-cfx-role$=\"" + plate + "\"]{fill:Canvas;stroke:GrayText;stroke-width:1}");
         css.Append(":is(text){fill:CanvasText;stroke:Canvas;stroke-width:3px;paint-order:stroke}}}");
         writer.StartElement("style").EndStartElement().Raw(css.ToString()).EndElement();
+
+        string Ink(int ordinal) => ordinal == 0 ? "fill:CanvasText" : "fill:url(#" + TextureId(prefix, ordinal) + ")";
 
         static IEnumerable<IGrouping<int, string>> ByTexture(Dictionary<string, int> paints, int modulus = MaximumTextures) =>
             paints.GroupBy(paint => paint.Value % modulus, paint => paint.Key).OrderBy(group => group.Key);
@@ -119,8 +151,8 @@ internal static partial class VisualSceneSvgRenderer {
     }
 
     /// <summary>Takes the forced-colours textures out of a drawing that has to look the same for every viewer.</summary>
-    internal static string WithoutTextures(string svg) => svg.IndexOf(TextureScope, StringComparison.Ordinal) < 0 ? svg
-        : Regex.Replace(svg, " " + TextureScope + "=\"[^\"<>]*\"|<style>@media \\(forced-colors:active\\)[^<]*</style>|<defs>(?:<pattern id=\"[^\"<>]*-texture-[0-9]+\"[^<>]*>(?:<path [^<>]*>)*</pattern>)+</defs>",
+    internal static string WithoutTextures(string svg) => svg.IndexOf(TextureScope, StringComparison.Ordinal) < 0 && svg.IndexOf(SvgForcedColors.Scope, StringComparison.Ordinal) < 0 ? svg
+        : Regex.Replace(svg, " (?:" + TextureScope + "|" + SvgForcedColors.Scope + ")=\"[^\"<>]*\"|<style>@media \\(forced-colors:active\\)[^<]*</style>|<defs>(?:<pattern id=\"[^\"<>]*-texture-[0-9]+\"[^<>]*>(?:<path [^<>]*>)*</pattern>)+</defs>",
             string.Empty, RegexOptions.CultureInvariant);
 
     private static string TextureScopeId(string prefix) => prefix + "-textures";

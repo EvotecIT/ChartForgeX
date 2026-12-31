@@ -238,7 +238,7 @@ public sealed class MarkupArchitectureParserTests {
             Assert.Equal(6, paths.Length);
             foreach (var path in paths) {
                 var svg = System.Xml.Linq.XDocument.Load(path);
-                var style = Assert.Single(svg.Root!.Elements(svg.Root.Name.Namespace + "style"));
+                var style = Assert.Single(svg.Root!.Elements(svg.Root.Name.Namespace + "style"), element => element.Value.Contains("@font-face", StringComparison.Ordinal));
                 Assert.Contains("font-family:'Archivo'", style.Value, StringComparison.Ordinal);
                 Assert.Contains("font-weight:100 900", style.Value, StringComparison.Ordinal);
                 Assert.Equal(1, style.Value.Split("data:font/woff2;base64,", StringSplitOptions.None).Length - 1);

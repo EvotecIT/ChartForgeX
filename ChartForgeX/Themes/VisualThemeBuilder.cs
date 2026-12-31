@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
+using ChartForgeX.Typography;
 
 namespace ChartForgeX.Themes;
 
@@ -22,6 +23,7 @@ public sealed class VisualThemeBuilder {
         MaximumBarWidth = theme.MaximumBarWidth;
         LightEffects = theme.ResolveEffects(ThemeMode.Light); DarkEffects = theme.ResolveEffects(ThemeMode.Dark);
         BarStyle = theme.BarStyle; SeriesStyles = theme.SeriesStyles;
+        TitleAlignment = theme.TitleAlignment; LegendPosition = theme.LegendPosition; DonutInnerRadiusRatio = theme.DonutInnerRadiusRatio;
         foreach (var pair in theme.CopySeriesDefaults()) _series[pair.Key] = pair.Value;
     }
 
@@ -67,6 +69,12 @@ public sealed class VisualThemeBuilder {
     public ChartBarStyle BarStyle { get; set; }
     /// <summary>Gets or sets the texture, marker shape and dash of each palette slot; the list repeats. Empty by default.</summary>
     public IReadOnlyList<VisualSeriesStyle> SeriesStyles { get; set; }
+    /// <summary>Gets or sets where chart and grid titles stand, left by default. A chart can override it.</summary>
+    public TextAlignment TitleAlignment { get; set; }
+    /// <summary>Gets or sets where charts place their legend. Null, the default, lets each chart choose.</summary>
+    public ChartLegendPosition? LegendPosition { get; set; }
+    /// <summary>Gets or sets the ratio of the donut hole radius to the outer radius, 0.62 by default. A chart can override it.</summary>
+    public double DonutInnerRadiusRatio { get; set; }
     /// <summary>Gets or sets the plot-guide width.</summary>
     public double GridStrokeWidth { get; set; }
     /// <summary>Gets or sets the axis width.</summary>
@@ -101,5 +109,6 @@ public sealed class VisualThemeBuilder {
         CardRadius, CardShadowOpacity, CardShadowColor, GaugeStrokeWidth, GaugeBandWidth, PlotRadius, MaximumBarWidth)
         .AttachSeriesDefaults(_series)
         .AttachEffects(LightEffects ?? throw new ArgumentNullException(nameof(LightEffects)), DarkEffects ?? throw new ArgumentNullException(nameof(DarkEffects)))
-        .AttachCharacter(BarStyle, SeriesStyles ?? throw new ArgumentNullException(nameof(SeriesStyles)));
+        .AttachCharacter(BarStyle, SeriesStyles ?? throw new ArgumentNullException(nameof(SeriesStyles)))
+        .AttachLayout(TitleAlignment, LegendPosition, DonutInnerRadiusRatio);
 }

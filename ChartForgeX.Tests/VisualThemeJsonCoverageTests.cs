@@ -62,6 +62,8 @@ public sealed class VisualThemeJsonCoverageTests {
         if (type.IsEnum) return Enum.GetValues(type).Cast<object>().Where(value => !value.Equals(current)).Reverse();
         if (type == typeof(ChartColor)) return new object[] { ChartColor.FromRgba((byte)++_next, 40, 90, 200) };
         if (type == typeof(VisualGlass)) return new object[] { new VisualGlass(1 + Number(), Number(), ChartColor.FromRgba((byte)++_next, 40, 90, 200), Number()) };
+        if (type == typeof(VisualDropShadow)) return new object[] { new VisualDropShadow(ChartColor.FromRgba((byte)++_next, 40, 90, 200), ++_next % 40, 1 + _next % 7, 1 + Number(), spread: 1 + _next % 5, orderedDither: false, opacity: Number()) };
+        if (type == typeof(VisualGrain)) return new object[] { new VisualGrain(Number() / 4, 100 + ++_next) };
         if (type == typeof(ChartMarkerPath)) return new object[] { ChartMarkerPath.Start(-1, .25).LineTo(1, .5).CubicTo(.1, .2, .3, .4, .5, .6).MoveTo(0, 0).LineTo(.5, 0) };
         if (type == typeof(FontVariationSettings)) return new object[] { FontVariationSettings.Default.WithAxis("wght", 420).WithAxis("GRAD", 12.5) };
         if (type.IsArray || type.IsGenericType && typeof(IEnumerable).IsAssignableFrom(type)) {

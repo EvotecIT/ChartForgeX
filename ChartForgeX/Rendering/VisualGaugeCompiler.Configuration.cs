@@ -148,7 +148,8 @@ internal static partial class VisualGaugeCompiler {
         var stroke = Math.Min(context.Theme.GaugeStrokeWidth, outer * .3);
         var bandWidth = Math.Min(context.Theme.GaugeBandWidth, outer * .1);
         var radius = Math.Max(stroke / 2, outer - stroke / 2 - (data.Bands.Length > 0 ? bandWidth + gap / 2 : 0));
-        VisualRadialPrimitives.Arc(builder, cx, cy, radius, stroke, start, sweep, colors.Neutral2, "gauge-track", paint: SvgPaint.Of(colors.Neutral2, SvgColorRole.Surface));
+        var trackPaint = chart.Track;
+        VisualRadialPrimitives.Arc(builder, cx, cy, radius, stroke, start, sweep, trackPaint.Color, "gauge-track", paint: trackPaint.Paint);
         for (var index = 0; index < data.Bands.Length; index++) {
             var band = data.Bands[index];
             BandRatios(chart, data, band, outer - bandWidth / 2, true, out var lo, out var hi);
@@ -246,7 +247,8 @@ internal static partial class VisualGaugeCompiler {
             builder.AddDiagnostic(new VisualDiagnostic("gauge.insufficient-space", "The viewport cannot fit the vertical gauge and its readable scale/reference captions.")); return;
         }
         double Y(double raw) => track.Bottom - track.Height * Ratio(data, raw);
-        builder.Rect(track, colors.Neutral2, role: "gauge-track", paint: VisualChartPaint.Fill(colors.Neutral2, SvgColorRole.Surface));
+        var trackPaint = chart.Track;
+        builder.Rect(track, trackPaint.Color, role: "gauge-track", paint: VisualChartPaint.Fill(trackPaint.Paint));
         for (var index = 0; index < data.Bands.Length; index++) {
             var band = data.Bands[index];
             BandRatios(chart, data, band, track.Height, false, out var lo, out var hi);
