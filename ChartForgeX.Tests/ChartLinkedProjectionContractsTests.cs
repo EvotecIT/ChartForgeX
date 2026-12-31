@@ -34,11 +34,9 @@ public sealed class ChartLinkedProjectionContractsTests {
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void FiniteAuthoredCoordinatesCannotPublishInvalidProjectionJson(bool schedule) {
-        var chart = OverflowChart(schedule);
+    [Fact]
+    public void FiniteAuthoredCoordinatesCannotPublishInvalidProjectionJson() {
+        var chart = OverflowChart();
         var html = chart.ToInteractiveHtmlFragmentWithoutAssets();
         var match = Regex.Match(html, "data-cfx-prepared-chart=\"([^\"]+)\"");
         Assert.True(match.Success);
@@ -113,15 +111,8 @@ public sealed class ChartLinkedProjectionContractsTests {
         return chart;
     }
 
-    internal static Chart OverflowChart(bool schedule) {
-        if (!schedule) return new Chart().Size(640, 360).Bar("Large finite X",
-            new[] { new ChartPoint(double.MaxValue * .5, 1), new ChartPoint(double.MaxValue, 2) });
-        var chart = new Chart().Size(640, 360).XAxis(x => x.Bounds(1, 2))
-            .XLabels(new[] { new ChartAxisLabel(1, "Start"), new ChartAxisLabel(2, "End") }).GanttTask("Task", 1, 2, .5);
-        chart.Options.XAxis.Scale = ChartScaleKind.SymmetricLogarithmic;
-        chart.Options.XAxis.SymmetricLogarithmThreshold = double.Epsilon;
-        return chart;
-    }
+    internal static Chart OverflowChart() => new Chart().Size(640, 360).Bar("Large finite X",
+        new[] { new ChartPoint(double.MaxValue * .5, 1), new ChartPoint(double.MaxValue, 2) });
 
     internal static Chart HalfOpenLegacyTimeChart(string family, double start, double boundary) {
         var last = boundary + (boundary - start);

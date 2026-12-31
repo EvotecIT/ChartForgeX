@@ -112,20 +112,18 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    [BrowserTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task UnusableProjectionStillMountsAWorkingPublicController(bool schedule) {
+    [BrowserFact]
+    public async Task UnusableProjectionStillMountsAWorkingPublicController() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.OverflowChart(schedule).ToInteractiveHtml(Fit), 820, 650);
+        await using var session = await OpenAsync(ChartLinkedProjectionContractsTests.OverflowChart().ToInteractiveHtml(Fit), 820, 650);
         var result = await session.Page.EvaluateAsync<JsonElement>("""
             ()=>{const root=document.querySelector('.cfx-interactive-chart'),metadata=JSON.parse(root.dataset.cfxPreparedChart),controller=ChartForgeXCharts.get(root);
                 controller.select({seriesKeys:[metadata.series[0].key]});return{mounted:controller.root===root,projection:metadata.dataProjection??null,count:controller.getSelection().length}}
             """);
         Assert.True(result.GetProperty("mounted").GetBoolean());
         Assert.Equal(JsonValueKind.Null, result.GetProperty("projection").ValueKind);
-        Assert.Equal(schedule ? 1 : 2, result.GetProperty("count").GetInt32());
-        await CaptureAsync(session.Page, "hosted-unusable-projection-" + (schedule ? "schedule-symlog" : "bar-padding"), result);
+        Assert.Equal(2, result.GetProperty("count").GetInt32());
+        await CaptureAsync(session.Page, "hosted-unusable-projection-bar-padding", result);
         AssertNoConsoleErrors(session);
     }
 

@@ -55,7 +55,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task ABrushWithoutADataProjectionOmitsCategoryRangeOnBothPublicEvents() {
         if (!Enabled) return;
-        var chart = ChartLinkedProjectionContractsTests.OverflowChart(false);
+        var chart = ChartLinkedProjectionContractsTests.OverflowChart();
         await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureProjectionBrush), 820, 650);
         var positions = await session.Page.Locator(Root).EvaluateAsync<double[]>("""
             root=>{window.unprojectedBrush=null;window.unprojectedLasso=null;

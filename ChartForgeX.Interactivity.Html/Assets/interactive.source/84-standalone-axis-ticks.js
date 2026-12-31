@@ -42,8 +42,8 @@
   };
   // ChartTicks.GenerateTransformed: nice steps in the symmetric-log space, mapped back to data values.
   const standaloneSymmetricTicks = (axis, limit) => {
-    const low = transformedAxisValue(axis, axis.minimum), high = transformedAxisValue(axis, axis.maximum), base = axis.logarithmBase ?? 10;
-    const inverse = value => value === 0 ? 0 : Math.sign(value) * axis.threshold * (Math.pow(base, Math.abs(value)) - 1);
+    const low = transformedAxisValue(axis, axis.minimum), high = transformedAxisValue(axis, axis.maximum);
+    const inverse = value => value === 0 ? 0 : Math.sign(value) * symmetricPower(axis, Math.abs(value));
     return Array.from({ length: limit - 1 }, (_, index) => standaloneInsideTicks(low, high, index + 2, false).values.map(inverse));
   };
   // ChartValueFormat's invariant compact captions ("0.##", or "0.#" with k/M/B), with the
