@@ -25,6 +25,12 @@ public sealed class TopologyDiagramDefaultsTests {
     }
 
     [Fact]
+    public void AnEdgeWrittenWithNullIsAPlainEdge() {
+        static TopologyChart Nodes() => new TopologyChart().Node("a", "Alpha").Node("b", "Beta");
+        Assert.Equal(Nodes().Edge("link", "a", "b").ToSvg(), Nodes().Edge("link", "a", "b", null).ToSvg());
+    }
+
+    [Fact]
     public void DiagonalObstacleRouteTurnsOnceWithoutSharingAnotherEdgesSide() {
         var chart = new TopologyChart().Viewport(new TopologyViewport(640, 420))
             .Node("client", "Client", 40, 40, n => n.Width(200).Height(80))

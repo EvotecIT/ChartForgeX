@@ -84,10 +84,10 @@ public static partial class TopologyChartExtensions {
     /// <param name="id">The edge id.</param>
     /// <param name="sourceNodeId">The source node or group id; node ids take precedence.</param>
     /// <param name="targetNodeId">The target node or group id; node ids take precedence.</param>
-    /// <param name="configure">Sets the kind, status, direction, routing and other details of the edge.</param>
+    /// <param name="configure">Sets the kind, status, direction, routing and other details of the edge; null leaves the defaults.</param>
     /// <returns>The same chart.</returns>
-    public static TopologyChart Edge(this TopologyChart chart, string id, string sourceNodeId, string targetNodeId, Action<TopologyEdge> configure) =>
-        chart.Edge(id, sourceNodeId, targetNodeId, null, configure ?? throw new ArgumentNullException(nameof(configure)));
+    public static TopologyChart Edge(this TopologyChart chart, string id, string sourceNodeId, string targetNodeId, Action<TopologyEdge>? configure) =>
+        chart.Edge(id, sourceNodeId, targetNodeId, null, configure);
 
     /// <summary>Applies a catalog icon to the node: its id, node kind, symbol and display mode.</summary>
     /// <param name="node">The node.</param>
