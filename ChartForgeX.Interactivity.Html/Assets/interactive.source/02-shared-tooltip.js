@@ -3,6 +3,11 @@
   const automaticSharedKinds = new Set(['line', 'stepline', 'area', 'steparea', 'stackedarea', 'bar', 'horizontalbar', 'lollipop', 'slope', 'trendline', 'radar']);
   const sharedXObservation = (data) => sharedXSeriesKinds.has((data.cfxKind || '').toLowerCase()) && !data.cfxDerived;
   const sharedXValue = (data) => (data.cfxKind || '').toLowerCase() === 'differencearea' ? data.cfxFirst : data.cfxY ?? data.cfxValue;
+  // The native stack layout names a position that the printed X alone does not: 0.3 beside 0.1 + 0.2, or a repeated X.
+  const stackPosition = data => data.cfxStackPosition === undefined ? data.cfxX : '#' + data.cfxStackPosition;
+  // Bars of one stack group share a readout only where they share a stack.
+  const sharesXPosition = (a, b) => a.cfxStackGroup !== undefined && a.cfxStackGroup === b.cfxStackGroup
+    ? stackPosition(a) === stackPosition(b) : sameCoordinate(Number(a.cfxX), Number(b.cfxX));
   const renderSharedXTip = (tip, node, root) => {
     const data = node.dataset || {};
     const svg = node.closest('svg');
@@ -13,7 +18,7 @@
       const candidate = point.dataset;
 
       if (candidate.cfxTooltipText === '' || !sharedXObservation(candidate) || !tooltipNumber(candidate.cfxX) || !tooltipNumber(sharedXValue(candidate))
-        || !sameCoordinate(Number(candidate.cfxX), x) || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
+        || !sharesXPosition(candidate, data) || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
         || point.closest('.cfx-series-muted,[data-cfx-role="legend-item"]')) return;
       const paint = pointerTargetPaint(point, styles);
       if (!paint) return;

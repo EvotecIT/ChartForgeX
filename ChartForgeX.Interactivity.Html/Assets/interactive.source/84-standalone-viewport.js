@@ -210,13 +210,13 @@
       // Room is in drawing units: a label's own width plus a 12 CSS pixel gap, or about two lines vertically.
       const room = vertical ? () => size * 2 : label => standaloneTextWidth(size + 'px ' + family, label) + 16 / scale;
       // Linear windows start at the native density for the axis length; others keep the drawing's own label count.
-      // Authored captions on a logarithmic axis name their own ticks; a whole axis adds none between them, as natively.
-      const authored = !view.windows[axis.name] && !projection.captions && projection.scale.endsWith('logarithmic') && projection.displayTicks?.length ? projection.displayTicks : null;
+      // Captions the page cannot write itself name their own ticks; a whole axis adds none between them, as natively.
+      const authored = !view.windows[axis.name] && !projection.captions && projection.displayTicks?.length ? projection.displayTicks : null;
       const ticks = projection.captions === 'calendar' && !vertical && standaloneTimeTicks(projection, plot.width,
         label => standaloneTextWidth(size + 'px ' + family, label), size, standaloneTimeObservations(view), view.calendar ||= standaloneCalendar(projection)) || standaloneTicks(projection, vertical ? plot.height : plot.width, room,
         projection.scale === 'linear' ? standaloneNativeTickCount(projection, vertical ? plot.height : plot.width, vertical, size)
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
-        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : authored, standaloneWholeAxis(view, axis.name, projection));
+        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection), authored);
       axis.currentTicks = ticks;
       const fill = livePaint(template, 'fill', layer);
       for (const tick of ticks) {
@@ -229,7 +229,7 @@
         // A top axis keeps its drawn caption baseline.
         text.setAttribute('y', vertical ? position : secondary ? template?.getAttribute('y') ?? plot.y - 8 : plot.y + plot.height + 8 + (box?.height || size));
         text.setAttribute('text-anchor', vertical ? secondary ? 'start' : 'end' : 'middle');
-        text.setAttribute('dominant-baseline', vertical ? 'middle' : 'auto'); text.textContent = tick.text;
+        text.setAttribute('dominant-baseline', vertical ? 'middle' : 'auto'); text.textContent = tick.thinned ? '' : tick.text;
         text.dataset.cfxAxisValue = tick.value; layer.appendChild(text);
         const gridTemplate = axis.nodes.find(node => /^grid-[xy]$/.test(node.dataset.cfxRole));
         if (gridTemplate) grid.appendChild(standaloneGridLine(gridTemplate, position, plot, vertical));
@@ -273,7 +273,7 @@
         const axis = standaloneAxis(root, name), ticks = painted.find(item => item.name === name)?.currentTicks; if (!axis) continue;
         if (ticks) {
           axis.displayBounds = standaloneBounds(view, axis, ticks);
-          axis.displayTicks = Array.from(ticks);
+          axis.displayTicks = ticks.map(({ thinned, ...tick }) => tick);
         }
         metadata[name + 'Projection'] = axis;
         if (metadata.dataProjection[name]) metadata.dataProjection[name] = axis;
@@ -564,7 +564,8 @@
     if (anchored) return { minimum, maximum };
     const low = scaledAxisValue(axis, minimum), high = scaledAxisValue(axis, maximum), pad = high * .05 - low * .05;
     const padded = [unscaledAxisValue(axis, low - pad), unscaledAxisValue(axis, high + pad)];
-    return padded.every(Number.isFinite) ? { minimum: padded[0], maximum: padded[1] } : { minimum, maximum };
+    // Near the smallest and largest numbers the room itself has no value left on a logarithmic axis.
+    return padded.every(value => Number.isFinite(value) && (value || axis.scale !== 'logarithmic')) ? { minimum: padded[0], maximum: padded[1] } : { minimum, maximum };
   };
   const rescaleStandaloneSeries = root => {
     const view = standaloneViewport(root); if (!view || nativeLegendConnected(root)) return;

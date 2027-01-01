@@ -3,14 +3,12 @@
   // native stack rule (series order, positive and negative sides apart, 100% shares of the visible
   // sources) and moves each mark's captured value span onto its restacked span before the window
   // projects it. Areas restack only when every member shares one set of X coordinates.
-  // The native stack layout names a position that the printed X alone does not: 0.3 beside 0.1 + 0.2, or a repeated X.
-  const standaloneStackPosition = data => data.cfxStackPosition === undefined ? data.cfxX : 'position ' + data.cfxStackPosition;
   const standaloneStacksAligned = (metadata, svg) => {
     const sets = new Map();
     svg?.querySelectorAll('[data-cfx-point][data-cfx-stack-end]').forEach(node => {
       if (metadata.series?.[Number(node.dataset.cfxSeries)]?.kind !== 'stackedarea' || node.closest('[data-cfx-role="legend-item"]')) return;
       const key = node.dataset.cfxAxis + '|' + node.dataset.cfxStackGroup, series = (sets.get(key) || sets.set(key, new Map()).get(key));
-      (series.get(node.dataset.cfxSeries) || series.set(node.dataset.cfxSeries, []).get(node.dataset.cfxSeries)).push(standaloneStackPosition(node.dataset));
+      (series.get(node.dataset.cfxSeries) || series.set(node.dataset.cfxSeries, []).get(node.dataset.cfxSeries)).push(stackPosition(node.dataset));
     });
     return [...sets.values()].every(series => new Set([...series.values()].map(values => values.sort().join())).size === 1);
   };
@@ -22,10 +20,10 @@
       const kind = view.source.series[point.series]?.kind, target = data.cfxNormalizedTo === undefined ? null : Number(data.cfxNormalizedTo);
       const sourceTotal = Number(data.cfxStackSourceTotal), rendered = Number(data.cfxRenderedY);
       const member = { point, node: point.node, series: point.series, kind, axis: point.axis, source: point.y, target, group: data.cfxStackGroup,
-        raw: target !== null && sourceTotal ? rendered / target * Math.abs(sourceTotal) : rendered, base: Number(data.cfxBase), end: Number(data.cfxStackEnd),
+        raw: target === null ? rendered : point.y, base: Number(data.cfxBase), end: Number(data.cfxStackEnd),
         facts: standaloneStackFacts.map(key => data[key]), now: null };
       member.category = standaloneCoordinate(view.source.dataProjection[view.categoryAxis], point.x, plot, view.horizontal);
-      const column = [kind, point.axis, member.group, standaloneStackPosition(data)].join('|'), bucket = column + '|' + (point.y >= 0);
+      const column = [kind, point.axis, member.group, stackPosition(data)].join('|'), bucket = column + '|' + (point.y >= 0);
       (buckets.get(bucket) || buckets.set(bucket, []).get(bucket)).push(member);
       (columns.get(column) || columns.set(column, { members: [] }).get(column)).members.push(member);
       member.column = columns.get(column); members.push(member); byNode.set(point.node, member); point.stack = member;
@@ -68,7 +66,7 @@
       if (member) entry.stack = { member, area: member.kind === 'stackedarea' ? series.get(member.series) : null };
       else if (point?.dataset.cfxRole === 'stack-total') entry.total = columns.get(['bar', 'horizontalbar'].map(kind =>
         [kind, (point.dataset.cfxAxis === 'secondary' ? view.horizontal ? 'secondaryX' : 'secondaryY' : view.horizontal ? 'x' : 'y'),
-          point.dataset.cfxStackGroup, standaloneStackPosition(point.dataset)].join('|')).find(key => columns.has(key)));
+          point.dataset.cfxStackGroup, stackPosition(point.dataset)].join('|')).find(key => columns.has(key)));
     }
     return stacks;
   };

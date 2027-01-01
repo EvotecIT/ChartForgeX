@@ -6,7 +6,7 @@ const { Point, identitySvg, getComputedStyle } = require('../helpers/identity-sv
 
 // The saved page's own window code over a small drawing: 100 by 100 units, so a pixel is one percent of an axis.
 const read = name => fs.readFileSync(path.resolve(__dirname, '../../ChartForgeX.Interactivity.Html/Assets/interactive.source', name + '.js'), 'utf8');
-const source = ['00-svg-coordinate-precision', '42-host-commands', '43-brush-projection', '84-standalone-axis-ticks', '84-standalone-stacks',
+const source = ['00-svg-coordinate-precision', '02-shared-tooltip', '42-host-commands', '43-brush-projection', '84-standalone-axis-ticks', '84-standalone-stacks',
   '84-standalone-time-ticks', '84-standalone-viewport', '84-standalone-zoom-policy'].map(read).join('\n');
 class Element {
   constructor(dataset = {}, attributes = {}, children = {}) { this.dataset = dataset; this.attrs = attributes; this.children = children; this.style = { removeProperty() {} }; this.muted = false; }
@@ -82,6 +82,19 @@ test('a brush inside a zoomed window snaps to the ticks on screen', () => {
   assert.deepEqual(JSON.parse(root.dataset.cfxPreparedChart).dataProjection.x.displayTicks, ticks);
 });
 
+test('a caption thinned on a narrow page still names the end of a brush', () => {
+  const stages = values => values.map((value, index) => ({ value, text: 'Stage ' + index }));
+  for (const x of [axis(0, 4, { displayTicks: stages([0, 1, 2, 3, 4]) }), axis(0, 4, { displayTicks: stages([0, 1, 2, 3, 4]), tickStep: 1 }),
+    scaled(1, 1e4, 'logarithmic', Math.log10, { displayTicks: stages([1, 10, 100, 1000, 10000]) })]) {
+    const { root, view } = page(x, axis(0, 1), [[0, x.minimum, 0], [0, x.maximum, 1]]);
+    root.getBoundingClientRect = () => ({ width: 320, height: 300 });
+    runtime.paintStandaloneViewport(root);
+    assert.ok(view.axes[0].layer, 'a narrow page draws its own captions');
+    assert.equal(runtime.projectBrushSelection(root, { left: 5, right: 20, top: 10, bottom: 90 }).data.rangeLabel, 'Stage 0 – Stage 1', x.scale);
+    assert.deepEqual(root._cfxDataProjection.x.displayTicks, x.displayTicks);
+  }
+});
+
 test('zoomed ticks at large values stay distinct and name themselves', () => {
   const captured = { displayTicks: [{ value: 1e12, text: '1000B' }, { value: 1e6, text: '1M' }] };
   assert.deepEqual(runtime.standaloneCaptions(captured, [1000001, 1000002, 1000003, 1000004, 1000005], 1), ['1,000,001', '1,000,002', '1,000,003', '1,000,004', '1,000,005']);
@@ -92,6 +105,17 @@ test('zoomed ticks at large values stay distinct and name themselves', () => {
   // Decimal steps still lose their binary noise, at any magnitude.
   assert.deepEqual(runtime.standaloneFixedTicks(axis(0, .3, { tickStep: .1 })), [0, .1, .2, .3]);
   assert.deepEqual(runtime.standaloneFixedTicks(axis(0, 3e-18, { tickStep: 1e-18 })), [0, 1e-18, 2e-18, 3e-18]);
+  // A step smaller than the distance between two representable values cannot repeat its ticks.
+  const coarse = runtime.standaloneFixedTicks(axis(1e16, 1e16 + 4, { tickStep: 1 }));
+  assert.deepEqual(coarse, [1e16, 1e16 + 2, 1e16 + 4]);
+});
+
+test('hiding a series near the smallest numbers keeps a logarithmic axis above zero', () => {
+  const { root, view } = page(axis(0, 1), scaled(1e-300, 1e210, 'logarithmic', Math.log10), [[0, 0, 1e-300], [0, 1, 1e200], [1, 0, 1e210]]);
+  view.points[2].node.muted = true;
+  runtime.rescaleStandaloneSeries(root);
+  const fitted = root._cfxDataProjection.y, ratios = [1e-300, 1e200].map(value => runtime.projectedAxisRatio(fitted, value));
+  assert.ok(fitted.minimum > 0 && ratios[0] >= 0 && ratios[0] < .1 && ratios[1] > .9 && ratios[1] <= 1, JSON.stringify([view.windows.y, ratios]));
 });
 
 const stacked = (series, x, y, facts) => [series, x, y, { cfxX: String(x), cfxY: String(y), cfxSeries: String(series), cfxStackGroup: '', cfxBase: '0', ...facts }];
@@ -111,6 +135,30 @@ for (const sample of positions) test('a restacked page groups bars as native lay
   // Without its first series, each remaining bar stands on the baseline.
   view.points.filter(point => point.series === 0).forEach(point => { point.node.muted = true; }); runtime.restackStandaloneView(view);
   assert.ok(view.stacks.members.filter(member => member.series === 1).every(member => member.now.base === 0 && member.now.end === member.source));
+});
+
+// The pointer readout over the same bars, with the page helpers that only paint or name rows left out.
+const sharedReadout = (() => {
+  const names = ['tooltipNumber', 'modelled', 'modelGroups', 'isInteractiveTarget', 'pointerTargetPaint', 'sourcePointIndex', 'seriesKey', 'seriesLabel', 'tooltipSolidColour', 'paintColour',
+    'capturedText', 'numericFactText', 'categoryReadoutText', 'differenceTooltipRows', 'dimensionTooltipRows', 'tooltipValueText', 'tooltipNumberText', 'rowName', 'renderTooltipContent'];
+  const groups = (nodes, keys) => nodes.reduce((map, node) => { keys(node).forEach(key => map.set(key, [...map.get(key) || [], node])); return map; }, new Map());
+  return new Function(...names, read('00-svg-coordinate-precision') + '\n' + read('02-shared-tooltip') + '\nreturn renderSharedXTip;')(
+    value => value !== undefined && Number.isFinite(Number(value)), (root, key, create) => create(), groups, () => true, () => ({ colour: '#000' }), () => 0, () => '', () => '', () => '', () => '',
+    () => '', () => '', () => '', () => null, () => [], () => '', (node, value) => value, () => 'Total', (tip, title, content) => content);
+})();
+for (const sample of positions) test('a readout adds the bars of one stack: ' + sample.name, () => {
+  const bars = [], svg = { querySelectorAll: () => bars, getAttribute: () => null }, place = (series, index) => sample.positions[series][index] ?? 'x' + sample.series[series][index][0];
+  sample.series.forEach((points, series) => points.forEach(([x, y], index) => bars.push({ place: place(series, index), y, closest: selector => selector === 'svg' ? svg : null,
+    dataset: { cfxKind: 'bar', cfxX: String(x), cfxY: String(y), cfxSeries: String(series), cfxStackGroup: '', cfxStackTotal: '0', cfxStackEnd: String(y),
+      ...(sample.positions[series][index] === null ? {} : { cfxStackPosition: sample.positions[series][index] }) } })));
+  for (const bar of bars) assert.equal(sharedReadout({}, bar, {}).find(row => row.total).value, bars.filter(item => item.place === bar.place).reduce((sum, item) => sum + item.y, 0));
+});
+
+test('normalized shares too small to draw return when the large one is hidden', () => {
+  const { view } = stackPage([1e20, 1, 1].map((value, index) => stacked(index, 0, value, { cfxBase: index ? '100' : '0', cfxRenderedY: index ? '0' : '100', cfxStackEnd: '100',
+    cfxStackTotal: '100', cfxStackSourceTotal: '1e20', cfxNormalizedTo: '100' })));
+  view.points[0].node.muted = true; runtime.restackStandaloneView(view);
+  assert.deepEqual(view.stacks.members.map(member => member.now.end), [0, 50, 100]);
 });
 
 test('normalized stacks of very large values restack to finite shares', () => {

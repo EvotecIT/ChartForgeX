@@ -96,9 +96,11 @@
     const step = axis.tickStep, log = axis.scale === 'logarithmic', sign = log && axis.logarithmicDomain === 'negative' ? -1 : 1, base = axis.logarithmBase ?? 10;
     if (!step) return null;
     const at = value => log ? Math.log(value * sign) / Math.log(base) : value, ends = [at(axis.minimum), at(axis.maximum)].sort((a, b) => a - b), ticks = [];
-    for (let index = Math.ceil(ends[0] / step - 1e-9); index <= ends[1] / step + 1e-9 && ticks.length < 1000; index++) {
-      const value = cleanCoordinate(index * step);
-      ticks.push(log ? sign * Math.pow(base, value) : value);
+    // Counting the ticks ends the walk where the multiples themselves are too large to grow by one; such a step repeats a tick, which is left out.
+    const first = Math.ceil(ends[0] / step - 1e-9);
+    for (let offset = 0; offset < 1000 && first + offset <= ends[1] / step + 1e-9; offset++) {
+      const value = cleanCoordinate((first + offset) * step), tick = log ? sign * Math.pow(base, value) : value;
+      if (tick !== ticks.at(-1)) ticks.push(tick);
     }
     return ticks.sort((a, b) => a - b);
   };
@@ -123,7 +125,7 @@
   };
   // Picks the static tick policy's densest layout whose labels keep their own room,
   // preferring at least three ticks wherever three fit along the axis.
-  const standaloneTicks = (axis, length, room, desired, categories, whole) => {
+  const standaloneTicks = (axis, length, room, desired, categories, whole, authored) => {
     const position = value => projectedAxisRatio(axis, value) * length, [narrowest, widest] = axis.tickSpacing || [];
     // Authored spacing bounds steer the search like VisualCartesianCompiler.SpacingFittingCount and TickSpacingFits.
     if (widest) desired = Math.max(desired, Math.ceil(length / widest) + 1);
@@ -133,13 +135,14 @@
     // Logarithmic captions are checked against their nearest neighbour, since steps vary along the axis.
     const label = values => standaloneCaptions(axis, values, values.length > 1 ? Math.min(...values.slice(1).map((value, index) => Math.abs(value - values[index])))
       : Math.abs(values[0]) || 1).map((text, index) => ({ value: values[index], text }));
-    // A fixed step or explicit values keep every tick and grid line; captions thin on a regular stride, as natively.
-    const fixed = standaloneFixedTicks(axis);
+    // A fixed step, explicit values or authored captions keep every tick and grid line; captions thin on a regular stride, as natively.
+    // A thinned tick is drawn without its caption but still has one, which a brush ending there reads.
+    const fixed = authored || standaloneFixedTicks(axis);
     if (fixed?.length) {
-      const ticks = label(fixed);
+      const ticks = authored || label(fixed);
       for (let stride = 1; stride <= ticks.length; stride++) {
-        const thinned = ticks.map((tick, index) => index % stride ? { ...tick, text: '' } : tick);
-        if (fits(thinned.filter(tick => tick.text))) return thinned;
+        const thinned = ticks.map((tick, index) => index % stride ? { ...tick, thinned: true } : tick);
+        if (fits(thinned.filter(tick => !tick.thinned && tick.text))) return thinned;
       }
     }
     if (categories) {
