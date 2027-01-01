@@ -71,10 +71,21 @@ public sealed class InteractiveDiagramBrowserTests {
         await root.Locator("[data-cfx-diagram-step=\"previous\"]").ClickAsync();
         Assert.Equal("message-1", await root.GetAttributeAsync("data-cfx-diagram-active"));
         var play = root.Locator("[data-cfx-diagram-step=\"play\"]");
+        // Playback runs on the page's clock and can end before a slow reader looks, so the page keeps what it showed.
+        await root.EvaluateAsync("""
+            root => {
+              const play = root.querySelector('[data-cfx-diagram-step="play"]'), progress = root.querySelector('[data-cfx-diagram-progress]');
+              const shown = () => [root.getAttribute('data-cfx-diagram-active'), progress.textContent, play.getAttribute('aria-pressed')].join(' | ');
+              window.playbackStates = [shown()];
+              new MutationObserver(() => { const state = shown(); if (state !== playbackStates[playbackStates.length - 1]) playbackStates.push(state); })
+                .observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-pressed', 'data-cfx-diagram-active'] });
+            }
+            """);
         await play.ClickAsync();
-        Assert.Equal("true", await play.GetAttributeAsync("aria-pressed"));
         await Assertions.Expect(progress).ToHaveTextAsync("Step 5 / 5", new() { Timeout = 8000 });
         await Assertions.Expect(play).ToHaveAttributeAsync("aria-pressed", "false");
+        Assert.Equal(new[] { "message-1 | Step 1 / 5 | false", "message-2 | Step 2 / 5 | true", "message-3 | Step 3 / 5 | true",
+            "message-4 | Step 4 / 5 | true", "message-5 | Step 5 / 5 | false" }, await page.EvaluateAsync<string[]>("() => playbackStates"));
         Assert.Equal("message-5", await root.GetAttributeAsync("data-cfx-diagram-active"));
         await page.Keyboard.PressAsync("Escape");
         Assert.Equal("5 steps", await progress.TextContentAsync());
