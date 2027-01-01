@@ -5,15 +5,15 @@
   const sharedXValue = (data) => (data.cfxKind || '').toLowerCase() === 'differencearea' ? data.cfxFirst : data.cfxY ?? data.cfxValue;
   // The native stack layout names a position that the printed X alone does not: 0.3 beside 0.1 + 0.2, or a repeated X.
   const stackPosition = data => data.cfxStackPosition === undefined ? data.cfxX : '#' + data.cfxStackPosition;
-  // Bars of one stack group share a readout only where they share a stack.
+  // Members of one stack group share a readout where they share a stack; other observations need the same X.
   const sharesXPosition = (a, b) => a.cfxStackGroup !== undefined && a.cfxStackGroup === b.cfxStackGroup
-    ? stackPosition(a) === stackPosition(b) : sameCoordinate(Number(a.cfxX), Number(b.cfxX));
+    ? stackPosition(a) === stackPosition(b) : Number(a.cfxX) === Number(b.cfxX);
   const renderSharedXTip = (tip, node, root) => {
     const data = node.dataset || {};
     const svg = node.closest('svg');
     if (!svg || !sharedXObservation(data) || !tooltipNumber(data.cfxX) || !tooltipNumber(sharedXValue(data))) return false;
     const points = new Map();
-    const x = Number(data.cfxX), styles = new Map();
+    const styles = new Map();
     const addObservation = (point) => {
       const candidate = point.dataset;
 
@@ -30,9 +30,10 @@
     };
 
     addObservation(node);
-    // Only observations at the same x can join the readout; the chart model groups them by x once, up to its binary noise.
-    const position = value => Number(value).toPrecision(12);
-    (modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => [position(point.dataset.cfxX)])).get(position(x)) || []).forEach(addObservation);
+    // Only observations at the same x or stack position can join the readout; the chart model groups them by both once.
+    const places = data => data.cfxStackPosition === undefined ? [Number(data.cfxX)] : [Number(data.cfxX), stackPosition(data)];
+    const groups = modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => places(point.dataset)));
+    places(data).forEach(place => (groups.get(place) || []).forEach(addObservation));
     const priority = { danger: 5, warning: 4, info: 3, none: 2, neutral: 1, quiet: 0, success: 0 };
     const stacked = data.cfxStackTotal !== undefined;
     const rows = Array.from(points.values()).sort((a, b) => {
