@@ -643,7 +643,7 @@
           points.push([x, valueCoordinate(base + value), valueCoordinate(base)]);
         }
         if (points.length) segments.push(points);
-        const fill = shape => element(document, "path", { d: shape, fill: ink(seriesIndex), ...(!(forced && (seriesIndex || bases)) && { "fill-opacity": surface.areaOpacity }), stroke: "none" }, drawn);
+        const fill = shape => element(document, "path", { d: shape, ...(forced ? forced.area(seriesIndex) : { fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity }), stroke: "none" }, drawn);
         const stroke = shape => element(document, "path", { d: shape, fill: "none", stroke: ink(seriesIndex), ...forced?.line(seriesIndex), "stroke-width": surface.lineWidth,
           ...(sampled && { "stroke-linejoin": "round" }) }, drawn); // The sharp turns of a sampled line would otherwise end in spikes of their own.
         // Without markers, a sample between gaps has no line to be seen by. One path draws the series' dots, and samples with

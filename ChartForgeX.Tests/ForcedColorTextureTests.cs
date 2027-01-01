@@ -56,6 +56,14 @@ public sealed class ForcedColorTextureTests {
         Assert.Contains("fill:Canvas", Rules(tree.ToSvg()));
     }
 
+    [Fact]
+    public void ADiagramsFaintStatusSurfaceStaysASurface() {
+        var svg = Diagram.Topology("Sites", t => t.Group("core", "Core", g => g.Status(TopologyHealthStatus.Warning)).Node("a", "Gateway", n => n.GroupId("core"))).ToSvg();
+        var surface = Regex.Match(svg, @"<[a-z]+ [^>]*data-cfx-role=""topology-group-surface""[^>]*>").Value;
+        var paint = Regex.Match(surface, " fill=\"([^\"]+)\"").Groups[1].Value;
+        Assert.Matches(Regex.Escape("[fill=\"" + paint + "\"]") + @"[^{}]*\{fill:Canvas\}", Rules(svg));
+    }
+
     // A page shows one width at a time, so every width shares one block of rules and one set of patterns.
     [Fact]
     public void AWidthSetWritesItsTexturesOnceForEveryWidth() {

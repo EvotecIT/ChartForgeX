@@ -21,6 +21,10 @@ internal static partial class VisualSceneSvgRenderer {
     private const string TrackSuffix = "-track";
     // The plate behind a caption: painted like a mark it would hide the text it carries.
     private static readonly string[] PlateSuffixes = { "label-surface", "chip-surface", "badge-surface" };
+    // Marks that lie over others: their textures are faint and have no background, so the lines and marks behind them stay visible.
+    private static readonly string[] OverlaySuffixes = { "area", "interval", "band", "ribbon", "bubble", "difference-positive", "difference-negative", "plot-region-fill" };
+    // A group, chip or callout of a diagram takes a faint status colour as its surface. On any other mark that colour is the value.
+    private const string DiagramRole = "topology-";
     private const int TexturePatterns = 8;
     // Three spacings of each pattern stay distinguishable; past that a drawing needs its labels.
     private const int MaximumTextures = TexturePatterns * 3;
@@ -31,6 +35,7 @@ internal static partial class VisualSceneSvgRenderer {
         private readonly Dictionary<int, int> _ordinals = new();
         internal Dictionary<string, int> Fills { get; } = new(StringComparer.Ordinal);
         internal Dictionary<string, int> Washes { get; } = new(StringComparer.Ordinal);
+        internal Dictionary<string, int> Overlays { get; } = new(StringComparer.Ordinal);
         internal Dictionary<string, int> Strokes { get; } = new(StringComparer.Ordinal);
         internal HashSet<string> Decorations { get; } = new(StringComparer.Ordinal);
         internal HashSet<string> Surfaces { get; } = new(StringComparer.Ordinal);
@@ -82,8 +87,12 @@ internal static partial class VisualSceneSvgRenderer {
             if (!track && fill && mark.Fill is { A: > 0 } area && mark.Paint?.Fill is { } fillPaint) {
                 var css = ResolvePaint(area, fillPaint, paintOptions);
                 var faint = area.A * mark.Opacity < 128;
-                if (fillPaint.TrySeriesColor(out var source)) (faint ? plan.Washes : plan.Fills)[css] = plan.Ordinal(source);
-                else if (fillPaint.TryStatusColor(out var status)) { if (faint) plan.Surfaces.Add(css); else plan.Fills[css] = plan.Ordinal(status); }
+                var overlay = faint && mark.Role is { } role && Array.Exists(OverlaySuffixes, suffix => role.EndsWith(suffix, StringComparison.Ordinal));
+                if (fillPaint.TrySeriesColor(out var source)) (overlay ? plan.Overlays : faint ? plan.Washes : plan.Fills)[css] = plan.Ordinal(source);
+                else if (fillPaint.TryStatusColor(out var status)) {
+                    if (faint && mark.Role?.StartsWith(DiagramRole, StringComparison.Ordinal) == true) plan.Surfaces.Add(css);
+                    else (overlay ? plan.Overlays : plan.Fills)[css] = plan.Ordinal(status);
+                }
                 else if (fillPaint.HasRole(SvgColorRole.Surface)) plan.Surfaces.Add(css);
                 else if (fillPaint.HasRole(SvgColorRole.Grid) || fillPaint.HasRole(SvgColorRole.Axis)) plan.GuideFills.Add(css);
                 else if (fillPaint.HasRole(SvgColorRole.Text)) plan.InkFills.Add(css);
@@ -116,19 +125,26 @@ internal static partial class VisualSceneSvgRenderer {
     private static SortedSet<int> UsedTextures(TexturePlan plan) {
         var used = new SortedSet<int>(plan.Fills.Values);
         used.UnionWith(plan.Washes.Values);
+        used.UnionWith(plan.Overlays.Values.Where(ordinal => ordinal != 0).Select(OverlayTexture));
         used.Remove(0);
         return used;
     }
 
+    private static int OverlayTexture(int ordinal) => MaximumTextures + ordinal;
+
     private static void WriteTexture(SvgMarkupWriter writer, string id, int ordinal) {
+        var overlay = ordinal >= MaximumTextures;
+        ordinal %= MaximumTextures;
         var size = 6 + 4 * (ordinal / TexturePatterns);
         var length = size.ToString(CultureInfo.InvariantCulture);
         var solid = ordinal % TexturePatterns is 0 or 6;
         writer.StartElement("pattern").Attribute("id", id).Attribute("width", length).Attribute("height", length)
             .Attribute("patternUnits", "userSpaceOnUse").EndStartElement();
-        writer.StartElement("path").Attribute("d", "M0 0H" + length + "V" + length + "H0z").Attribute("fill", "Canvas").EndEmptyElement();
+        if (!overlay) writer.StartElement("path").Attribute("d", "M0 0H" + length + "V" + length + "H0z").Attribute("fill", "Canvas").EndEmptyElement();
         writer.StartElement("path").Attribute("d", TextureInk(ordinal % TexturePatterns, size)).Attribute("fill", solid ? "CanvasText" : "none")
-            .Attribute("stroke", solid ? "none" : "CanvasText").Attribute("stroke-width", "1.5").EndEmptyElement();
+            .Attribute("stroke", solid ? "none" : "CanvasText").Attribute("stroke-width", "1.5");
+        if (overlay) writer.Attribute("opacity", ".35");
+        writer.EndEmptyElement();
         writer.EndElement();
     }
 
@@ -154,6 +170,7 @@ internal static partial class VisualSceneSvgRenderer {
         Rule(plan.Decorations, "stroke", "stroke:none");
         foreach (var fill in ByTexture(plan.Fills)) Rule(fill, "fill", Ink(fill.Key) + ";stroke:CanvasText;stroke-width:1");
         foreach (var fill in ByTexture(plan.Washes)) Rule(fill, "fill", Ink(fill.Key));
+        foreach (var fill in ByTexture(plan.Overlays)) Rule(fill, "fill", fill.Key == 0 ? "fill:CanvasText;fill-opacity:.2" : Ink(OverlayTexture(fill.Key)));
         Rule(plan.Strokes.Keys, "stroke", "stroke:CanvasText");
         foreach (var stroke in ByTexture(plan.Strokes, TexturePatterns))
             if (stroke.Key != 0) Rule(stroke, "stroke", "stroke-dasharray:" + TextureDashes[stroke.Key], lines: true);
