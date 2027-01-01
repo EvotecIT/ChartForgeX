@@ -11,7 +11,7 @@ pwsh Website/build.ps1 -Serve            # dev pipeline + local server on :8080
 pwsh Website/build.ps1 -CI               # CI-mode pipeline (engine lock, verify baseline, audit, optimize)
 ```
 
-`build.ps1` locates PowerForge.Web.Cli from `-PowerForgeRoot`, `POWERFORGE_ROOT`, a sibling `PSPublishModule` checkout, or the global `powerforge-web` tool. Use `-SkipBuildTool` to reuse an existing engine build.
+`build.ps1` builds PowerForge.Web.Cli from the `PSPublishModule` checkout in `-PowerForgeRoot`, `POWERFORGE_ROOT` or `EVOTEC_GITHUB_ROOT`, or next to this repository. Use `-SkipBuildTool` to reuse an existing engine build.
 
 For isolated gallery syncs, set `-DestinationRoot`, `-GalleryPath` and `-FamilyPagesPath` together; they are independent output locations.
 
