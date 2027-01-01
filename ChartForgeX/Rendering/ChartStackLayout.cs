@@ -52,13 +52,15 @@ internal sealed partial class ChartStackLayout {
             seriesGroups[seriesIndex] = group;
             if (stacked) points[seriesIndex] = new ChartStackPoint[series.RenderPoints.Count];
             else sourceValues[seriesIndex] = Enumerable.Range(0, series.RenderPoints.Count).Select(series.RenderedPointValue).ToArray();
+            var sides = stacked && series.Kind == ChartSeriesKind.StackedArea ? new AreaSides(series.RenderPoints) : null;
             for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
                 var point = series.RenderPoints[pointIndex];
                 if (!stacked) continue;
                 positions.Add(series.Kind, coordinateIds[seriesIndex][pointIndex], point.X);
-                var key = (group.Id, coordinateIds[seriesIndex][pointIndex], point.Y >= 0);
+                var positive = sides == null ? point.Y >= 0 : !sides.Below(pointIndex, pointIndex);
+                var key = (group.Id, coordinateIds[seriesIndex][pointIndex], positive);
                 if (!buckets.TryGetValue(key, out var bucket)) {
-                    bucket = new StackBucket(group, seriesIndex, pointIndex, point.X, point.Y >= 0);
+                    bucket = new StackBucket(group, seriesIndex, pointIndex, coordinateIds[seriesIndex][pointIndex], point.X, positive);
                     buckets.Add(key, bucket);
                 }
                 bucket.Add(seriesIndex, pointIndex, series.RenderedPointValue(pointIndex), point.Y);
@@ -82,6 +84,8 @@ internal sealed partial class ChartStackLayout {
                 points[source.Series][source.Point] = new ChartStackPoint(value, baseline, total, bucket.SourceTotal, bucket.Group.Key, target, position);
                 baseline = end;
             }
+            // A zero that only closes a negative area is no total of its own beside the positive stack.
+            if (!bucket.Positive && bucket.SourceTotal == 0 && buckets.ContainsKey((bucket.Group.Id, bucket.CoordinateId, true))) continue;
             if (target.HasValue && bucket.SourceTotal == 0) zeroTotalCount++;
             totals.Add(new ChartStackTotal(bucket.SeriesIndex, bucket.PointIndex, bucket.Group.Kind, bucket.Group.Axis,
                 bucket.Group.Key, bucket.Coordinate, bucket.Positive, total, bucket.SourceTotal, target, position));
@@ -142,12 +146,13 @@ internal sealed partial class ChartStackLayout {
     }
 
     private sealed class StackBucket {
-        internal StackBucket(StackGroup group, int seriesIndex, int pointIndex, double coordinate, bool positive) {
-            Group = group; SeriesIndex = seriesIndex; PointIndex = pointIndex; Coordinate = coordinate; Positive = positive;
+        internal StackBucket(StackGroup group, int seriesIndex, int pointIndex, int coordinateId, double coordinate, bool positive) {
+            Group = group; SeriesIndex = seriesIndex; PointIndex = pointIndex; CoordinateId = coordinateId; Coordinate = coordinate; Positive = positive;
         }
         internal StackGroup Group { get; }
         internal int SeriesIndex { get; }
         internal int PointIndex { get; }
+        internal int CoordinateId { get; }
         internal double Coordinate { get; }
         internal bool Positive { get; }
         internal double SourceTotal { get; private set; }

@@ -63,7 +63,7 @@ internal static partial class VisualScheduleCompiler {
                 ? axis.TimeTickLabelFormatter(tick, effectiveInterval)
                 : projectDates && ChartTimeScale.ToDisplayTime(axis, tick) is { } date
                     ? date.ToString(ChartTimeScale.DayPattern(axis, true), ChartTimeScale.LabelCulture(axis))
-                    : ChartTimeScale.Format(axis, tick, milliseconds) : chart.Options.ValueFormatter, chart.Options);
+                    : ChartTimeScale.FormatAmongTicks(axis, tick, ticks, milliseconds) : chart.Options.ValueFormatter, chart.Options);
         var formatCache = new ChartAxisValueFormatter.Cache();
         string Format(double value) => frame != null ? frame.Layout.FormatTick(value) : formatCache.Format(axis, value, formatTick);
         // A date caption identifies the day's calendar line, rather than a

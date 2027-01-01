@@ -208,7 +208,7 @@ internal static partial class VisualRadialCompiler {
 
     private static List<RadialSlice> GetSourceSlices(Chart chart, VisualThemeColors colors, int seriesIndex) {
         var series = chart.Series[seriesIndex];
-        var labels = new ChartAxisLabelIndex(chart.Options.XAxis.Labels);
+        var labels = ChartAxisLabelIndex.For(chart.Options.XAxis.Labels);
         return series.RenderPoints.Select((point, index) => new RadialSlice(seriesIndex, index, new[] { index },
             Label(labels, point, series.IsVisibilityPreparation && series.SourcePointIndices != null ? series.SourcePointIndices[index] : index), point.Y, ChartSeriesColours.CategoryPoint(series, index, colors),
             index < series.PointFillPatterns.Count && series.PointFillPatterns[index].HasValue ? series.PointFillPatterns[index]!.Value : series.FillPattern, radiusRatio: series.SliceRadiusRatio(index), sourceOrdinals: series.IsVisibilityPreparation && series.SourcePointIndices != null ? new[] { series.SourcePointIndices[index] } : null)).ToList();

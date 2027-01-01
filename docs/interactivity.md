@@ -257,12 +257,13 @@ sessions or discrete spacing, automatic label density and unrotated captions.
 A display time zone and a culture are both supported. The page captures the
 zone's UTC offsets across the axis domain and a year either side, so calendar
 steps walk the zone's wall clock through daylight-saving changes as
-`TimeZoneInfo` resolves them; skipped and repeated hours behave as they do
-natively. A culture contributes its short date, month-day, short and long time
-patterns, separators, AM/PM designators and month and day names, including
-genitive month names. A zoomed window repeats the native calendar fit, so its
-dates, clock times and regular bar cadence read as a native preparation of that
-window would read.
+`TimeZoneInfo` resolves them; skipped hours behave as they do natively, and
+an hour shown twice adds its offset (`02:00 +02:00`, then `02:00 +01:00`). A
+culture contributes its short date, month-day, short and long time patterns,
+separators, AM/PM designators and month and day names, including genitive month
+names. A zoomed window repeats the native calendar fit, so its dates, clock
+times and regular bar cadence read as a native preparation of that window would
+read.
 
 A numeric axis keeps its authored tick policy in a zoomed window: a fixed step,
 explicit tick values, minor grid lines and tick spacing bounds re-tick the window

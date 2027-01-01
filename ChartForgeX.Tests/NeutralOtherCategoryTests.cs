@@ -37,4 +37,15 @@ public sealed class NeutralOtherCategoryTests {
         chart.Series[1].Color = ChartColor.FromHex("#123456");
         Assert.Equal(ChartColor.FromHex("#123456"), ChartSeriesColours.Resolve(chart, 1, colors));
     }
+
+    [Fact]
+    public void SlicesAtNearlyEqualPositionsKeepTheirOwnNameAndColour() {
+        var chart = new Chart().Size(640, 360)
+            .Series(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Pie, new[] { new ChartPoint(0, 30), new ChartPoint(1e-7, 70) }));
+        chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "Other"));
+        chart.Options.XAxis.Labels.Add(new ChartAxisLabel(1e-7, "Sales"));
+        var colors = chart.Options.Theme.Resolve(ThemeMode.Light);
+        Assert.Equal(new[] { ("Sales", colors.CategoricalColor(0)), ("Other", colors.Other) },
+            VisualRadialCompiler.LegendEntries(chart, colors).Select(entry => (entry.Label, entry.Color)));
+    }
 }

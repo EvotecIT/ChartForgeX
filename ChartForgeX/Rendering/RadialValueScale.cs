@@ -64,7 +64,8 @@ internal sealed class RadialValueScale {
         var signed = includeZero && axis.Scale != ChartScaleKind.Logarithmic;
         var minimum = axis.Min ?? (signed ? Math.Min(0, observed.Min()) : AutomaticMinimum(axis, observed));
         var maximum = axis.Max ?? (signed ? Math.Max(0, observed.Max()) : axis.Scale == ChartScaleKind.Logarithmic
-            && axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? ChartRange.LogarithmicBaseline(observed.Max(), axis) : observed.Max());
+            && axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? ChartRange.LogarithmicBaseline(observed.Max(), axis)
+            : axis.Scale == ChartScaleKind.Logarithmic || axis.Min.HasValue ? observed.Max() : Math.Max(0, observed.Max()));
         if (maximum <= minimum) {
             if (signed) {
                 var expanded = ChartTicks.Generate(axis, minimum, minimum);
@@ -121,6 +122,8 @@ internal sealed class RadialValueScale {
             return axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? smallest : ChartRange.LogarithmicBaseline(smallest, axis);
         }
 
-        return axis.Max.HasValue && axis.Max.Value <= 0 ? axis.Max.Value - 1 : 0;
+        // Zero stays in the domain, and negative values keep their distance from it instead of collapsing onto the centre.
+        var lowest = Math.Min(0, values.Min());
+        return axis.Max.HasValue && axis.Max.Value <= 0 ? Math.Min(lowest, axis.Max.Value - 1) : lowest;
     }
 }

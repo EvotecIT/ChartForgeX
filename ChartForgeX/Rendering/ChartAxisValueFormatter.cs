@@ -36,16 +36,20 @@ internal static class ChartAxisValueFormatter {
 
     /// <summary>Resolves the same complete mapping for caption and group context, preserving exact-first matching.</summary>
     internal static ChartAxisLabel? FindExplicitMapping(IReadOnlyList<ChartAxisLabel> labels, double value, bool rejectAmbiguous = false) {
+        if (labels is ChartPreparedAxisLabels prepared) return prepared.Index.FindMapping(value, rejectAmbiguous);
         foreach (var label in labels) if (label.Value == value) return label;
         ChartAxisLabel? found = null;
         foreach (var label in labels) {
             if (!(Math.Abs(label.Value - value) < LabelTolerance)) continue;
             if (!found.HasValue) found = label;
-            else if (rejectAmbiguous && !SameMeaning(found.Value, label))
-                throw new InvalidOperationException("A grouped category coordinate has ambiguous explicit label mappings.");
+            else if (rejectAmbiguous) RequireSameMeaning(found.Value, label);
             if (!rejectAmbiguous) break;
         }
         return found;
+    }
+
+    internal static void RequireSameMeaning(ChartAxisLabel left, ChartAxisLabel right) {
+        if (!SameMeaning(left, right)) throw new InvalidOperationException("A grouped category coordinate has ambiguous explicit label mappings.");
     }
 
     private static bool SameMeaning(ChartAxisLabel left, ChartAxisLabel right) {
@@ -76,7 +80,7 @@ internal static class ChartAxisValueFormatter {
         if (ticks == null) throw new ArgumentNullException(nameof(ticks));
         // One index serves every tick; reading all labels for each of them would multiply the two counts.
         ChartAxisLabelIndex? labels = null;
-        string? Explicit(double value) => axis.Labels.Count == 0 ? null : (labels ??= new ChartAxisLabelIndex(axis.Labels)).Find(value);
+        string? Explicit(double value) => axis.Labels.Count == 0 ? null : (labels ??= ChartAxisLabelIndex.For(axis.Labels)).Find(value);
         if (axis.LabelFormatter != null || fallbackFormatter != null || axis.Scale == ChartScaleKind.Time)
             return value => Explicit(value) ?? FormatUnlabelled(axis, value, fallbackFormatter, ticks, retainTimeDateContext);
         // Schedule axes retain their existing value notation; other numeric axes use compact notation.

@@ -10,16 +10,22 @@ namespace ChartForgeX.Rendering;
 /// label for every value: the first exact label, else the first within the same tolerance.
 /// </summary>
 internal sealed class ChartAxisLabelIndex {
-    private readonly Dictionary<double, string> _exact = new();
-    private readonly (double Value, int Order, string Text)[] _sorted;
+    private readonly Dictionary<double, ChartAxisLabel> _exact = new();
+    private readonly (double Value, int Order, ChartAxisLabel Label)[] _sorted;
 
     internal ChartAxisLabelIndex(IReadOnlyList<ChartAxisLabel> labels) {
-        foreach (var label in labels) if (!_exact.ContainsKey(label.Value)) _exact.Add(label.Value, label.Text);
-        _sorted = labels.Select((label, order) => (label.Value, order, label.Text)).OrderBy(label => label.Value).ToArray();
+        foreach (var label in labels) if (!_exact.ContainsKey(label.Value)) _exact.Add(label.Value, label);
+        _sorted = labels.Select((label, order) => (label.Value, order, label)).OrderBy(label => label.Value).ToArray();
     }
 
-    internal string? Find(double value) {
-        if (_exact.TryGetValue(value, out var text)) return text;
+    /// <summary>Gets the index of a list of labels, which prepared labels share between every lookup.</summary>
+    internal static ChartAxisLabelIndex For(IReadOnlyList<ChartAxisLabel> labels) =>
+        labels is ChartPreparedAxisLabels prepared ? prepared.Index : new ChartAxisLabelIndex(labels);
+
+    internal string? Find(double value) => FindMapping(value, false)?.Text;
+
+    internal ChartAxisLabel? FindMapping(double value, bool rejectAmbiguous) {
+        if (_exact.TryGetValue(value, out var exact)) return exact;
         // One step beyond the tolerance, so the comparison below decides alone.
         var lowest = value - 2 * ChartAxisValueFormatter.LabelTolerance;
         int low = 0, high = _sorted.Length;
@@ -28,11 +34,21 @@ internal sealed class ChartAxisLabelIndex {
             if (_sorted[middle].Value < lowest) low = middle + 1; else high = middle;
         }
         var first = int.MaxValue;
+        ChartAxisLabel? found = null;
         for (; low < _sorted.Length && _sorted[low].Value - value < ChartAxisValueFormatter.LabelTolerance; low++) {
-            if (!(Math.Abs(_sorted[low].Value - value) < ChartAxisValueFormatter.LabelTolerance) || _sorted[low].Order >= first) continue;
+            if (!(Math.Abs(_sorted[low].Value - value) < ChartAxisValueFormatter.LabelTolerance)) continue;
+            if (rejectAmbiguous && found.HasValue) ChartAxisValueFormatter.RequireSameMeaning(found.Value, _sorted[low].Label);
+            if (_sorted[low].Order >= first) continue;
             first = _sorted[low].Order;
-            text = _sorted[low].Text;
+            found = _sorted[low].Label;
         }
-        return text;
+        return found;
     }
+}
+
+/// <summary>The labels of an axis copied for one drawing. They no longer change once they are read, so lookups share one index.</summary>
+internal sealed class ChartPreparedAxisLabels : List<ChartAxisLabel> {
+    private ChartAxisLabelIndex? _index;
+    internal ChartPreparedAxisLabels(IEnumerable<ChartAxisLabel> labels) : base(labels) { }
+    internal ChartAxisLabelIndex Index => _index ??= new ChartAxisLabelIndex(this);
 }

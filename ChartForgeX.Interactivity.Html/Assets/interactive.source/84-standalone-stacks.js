@@ -23,16 +23,28 @@
         raw: target === null ? rendered : point.y, base: Number(data.cfxBase), end: Number(data.cfxStackEnd),
         facts: standaloneStackFacts.map(key => data[key]), now: null };
       member.category = standaloneCoordinate(view.source.dataProjection[view.categoryAxis], point.x, plot, view.horizontal);
-      const column = [kind, point.axis, member.group, stackPosition(data)].join('|'), bucket = column + '|' + (point.y >= 0);
-      (buckets.get(bucket) || buckets.set(bucket, []).get(bucket)).push(member);
+      const column = [kind, point.axis, member.group, stackPosition(data)].join('|');
+      member.key = column; member.below = point.y < 0;
       (columns.get(column) || columns.set(column, { members: [] }).get(column)).members.push(member);
       member.column = columns.get(column); members.push(member); byNode.set(point.node, member); point.stack = member;
     }
     if (!members.length) return null;
-    buckets.forEach(bucket => bucket.sort((a, b) => a.series - b.series));
     const series = new Map(), stacks = { members, buckets, columns: [...columns.values()], active: false };
     for (const member of members) if (member.kind === 'stackedarea') (series.get(member.series) || series.set(member.series, []).get(member.series)).push(member);
-    series.forEach(rows => { rows.sort((a, b) => a.category - b.category); rows.forEach(member => { member.area = rows; }); });
+    series.forEach(rows => {
+      // Mirrors ChartStackLayout.AreaSides, in authored order: a zero beside negative values only belongs to the area below zero.
+      rows.sort((a, b) => a.node.dataset.cfxPoint - b.node.dataset.cfxPoint);
+      const before = [], after = []; let sign = 0;
+      rows.forEach((row, index) => { sign = Math.sign(row.source) || sign; before[index] = sign; });
+      sign = 0; for (let index = rows.length; index--;) { sign = Math.sign(rows[index].source) || sign; after[index] = sign; }
+      rows.forEach((row, index) => { row.below = before[index] <= 0 && after[index] <= 0 && before[index] + after[index] < 0; });
+      rows.sort((a, b) => a.category - b.category); rows.forEach(row => { row.area = rows; });
+    });
+    for (const member of members) {
+      const key = member.key + '|' + member.below;
+      (buckets.get(key) || buckets.set(key, []).get(key)).push(member);
+    }
+    buckets.forEach(bucket => bucket.sort((a, b) => a.series - b.series));
     for (const entry of view.geometry) {
       const owner = entry.node.closest('[data-cfx-point]'), member = byNode.get(owner);
       const area = series.get(Number(entry.node.closest('[data-cfx-role="series"]')?.dataset.cfxSeries));
@@ -77,7 +89,7 @@
     for (const bucket of stacks.buckets.values()) {
       const visible = bucket.filter(member => !hidden(member)), target = bucket[0].target;
       const sourceTotal = visible.reduce((sum, member) => sum + member.source, 0), normalized = target !== null && sourceTotal !== 0;
-      const total = normalized ? bucket[0].source >= 0 ? target : -target : visible.reduce((sum, member) => sum + member.raw, 0);
+      const total = normalized ? bucket[0].below ? -target : target : visible.reduce((sum, member) => sum + member.raw, 0);
       const last = visible.filter(member => member.raw !== 0).pop();
       let baseline = 0;
       for (const member of bucket) {

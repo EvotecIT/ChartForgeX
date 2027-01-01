@@ -21,7 +21,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     // Stacked columns (one negative contribution), stacked bars, 100% columns and stacked areas,
     // optionally without one series and inside fixed native windows.
     private static Chart StackedChart(string family, string? omit = null, (double, double)? category = null, (double, double)? value = null) {
-        var kind = family switch { "horizontal" => ChartSeriesKind.HorizontalBar, "area" => ChartSeriesKind.StackedArea, _ => ChartSeriesKind.Bar };
+        var kind = family switch { "horizontal" => ChartSeriesKind.HorizontalBar, "area" or "area-below" => ChartSeriesKind.StackedArea, _ => ChartSeriesKind.Bar };
         var chart = new Chart().Size(800, 440).Title("Saved " + family + " stack").Legend().DataLabels(family == "column");
         if (kind != ChartSeriesKind.StackedArea) chart.Bars(b => b.Stacked());
         // Columns also caption their segments and stack totals.
@@ -30,6 +30,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             if ("s" + index == omit) continue;
             var values = family == "column" ? StackValues[index] : StackValues[index].Select(Math.Abs).ToArray();
             var series = new ChartSeries(new ChartSeriesId("s" + index), "S" + index, kind, values.Select((y, x) => new ChartPoint(x, y)));
+            // The last area lies below zero and touches it once.
+            if (family == "area-below" && index == 2) series = new ChartSeries(series.Id, "S2", kind, values.Select((y, x) => new ChartPoint(x, x == 2 ? 0 : -y)));
             if (family == "percent") series.NormalizedTo(100);
             chart.Series(series);
         }
@@ -45,6 +47,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData("horizontal")]
     [InlineData("percent")]
     [InlineData("area")]
+    [InlineData("area-below")]
     public async Task SavedStackZoomsWithNativeTicksAndLegendTogglesRestackToNativePositions(string family) {
         if (!Enabled) return;
         var horizontal = family == "horizontal";
@@ -94,6 +97,31 @@ public sealed partial class StandaloneViewportBrowserTests {
         Assert.Equal(initial.GetProperty("geometry").GetString(), reset.GetProperty("geometry").GetString());
         Assert.Equal(initial.GetProperty("facts").GetRawText(), reset.GetProperty("facts").GetRawText());
         Assert.Equal(0, await page.Locator("[data-cfx-browser-axis]").CountAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    // The last area is authored out of category order, and the order decides that its closing zero lies below zero.
+    [BrowserFact]
+    public async Task SavedStackReadsTheSideOfAZeroInAuthoredOrder() {
+        if (!Enabled) return;
+        Chart Areas(bool withMiddle) {
+            var chart = new Chart().Size(800, 440).Title("Saved unordered areas").Legend().DataLabels(false);
+            void Add(string key, params (double X, double Y)[] points) => chart.Series(new ChartSeries(new ChartSeriesId(key), key, ChartSeriesKind.StackedArea, points.Select(point => new ChartPoint(point.X, point.Y))));
+            Add("a", (0, 5), (1, 5), (2, 5));
+            if (withMiddle) Add("b", (0, 1), (1, 1), (2, 1));
+            Add("c", (0, 1), (2, -1), (1, 0));
+            return chart;
+        }
+        await using var session = await OpenAsync(FamilyPage(Areas(true)), 980, 800);
+        var page = session.Page;
+        await MountAsync(page);
+        await page.Locator("[data-cfx-role=legend-item][data-cfx-series-key=b]").ClickAsync();
+        var native = NativeStack(Areas(false)).Points.Where(element => (string?)element.Attribute("data-cfx-series-key") == "c")
+            .Select(element => (Index: (string)element.Attribute("data-cfx-point")!, Base: double.Parse((string)element.Attribute("data-cfx-base")!, System.Globalization.CultureInfo.InvariantCulture))).OrderBy(point => point.Index).ToArray();
+        var saved = (await StackSceneAsync(page)).GetProperty("points").EnumerateArray().Where(point => point.GetProperty("key").GetString() == "c")
+            .Select(point => (Index: point.GetProperty("index").GetString()!, Base: point.GetProperty("base").GetDouble())).OrderBy(point => point.Index).ToArray();
+        Assert.Equal(new[] { ("0", 5d), ("1", 0d), ("2", 0d) }, native);
+        Assert.Equal(native, saved);
         AssertNoConsoleErrors(session);
     }
 
@@ -148,8 +176,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             var key = ink.GetProperty("key").GetString();
             var index = ink.GetProperty("index").GetString();
             var expected = native.Lines.Where(element => element.Ancestors().Any(owner => (string?)owner.Attribute("data-cfx-series-key") == key)
-                && (family == "area" || (string?)element.Parent?.Parent?.Attribute("data-cfx-point") == index)).ToArray();
-            if (family == "area") {
+                && (family is "area" or "area-below" || (string?)element.Parent?.Parent?.Attribute("data-cfx-point") == index)).ToArray();
+            if (family is "area" or "area-below") {
                 var nativeVertices = Vertices((string)expected.Single().Attribute("d")!).Select(vertex => Data(native.Plot, native.Windows, vertex.X, vertex.Y)).ToArray();
                 foreach (var vertex in Vertices(ink.GetProperty("d").GetString()!).Select(vertex => Data(plot, browserWindows, vertex.X, vertex.Y))) {
                     var match = nativeVertices.FirstOrDefault(candidate => Math.Abs(candidate.Category - vertex.Category) < .01);

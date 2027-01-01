@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Core;
 
@@ -8,7 +9,7 @@ namespace ChartForgeX.Core;
 internal static class ChartStatistics {
     /// <summary>Gets the arithmetic mean, which never leaves the range of the values.</summary>
     internal static double Mean(IReadOnlyList<double> values) {
-        var scale = Scale(values);
+        var scale = ChartMath.ComputationScale(values);
         double sum = 0, correction = 0;
         foreach (var value in values) {
             var scaled = value / scale;
@@ -30,7 +31,7 @@ internal static class ChartStatistics {
 
     /// <summary>Gets the population standard deviation around a mean from <see cref="Mean"/>.</summary>
     internal static double StandardDeviation(IReadOnlyList<double> values, double mean) {
-        var scale = Scale(values);
+        var scale = ChartMath.ComputationScale(values);
         double squares = 0, drift = 0;
         foreach (var value in values) {
             var deviation = value / scale - mean / scale;
@@ -39,11 +40,5 @@ internal static class ChartStatistics {
         }
         // The rounding of the mean leaves a small common drift in every deviation.
         return Math.Sqrt(Math.Max(0, squares - drift * drift / values.Count) / values.Count) * scale;
-    }
-
-    /// <summary>Gets a power of two near the largest magnitude, so dividing by it keeps every significant digit.</summary>
-    private static double Scale(IReadOnlyList<double> values) {
-        var largest = values.Max(value => Math.Abs(value));
-        return largest == 0 ? 1 : Math.Pow(2, Math.Max(-1022, Math.Min(1023, Math.Floor(Math.Log(largest, 2)))));
     }
 }

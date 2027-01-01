@@ -79,14 +79,14 @@ internal sealed class ChartDataSource {
     private Func<double, string> ValueText(ChartSeries series, Func<ChartOptions, double, string> format) {
         var axis = series.AdditionalValueAxis?.Axis ?? ChartCartesianOrientation.ValueAxis(_chart, series.ValueAxis);
         var authored = axis.LabelFormatter != null || axis.Scale == ChartScaleKind.Time;
-        var labels = new ChartAxisLabelIndex(axis.Labels);
+        var labels = ChartAxisLabelIndex.For(axis.Labels);
         return value => labels.Find(value) is { } label ? _chart.Options.WithUnit(label, null)
             : _chart.Options.WithUnit(authored ? ChartAxisValueFormatter.Format(axis, value) : format(_chart.Options, value), axis.ValueFormat ?? _chart.Options.ValueFormat);
     }
 
     internal string CategoryText(double value) {
         if (IsTime) return InstantText(value);
-        _categoryLabels ??= new ChartAxisLabelIndex(ChartCartesianOrientation.CategoryLabels(_chart));
+        _categoryLabels ??= ChartAxisLabelIndex.For(ChartCartesianOrientation.CategoryLabels(_chart));
         if (_categoryLabels.Find(value) is { } label) return label;
         if (_category.LabelFormatter != null) return _category.LabelFormatter(value) ?? string.Empty;
         if (!IsScatter) return ChartValueFormat.ExistingValue.Format(value);

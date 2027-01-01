@@ -101,6 +101,21 @@ public sealed class StackedAreaMissingDataTests {
         Assert.NotEmpty(prepared.ToPng());
     }
 
+    [Theory]
+    [InlineData(ChartStackedAreaMissingDataPolicy.Independent, false)]
+    [InlineData(ChartStackedAreaMissingDataPolicy.Zero, false)]
+    [InlineData(ChartStackedAreaMissingDataPolicy.Zero, true)]
+    public void AnAreaBelowZeroMeetsZeroInsteadOfThePositiveStack(ChartStackedAreaMissingDataPolicy policy, bool missing) {
+        var below = missing ? new[] { new ChartPoint(0, -2), new ChartPoint(2, -2) } : new[] { new ChartPoint(0, -2), new ChartPoint(1, 0), new ChartPoint(2, -2) };
+        var chart = new Chart().StackedArea("Above", new[] { new ChartPoint(0, 3), new ChartPoint(1, 3), new ChartPoint(2, 3) }).StackedArea("Below", below);
+        foreach (var series in chart.Series) series.StackedAreaMissingData(policy);
+        var layout = ChartStackLayout.Create(chart, ChartBarCoordinateMap.Create(chart));
+        var outline = layout.AreaVertices(1)?.Select(vertex => vertex.End) ?? Enumerable.Range(0, 3).Select(point => layout.Point(1, point).End);
+        Assert.Equal(new[] { -2d, 0, -2 }, outline);
+        // The zero adds no second total beside the positive stack.
+        Assert.Single(layout.Totals, total => total.Coordinate == 1);
+    }
+
     private static Chart Model(ChartStackedAreaMissingDataPolicy policy) {
         var chart = new Chart().Size(600, 400).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false).DataLabels(false)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));

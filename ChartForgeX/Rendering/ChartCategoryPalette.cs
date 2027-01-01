@@ -14,7 +14,7 @@ internal sealed class ChartCategoryPalette {
         _other = new bool[points.Count];
         var labels = series.Owner?.Options.XAxis.Labels;
         if (labels is { Count: > 0 }) {
-            var index = new ChartAxisLabelIndex(labels);
+            var index = ChartAxisLabelIndex.For(labels);
             for (var point = 0; point < _other.Length; point++) _other[point] = ChartSeriesColours.IsOther(index.Find(points[point].X));
         }
         // Filtered Pie/Donut models keep source category palette identity while sparse overrides follow the visible native ordinal.

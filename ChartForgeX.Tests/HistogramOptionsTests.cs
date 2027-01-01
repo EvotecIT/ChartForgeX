@@ -271,4 +271,20 @@ public sealed class HistogramOptionsTests {
         prepared.Regions.Single(region => region.Id == "series-" + series + "-point-" + point && region.Role == "point").Bounds;
     private static VisualSceneGroup Point(PreparedVisual prepared, int series, int point) =>
         prepared.Scene.Nodes.OfType<VisualSceneGroup>().Single(node => node.Id == "series-" + series + "-point-" + point && node.Role == "point");
+
+    [Theory]
+    [InlineData(0, 1, 7)]
+    [InlineData(-3, 11, 49)]
+    public void EachPublishedLowerBoundFallsInItsOwnBin(double minimum, double maximum, int count) {
+        var layout = ChartHistogramBinLayout.FromCount(minimum, maximum, count, false);
+        var chart = new Chart().Histogram("Bounds", Enumerable.Range(0, count).Select(layout.GetLowerBound), layout);
+        Assert.All(chart.Series[0].HistogramBins, bin => Assert.Equal(1, bin.Count));
+    }
+
+    [Fact]
+    public void AnAuthoredDecimalKeepsTheBinItStarts() {
+        // 3 * 0.1 is 0.30000000000000004, a hair above the authored 0.3.
+        var layout = ChartHistogramBinLayout.FromWidth(0, 1, .1);
+        Assert.Equal(new[] { 1, 2, 3, 6, 7 }, new[] { .1, .2, .3, .6, .7 }.Select(layout.GetIndex));
+    }
 }

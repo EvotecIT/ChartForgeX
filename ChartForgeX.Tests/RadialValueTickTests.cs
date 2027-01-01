@@ -34,4 +34,14 @@ public sealed class RadialValueTickTests {
         Assert.Equal(labels.Length, labels.Distinct().Count());
         Assert.True(prepared.ToPng().Length > 64);
     }
+
+    [Theory]
+    [InlineData(new[] { -10d, -40d, -20d }, new[] { .75, 0d, .5 })]
+    [InlineData(new[] { -20d, 20d, 0d }, new[] { 0d, 1d, .5 })]
+    public void RadarValuesBelowZeroKeepTheirDistancesOnTheRings(double[] values, double[] ratios) {
+        var chart = new Chart().Radar("Change", ChartPoints.FromValues(values));
+        var scale = RadialValueScale.Create(chart.Options.YAxis, chart.Series, "Radar");
+        Assert.Equal((values.Min(), Math.Max(0, values.Max())), (scale.Ticks[0], scale.Ticks[scale.Ticks.Count - 1]));
+        Assert.Equal(ratios, values.Select(scale.Normalize).Select(ratio => Math.Round(ratio, 9)));
+    }
 }

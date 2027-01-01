@@ -109,4 +109,23 @@ public sealed class DenseSeriesDecimationContractTests {
         chart.Series[0].ObservationIds(Enumerable.Range(0, Source).Select(index => new ChartObservationId("obs-" + index)));
         return chart;
     }
+
+    [Fact]
+    public void MinMaxKeepsExtremesWhenPointsTimesBudgetExceedsAnInteger() {
+        var points = Enumerable.Range(0, 100_000).Select(index => new ChartPoint(index, index == 90_001 ? 5 : index % 2)).ToArray();
+        var result = ChartDecimator.Decimate(points, 50_000, ChartDecimationMode.MinMax);
+        Assert.InRange(result.Points.Count, 49_000, 50_000);
+        Assert.Contains(90_001, result.SourceIndices);
+    }
+
+    [Theory]
+    [InlineData(1e-200)]
+    [InlineData(1e200)]
+    public void TheSameShapeKeepsTheSamePointsAtAnyMagnitude(double magnitude) {
+        var points = DenseSeriesScaleFixtures.Signal(1_000).ToArray();
+        var scaled = points.Select(point => new ChartPoint(point.X * magnitude, point.Y * magnitude)).ToArray();
+        foreach (var budget in new[] { 3, 60 })
+            foreach (var mode in new[] { ChartDecimationMode.LargestTriangleThreeBuckets, ChartDecimationMode.MinMax })
+                Assert.Equal(ChartDecimator.Decimate(points, budget, mode).SourceIndices, ChartDecimator.Decimate(scaled, budget, mode).SourceIndices);
+    }
 }

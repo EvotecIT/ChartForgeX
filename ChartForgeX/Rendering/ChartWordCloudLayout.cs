@@ -142,8 +142,7 @@ internal static class ChartWordCloudLayout {
 
     private static string WordLabel(Chart chart, double x, int index) {
         if (chart.Series[0].PreparedLabel(index) is string captured) return captured;
-        foreach (var label in chart.Options.XAxis.Labels) if (Math.Abs(label.Value - x) < 0.000001) return label.Text;
-        return "Term " + (index + 1).ToString(CultureInfo.InvariantCulture);
+        return ChartAxisValueFormatter.FindExplicitLabel(chart.Options.XAxis.Labels, x) ?? "Term " + (index + 1).ToString(CultureInfo.InvariantCulture);
     }
 
     private static double EstimateWidth(string text, double fontSize) {

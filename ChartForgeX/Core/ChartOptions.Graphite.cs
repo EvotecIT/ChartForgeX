@@ -27,9 +27,9 @@ public sealed partial class ChartOptions {
     internal ChartOptions PresentationView(Rendering.VisualRenderContext context, bool captionNamesTimeZone = false) {
         var view = CopyWithGroups();
         // Prepared domains and viewport edge policies belong to this private preparation only.
-        view.XAxis = XAxis.Clone(); view.YAxis = YAxis.Clone();
+        view.XAxis = XAxis.PreparedClone(); view.YAxis = YAxis.PreparedClone();
         view.XAxis.CaptionNamesTimeZone = captionNamesTimeZone;
-        view.SecondaryXAxis = SecondaryXAxis.Clone(); view.SecondaryYAxis = SecondaryYAxis.Clone();
+        view.SecondaryXAxis = SecondaryXAxis.PreparedClone(); view.SecondaryYAxis = SecondaryYAxis.PreparedClone();
         view.RangeBar = RangeBar.Clone(); view.BoxPlot = BoxPlot.Clone();
         var font = context.Font;
         view.Theme = context.Theme.WithFontFamily(font.Family);

@@ -120,6 +120,10 @@ Text files are UTF-8 without a byte order mark, and a missing folder is created 
 - **An authored maximum below the data** stays the upper end of the axis. The automatic minimum moves below it.
 - **A second Pareto** joins the categories already on the X axis by label. One with other categories throws `ArgumentException` before the chart changes.
 - **Equal values** draw a line at the mean instead of failing in `StandardDeviationBand`.
+- **Values below zero.** A radar axis starts at its lowest value, so negative values keep their distances instead of meeting at the centre. `y.Bounds(0, maximum)` brings the earlier scale back. A stacked area with only negative values meets the axis at a zero instead of jumping to the top of the positive stack, also on a saved page where a series is hidden.
+- **Histogram boundaries.** A value on a bin's published lower bound now always counts in that bin. Rounding used to put some of them one bin lower.
+- **Times on an axis.** Steps shorter than a second show their milliseconds. Where the clocks go back, an hour shown twice adds its offset: `02:00 +02:00`, then `02:00 +01:00`.
+- **Slices closer than a millionth.** Pie and donut slices take the label at their exact position first, so two slices at nearly equal positions keep their own names and colours.
 - **Dense bars.** Static drawings write 4,096 or more bars thinner than a pixel as [one path](https://chartforgex.com/docs/dom-contract/#dense-series-in-static-drawings). They render darker than before, because the path covers a pixel once instead of blending many faint bars.
 
 ## Mermaid diagrams keep ranks on one line

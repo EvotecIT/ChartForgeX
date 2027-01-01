@@ -27,7 +27,7 @@ internal static class ChartCartesianCategoryLabels {
     /// <summary>Whether explicit labels name every one of these coordinates.</summary>
     internal static bool NamesEvery(ChartAxis axis, IEnumerable<double> coordinates) {
         if (axis.Labels.Count == 0) return false;
-        var labels = new ChartAxisLabelIndex(axis.Labels);
+        var labels = ChartAxisLabelIndex.For(axis.Labels);
         return coordinates.All(value => labels.Find(value) != null);
     }
 
@@ -38,7 +38,7 @@ internal static class ChartCartesianCategoryLabels {
     internal static IReadOnlyDictionary<double, string> Resolve(Chart chart, IEnumerable<double> categories,
         ChartAxisValueFormatter.Cache cache, Func<double, string?>? defaultCaption = null) {
         var axis = ChartCartesianOrientation.CategoryAxis(chart);
-        var labels = new ChartAxisLabelIndex(ChartCartesianOrientation.CategoryLabels(chart));
+        var labels = ChartAxisLabelIndex.For(ChartCartesianOrientation.CategoryLabels(chart));
         var coordinates = categories.Distinct().OrderBy(value => value).ToArray();
         var formatter = ChartAxisValueFormatter.Create(axis, coordinates);
         var captions = new Dictionary<double, string>();

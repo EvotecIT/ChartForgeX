@@ -92,7 +92,7 @@ internal static partial class VisualCartesianCompiler {
         }
         private string? ExplicitLabel(ChartAxis axis, double value) {
             if (axis.Labels.Count == 0) return null;
-            if (!_labelIndexes.TryGetValue(axis, out var index)) _labelIndexes.Add(axis, index = new ChartAxisLabelIndex(axis.Labels));
+            if (!_labelIndexes.TryGetValue(axis, out var index)) _labelIndexes.Add(axis, index = ChartAxisLabelIndex.For(axis.Labels));
             return index.Find(value);
         }
         // Readouts reuse painted axis captions, but must not materialize a data-label fallback

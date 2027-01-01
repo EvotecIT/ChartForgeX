@@ -61,8 +61,18 @@
     }
     return 15;
   };
-  const standaloneSignificant = value => String(Number(value.toPrecision(6)));
-  const standaloneExact = value => String(value).replace(/^-?\d+(?![\d]*e)/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ','));
+  // .NET's exponent spelling (1E-20), with the given decimals or as many as the value needs.
+  const standaloneScientific = (value, decimals) => {
+    const [digits, exponent] = value.toExponential(decimals).split('e');
+    return Number(digits) + 'E' + exponent[0] + exponent.slice(1).padStart(2, '0');
+  };
+  // ChartValueFormat.FormatSignificant and ExactNumber: six significant digits, and every digit.
+  const standaloneSignificant = value => {
+    const exponent = Number(value.toExponential(5).split('e')[1]);
+    return exponent > -5 && exponent < 6 ? String(Number(value.toPrecision(6))) : standaloneScientific(value, 5);
+  };
+  const standaloneExact = value => Math.abs(value) < 1e-4 || Math.abs(value) >= 1e18 ? standaloneScientific(value)
+    : String(value).replace(/^-?\d+/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ','));
   const standaloneScaleCaptions = (values, step) => {
     const names = texts => texts.every((text, index) => Math.abs(standaloneCompactValue(text) - values[index]) <= step * .01);
     const places = Math.max(standaloneDecimalPlaces(step), standaloneDecimalPlaces(values[0] ?? 0));

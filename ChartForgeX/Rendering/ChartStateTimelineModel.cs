@@ -206,7 +206,7 @@ internal sealed class ChartStateTimelineModel {
     }
 
     public string FormatTick(double value) => ChartAxisValueFormatter.Format(Chart.Options.XAxis, value,
-        tick => ChartTicks.IsNumericTimeFallback(Ticks) ? tick.ToString("G17", CultureInfo.InvariantCulture) : ChartTimeScale.Format(Chart.Options.XAxis, tick), Ticks);
+        tick => ChartTicks.IsNumericTimeFallback(Ticks) ? tick.ToString("G17", CultureInfo.InvariantCulture) : ChartTimeScale.FormatAmongTicks(Chart.Options.XAxis, tick, Ticks), Ticks);
 
     public string SegmentSummary(ChartStateTimelineLane lane, ChartStateTimelineResolvedSegment segment) {
         var text = lane.Name + " · " + segment.State.Label + " · " + FormatInstant(segment.Start) + " – " + FormatInstant(segment.End) + " (" + FormatDuration(segment.End - segment.Start) + ")";

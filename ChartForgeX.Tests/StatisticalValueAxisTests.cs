@@ -33,4 +33,25 @@ public sealed class StatisticalValueAxisTests {
         Assert.Equal(ChartAxisSide.Primary, primary.Annotations[0].ValueAxis);
         Assert.NotEqual(primary.ToPng(), Mixed().MeanLine("Mean", Share, ChartAxisSide.Secondary).ToPng());
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e308)]
+    [InlineData(1e-200)]
+    public void StatisticsStayFiniteAndExactAtAnyMagnitude(double magnitude) {
+        var points = new[] { 1, 1, .2, .6 }.Select((value, index) => new ChartPoint(index, value * magnitude)).ToArray();
+        var chart = new Chart().MeanLine("Mean", points).MedianLine("Median", points).StandardDeviationBand("Spread", points, .5);
+        Assert.Equal(.7, chart.Annotations[0].Value / magnitude, 12);
+        Assert.Equal(.8, chart.Annotations[1].Value / magnitude, 12);
+        var half = Math.Sqrt(.11) / 2;
+        Assert.Equal(.7 - half, chart.Annotations[2].Value / magnitude, 12);
+        Assert.Equal(.7 + half, chart.Annotations[2].EndValue!.Value / magnitude, 12);
+    }
+
+    [Fact]
+    public void ParetoSharesStayCorrectWhenTheTotalIsLargerThanANumberCanHold() {
+        var chart = new Chart().Pareto("Cost", new[] { new ChartParetoItem("A", 1e308), new ChartParetoItem("B", 1e308) });
+        Assert.Equal(new[] { 50d, 50 }, chart.Series[0].Points.Select(point => point.Y));
+        Assert.Equal(new[] { 50d, 100 }, chart.Series[1].Points.Select(point => point.Y));
+    }
 }
