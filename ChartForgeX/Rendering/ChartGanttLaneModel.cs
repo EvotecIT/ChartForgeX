@@ -237,7 +237,7 @@ internal sealed partial class ChartGanttLaneModel {
         tick => Mixed && Chart.Options.XAxis.Scale == ChartScaleKind.Linear ? ChartAxisValueFormatter.Create(Chart.Options.XAxis, Ticks, Chart.Options.ValueFormatter)(tick)
             : Mixed && Chart.Options.XAxis.TimeTickLabelFormatter != null ? Chart.Options.XAxis.TimeTickLabelFormatter(tick, HasFixedTicks ? Chart.Options.Gantt.TickInterval?.Unit : null)
             : ChartTicks.IsNumericTimeFallback(Ticks) ? tick.ToString("G17", CultureInfo.InvariantCulture)
-            : ChartTimeScale.Format(Chart.Options.XAxis, tick, Mixed && HasFixedTicks && Chart.Options.Gantt.TickInterval?.Unit == ChartTimeTickUnit.Millisecond), Ticks);
+            : ChartTimeScale.FormatAmongTicks(Chart.Options.XAxis, tick, Ticks, Mixed && HasFixedTicks && Chart.Options.Gantt.TickInterval?.Unit == ChartTimeTickUnit.Millisecond), Ticks);
 
     public string ItemSummary(ChartGanttLaneRow lane, ChartGanttLanePlacedItem placed) {
         var axis = Chart.Options.XAxis;

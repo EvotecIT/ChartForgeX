@@ -12,7 +12,7 @@ internal static partial class VisualCartesianCompiler {
     /// <summary>One additional value axis during one preparation: a detached axis policy, its fitted domain and its measured column.</summary>
     private sealed class AdditionalAxisState {
         internal AdditionalAxisState(ChartAdditionalValueAxis definition, ChartRange range, ChartColor color) {
-            Definition = definition; Axis = definition.Axis.Clone(); Range = range; DataRange = range.Copy(); Color = color;
+            Definition = definition; Axis = definition.Axis.PreparedClone(); Range = range; DataRange = range.Copy(); Color = color;
         }
         internal ChartAdditionalValueAxis Definition { get; }
         /// <summary>A preparation-owned copy; tick fitting records its clean step here, never on the authored axis.</summary>

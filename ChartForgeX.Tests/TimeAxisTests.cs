@@ -429,6 +429,50 @@ public sealed class TimeAxisTests {
         Assert.All(labels, label => Assert.Matches(@"^\d{2}:(00|30)$", label));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HourlyTicksOverARepeatedHour_ShowWhichOneIsMeant(bool timeline) {
+        var axis = new ChartAxis().TimeScale(CentralTestZone()).TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Hour));
+        var start = new DateTime(2026, 10, 24, 23, 0, 0);
+        string[] labels;
+        if (timeline) {
+            var chart = Chart.Create().Size(1200, 300).AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, start.AddHours(4), "Up") });
+            chart.Options.XAxis = axis;
+            labels = XDocument.Parse(chart.ToSvg()).Descendants().Where(element => ((string?)element.Attribute("data-cfx-role"))?.EndsWith("tick-label", StringComparison.Ordinal) == true).Select(element => element.Value).ToArray();
+        } else {
+            var ticks = ChartTicks.GenerateInside(axis, start.ToOADate(), start.AddHours(4).ToOADate());
+            labels = ticks.Select(ChartAxisValueFormatter.Create(axis, ticks)).ToArray();
+        }
+        Assert.Equal(new[] { "01:00", "02:00 +02:00", "02:00 +01:00", "03:00", "04:00" }, labels);
+    }
+
+    [Theory]
+    [InlineData(150, "2026-03-02 00:00:00.150")]
+    [InlineData(-200, "2026-03-01 23:59:59.800")]
+    public void AReadoutBesideMidnight_KeepsTheDateOfItsExactInstant(int milliseconds, string expected) {
+        var midnight = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc);
+        var ticks = new[] { midnight.AddDays(-1), midnight.AddMilliseconds(100), midnight.AddMilliseconds(200) }.Select(time => ChartDateTime.ToOADate(time)).ToArray();
+        var axis = new ChartAxis().TimeScale().SetTickValues(ticks);
+        Assert.Equal(expected, ChartTimeScale.FormatTick(axis, ChartDateTime.ToOADate(midnight.AddMilliseconds(milliseconds)), ticks, retainDateContext: true));
+    }
+
+    [Fact]
+    public void TicksBeforeTheOleEpoch_KeepTheirTimeOfDay() {
+        // OLE dates before 1899-12-30 count the time forwards from a negative day: -1.25 is 06:00 on 29 December.
+        var ticks = new[] { -1.25 - .1 / 86400, -1.25 };
+        var axis = new ChartAxis().TimeScale().SetTickValues(ticks);
+        Assert.StartsWith("06:00", ChartTimeScale.FormatAmongTicks(axis, -1.25, ticks));
+    }
+
+    [Fact]
+    public void MillisecondTicks_ShowTheirMilliseconds() {
+        var axis = new ChartAxis().TimeScale().TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond));
+        var start = Day.AddHours(12);
+        var ticks = ChartTicks.GenerateInside(axis, ChartDateTime.ToOADate(start), ChartDateTime.ToOADate(start.AddMilliseconds(3)));
+        Assert.Equal(new[] { "12:00:00.000", "12:00:00.001", "12:00:00.002", "12:00:00.003" }, ticks.Select(ChartAxisValueFormatter.Create(axis, ticks)));
+    }
+
     private static ChartPoint[] HourlyPoints(int count) =>
         Enumerable.Range(0, count + 1).Select(hour => new ChartPoint(Day.AddHours(hour), 40 + (hour * 7 % 11))).ToArray();
 

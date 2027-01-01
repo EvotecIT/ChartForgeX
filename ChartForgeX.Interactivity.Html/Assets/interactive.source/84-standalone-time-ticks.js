@@ -97,7 +97,7 @@
   };
   // ChartTimeScale.Format rounds the display time to whole seconds: midnight reads as a date, other instants as a clock.
   const standaloneTimeDisplay = (value, calendar) => new Date(Math.round(calendar.wall(standaloneTimeMs(value)) / 1e3) * 1e3);
-  const standaloneTimeCaption = (value, ticks, calendar) => {
+  const standaloneTimeText = (value, ticks, calendar) => {
     const date = standaloneTimeDisplay(value, calendar), culture = calendar.culture, seconds = date.getUTCSeconds();
     const midnight = !date.getUTCHours() && !date.getUTCMinutes() && !seconds;
     if (culture) return standaloneTimeFormat(date, ticks.format ? culture[ticks.format === 'year' ? 'dayYear' : 'day']
@@ -106,6 +106,13 @@
     if (ticks.format) return ticks.format === 'year' ? year + day : day;
     if (midnight) return year + day;
     return standaloneTimePad(date.getUTCHours()) + ':' + standaloneTimePad(date.getUTCMinutes()) + (seconds ? ':' + standaloneTimePad(seconds) : '');
+  };
+  // Mirrors ChartTimeScale.FormatAmongTicks: where the clocks go back, two ticks with the same time add their offset.
+  const standaloneTimeCaption = (value, ticks, calendar) => {
+    const text = standaloneTimeText(value, ticks, calendar), shown = standaloneTimeDisplay(value, calendar).getTime();
+    if (ticks.format || !ticks.some(tick => Math.abs(tick - value) > 1 / 86400 && standaloneTimeDisplay(tick, calendar).getTime() === shown)) return text;
+    const instant = standaloneTimeMs(value), minutes = (calendar.wall(instant) - instant) / 6e4, size = Math.abs(minutes);
+    return text + ' ' + (minutes < 0 ? '-' : '+') + standaloneTimePad(Math.floor(size / 60)) + ':' + standaloneTimePad(Math.floor(size % 60));
   };
   const standaloneTimeKeep = (source, values) => Object.assign(values, { format: source.format });
   // Regular bar observations keep strides of their own cadence, as native time bars do.

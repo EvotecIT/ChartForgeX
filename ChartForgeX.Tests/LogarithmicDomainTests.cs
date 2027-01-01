@@ -200,6 +200,16 @@ public sealed class LogarithmicDomainTests {
         Assert.Equal(ticks.OrderBy(value => value), ticks);
     }
 
+    [Fact]
+    public void SymmetricLogarithmKeepsValuesFarBelowItsThresholdApart() {
+        var axis = new ChartAxis { Scale = ChartScaleKind.SymmetricLogarithmic };
+        foreach (var value in new[] { -3e-18, 1e-20, 2e-12, 5e-9 }) {
+            var position = ChartScaleTransform.Scale(value, axis);
+            Assert.Equal(1, position * Math.Log(10) / value, 7);
+            Assert.Equal(1, ChartScaleTransform.Unscale(position, axis) / value, 12);
+        }
+    }
+
     private static Chart Line(IEnumerable<double> values) => Chart.Create().Size(600, 360).Legend(false)
         .Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).XAxis(x => x.Bounds(0, 2))
         .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("source"), "Values", values.Select((value, index) => new ChartPoint(index, value))));

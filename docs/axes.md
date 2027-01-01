@@ -25,6 +25,9 @@ chart.XAxis(axis => axis.TimeScale()
     .TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Week, 2)));
 ```
 
+Steps shorter than a second show their milliseconds. Where the clocks go back, an hour shown twice adds
+its offset: `02:00 +02:00`, then `02:00 +01:00`.
+
 A time axis rejects a numeric step, other axes reject a calendar step, and a symmetric logarithmic
 axis rejects any step, because its spacing is not uniform. These rejections happen when the chart is
 prepared. A step that would place more than 1,000 ticks across the axis also throws.

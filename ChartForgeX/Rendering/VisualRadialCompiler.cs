@@ -225,8 +225,7 @@ internal static partial class VisualRadialCompiler {
     }
 
     private static string Label(Chart chart, ChartPoint point, int index) {
-        foreach (var label in chart.Options.XAxis.Labels) if (Math.Abs(label.Value - point.X) < 0.000001) return label.Text;
-        return "Slice " + (index + 1).ToString(CultureInfo.InvariantCulture);
+        return ChartAxisValueFormatter.FindExplicitLabel(chart.Options.XAxis.Labels, point.X) ?? "Slice " + (index + 1).ToString(CultureInfo.InvariantCulture);
     }
 
     private static string SliceId(RadialSlice slice) => "series-" + slice.SeriesIndex.ToString(CultureInfo.InvariantCulture)

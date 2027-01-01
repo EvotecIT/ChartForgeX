@@ -72,9 +72,10 @@ internal sealed class ChartCategoryGroupPlan {
         var catalog = CaptureCatalog(labels);
         var observed = coordinates.Distinct().OrderBy(value => value).ToArray();
         var bindings = new ChartAxisLabel[observed.Length];
+        var names = new ChartAxisLabelIndex(catalog);
         for (var index = 0; index < observed.Length; index++) {
             ChartGuards.Finite(observed[index], nameof(coordinates));
-            var mapping = ChartAxisValueFormatter.FindExplicitMapping(catalog, observed[index], rejectAmbiguous: true)
+            var mapping = names.FindMapping(observed[index], rejectAmbiguous: true)
                 ?? throw new InvalidOperationException("Every observed grouped category coordinate requires an explicit leaf label.");
             bindings[index] = mapping.Groups.Count == 0 ? new ChartAxisLabel(observed[index], mapping.Text)
                 : new ChartAxisLabel(observed[index], mapping.Text, mapping.Groups.ToArray());

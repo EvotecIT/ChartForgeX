@@ -4,6 +4,8 @@ using ChartForgeX.Core;
 namespace ChartForgeX.Rendering;
 
 internal static class ChartScaleTransform {
+    private const double SmallRatio = 1e-8;
+
     public static double Normalize(double value, double minimum, double maximum, ChartAxis axis) {
         return Normalize(Forward(value, axis), Bound(minimum, axis, false), Bound(maximum, axis, true), axis.Reversed);
     }
@@ -38,7 +40,9 @@ internal static class ChartScaleTransform {
                 if (!axis.IsInLogarithmicDomain(value)) throw new InvalidOperationException("Logarithmic axes require " + axis.LogarithmicDomainName + " source values and bounds.");
                 return axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? -Logarithm(-value, axis) : Logarithm(value, axis);
             case ChartScaleKind.SymmetricLogarithmic:
-                return Math.Sign(value) * Logarithm(1 + Math.Abs(value) / axis.SymmetricLogarithmThreshold, axis);
+                var ratio = Math.Abs(value) / axis.SymmetricLogarithmThreshold;
+                // Adding one would lose a ratio this small; the curve is a straight line there.
+                return Math.Sign(value) * (ratio < SmallRatio ? (ratio - ratio * ratio / 2) / Math.Log(axis.LogarithmBase) : Logarithm(1 + ratio, axis));
             default:
                 return value;
         }
@@ -51,7 +55,9 @@ internal static class ChartScaleTransform {
             case ChartScaleKind.Logarithmic:
                 return axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? -Math.Pow(axis.LogarithmBase, -value) : Math.Pow(axis.LogarithmBase, value);
             case ChartScaleKind.SymmetricLogarithmic:
-                return Math.Sign(value) * axis.SymmetricLogarithmThreshold * (Math.Pow(axis.LogarithmBase, Math.Abs(value)) - 1);
+                var exponent = Math.Abs(value) * Math.Log(axis.LogarithmBase);
+                return Math.Sign(value) * axis.SymmetricLogarithmThreshold
+                    * (exponent < SmallRatio ? exponent + exponent * exponent / 2 : Math.Pow(axis.LogarithmBase, Math.Abs(value)) - 1);
             default:
                 return value;
         }

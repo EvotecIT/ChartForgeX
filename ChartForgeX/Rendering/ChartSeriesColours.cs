@@ -25,9 +25,7 @@ internal static class ChartSeriesColours {
     /// <summary>Whether a part-to-whole point is the authored Other category of its chart's category labels.</summary>
     internal static bool IsOtherCategory(ChartSeries series, int point) {
         if (series.Owner == null || point < 0 || point >= series.RenderPoints.Count || !ChartSeriesKindTraits.IsPieLikeKind(series.Kind)) return false;
-        var x = series.RenderPoints[point].X;
-        foreach (var label in series.Owner.Options.XAxis.Labels) if (Math.Abs(label.Value - x) < 0.000001) return IsOther(label.Text);
-        return false;
+        return IsOther(ChartAxisValueFormatter.FindExplicitLabel(series.Owner.Options.XAxis.Labels, series.RenderPoints[point].X));
     }
 
     internal static ChartColor Palette(ChartSeries series, int index, VisualThemeColors colors, int offset = 0) =>
@@ -59,7 +57,10 @@ internal static class ChartSeriesColours {
         if (!ChartSeriesKindTraits.IsPieLikeKind(series.Kind) || point < 0) return point;
         if (series.CategoryPaletteOrdinals != null && point < series.CategoryPaletteOrdinals.Length) return series.CategoryPaletteOrdinals[point];
         // Other takes no hue, so the ranked categories keep contiguous palette slots without it.
-        return CategoryRank(series.RenderPoints, point, other => IsOtherCategory(series, other));
+        // Only slices beside a label called Other need the full lookup, so a long catalogue isn't read for every pair of slices.
+        var others = series.Owner?.Options.XAxis.Labels.Where(label => IsOther(label.Text)).ToArray();
+        return CategoryRank(series.RenderPoints, point, others is not { Length: > 0 } ? null
+            : other => ChartAxisValueFormatter.FindExplicitLabel(others, series.RenderPoints[other].X) != null && IsOtherCategory(series, other));
     }
 
     internal static int CategoryRank(IReadOnlyList<ChartPoint> points, int point, Func<int, bool>? excluded = null) {

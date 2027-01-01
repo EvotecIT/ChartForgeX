@@ -123,18 +123,45 @@ internal static partial class ChartTimeScale {
         var local = ToDisplayTime(axis, value, roundToSeconds: false);
         if (!local.HasValue) return value.ToString("G17", CultureInfo.InvariantCulture);
         long fractionalTicks = local.Value.Ticks % TimeSpan.TicksPerSecond;
-        var fraction = fractionalTicks % TimeSpan.TicksPerMillisecond == 0 ? "fff" : "ffff";
+        var fraction = Fraction(local.Value);
         var format = fractionalTicks == 0 ? DateTimePattern(axis, local.Value.Second != 0)
             : axis.Culture == null ? "yyyy-MM-dd HH:mm:ss." + fraction : FractionalDateTimePattern(axis, fraction);
         var text = local.Value.ToString(format, LabelCulture(axis));
         if (!axis.CaptionNamesTimeZone) text += " " + ZoneDesignator(axis);
         var zone = axis.TimeZone ?? TimeZoneInfo.Utc;
-        if (zone.IsAmbiguousTime(local.Value)) {
-            var utc = ChartDateTime.FromOrderedOaDate(value);
-            var offset = zone.GetUtcOffset(utc);
-            text += " " + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", CultureInfo.InvariantCulture);
-        }
+        if (zone.IsAmbiguousTime(local.Value)) text += OffsetSuffix(zone, value);
         return text;
+    }
+
+    private static string Fraction(DateTime local) => local.Ticks % TimeSpan.TicksPerMillisecond == 0 ? "fff" : "ffff";
+
+    private static string OffsetSuffix(TimeZoneInfo zone, double value) {
+        var offset = zone.GetUtcOffset(ChartDateTime.FromOrderedOaDate(value));
+        return " " + (offset < TimeSpan.Zero ? "-" : "+") + offset.Duration().ToString(@"hh\:mm", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Formats a tick so that it reads apart from the others: with parts of a second where authored ticks are less than a second apart,
+    /// and with the offset where the clocks go back and two ticks show the same time.
+    /// </summary>
+    internal static string FormatAmongTicks(ChartAxis axis, double value, IReadOnlyList<double>? ticks, bool milliseconds = false) {
+        var text = !milliseconds && ShowsFractions(axis, ticks) && ToDisplayTime(axis, value, roundToSeconds: false) is { } local && local.TimeOfDay != TimeSpan.Zero
+            ? local.ToString(FractionalTimePattern(axis, Fraction(local)), LabelCulture(axis)) : Format(axis, value, milliseconds);
+        return axis.TimeZone != null && ticks != null && RepeatsLocalTime(axis, value, ticks) ? text + OffsetSuffix(axis.TimeZone, value) : text;
+    }
+
+    private static bool ShowsFractions(ChartAxis axis, IReadOnlyList<double>? ticks) {
+        if (!axis.HasFixedTicks || ticks == null) return false;
+        // OLE dates before 1899-12-30 count their time of day backwards, which only the whole-second path reads.
+        foreach (var tick in ticks) if (tick < 0) return false;
+        for (var index = 1; index < ticks.Count; index++) if (Math.Abs(ticks[index] - ticks[index - 1]) < DaysPerSecond * .999) return true;
+        return false;
+    }
+
+    private static bool RepeatsLocalTime(ChartAxis axis, double value, IReadOnlyList<double> ticks) {
+        if (ToDisplayTime(axis, value) is not { } local || !axis.TimeZone!.IsAmbiguousTime(local)) return false;
+        foreach (var tick in ticks) if (Math.Abs(tick - value) > DaysPerSecond && ToDisplayTime(axis, tick) == local) return true;
+        return false;
     }
 
     /// <summary>Returns the axis title with the time-zone designator appended when the axis requests it.</summary>

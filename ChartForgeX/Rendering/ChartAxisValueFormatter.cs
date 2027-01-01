@@ -36,16 +36,20 @@ internal static class ChartAxisValueFormatter {
 
     /// <summary>Resolves the same complete mapping for caption and group context, preserving exact-first matching.</summary>
     internal static ChartAxisLabel? FindExplicitMapping(IReadOnlyList<ChartAxisLabel> labels, double value, bool rejectAmbiguous = false) {
+        if (labels is ChartPreparedAxisLabels prepared) return prepared.Index.FindMapping(value, rejectAmbiguous);
         foreach (var label in labels) if (label.Value == value) return label;
         ChartAxisLabel? found = null;
         foreach (var label in labels) {
             if (!(Math.Abs(label.Value - value) < LabelTolerance)) continue;
             if (!found.HasValue) found = label;
-            else if (rejectAmbiguous && !SameMeaning(found.Value, label))
-                throw new InvalidOperationException("A grouped category coordinate has ambiguous explicit label mappings.");
+            else if (rejectAmbiguous) RequireSameMeaning(found.Value, label);
             if (!rejectAmbiguous) break;
         }
         return found;
+    }
+
+    internal static void RequireSameMeaning(ChartAxisLabel left, ChartAxisLabel right) {
+        if (!SameMeaning(left, right)) throw new InvalidOperationException("A grouped category coordinate has ambiguous explicit label mappings.");
     }
 
     private static bool SameMeaning(ChartAxisLabel left, ChartAxisLabel right) {

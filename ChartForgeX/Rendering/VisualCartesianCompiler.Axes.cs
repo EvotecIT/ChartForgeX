@@ -69,10 +69,12 @@ internal static partial class VisualCartesianCompiler {
             return ticks;
         }
         private void RefreshFormatter(ChartAxis axis, IReadOnlyList<double> ticks) {
-            if (!_captionTicks.TryGetValue(axis, out var previous) || !previous.SequenceEqual(ticks)
+            // Every caption asks here, so one unchanged tick list must not be compared tick by tick each time.
+            if (_captionTicks.TryGetValue(axis, out var previous) && ReferenceEquals(previous, ticks)) return;
+            _captionTicks[axis] = ticks;
+            if (previous == null || !previous.SequenceEqual(ticks)
                 || ChartTicks.IsNumericTimeFallback(previous) != ChartTicks.IsNumericTimeFallback(ticks)
                 || !ChartTimeScale.SameFormatting(previous, ticks)) {
-                _captionTicks[axis] = ticks;
                 _formatters.Remove(axis);
                 _readoutFormatters.Remove(axis);
             }

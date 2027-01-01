@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Core;
 
@@ -72,14 +73,15 @@ public static partial class ChartDecimator {
     private static ChartDecimationResult MinMax(ChartPoint[] source, int maximumPoints) {
         if (maximumPoints == 3) {
             var extreme = 1;
-            var first = source[0];
-            var last = source[source.Length - 1];
+            var measured = Measurable(source);
+            var first = measured[0];
+            var last = measured[measured.Length - 1];
             var span = last.X - first.X;
             var largestDeviation = -1d;
             for (var index = 1; index < source.Length - 1; index++) {
-                var ratio = Math.Abs(span) < double.Epsilon ? 0d : (source[index].X - first.X) / span;
+                var ratio = Math.Abs(span) < double.Epsilon ? 0d : (measured[index].X - first.X) / span;
                 var expected = first.Y + ((last.Y - first.Y) * ratio);
-                var deviation = Math.Abs(source[index].Y - expected);
+                var deviation = Math.Abs(measured[index].Y - expected);
                 if (deviation <= largestDeviation) continue;
                 largestDeviation = deviation;
                 extreme = index;
@@ -90,8 +92,8 @@ public static partial class ChartDecimator {
         var selected = new List<int>(maximumPoints) { 0 };
         var interiorCount = source.Length - 2;
         for (var bucket = 0; bucket < pairCount; bucket++) {
-            var start = 1 + (int)Math.Floor(bucket * interiorCount / (double)pairCount);
-            var end = 1 + (int)Math.Floor((bucket + 1) * interiorCount / (double)pairCount);
+            var start = 1 + (int)((long)bucket * interiorCount / pairCount);
+            var end = 1 + (int)((bucket + 1L) * interiorCount / pairCount);
             if (end <= start) continue;
             var min = start;
             var max = start;
@@ -109,6 +111,7 @@ public static partial class ChartDecimator {
 
     private static ChartDecimationResult LargestTriangleThreeBuckets(ChartPoint[] source, int maximumPoints) {
         var selected = new List<int>(maximumPoints) { 0 };
+        var measured = Measurable(source);
         var every = (source.Length - 2d) / (maximumPoints - 2d);
         var anchorIndex = 0;
         for (var bucket = 0; bucket < maximumPoints - 2; bucket++) {
@@ -118,18 +121,18 @@ public static partial class ChartDecimator {
             var averageX = 0d;
             var averageY = 0d;
             var averageCount = Math.Max(1, averageEnd - averageStart);
-            for (var index = averageStart; index < averageEnd; index++) { averageX += source[index].X; averageY += source[index].Y; }
+            for (var index = averageStart; index < averageEnd; index++) { averageX += measured[index].X; averageY += measured[index].Y; }
             averageX /= averageCount;
             averageY /= averageCount;
 
             var rangeStart = Math.Min(source.Length - 2, (int)Math.Floor(bucket * every) + 1);
             var rangeEnd = Math.Min(source.Length - 1, (int)Math.Floor((bucket + 1) * every) + 1);
             if (rangeEnd <= rangeStart) rangeEnd = Math.Min(source.Length - 1, rangeStart + 1);
-            var anchor = source[anchorIndex];
+            var anchor = measured[anchorIndex];
             var nextIndex = rangeStart;
             var largestArea = -1d;
             for (var index = rangeStart; index < rangeEnd; index++) {
-                var candidate = source[index];
+                var candidate = measured[index];
                 var area = Math.Abs((anchor.X - averageX) * (candidate.Y - anchor.Y) - (anchor.X - candidate.X) * (averageY - anchor.Y));
                 if (area <= largestArea) continue;
                 largestArea = area;
@@ -140,6 +143,12 @@ public static partial class ChartDecimator {
         }
         selected.Add(source.Length - 1);
         return Result(source, selected, ChartDecimationMode.LargestTriangleThreeBuckets);
+    }
+
+    /// <summary>Returns the points, scaled only where their magnitude would overflow or vanish in the distances that compare them.</summary>
+    private static ChartPoint[] Measurable(ChartPoint[] source) {
+        var x = ChartMath.ComputationScale(source.Select(point => point.X)); var y = ChartMath.ComputationScale(source.Select(point => point.Y));
+        return x == 1 && y == 1 ? source : source.Select(point => new ChartPoint(point.X / x, point.Y / y)).ToArray();
     }
 
     private static ChartDecimationResult Result(ChartPoint[] source, List<int> selected, ChartDecimationMode mode) {

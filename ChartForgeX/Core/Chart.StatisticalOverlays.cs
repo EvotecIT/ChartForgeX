@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Core;
 
@@ -24,7 +25,7 @@ public sealed partial class Chart {
     /// <returns>The current chart.</returns>
     public Chart AddMeanLine(string label, IEnumerable<ChartPoint> points, ChartAxisSide valueAxis, ChartColor? color = null) {
         var values = StatisticalValues(points, nameof(points));
-        return AddStatisticalAnnotation(values.Average(), null, label, color, 1, valueAxis);
+        return AddStatisticalAnnotation(Mean(values), null, label, color, 1, valueAxis);
     }
 
     /// <summary>
@@ -47,7 +48,7 @@ public sealed partial class Chart {
         var values = StatisticalValues(points, nameof(points));
         values.Sort();
         var middle = values.Count / 2;
-        var median = values.Count % 2 == 0 ? (values[middle - 1] + values[middle]) / 2.0 : values[middle];
+        var median = values.Count % 2 == 0 ? Mean(values.GetRange(middle - 1, 2)) : values[middle];
         return AddStatisticalAnnotation(median, null, label, color, 1, valueAxis);
     }
 
@@ -76,9 +77,11 @@ public sealed partial class Chart {
         if (deviations <= 0) throw new ArgumentOutOfRangeException(nameof(deviations), deviations, "Deviation count must be greater than zero.");
         var values = StatisticalValues(points, nameof(points));
         if (values.Count < 2) throw new ArgumentException("Standard deviation bands require at least two points.", nameof(points));
-        var mean = values.Average();
-        var variance = values.Sum(value => (value - mean) * (value - mean)) / values.Count;
-        var distance = Math.Sqrt(variance) * deviations;
+        var scale = ChartMath.ComputationScale(values);
+        var mean = values.Average(value => value / scale);
+        var variance = values.Sum(value => (value / scale - mean) * (value / scale - mean)) / values.Count;
+        var distance = Math.Sqrt(variance) * deviations * scale;
+        mean *= scale;
         return AddStatisticalAnnotation(mean - distance, mean + distance, label, color, opacity, valueAxis);
     }
 
@@ -89,6 +92,11 @@ public sealed partial class Chart {
             FollowsSeriesValueAxis = true, ValueAxis = valueAxis, UsesThemeColor = !color.HasValue && !endValue.HasValue
         });
         return this;
+    }
+
+    private static double Mean(List<double> values) {
+        var scale = ChartMath.ComputationScale(values);
+        return values.Average(value => value / scale) * scale;
     }
 
     private static List<double> StatisticalValues(IEnumerable<ChartPoint> points, string parameterName) {

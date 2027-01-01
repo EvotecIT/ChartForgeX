@@ -321,8 +321,15 @@ public Func<double, string>? LabelFormatter {
     /// <summary>Copies the axis's authored policy and detaches its explicit label collection.</summary>
     internal ChartAxis Clone() {
         var copy = (ChartAxis)MemberwiseClone();
-        copy.Labels = new List<ChartAxisLabel>(Labels);
+        copy.Labels = Labels is ChartPreparedAxisLabels ? new ChartPreparedAxisLabels(Labels) : new List<ChartAxisLabel>(Labels);
         copy._grid = _grid?.Clone();
+        return copy;
+    }
+
+    /// <summary>Copies the axis for one drawing, which finds its explicit labels by index instead of reading all of them for every value.</summary>
+    internal ChartAxis PreparedClone() {
+        var copy = Clone();
+        copy.Labels = new ChartPreparedAxisLabels(Labels);
         return copy;
     }
 

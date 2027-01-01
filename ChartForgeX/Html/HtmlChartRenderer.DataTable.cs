@@ -81,8 +81,8 @@ public sealed partial class HtmlChartRenderer {
     }
 
     private static IEnumerable<string?[]> DataTableRows(Chart chart, ChartSeries series, IReadOnlyDictionary<string, string> stateLabels) {
-        string Coordinate(double value) => ChartAxisValueFormatter.FindExplicitLabel(ChartCartesianOrientation.CategoryLabels(chart), value)
-            ?? ChartAxisValueFormatter.Format(ChartCartesianOrientation.CategoryAxis(chart), value);
+        var names = new ChartAxisLabelIndex(ChartCartesianOrientation.CategoryLabels(chart)); var categoryAxis = ChartCartesianOrientation.CategoryAxis(chart);
+        string Coordinate(double value) => names.Find(value) ?? ChartAxisValueFormatter.Format(categoryAxis, value);
         var written = series.AdditionalValueAxis?.Axis.ValueFormat
             ?? (series.ValueAxis == ChartAxisSide.Secondary ? ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis).ValueFormat : null);
         string Value(double value) => written != null ? chart.Options.WithUnit(written.Format(value), written)
