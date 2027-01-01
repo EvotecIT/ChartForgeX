@@ -152,6 +152,8 @@ internal static partial class ChartTimeScale {
 
     private static bool ShowsFractions(ChartAxis axis, IReadOnlyList<double>? ticks) {
         if (!axis.HasFixedTicks || ticks == null) return false;
+        // OLE dates before 1899-12-30 count their time of day backwards, which only the whole-second path reads.
+        foreach (var tick in ticks) if (tick < 0) return false;
         for (var index = 1; index < ticks.Count; index++) if (Math.Abs(ticks[index] - ticks[index - 1]) < DaysPerSecond * .999) return true;
         return false;
     }

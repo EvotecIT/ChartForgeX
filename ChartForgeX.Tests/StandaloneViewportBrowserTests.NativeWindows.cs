@@ -103,9 +103,14 @@ public sealed partial class StandaloneViewportBrowserTests {
                 "nodes=>nodes.map(node=>({value:Number(node.dataset.cfxAxisValue),text:node.textContent}))")).EnumerateArray().ToArray();
             Assert.True(captions.Length >= 2, "The native " + axis + " window must caption at least two ticks.");
             Assert.Equal(captions, painted.Select(tick => tick.GetProperty("text").GetString()));
-            if (metadata.RootElement.GetProperty("dataProjection").TryGetProperty(axis, out var projection))
-                Assert.Equal(projection.GetProperty("displayTicks").EnumerateArray().Select(tick => Math.Round(tick.GetProperty("value").GetDouble(), 9)),
-                    painted.Select(tick => Math.Round(tick.GetProperty("value").GetDouble(), 9)));
+            if (metadata.RootElement.GetProperty("dataProjection").TryGetProperty(axis, out var projection)) {
+                var expected = projection.GetProperty("displayTicks").EnumerateArray().Select(tick => tick.GetProperty("value").GetDouble()).ToArray();
+                var actual = painted.Select(tick => tick.GetProperty("value").GetDouble()).ToArray();
+                // Relative to the ticks' own span, so that very small values compare too.
+                var tolerance = (expected.Max() - expected.Min()) * 1e-9;
+                Assert.Equal(expected.Length, actual.Length);
+                Assert.All(expected.Zip(actual), pair => Assert.InRange(pair.Second, pair.First - tolerance, pair.First + tolerance));
+            }
         }
         AssertNoConsoleErrors(session);
     }

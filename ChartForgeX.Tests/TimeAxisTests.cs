@@ -458,6 +458,14 @@ public sealed class TimeAxisTests {
     }
 
     [Fact]
+    public void TicksBeforeTheOleEpoch_KeepTheirTimeOfDay() {
+        // OLE dates before 1899-12-30 count the time forwards from a negative day: -1.25 is 06:00 on 29 December.
+        var ticks = new[] { -1.25 - .1 / 86400, -1.25 };
+        var axis = new ChartAxis().TimeScale().SetTickValues(ticks);
+        Assert.StartsWith("06:00", ChartTimeScale.FormatAmongTicks(axis, -1.25, ticks));
+    }
+
+    [Fact]
     public void MillisecondTicks_ShowTheirMilliseconds() {
         var axis = new ChartAxis().TimeScale().TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond));
         var start = Day.AddHours(12);
