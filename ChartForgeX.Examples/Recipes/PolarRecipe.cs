@@ -7,7 +7,7 @@ public static class PolarRecipe {
         if (variant is "angular-reversal" or "compact-angular-reversal") return Reversed();
         var observed = new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.Polar,
             Enumerable.Range(0, 6).Select(index => new ChartPoint(index * Math.PI / 3, 25 + index * 7)));
-        var chart = Chart.Create().AddSeries(observed).XAxis(axis => axis.LabelFormatter = Degrees);
+        var chart = new Chart().Series(observed).XAxis(axis => axis.LabelFormatter = Degrees);
         if (variant == "options") {
             chart.Options.YAxis.Bounds(0, 100);
             chart.Options.YAxis.TickCount = 6;
@@ -24,9 +24,9 @@ public static class PolarRecipe {
             angles.Select((angle, index) => new ChartPoint(angle, readings[index])));
         var target = new ChartSeries(new ChartSeriesId("target"), "Expected", ChartSeriesKind.Polar,
             angles.Select((angle, index) => new ChartPoint(angle, expected[index])));
-        return Chart.Create().YAxis(y => y.Bounds(0, 100)).DataLabels(false)
+        return new Chart().YAxis(y => y.Bounds(0, 100)).DataLabels(false)
             .XAxis(axis => { axis.LabelFormatter = Degrees; axis.Reversed(); })
-            .AddSeries(observed).AddSeries(target);
+            .Series(observed).Series(target);
     }
 
     private static string Degrees(double angle) => (angle * 180 / Math.PI).ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "°";

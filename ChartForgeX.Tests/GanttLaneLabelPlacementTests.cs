@@ -147,8 +147,8 @@ public sealed class GanttLaneLabelPlacementTests {
     [InlineData(ChartDataLabelPlacement.Above)]
     [InlineData(ChartDataLabelPlacement.Inside)]
     public void ExplicitPlacementKeepsItsLocalSideAndAuthoredSmallFontAndColor(ChartDataLabelPlacement placement) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(760, 400).ShowHeader(false).Legend(false)
-            .DataLabels().StateCategories(States()).AddGanttLane("Delivery", new[] {
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(760, 400).ShowHeader(false).Legend(false)
+            .DataLabels().StateCategories(States()).GanttLane("Delivery", new[] {
                 new ChartGanttLaneItem(Start.AddHours(1), Start.AddHours(3), "up", "Batch 01", "Complete original detail")
             });
         chart.Options.XAxis.Bounds(Start.AddHours(-1).ToOADate(), Start.AddHours(10).ToOADate());
@@ -173,8 +173,8 @@ public sealed class GanttLaneLabelPlacementTests {
     [InlineData(2, ThemeMode.Light)]
     [InlineData(2, ThemeMode.Dark)]
     public void ALabelBesideATaskIsReadableOnWhatItCovers(double end, ThemeMode mode) {
-        var chart = Chart.Create().Size(640, 240).ThemeMode(mode).DataLabels()
-            .AddGanttTask("Build", 1, end, 1, color: mode == ThemeMode.Light ? ChartColor.Black : ChartColor.White);
+        var chart = new Chart().Size(640, 240).ThemeMode(mode).DataLabels()
+            .GanttTask("Build", 1, end, 1, color: mode == ThemeMode.Light ? ChartColor.Black : ChartColor.White);
         chart.Options.XAxis.Bounds(1, 5);
         chart.Series[0].DataLabelPlacement(ChartDataLabelPlacement.Right);
         var prepared = Prepare(chart);
@@ -187,14 +187,14 @@ public sealed class GanttLaneLabelPlacementTests {
     }
 
     private static Chart DenseChart(int width, double fontSize, ThemeMode mode) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, width == 390 ? 360 : 440)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, width == 390 ? 360 : 440)
             .Title("Overlapping operating batches").DataLabels().StateCategories(States());
         chart.Options.DataLabelStyle.FontSize(fontSize);
         for (var lane = 0; lane < 2; lane++) {
             var items = Enumerable.Range(0, 8).Select(index => new ChartGanttLaneItem(Start.AddMinutes(index * 30 + lane * 15),
                 Start.AddMinutes(index * 30 + lane * 15 + 90), new[] { "up", "degraded", "down" }[index % 3],
                 "Regional processing batch " + (index + 1).ToString("00", CultureInfo.InvariantCulture), "Complete authored batch detail " + index)).ToArray();
-            chart.AddGanttLane(lane == 0 ? "Primary delivery and recovery operations" : "Secondary delivery and validation operations",
+            chart.GanttLane(lane == 0 ? "Primary delivery and recovery operations" : "Secondary delivery and validation operations",
                 items, group: "Production workflow window", summary: "8 authored batches", id: new ChartSeriesId("gantt-" + lane));
             chart.Series[lane].ObservationIds(Enumerable.Range(0, 8).Select(index => new ChartObservationId($"lane-{lane}-batch-{index}")));
         }

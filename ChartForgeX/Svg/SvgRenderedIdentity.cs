@@ -65,7 +65,8 @@ internal static class SvgRenderedIdentity {
     }
 
     private static bool IsGeneratedIdReference(string svg, int index, int idLength) {
-        if (HasPrefix(svg, index, "id=\"") || HasPrefix(svg, index, "url(#") || HasPrefix(svg, index, "href=\"#")) return true;
+        if (HasPrefix(svg, index, "id=\"") || HasPrefix(svg, index, "url(#") || HasPrefix(svg, index, "href=\"#")
+            || HasPrefix(svg, index, SvgForcedColors.Scope + "=\"") || HasPrefix(svg, index, Rendering.VisualSceneSvgRenderer.TextureScope + "=\"")) return true;
         if (HasPrefix(svg, index, "#") && index + idLength < svg.Length && svg[index + idLength] == ' ') return true;
         if (IsMotionKeyframeReference(svg, index, idLength)) return true;
 

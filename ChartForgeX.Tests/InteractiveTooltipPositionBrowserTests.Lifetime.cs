@@ -17,7 +17,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [InlineData(HtmlChartTooltipAnchor.Chart)]
     public async Task SwitchingFromShownToDelayedTargetKeepsTimingOwnership(HtmlChartTooltipAnchor anchor) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.DelayMilliseconds = 180;
             options.Tooltip.Position.Anchor = anchor;
@@ -45,7 +45,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     public async Task DelayUsesLatestPointerAndLiveAnchorWhileFocusAndPinsAreImmediate(HtmlChartTooltipAnchor anchor) {
         if (!Enabled) return;
         var placements = new[] { HtmlChartTooltipPlacement.BottomRight, HtmlChartTooltipPlacement.TopLeft };
-        await using var session = await OpenAsync(Observations(true).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(true).ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.DelayMilliseconds = 360;
             options.Tooltip.Range = HtmlChartTooltipRange.WithinDistance(60);
@@ -137,7 +137,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     public async Task PinnedReadoutFollowsContainedAndPageScrollResizeAndZoom(HtmlChartTooltipAnchor anchor) {
         if (!Enabled) return;
         var placements = new[] { HtmlChartTooltipPlacement.BottomRight, HtmlChartTooltipPlacement.TopLeft };
-        await using var session = await OpenAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Observations(false).ToInteractiveHtml(options => {
             options.Tooltip.Position.Anchor = anchor;
             options.Tooltip.Position.Placements = placements;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks);
@@ -211,10 +211,10 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [BrowserFact]
     public async Task ExactLineSummaryUsesItsCanonicalNativeGeometry() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 440).Theme(VisualTheme.Graphite())
+        var chart = new Chart().Size(800, 440).Theme(VisualTheme.Graphite())
             .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Reading", new[] { new ChartPoint(3, 3), new ChartPoint(5, 7), new ChartPoint(7, 3) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Line("Reading", new[] { new ChartPoint(3, 3), new ChartPoint(5, 7), new ChartPoint(7, 3) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
             options.Tooltip.Position.Placements = new[] { HtmlChartTooltipPlacement.BottomRight };
@@ -233,9 +233,9 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [BrowserFact]
     public async Task MovingNearAContainingHostEdgeKeepsTheReadoutSizeStable() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 440).Theme(VisualTheme.Graphite())
+        var chart = new Chart().Size(800, 440).Theme(VisualTheme.Graphite())
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddScatter("Median processing duration for exported jobs", new[] { new ChartPoint(3, 5), new ChartPoint(9.5, 5) });
+            .Scatter("Median processing duration for exported jobs", new[] { new ChartPoint(3, 5), new ChartPoint(9.5, 5) });
         var fragment = chart.ToInteractiveHtmlFragment(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.Position.Placements = new[] { HtmlChartTooltipPlacement.BottomRight };
@@ -262,7 +262,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         var page = session.Page;
         await InstallListenerProbeAsync(page);
         var unmounted = await ListenerStateAsync(page);
-        await page.SetContentAsync(new[] { Observations(false), Observations(true) }.ToInteractiveHtmlDashboardPage(options => {
+        await page.SetContentAsync(new[] { Observations(false), Observations(true) }.ToInteractiveHtmlDashboard(options => {
             options.IncludeResetButton = false;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
@@ -319,7 +319,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         var page = session.Page;
         await InstallListenerProbeAsync(page);
         var unmounted = await ListenerStateAsync(page);
-        await page.SetContentAsync(Observations(false).ToInteractiveHtmlPage(options => {
+        await page.SetContentAsync(Observations(false).ToInteractiveHtml(options => {
             options.IncludeResetButton = false;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;

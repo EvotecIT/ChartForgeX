@@ -724,13 +724,6 @@ internal static partial class SvgRasterRenderer {
     private static RasterFillRule FillRule(string value) =>
         string.Equals(value, "evenodd", StringComparison.OrdinalIgnoreCase) ? RasterFillRule.EvenOdd : RasterFillRule.NonZero;
 
-    private static IReadOnlyList<double>? ScaledDashArray(IReadOnlyList<double>? dashArray, double scale) {
-        if (dashArray == null || dashArray.Count == 0) return null;
-        var scaled = new double[dashArray.Count];
-        for (var i = 0; i < dashArray.Count; i++) scaled[i] = dashArray[i] * scale;
-        return scaled;
-    }
-
     private static double DistanceSquared(ChartPoint a, ChartPoint b) {
         var dx = a.X - b.X;
         var dy = a.Y - b.Y;

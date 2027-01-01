@@ -20,8 +20,8 @@ var theme = VisualTheme.Graphite();
 #endregion
 
 var revenue = new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Donut, Observations());
-var chart = Chart.Create().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other")
-    .AddSeries(revenue);
+var chart = new Chart().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other")
+    .Series(revenue);
 
 #region Output
 var context = new VisualRenderContext(
@@ -30,7 +30,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class DonutRecipe {

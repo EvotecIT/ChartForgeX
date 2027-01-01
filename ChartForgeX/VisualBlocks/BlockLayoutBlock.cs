@@ -34,23 +34,20 @@ public sealed partial class BlockLayoutBlock : VisualBlock<BlockLayoutBlock> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Block layout" : Title);
 
-    /// <summary>Creates a block layout.</summary>
-    public static BlockLayoutBlock Create() => new();
-
     /// <summary>Adds a visible block item.</summary>
-    public BlockLayoutBlock AddItem(string id, string label, int columnSpan = 1, BlockLayoutShape shape = BlockLayoutShape.Rectangle) {
+    public BlockLayoutBlock Item(string id, string label, int columnSpan = 1, BlockLayoutShape shape = BlockLayoutShape.Rectangle) {
         _items.Add(new BlockLayoutItem(id, label, columnSpan, shape, false));
         return this;
     }
 
     /// <summary>Adds an invisible spacer that occupies one or more columns.</summary>
-    public BlockLayoutBlock AddSpace(int columnSpan = 1) {
+    public BlockLayoutBlock Space(int columnSpan = 1) {
         _items.Add(new BlockLayoutItem("space-" + _items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), string.Empty, columnSpan, BlockLayoutShape.Rectangle, true));
         return this;
     }
 
     /// <summary>Adds an edge between two visible block items.</summary>
-    public BlockLayoutBlock AddEdge(string sourceId, string targetId, string label = "", bool directed = true) {
+    public BlockLayoutBlock Edge(string sourceId, string targetId, string label = "", bool directed = true) {
         _edges.Add(new BlockLayoutEdge(sourceId, targetId, label, directed));
         return this;
     }

@@ -18,12 +18,12 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = TopologyChart.Create().Id("maintenance-boundary").Title("Maintenance boundary")
+var chart = new TopologyChart().Id("maintenance-boundary").Title("Maintenance boundary")
     .Viewport(new TopologyViewport(390, 400, 28)).Theme(VisualTheme.Graphite()).ThemeMode(mode);
 chart.DefaultRenderOptions(new TopologyRenderOptions { FitContentToViewport = true });
-chart.AddNode("gateway", "Gateway", 80, 130, width: 180, height: 90);
-chart.AddNode("worker", "Worker", 460, 130, width: 180, height: 90);
-chart.AddEdge("dispatch", "gateway", "worker", "Dispatch");
+chart.Node("gateway", "Gateway", 80, 130, n => n.Width(180).Height(90));
+chart.Node("worker", "Worker", 460, 130, n => n.Width(180).Height(90));
+chart.Edge("dispatch", "gateway", "worker", "Dispatch");
 
 #region Output
 var context = new VisualRenderContext(
@@ -32,5 +32,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtml());
 #endregion

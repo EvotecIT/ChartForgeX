@@ -19,7 +19,7 @@ public sealed partial class MermaidArchitectureAlignmentTests {
     }
 
     private static async Task ObserveAlignedAsync(VisualArtifact artifact, bool dark, int width, string consumer) {
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 800);
         var name = "architecture-alignments-" + consumer + "-" + width + (dark ? "-dark" : "-light"); Capture(artifact, name);
         var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY"); var host = session.Page.Locator("[data-cfx-html-sizing='preserve-size']");
         if (!string.IsNullOrWhiteSpace(output)) {

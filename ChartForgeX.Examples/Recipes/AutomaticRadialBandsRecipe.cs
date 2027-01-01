@@ -3,7 +3,7 @@ public static class AutomaticRadialBandsRecipe {
     /// <summary>Creates immutable allocation without assigning or changing authored RadialBand values.</summary>
     public static Chart Create(string variant = "automatic-rings", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("automatic-rings" or "compact-automatic-rings")) throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().XLabels("Subscriptions", "Consulting", "Support")
+        var chart = new Chart().XLabels("Subscriptions", "Consulting", "Support")
             .RadialBandAllocation(new ChartRadialBandAllocation(.2, .04)).Pie(p => p.ShowCenterLabel(false).SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent));
         var values = new[] { new[] { 50d, 30, 20 }, new[] { 90d, 45, 15 }, new[] { 110d, 66, 44 } };
         for (var index = 0; index < values.Length; index++) {
@@ -15,7 +15,7 @@ public static class AutomaticRadialBandsRecipe {
                 series.DataLabelPlacement = ChartDataLabelPlacement.Outside;
                 series.PointSliceRadiusRatio(0, .35).PointSliceRadiusRatio(1, .7).PointSliceRadiusRatio(2, 1);
             }
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         return chart;
     }

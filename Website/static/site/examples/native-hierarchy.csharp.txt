@@ -37,7 +37,7 @@ static Chart CreateChart(ChartSeriesKind kind, ThemeMode mode) {
     treemap.PointColors.AddRange(source.PointColors);
     treemap.PointFillPatterns.AddRange(source.PointFillPatterns);
     foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);
-    return Chart.Create().Size(800, 505).DataLabels().AddSeries(treemap)
+    return new Chart().Size(800, 505).DataLabels().Series(treemap)
         .ValueFormat(sunburst.Options.ValueFormat);
 }
 
@@ -66,7 +66,7 @@ public static class SunburstRecipe {
             new ChartHierarchyItem("reserve", "Reserve", "operations", 0)
         };
         var allocation = ChartSeries.CreateSunburst(new ChartSeriesId("allocation-source"), "Allocated work", items);
-        var chart = Chart.Create().DataLabels().AddSeries(allocation);
+        var chart = new Chart().DataLabels().Series(allocation);
         if (configured) {
             var colors = VisualTheme.Graphite().Resolve(mode);
             var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);

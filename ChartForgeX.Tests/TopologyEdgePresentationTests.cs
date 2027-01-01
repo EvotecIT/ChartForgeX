@@ -39,7 +39,7 @@ public sealed class TopologyEdgePresentationTests {
         var chart = Sites();
         chart.UpdateEdge("link", e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText("Inferred from KCC connection objects"));
         chart.Edges.Single(edge => edge.Id == "link").Tooltip = "London to Paris";
-        chart.Legend(TopologyLegend.Create("Legend").AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+        chart.Legend(new TopologyLegend("Legend").EdgeKind("Replication", TopologyEdgeKind.Replication));
         var document = XDocument.Parse(chart.Prepare(Options()).ToSvg());
         var edge = Edge(document, "link");
         Assert.Equal("assumed", (string?)edge.Attribute("data-edge-evidence"));
@@ -58,8 +58,8 @@ public sealed class TopologyEdgePresentationTests {
     [Fact]
     public void StripesTileTheRouteInEveryColourWithLegendEntries() {
         var chart = Sites();
-        chart.AddEdgeStripe("link", ChartColor.FromHex("#2563EB"), "IP").AddEdgeStripe("link", ChartColor.FromHex("#F97316"), "SMTP").AddEdgeStripe("link", ChartColor.FromHex("#16A34A"));
-        chart.Legend(TopologyLegend.Create("Legend"));
+        chart.EdgeStripe("link", ChartColor.FromHex("#2563EB"), "IP").EdgeStripe("link", ChartColor.FromHex("#F97316"), "SMTP").EdgeStripe("link", ChartColor.FromHex("#16A34A"));
+        chart.Legend(new TopologyLegend("Legend"));
         var prepared = chart.Prepare(Options());
         var document = XDocument.Parse(prepared.ToSvg());
         var edge = Edge(document, "link");
@@ -82,7 +82,7 @@ public sealed class TopologyEdgePresentationTests {
     [Fact]
     public void AssumedStripesKeepAGapAfterEveryBand() {
         var chart = Sites();
-        chart.AddEdgeStripe("link", ChartColor.FromHex("#2563EB")).AddEdgeStripe("link", ChartColor.FromHex("#F97316")).UpdateEdge("link", e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText(null));
+        chart.EdgeStripe("link", ChartColor.FromHex("#2563EB")).EdgeStripe("link", ChartColor.FromHex("#F97316")).UpdateEdge("link", e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText(null));
         var document = XDocument.Parse(chart.Prepare(Options()).ToSvg());
         Assert.All(Edge(document, "link").Descendants().Where(element => Role(element) == "topology-edge-stripe"),
             stripe => Assert.Equal("8 16", (string?)stripe.Attribute("stroke-dasharray")));
@@ -95,7 +95,7 @@ public sealed class TopologyEdgePresentationTests {
     public void ChipsSitOnTheRouteClearOfNodesLabelsAndEachOther() {
         var chart = Sites();
         chart.UpdateEdge("link", e => e.SourceLabel("London uplink").TargetLabel("Paris edge"));
-        chart.AddEdgeChip("link", "cost 100").AddEdgeChip("link", "lag 4m", Tone.Warning).AddEdgeChip("link", "15.4W", Tone.Success);
+        chart.EdgeChip("link", "cost 100").EdgeChip("link", "lag 4m", Tone.Warning).EdgeChip("link", "15.4W", Tone.Success);
         var options = Options(); options.IncludeEdgeLabelBackplates = true;
         var prepared = chart.Prepare(options);
         var document = XDocument.Parse(prepared.ToSvg());
@@ -116,7 +116,7 @@ public sealed class TopologyEdgePresentationTests {
 
     [Fact]
     public void ChipsWithRoomAreCentredOnTheirRoute() {
-        var chart = Sites().AddEdgeChip("link", "cost 100");
+        var chart = Sites().EdgeChip("link", "cost 100");
         var document = XDocument.Parse(chart.Prepare(Options()).ToSvg());
         var chip = Rect(document.Descendants().Single(element => Role(element) == "topology-edge-chip-surface"));
         var route = Points((string?)Edge(document, "link").Descendants().First(element => Role(element) == "topology-edge-line").Attribute("d"));
@@ -125,9 +125,9 @@ public sealed class TopologyEdgePresentationTests {
 
     [Fact]
     public void ChipsWithoutAFreePlaceAreOmittedWithADiagnostic() {
-        var chart = TopologyChart.Create().Id("tight").Viewport(new TopologyViewport(330, 100, 0)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 10, 10).AddNode("b", "B", 150, 10)
-            .AddEdge("a-b", "a", "b").AddEdgeChip("a-b", "a long replication value").AddEdgeChip("a-b", "another long value");
+        var chart = new TopologyChart().Id("tight").Viewport(new TopologyViewport(330, 100, 0)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("a", "A", 10, 10).Node("b", "B", 150, 10)
+            .Edge("a-b", "a", "b").EdgeChip("a-b", "a long replication value").EdgeChip("a-b", "another long value");
         var prepared = chart.Prepare(Options());
         var document = XDocument.Parse(prepared.ToSvg());
         Assert.DoesNotContain(document.Descendants(), element => Role(element) == "topology-edge-chip");
@@ -152,8 +152,8 @@ public sealed class TopologyEdgePresentationTests {
 
     [Fact]
     public void EdgePresentationSurvivesAnInterchangeRoundTrip() {
-        var chart = Sites().AddEdgeStripe("link", ChartColor.FromHex("#2563EB"), "IP, primary").AddEdgeStripe("link", ChartColorText.Parse("rgb(249, 115, 22)")!.Value)
-            .AddEdgeChip("link", "cost 100|a", Tone.Warning, "server").UpdateEdge("link", e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText("KCC, inferred"))
+        var chart = Sites().EdgeStripe("link", ChartColor.FromHex("#2563EB"), "IP, primary").EdgeStripe("link", ChartColorText.Parse("rgb(249, 115, 22)")!.Value)
+            .EdgeChip("link", "cost 100|a", Tone.Warning, "server").UpdateEdge("link", e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText("KCC, inferred"))
             .UpdateEdge("link", e => e.UplinkEnd(TopologyEdgeEnd.Target));
         chart.Edges[0].Metadata["owner"] = "ops";
         var restored = VisualArtifactInterchangeEnvelope.FromJson(chart.Prepare(Options()).ToInterchangeEnvelope().ToJson()).ToTopologyChart();
@@ -167,11 +167,11 @@ public sealed class TopologyEdgePresentationTests {
         Assert.Equal(new[] { "owner" }, edge.Metadata.Keys.Where(key => !key.StartsWith("layout.", StringComparison.Ordinal)));
     }
 
-    internal static TopologyChart Sites() => TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(900, 420, 30))
+    internal static TopologyChart Sites() => new TopologyChart().Id("sites").Viewport(new TopologyViewport(900, 420, 30))
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight).Legend((TopologyLegend?)null)
-        .AddAutoNode("lon", "London", TopologyNodeKind.Location, TopologyHealthStatus.Healthy)
-        .AddAutoNode("par", "Paris", TopologyNodeKind.Location, TopologyHealthStatus.Healthy)
-        .AddEdge("link", "lon", "par", kind: TopologyEdgeKind.Replication, status: TopologyHealthStatus.Healthy);
+        .Node("lon", "London", n => n.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy))
+        .Node("par", "Paris", n => n.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy))
+        .Edge("link", "lon", "par", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy));
 
     internal static TopologyRenderOptions Options() => new() { FitContentToViewport = false };
 

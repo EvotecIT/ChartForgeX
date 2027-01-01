@@ -84,9 +84,6 @@ public sealed class ChartTable : FactualVisualBlock<ChartTable> {
     /// <summary>Gets the optional status column index.</summary>
     public int? StatusColumnIndex => _statusColumnIndex;
 
-    /// <summary>Creates a new chart table.</summary>
-    public static ChartTable Create() => new();
-
     /// <summary>Adds columns from header text.</summary>
     internal ChartTable SetColumns(params string[] headers) {
         if (headers == null) throw new ArgumentNullException(nameof(headers));
@@ -99,8 +96,8 @@ public sealed class ChartTable : FactualVisualBlock<ChartTable> {
     }
 
     /// <summary>Adds one table column.</summary>
-    public ChartTable AddColumn(string header, TextAlignment alignment = TextAlignment.Left, double? width = null, string? format = null) {
-        if (_rows.Count > 0) throw new InvalidOperationException("Table columns cannot be added after rows have been populated. Use WithColumns to replace the full column set with the same count.");
+    public ChartTable Column(string header, TextAlignment alignment = TextAlignment.Left, double? width = null, string? format = null) {
+        if (_rows.Count > 0) throw new InvalidOperationException("Table columns cannot be added after rows have been populated. Call Columns to replace the full column set with the same count.");
         AddColumnCore(header, alignment, width, format);
         return this;
     }
@@ -112,7 +109,7 @@ public sealed class ChartTable : FactualVisualBlock<ChartTable> {
     }
 
     /// <summary>Adds a table row.</summary>
-    public ChartTable AddRow(params object?[] values) {
+    public ChartTable Row(params object?[] values) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         if (_columns.Count == 0) throw new InvalidOperationException("Define table columns before adding rows.");
         if (values.Length != _columns.Count) throw new ArgumentException("Row value count must match table column count.", nameof(values));
@@ -262,23 +259,20 @@ public sealed class ChartList : FactualVisualBlock<ChartList> {
     /// <summary>Gets or sets whether compact row sizing is used.</summary>
     public bool Dense { get; set; }
 
-    /// <summary>Creates a new chart list.</summary>
-    public static ChartList Create() => new();
-
     /// <summary>Adds a list item.</summary>
-    public ChartList AddItem(string text, string? value = null) {
+    public ChartList Item(string text, string? value = null) {
         _items.Add(new ChartListItem(text, value));
         return this;
     }
 
     /// <summary>Adds a status-colored list item.</summary>
-    public ChartList AddStatusItem(string text, Tone tone, string? value = null) {
+    public ChartList StatusItem(string text, Tone tone, string? value = null) {
         _items.Add(new ChartListItem(text, value) { Tone = tone });
         return this;
     }
 
     /// <summary>Adds a checklist item.</summary>
-    public ChartList AddCheckItem(string text, bool isChecked, string? value = null) {
+    public ChartList CheckItem(string text, bool isChecked, string? value = null) {
         _items.Add(new ChartListItem(text, value) { IsChecked = isChecked });
         Marker = VisualListMarker.Check;
         return this;
@@ -339,9 +333,6 @@ public sealed class RadialMetricCard : FactualVisualBlock<RadialMetricCard> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Label.Length == 0 ? base.AccessibleName : Label);
 
-    /// <summary>Creates a new radial metric card.</summary>
-    public static RadialMetricCard Create() => new();
-
     /// <summary>Sets the primary center metric label and value.</summary>
     public RadialMetricCard Metric(string label, object? value, string? format = null) {
         Label = label ?? throw new ArgumentNullException(nameof(label));
@@ -353,28 +344,28 @@ public sealed class RadialMetricCard : FactualVisualBlock<RadialMetricCard> {
     internal RadialMetricCard SetLayers(IEnumerable<ChartRadialLayer> layers) {
         if (layers == null) throw new ArgumentNullException(nameof(layers));
         _layers.Clear();
-        foreach (var layer in layers) AddLayer(layer);
+        foreach (var layer in layers) Layer(layer);
         return this;
     }
 
     /// <summary>Replaces all radial layers using a fluent layer collection builder.</summary>
     internal RadialMetricCard SetLayers(Func<ChartRadialLayers, ChartRadialLayers> configure) {
         if (configure == null) throw new ArgumentNullException(nameof(configure));
-        var layers = configure(ChartRadialLayers.Create()) ?? throw new InvalidOperationException("Radial metric layer configuration cannot return null.");
+        var layers = configure(new ChartRadialLayers()) ?? throw new InvalidOperationException("Radial metric layer configuration cannot return null.");
         return SetLayers(layers);
     }
 
     /// <summary>Adds one radial layer.</summary>
-    public RadialMetricCard AddLayer(ChartRadialLayer layer) {
+    public RadialMetricCard Layer(ChartRadialLayer layer) {
         _layers.Add(layer ?? throw new ArgumentNullException(nameof(layer)));
         return this;
     }
 
     /// <summary>Adds one radial layer and optionally configures its geometry and styling.</summary>
-    public RadialMetricCard AddLayer(string name, double value, double minimum = 0, double maximum = 100, ChartColor? color = null, Func<ChartRadialLayer, ChartRadialLayer>? configure = null) {
+    public RadialMetricCard Layer(string name, double value, double minimum = 0, double maximum = 100, ChartColor? color = null, Func<ChartRadialLayer, ChartRadialLayer>? configure = null) {
         var layer = ChartRadialLayer.Create(name, value, minimum, maximum, color);
         if (configure != null) layer = configure(layer) ?? throw new InvalidOperationException("Radial metric layer configuration cannot return null.");
-        return AddLayer(layer);
+        return Layer(layer);
     }
 }
 
@@ -382,7 +373,7 @@ public sealed class RadialMetricCard : FactualVisualBlock<RadialMetricCard> {
 /// A neutral composition surface for charts and visual blocks.
 /// </summary>
 [Fluent]
-public sealed class VisualGrid : ChartForgeX.Rendering.IStaticVisualSource {
+public sealed partial class VisualGrid : ChartForgeX.Rendering.IStaticVisualSource {
     private readonly List<VisualGridItem> _items = new();
     private string _title = string.Empty;
     private string _subtitle = string.Empty;
@@ -454,30 +445,6 @@ public sealed class VisualGrid : ChartForgeX.Rendering.IStaticVisualSource {
 
     /// <summary>Gets grid items.</summary>
     public IReadOnlyList<VisualGridItem> Items => _items;
-
-    /// <summary>Creates a new visual grid.</summary>
-    public static VisualGrid Create() => new();
-
-    /// <summary>Creates a metric-card strip using the standard compact section layout.</summary>
-    public static VisualGrid CreateMetricStrip(string title, IEnumerable<MetricCard> cards, int columns = 4, int panelWidth = 320, int panelHeight = 176) {
-        if (title == null) throw new ArgumentNullException(nameof(title));
-        if (cards == null) throw new ArgumentNullException(nameof(cards));
-        var grid = Create()
-            .Title(title)
-            .Columns(columns)
-            .PanelSize(panelWidth, panelHeight)
-            .Gap(16)
-            .Padding(24);
-        var count = 0;
-        foreach (var card in cards) {
-            if (card == null) throw new ArgumentException("Metric strips cannot contain null cards.", nameof(cards));
-            grid.Add(card);
-            count++;
-        }
-
-        if (count == 0) throw new ArgumentException("Metric strips require at least one metric card.", nameof(cards));
-        return grid;
-    }
 
     /// <summary>Sets a fixed panel size.</summary>
     internal VisualGrid SetPanelSize(int width, int height) { PanelSize = new ChartSize(width, height); return this; }

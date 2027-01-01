@@ -39,6 +39,6 @@ public sealed class InteractiveFrameAlignmentTests {
             .RenderFragment(Chart(), options => options.FrameAlignment = (HtmlChartFrameAlignment)42));
     }
 
-    internal static Chart Chart() => ChartForgeX.Core.Chart.Create().Size(480, 240).Title("Frame alignment")
-        .AddLine("Series", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3), new ChartPoint(2, 2) });
+    internal static Chart Chart() => new ChartForgeX.Core.Chart().Size(480, 240).Title("Frame alignment")
+        .Line("Series", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3), new ChartPoint(2, 2) });
 }

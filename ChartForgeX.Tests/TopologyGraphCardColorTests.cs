@@ -14,10 +14,10 @@ public sealed class TopologyGraphCardColorTests {
     [InlineData(TopologyNodeDisplayMode.Icon)]
     [InlineData(TopologyNodeDisplayMode.Tile)]
     public void ProjectionKeepsThemeDefaultsImplicitAndAuthoredFillsExplicit(TopologyNodeDisplayMode display) {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("default", "Default", 0, 0).UpdateNode("default", n => n.DisplayMode(display).Badge(null))
-            .AddNode("white", "White", 160, 0, backgroundColor: ChartColor.FromHex("#FFFFFF")).UpdateNode("white", n => n.DisplayMode(display).Badge(null))
-            .AddNode("purple", "Purple", 320, 0, backgroundColor: ChartColor.FromHex("#7C3AED")).UpdateNode("purple", n => n.DisplayMode(display).Badge(null));
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Manual)
+            .Node("default", "Default", 0, 0).UpdateNode("default", n => n.DisplayMode(display).Badge((string?)null))
+            .Node("white", "White", 160, 0, nodeOptions => nodeOptions.BackgroundColor(ChartColor.FromHex("#FFFFFF"))).UpdateNode("white", n => n.DisplayMode(display).Badge((string?)null))
+            .Node("purple", "Purple", 320, 0, nodeOptions => nodeOptions.BackgroundColor(ChartColor.FromHex("#7C3AED"))).UpdateNode("purple", n => n.DisplayMode(display).Badge((string?)null));
 
         var scene = chart.ToGraphScene();
         Assert.Null(scene.Nodes.Single(node => node.Id == "default").Style.BackgroundColor);
@@ -34,19 +34,19 @@ public sealed class TopologyGraphCardColorTests {
     public void StaticCardPaintPreservesTheProjectedThemeWithoutAuthoringIt(string surface) {
         var theme = VisualTheme.Graphite();
         theme = theme.Configure(builder => builder.Light.Surface = ChartForgeX.Primitives.ChartColor.FromHex(surface));
-        var chart = TopologyChart.Create().Theme(theme).AddNode("card", "Card", 0, 0)
-            .UpdateNode("card", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge(null));
+        var chart = new TopologyChart().Theme(theme).Node("card", "Card", 0, 0)
+            .UpdateNode("card", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge((string?)null));
         var implicitScene = chart.ToGraphScene();
         Assert.Null(implicitScene.Nodes[0].Style.BackgroundColor);
         Assert.Equal(ChartForgeX.Primitives.ChartColor.FromHex(surface).ToCss(), implicitScene.Nodes[0].Metadata["topology.cardBackgroundColor"]);
-        var implicitPng = implicitScene.ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; });
+        var implicitPng = implicitScene.ToPng(configure: options => { options.Width = 320; options.Height = 180; });
         chart.Nodes[0].BackgroundColor = ChartColorText.Parse(surface);
-        var explicitPng = chart.ToGraphScene().ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; });
+        var explicitPng = chart.ToGraphScene().ToPng(configure: options => { options.Width = 320; options.Height = 180; });
         Assert.Equal(explicitPng, implicitPng);
         Assert.Null(implicitScene.Nodes[0].Style.BackgroundColor);
         if (surface == "#FFFFFF") {
             implicitScene.Nodes[0].Metadata.Remove("topology.cardBackgroundColor");
-            Assert.Equal(explicitPng, implicitScene.ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; }));
+            Assert.Equal(explicitPng, implicitScene.ToPng(configure: options => { options.Width = 320; options.Height = 180; }));
         }
     }
 
@@ -56,15 +56,15 @@ public sealed class TopologyGraphCardColorTests {
     [InlineData(TopologyNodeDisplayMode.Icon, false)]
     [InlineData(TopologyNodeDisplayMode.Icon, true)]
     public void StaticNonCardPaintRetainsTheProjectedSurfaceWithoutFreezingInteractivePaint(TopologyNodeDisplayMode display, bool dark) {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddNode("node", "Service", 0, 0).UpdateNode("node", n => n.DisplayMode(display).Badge(null));
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Node("node", "Service", 0, 0).UpdateNode("node", n => n.DisplayMode(display).Badge((string?)null));
         var scene = chart.ToGraphScene();
         Assert.Null(scene.Nodes[0].Style.BackgroundColor);
         Assert.Equal("theme", scene.Nodes[0].Metadata["topology.backgroundSource"]);
-        var implicitPng = scene.ToGraphPng(configure: o => { o.Width = 320; o.Height = 180; });
+        var implicitPng = scene.ToPng(configure: o => { o.Width = 320; o.Height = 180; });
         chart.Nodes[0].BackgroundColor = ChartColorText.Parse(chart.Theme.Resolve(chart.ThemeMode).Surface.ToCss());
         var explicitScene = chart.ToGraphScene();
-        Assert.Equal(explicitScene.ToGraphPng(configure: o => { o.Width = 320; o.Height = 180; }), implicitPng);
-        Assert.Contains("--cfx-node-fill:" + chart.Nodes[0].BackgroundColor, scene.ToGraphSvg());
+        Assert.Equal(explicitScene.ToPng(configure: o => { o.Width = 320; o.Height = 180; }), implicitPng);
+        Assert.Contains("--cfx-node-fill:" + chart.Nodes[0].BackgroundColor, scene.ToSvg());
     }
 }

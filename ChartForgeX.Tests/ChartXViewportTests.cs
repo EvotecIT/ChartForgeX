@@ -18,7 +18,7 @@ public sealed class ChartAxisWindowTests {
     public void CrossingPathsRemainPaintedWithoutAnyObservationInsideTheWindow(bool step, bool reversed) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) };
-        if (step) chart.AddStepLine("Observed", points, Blue); else chart.AddLine("Observed", points, Blue);
+        if (step) chart.StepLine("Observed", points, Blue); else chart.Line("Observed", points, Blue);
         chart.Series[0].Markers.Enabled = false;
         chart.Options.XAxis.Reversed = reversed; chart.Options.ClipMarksToPlot = false;
         var prepared = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(3, 7)));
@@ -45,7 +45,7 @@ public sealed class ChartAxisWindowTests {
     public void BreakBeforePreventsAnInventedCrossingWhileRetainingSourceIdentity(bool step) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(10, 8, breakBefore: true) };
-        if (step) chart.AddStepLine("Disconnected", points, Blue); else chart.AddLine("Disconnected", points, Blue);
+        if (step) chart.StepLine("Disconnected", points, Blue); else chart.Line("Disconnected", points, Blue);
         chart.Series[0].Markers.Enabled = false;
         var prepared = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(3, 7)));
         Assert.Equal(2, prepared.Regions.Count(region => region.Role == "point"));
@@ -57,7 +57,7 @@ public sealed class ChartAxisWindowTests {
     [Fact]
     public void ExactWindowClipsEdgeMarkersWithoutAutomaticXExpansionOrPointColorChanges() {
         var chart = Bare().YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 5), new ChartPoint(3, 5), new ChartPoint(7, 5), new ChartPoint(10, 5) }, Blue);
+            .Line("Observed", new[] { new ChartPoint(0, 5), new ChartPoint(3, 5), new ChartPoint(7, 5), new ChartPoint(10, 5) }, Blue);
         chart.Options.ClipMarksToPlot = false;
         chart.Series[0].Markers(markers => { markers.Enabled = true; markers.Radius = 14; });
         var second = new ChartColor(220, 60, 20);
@@ -75,9 +75,9 @@ public sealed class ChartAxisWindowTests {
 
     [Fact]
     public void FullDataYAndSecondaryYRemainFixedWhileXTicksAreRecomputed() {
-        var chart = Chart.Create().Legend(false).ShowGrid(false)
-            .AddLine("Primary", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) })
-            .AddStepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(5, 10), new ChartPoint(10, 1000) });
+        var chart = new Chart().Legend(false).ShowGrid(false)
+            .Line("Primary", new[] { new ChartPoint(0, -100), new ChartPoint(5, 4), new ChartPoint(10, 100) })
+            .StepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(5, 10), new ChartPoint(10, 1000) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         foreach (var series in chart.Series) series.Markers(markers => { markers.Enabled = true; markers.Radius = 9; });
         var full = chart.Prepare(Context());
@@ -101,10 +101,10 @@ public sealed class ChartAxisWindowTests {
     [InlineData(true)]
     public void PlotRegionsClampToVisibleXAndKeepAuthoredBoundsAndAnnotationFacts(bool reversed) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue)
-            .AddPlotRegion(new(new ChartColor(220, 180, 40), xMinimum: 1, xMaximum: 5, yMinimum: 2, yMaximum: 8, opacity: 1, label: "Authored", showLabel: false))
-            .AddPlotRegion(new(ChartColor.Black, xMinimum: 8, xMaximum: 9, label: "Outside", showLabel: false))
-            .AddVerticalLine(9, "Reference");
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue)
+            .PlotRegion(new(new ChartColor(220, 180, 40), xMinimum: 1, xMaximum: 5, yMinimum: 2, yMaximum: 8, opacity: 1, label: "Authored", showLabel: false))
+            .PlotRegion(new(ChartColor.Black, xMinimum: 8, xMaximum: 9, label: "Outside", showLabel: false))
+            .VerticalLine(9, "Reference");
         chart.Series[0].Markers.Enabled = false; chart.Options.XAxis.Reversed = reversed;
         var prepared = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(3, 7)));
         var projection = prepared.XProjection!;
@@ -128,7 +128,7 @@ public sealed class ChartAxisWindowTests {
     [Fact]
     public void PreparationIsDetachedAndOrdinaryPrepareResetsWithoutChangingTheModel() {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue);
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) }, Blue);
         chart.Series[0].Markers.Enabled = false;
         var axis = chart.Options.XAxis;
         var full = chart.Prepare(Context()); var originalSvg = full.ToSvg(); var originalPng = full.ToPng();
@@ -159,12 +159,12 @@ public sealed class ChartAxisWindowTests {
     [InlineData(true, 8, 9d)]
     public void OffWindowReferencesRetainSourceFactsWithoutGuideOrCaptionPaint(bool reversed, double value, double? end) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue);
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue);
         chart.Options.XAxis.Reversed = reversed; chart.Series[0].Markers.Enabled = false;
         var window = new ChartAxisWindow(3, 7);
         var withoutReference = chart.Prepare(Context(), new ChartCartesianViewport(x: window)).ToPng();
-        if (end.HasValue) chart.AddVerticalBand(value, end.Value, "Reference");
-        else chart.AddVerticalLine(value, "Reference");
+        if (end.HasValue) chart.VerticalBand(value, end.Value, "Reference");
+        else chart.VerticalLine(value, "Reference");
         Assert.Contains(chart.Prepare(Context()).Scene.Nodes, node => node.Role == "annotation-label");
         var prepared = chart.Prepare(Context(), new ChartCartesianViewport(x: window));
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role is "annotation-line" or "annotation-band" or "annotation-label" or "annotation-label-backplate");
@@ -183,8 +183,8 @@ public sealed class ChartAxisWindowTests {
     [InlineData(true, 5, 9)]
     public void PartiallyVisibleReferenceBandsUseTheirVisibleIntersection(bool reversed, double start, double end) {
         var chart = Bare().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue)
-            .AddVerticalBand(start, end, "Reference");
+            .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue)
+            .VerticalBand(start, end, "Reference");
         chart.Options.XAxis.Reversed = reversed; chart.Series[0].Markers.Enabled = false;
         var prepared = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(3, 7)));
         var projection = prepared.XProjection!;
@@ -198,7 +198,7 @@ public sealed class ChartAxisWindowTests {
 
     [Fact]
     public void StatefulAxisFormatterResultsAreSharedByFullLayoutVisibleTicksAndPaint() {
-        var chart = Chart.Create().Legend(false).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
+        var chart = new Chart().Legend(false).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) });
         var calls = new Dictionary<double, int>();
         chart.Options.XAxis.LabelFormatter = value => {
             calls[value] = calls.TryGetValue(value, out var count) ? count + 1 : 1;
@@ -221,7 +221,7 @@ public sealed class ChartAxisWindowTests {
         Assert.Contains(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "axis-x-label");
     }
 
-    private static Chart Bare() => Chart.Create().Size(420, 280).Axes(false).ShowGrid(false).Legend(false);
+    private static Chart Bare() => new Chart().Size(420, 280).Axes(false).ShowGrid(false).Legend(false);
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(420, 280)),
         VisualTheme.Graphite(), frame: new VisualFrame(showLegend: false));
     private static string?[] AxisLabels(PreparedVisual prepared, string role) => prepared.Regions.Where(region => region.Role == role).Select(region => region.Label).ToArray();

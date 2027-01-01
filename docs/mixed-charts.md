@@ -26,33 +26,33 @@ step forms, scatter and the other vertical Cartesian families listed in
 or secondary Y axis.
 
 ```csharp
-var chart = Chart.Create()
+var chart = new Chart()
     .XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
     .YAxis(y => y.Title("Requests per hour"))
     .SecondaryYAxis(y => y.Title("Latency (ms)"))
-    .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("requests"), "Requests", volume))
-    .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency", latency).SecondaryAxis())
-    .AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning 100 ms", ChartColor.FromHex("#B45309"))
-    .AddHorizontalBand(150, 250, ChartAxisSide.Secondary, "Critical", ChartColor.FromHex("#B91C1C"), .1)
-    .AddVerticalLine(deployedAt, "Deploy 2026.11.2")
-    .AddVerticalBand(outageStart, outageEnd, "DC01 outage", ChartColor.FromHex("#B91C1C"), .1);
+    .Series(ChartSeries.CreateBar(new ChartSeriesId("requests"), "Requests", volume))
+    .Series(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency", latency).SecondaryAxis())
+    .HorizontalLine(100, ChartAxisSide.Secondary, "Warning 100 ms", ChartColor.FromHex("#B45309"))
+    .HorizontalBand(150, 250, ChartAxisSide.Secondary, "Critical", ChartColor.FromHex("#B91C1C"), .1)
+    .VerticalLine(deployedAt, "Deploy 2026.11.2")
+    .VerticalBand(outageStart, outageEnd, "DC01 outage", ChartColor.FromHex("#B91C1C"), .1);
 ```
 
 ## Thresholds
 
-`AddHorizontalLine` and `AddHorizontalBand` draw on the primary Y axis. The overloads that take a
+`HorizontalLine` and `HorizontalBand` draw on the primary Y axis. The overloads that take a
 `ChartAxisSide` place them on the secondary Y axis instead, in that axis's units, so a latency limit
 can sit over volume columns that own the primary axis. A secondary threshold widens the secondary
 domain when it lies outside the data, and leaves the primary axis unchanged. The same choice is
 available on an authored annotation through `ChartAnnotation.ValueAxis`, for example when it also
 carries a `ChartAnnotationId`.
 
-`AddMeanLine`, `AddMedianLine` and `AddStandardDeviationBand` describe the points you pass in and
+`MeanLine`, `MedianLine` and `StandardDeviationBand` describe the points you pass in and
 take the same choice. Pass the side the series uses, and the statistic is drawn in its units:
 
 ```csharp
-chart.AddMeanLine("Mean error share", errorShare, ChartAxisSide.Secondary)
-     .AddStandardDeviationBand("Usual range", errorShare, ChartAxisSide.Secondary);
+chart.MeanLine("Mean error share", errorShare, ChartAxisSide.Secondary)
+     .StandardDeviationBand("Usual range", errorShare, ChartAxisSide.Secondary);
 ```
 
 Without a side they use the primary axis. Trend and moving-average lines are series, so
@@ -60,7 +60,7 @@ Without a side they use the primary axis. Trend and moving-average lines are ser
 
 ## Event overlays
 
-`AddVerticalLine(DateTime, ...)` and `AddVerticalBand(DateTime, DateTime, ...)` mark events on a time
+`VerticalLine(DateTime, ...)` and `VerticalBand(DateTime, DateTime, ...)` mark events on a time
 axis. They normalize local and unspecified times the same way as `ChartPoint(DateTime, double)`, so
 an event lines up with the observations it explains. The numeric overloads remain for linear and
 category axes.
@@ -102,7 +102,7 @@ These are reported when the chart is prepared or exported, instead of drawing on
 | Combination | Error |
 | --- | --- |
 | A secondary threshold on a chart with no series on the secondary Y axis | `InvalidOperationException`: requires a series owning that axis |
-| A secondary threshold whose only other scale is an additional value axis (`AddValueAxis`) | `InvalidOperationException`, as above; additional axes don't carry thresholds |
+| A secondary threshold whose only other scale is an additional value axis (`ValueAxis`) | `InvalidOperationException`, as above; additional axes don't carry thresholds |
 | A secondary threshold on a horizontal-orientation, sparkline or non-Cartesian chart | `NotSupportedException`: requires a vertical Cartesian chart |
 | `ValueAxis = Secondary` on a vertical line or band | `NotSupportedException` when it is set; events follow the X axis |
 | A schedule, map, matrix, radial or other exclusive family mixed with line or column series | `InvalidOperationException` from the existing combination rules |

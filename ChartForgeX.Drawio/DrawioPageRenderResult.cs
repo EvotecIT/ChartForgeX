@@ -47,7 +47,7 @@ public sealed class DrawioPageRenderResult {
     /// <summary>Rejects omissions and approximations in the projected visible content.</summary>
     /// <exception cref="DrawioFidelityException">The projection reported at least one warning or error.</exception>
     public void ThrowIfLoss() {
-        var loss = Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity != VisualDiagnosticSeverity.Information);
+        var loss = Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity != VisualDiagnosticSeverity.Info);
         if (loss != null) throw new DrawioFidelityException(loss, Diagnostics);
     }
 }

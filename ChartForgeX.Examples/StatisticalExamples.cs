@@ -7,7 +7,7 @@ internal static class StatisticalExamples {
     internal static void Write(string output, ChartRasterScale outputScale) {
         HorizontalStatisticalExamples.Write(output, outputScale);
         void SaveChart(Chart chart, string name) => ExampleArtifactWriter.SaveChart(chart, output, name, outputScale);
-        var latencySpread = Chart.Create()
+        var latencySpread = new Chart()
             .Title("Endpoint Latency Spread")
             .Subtitle("Box plots summarize min, quartiles, median, and max")
             .XAxis(x => x.Title("Probe"))
@@ -17,7 +17,7 @@ internal static class StatisticalExamples {
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms")
             .XLabels("DNS", "TCP", "TLS", "HTTP")
-            .AddBoxPlot("Latency", new[] {
+            .BoxPlot("Latency", new[] {
                 new ChartBoxPlot(1, 18, 24, 31, 38, 48),
                 new ChartBoxPlot(2, 42, 56, 64, 82, 104),
                 new ChartBoxPlot(3, 86, 102, 118, 146, 188),
@@ -32,13 +32,13 @@ internal static class StatisticalExamples {
             new ChartBoxPlotSampleGroup(3, new[] { 42d, 46, 48, 50, 52, 54, 56, 60, 62, 145 })
         }).BoxPlotGroupIds(new[] { new ChartObservationId("dns"), new ChartObservationId("tcp"), new ChartObservationId("tls") })
           .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
-        SaveChart(Chart.Create().Title("Service latency distributions")
+        SaveChart(new Chart().Title("Service latency distributions")
             .Subtitle("Quartiles and IQR whiskers retain individual outlier measurements")
             .XLabels("DNS", "TCP", "TLS").YAxis(y => y.Title("Response time (ms)"))
             .Size(800, 484).Theme(VisualTheme.Graphite()).DataLabels(false)
-            .AddSeries(measurements), "service-latency-iqr-boxplot-light");
+            .Series(measurements), "service-latency-iqr-boxplot-light");
 
-        var exposureClusters = Chart.Create()
+        var exposureClusters = new Chart()
             .Title("Exposure Clusters")
             .Subtitle("Bubble size shows affected assets per cluster")
             .XAxis(x => x.Title("Reachability"))
@@ -46,7 +46,7 @@ internal static class StatisticalExamples {
             .Theme(VisualTheme.Graphite())
             .Size(800, 484)
             .DataLabels()
-            .AddBubble("Assets", new[] {
+            .Bubble("Assets", new[] {
                 new ChartBubble(1.0, 24, 8),
                 new ChartBubble(1.6, 42, 18),
                 new ChartBubble(2.3, 31, 42),
@@ -69,7 +69,7 @@ internal static class StatisticalExamples {
             new ChartPoint(5, 74),
             new ChartPoint(6, 61)
         };
-        var remediationTrend = Chart.Create()
+        var remediationTrend = new Chart()
             .Title("Observed Remediation Trend")
             .Subtitle("Scatter observations with computed least-squares trend line")
             .XAxis(x => x.Title("Week"))
@@ -77,14 +77,14 @@ internal static class StatisticalExamples {
             .Theme(VisualTheme.Graphite())
             .Size(800, 484)
             .XLabels("W1", "W2", "W3", "W4", "W5", "W6")
-            .AddScatter("Observed", remediationTrendPoints, ChartColor.FromRgb(37, 99, 235))
-            .AddTrendLine("Trend", remediationTrendPoints, ChartColor.FromRgb(245, 158, 11))
-            .AddMeanLine("mean", remediationTrendPoints, ChartColor.FromRgb(14, 165, 233))
-            .AddStandardDeviationBand("1 sigma", remediationTrendPoints, 1, ChartColor.FromRgb(96, 165, 250), 0.12);
+            .Scatter("Observed", remediationTrendPoints, ChartColor.FromRgb(37, 99, 235))
+            .TrendLine("Trend", remediationTrendPoints, ChartColor.FromRgb(245, 158, 11))
+            .MeanLine("mean", remediationTrendPoints, ChartColor.FromRgb(14, 165, 233))
+            .StandardDeviationBand("1 sigma", remediationTrendPoints, 1, ChartColor.FromRgb(96, 165, 250), 0.12);
 
         SaveChart(remediationTrend, "observed-remediation-trend-light");
 
-        var confidenceIntervals = Chart.Create()
+        var confidenceIntervals = new Chart()
             .Title("Detection Confidence")
             .Subtitle("Error bars show observed lower and upper bounds")
             .XAxis(x => x.Title("Run"))
@@ -94,7 +94,7 @@ internal static class StatisticalExamples {
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
             .XLabels("Baseline", "Tuning", "Canary", "Rollout", "Steady")
-            .AddErrorBar("Confidence", new[] {
+            .ErrorBar("Confidence", new[] {
                 new ChartErrorBar(1, 42, yBounds: new ChartErrorBounds(35, 51)),
                 new ChartErrorBar(2, 58, yBounds: new ChartErrorBounds(49, 66)),
                 new ChartErrorBar(3, 63, yBounds: new ChartErrorBounds(54, 78)),
@@ -104,7 +104,7 @@ internal static class StatisticalExamples {
 
         SaveChart(confidenceIntervals, "detection-confidence-errorbar-dark");
 
-        var signalWindows = Chart.Create()
+        var signalWindows = new Chart()
             .Title("Signal Windows")
             .Subtitle("Candlesticks summarize open, high, low, and close values")
             .XAxis(x => x.Title("Window"))
@@ -113,7 +113,7 @@ internal static class StatisticalExamples {
             .Size(800, 484)
             .DataLabels()
             .XLabels("W1", "W2", "W3", "W4", "W5", "W6")
-            .AddCandlestick("Signal", new[] {
+            .Candlestick("Signal", new[] {
                 new ChartCandlestick(1, 42, 51, 35, 48),
                 new ChartCandlestick(2, 58, 66, 49, 54),
                 new ChartCandlestick(3, 63, 78, 54, 72),
@@ -124,7 +124,7 @@ internal static class StatisticalExamples {
 
         SaveChart(signalWindows, "signal-windows-candlestick-light");
 
-        var signalOhlc = Chart.Create()
+        var signalOhlc = new Chart()
             .Title("Signal Windows OHLC")
             .Subtitle("OHLC ticks keep dense open/high/low/close windows compact")
             .XAxis(x => x.Title("Window"))
@@ -133,7 +133,7 @@ internal static class StatisticalExamples {
             .Size(800, 484)
             .DataLabels()
             .XLabels("W1", "W2", "W3", "W4", "W5", "W6")
-            .AddOhlc("Signal", new[] {
+            .Ohlc("Signal", new[] {
                 new ChartCandlestick(1, 42, 51, 35, 48),
                 new ChartCandlestick(2, 58, 66, 49, 54),
                 new ChartCandlestick(3, 63, 78, 54, 72),
@@ -144,7 +144,7 @@ internal static class StatisticalExamples {
 
         SaveChart(signalOhlc, "signal-windows-ohlc-dark");
 
-        var forecastEnvelope = Chart.Create()
+        var forecastEnvelope = new Chart()
             .Title("Forecast Envelope")
             .Subtitle("Range bands show expected lower and upper bounds")
             .XAxis(x => x.Title("Run"))
@@ -153,7 +153,7 @@ internal static class StatisticalExamples {
             .Size(800, 484)
             .DataLabels()
             .XLabels("R1", "R2", "R3", "R4", "R5", "R6")
-            .AddRangeBand("Expected", new[] {
+            .RangeBand("Expected", new[] {
                 new ChartRangeBand(1, 32, 44),
                 new ChartRangeBand(2, 38, 58),
                 new ChartRangeBand(3, 51, 72),
@@ -164,7 +164,7 @@ internal static class StatisticalExamples {
 
         SaveChart(forecastEnvelope, "forecast-envelope-rangeband-dark");
 
-        var forecastInterval = Chart.Create()
+        var forecastInterval = new Chart()
             .Title("Forecast Interval")
             .Subtitle("Range areas emphasize smoothed prediction intervals beside an observed trend")
             .XAxis(x => x.Title("Run"))
@@ -172,7 +172,7 @@ internal static class StatisticalExamples {
             .Theme(VisualTheme.Graphite())
             .Size(800, 484)
             .XLabels("R1", "R2", "R3", "R4", "R5", "R6", "R7")
-            .AddRangeArea("Prediction interval", new[] {
+            .RangeArea("Prediction interval", new[] {
                 new ChartRangeBand(1, 28, 44),
                 new ChartRangeBand(2, 34, 55),
                 new ChartRangeBand(3, 42, 68),
@@ -181,7 +181,7 @@ internal static class StatisticalExamples {
                 new ChartRangeBand(6, 66, 94),
                 new ChartRangeBand(7, 72, 98)
             }, ChartColor.FromRgb(14, 165, 233))
-            .AddSmoothLine("Observed", Points(36, 49, 61, 70, 80, 86, 91), ChartColor.FromRgb(37, 99, 235));
+            .SmoothLine("Observed", Points(36, 49, 61, 70, 80, 86, 91), ChartColor.FromRgb(37, 99, 235));
 
         SaveChart(forecastInterval, "forecast-interval-rangearea-light");
 
@@ -190,7 +190,7 @@ internal static class StatisticalExamples {
         var demand = ChartSeries.CreateLine(new ChartSeriesId("demand"), "Demand",
                 Points(412, 436, 451, 447, 472, 498, 506, 521, 538, 552, 570, 589), ChartColor.FromRgb(37, 99, 235))
             .StrokeStyleFrom(lastActual, new ChartStrokeStyle(dash: new[] { 6d, 5d }));
-        var actualForecast = Chart.Create()
+        var actualForecast = new Chart()
             .Title("Actual and Forecast")
             .Subtitle("Demand is solid through July and dashed where the forecast takes over")
             .XAxis(x => x.Title("Month"))
@@ -198,7 +198,7 @@ internal static class StatisticalExamples {
             .Theme(VisualTheme.Graphite())
             .Size(800, 484)
             .XLabels("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-            .AddRangeArea("80% interval", new[] {
+            .RangeArea("80% interval", new[] {
                 new ChartRangeBand(7, 506, 506),
                 new ChartRangeBand(8, 509, 533),
                 new ChartRangeBand(9, 517, 559),
@@ -206,11 +206,11 @@ internal static class StatisticalExamples {
                 new ChartRangeBand(11, 533, 607),
                 new ChartRangeBand(12, 543, 635)
             }, ChartColor.FromRgb(147, 197, 253))
-            .AddSeries(demand);
+            .Series(demand);
 
         SaveChart(actualForecast, "actual-forecast-segmented-line-light");
 
-        var remediationLift = Chart.Create()
+        var remediationLift = new Chart()
             .Title("Remediation Lift")
             .Subtitle("Dumbbells compare before and after values")
             .XAxis(x => x.Title("Control"))
@@ -220,7 +220,7 @@ internal static class StatisticalExamples {
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
             .XLabels("SPF", "DMARC", "DNSSEC", "MTA-STS", "TLS-RPT")
-            .AddDumbbell("Before/after", new[] {
+            .Dumbbell("Before/after", new[] {
                 new ChartDumbbell(1, 32, 44),
                 new ChartDumbbell(2, 38, 58),
                 new ChartDumbbell(3, 51, 72),
@@ -230,7 +230,7 @@ internal static class StatisticalExamples {
 
         SaveChart(remediationLift, "remediation-lift-dumbbell-light");
 
-        var findingsPareto = Chart.Create()
+        var findingsPareto = new Chart()
             .Title("Findings Pareto")
             .Subtitle("Contribution bars plus cumulative percentage line")
             .XAxis(x => x.Title("Severity"))
@@ -239,7 +239,7 @@ internal static class StatisticalExamples {
             .Size(800, 484)
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-            .AddPareto("Findings", new[] {
+            .Pareto("Findings", new[] {
                 new ChartParetoItem("Critical", 50),
                 new ChartParetoItem("High", 28),
                 new ChartParetoItem("Medium", 14),

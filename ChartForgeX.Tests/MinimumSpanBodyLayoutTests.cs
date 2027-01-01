@@ -57,15 +57,15 @@ public sealed class MinimumSpanBodyLayoutTests {
     }
 
     private static PreparedVisual Prepare(bool boxPlot, bool horizontal, ChartBarStyle style, bool reversed) {
-        var chart = Chart.Create().Size(480, 320).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(480, 320).ShowHeader(false).Legend(false).DataLabels(false)
             .Axes(false).ShowGrid(false).Bars(b => b.Style(style)).Theme(VisualTheme.Graphite())
             .FontFamily("Carlito").Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         var orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
-        if (boxPlot) chart.BoxPlot(options => options.Orientation = orientation).AddBoxPlot("Summary", Intervals.Select((interval, point) => {
+        if (boxPlot) chart.BoxPlot(options => options.Orientation = orientation).BoxPlot("Summary", Intervals.Select((interval, point) => {
             var low = Math.Min(interval.Start, interval.End); var high = Math.Max(interval.Start, interval.End);
             return new ChartBoxPlot(point + 1, low, low, (low + high) / 2, high, high);
         }));
-        else chart.RangeBar(options => options.Orientation = orientation).AddRangeBar("Interval",
+        else chart.RangeBar(options => options.Orientation = orientation).RangeBar("Interval",
             Intervals.Select((interval, point) => new ChartInterval(point + 1, interval.Start, interval.End)));
         chart.Series[0].StrokeWidth(.1);
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Bounds(0, 100).Reversed(reversed);

@@ -6,15 +6,15 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void BlockLayoutBlockRendersStaticSvgAndPng() {
-        var block = BlockLayoutBlock.Create()
+        var block = new BlockLayoutBlock()
             .Title("Service Path")
             .Size(720, 320)
             .Columns(3)
-            .AddItem("frontend", "Frontend")
-            .AddItem("api", "API", 1, BlockLayoutShape.Rounded)
-            .AddItem("database", "Database", 1, BlockLayoutShape.Database)
-            .AddEdge("frontend", "api")
-            .AddEdge("api", "database");
+            .Item("frontend", "Frontend")
+            .Item("api", "API", 1, BlockLayoutShape.Rounded)
+            .Item("database", "Database", 1, BlockLayoutShape.Database)
+            .Edge("frontend", "api")
+            .Edge("api", "database");
 
         var svg = block.ToSvg();
         var png = block.ToPng();
@@ -26,9 +26,9 @@ internal static partial class SmokeTests {
     }
 
     private static void BlockLayoutBlockRejectsUnknownEdges() {
-        var block = BlockLayoutBlock.Create()
-            .AddItem("a", "A")
-            .AddEdge("a", "missing");
+        var block = new BlockLayoutBlock()
+            .Item("a", "A")
+            .Edge("a", "missing");
 
         AssertThrows<InvalidOperationException>(() => block.ToSvg(), "Block layout edges should reject missing endpoints instead of silently dropping them.");
     }

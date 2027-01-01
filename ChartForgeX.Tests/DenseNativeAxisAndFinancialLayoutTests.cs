@@ -21,7 +21,7 @@ public sealed class DenseNativeAxisAndFinancialLayoutTests {
         var series = kind == ChartSeriesKind.RangeArea
             ? ChartSeries.CreateRangeArea(new ChartSeriesId("observed"), "Values", points.Select(point => new ChartRangeBand(point.X, point.Y - 1, point.Y + 1)), smooth: false)
             : new ChartSeries(new ChartSeriesId("observed"), "Values", kind, points);
-        var chart = Chart.Create().Size(900, 300).XAxis(x => x.Title("delivery status")).XLabels(names).AddSeries(series)
+        var chart = new Chart().Size(900, 300).XAxis(x => x.Title("delivery status")).XLabels(names).Series(series)
             .TickLabelStyle(style => style.FontFamily("monospace").FontSize(18).Italic().TextCase(TextCaseTransform.Uppercase))
             .AxisTitleStyle(style => style.FontFamily("serif").FontSize(32).Italic().TextCase(TextCaseTransform.Uppercase));
         var source = series.Points.ToArray();
@@ -81,7 +81,7 @@ public sealed class DenseNativeAxisAndFinancialLayoutTests {
                 options.Rising.Wick.StrokeWidth = stroke; options.Falling.Wick.StrokeWidth = stroke;
             }
         });
-        var chart = Chart.Create().Size(width, 360).ShowHeader(false).Legend(false).AddSeries(series);
+        var chart = new Chart().Size(width, 360).ShowHeader(false).Legend(false).Series(series);
         var prepared = Prepare(chart);
         var marks = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "point").ToArray();
         Assert.Equal(values.Length, marks.Length);
@@ -95,8 +95,8 @@ public sealed class DenseNativeAxisAndFinancialLayoutTests {
 
     [Fact]
     public void AuthoredOversizedFinancialStrokeIsRetainedWhileAutomaticBodyIsBounded() {
-        var chart = Chart.Create().Size(390, 360).ShowHeader(false).Legend(false)
-            .AddCandlestick("Observed", Enumerable.Range(0, 45).Select(index => new ChartCandlestick(index + 1.5, 4, 8, 2, 6)));
+        var chart = new Chart().Size(390, 360).ShowHeader(false).Legend(false)
+            .Candlestick("Observed", Enumerable.Range(0, 45).Select(index => new ChartCandlestick(index + 1.5, 4, 8, 2, 6)));
         chart.Series[0].StrokeWidth(8);
         var prepared = Prepare(chart);
         var bodies = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "candlestick-body").ToArray();
@@ -115,8 +115,8 @@ public sealed class DenseNativeAxisAndFinancialLayoutTests {
             : new ChartSeries(new ChartSeriesId("observed"), "Observed", kind, points);
         series.ObservationIds(rows.Select(index => new ChartObservationId("observation-" + index)));
         series.Markers(markers => { markers.Enabled = true; markers.Radius = 2; });
-        return Chart.Create().Size(390, 360).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite())
-            .TickLabelStyle(style => style.FontSize = 12).AddSeries(series)
+        return new Chart().Size(390, 360).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite())
+            .TickLabelStyle(style => style.FontSize = 12).Series(series)
             .XLabels(Enumerable.Range(0, 48).Select(index => new ChartAxisLabel(2.5 + index * .75,
                 "Regional processing checkpoint " + index.ToString("00") + " / complete authored category description")));
     }

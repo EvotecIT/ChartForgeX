@@ -124,7 +124,7 @@
       "aria-label": data.label, "data-cfx-renderer": "timeline", display: "block", "font-family": "inherit", color: data.paint?.text || "var(--cfx-color-text,#334155)" });
     element(document, "title", {}, svg, data.label);
     if (data.description) element(document, "desc", {}, svg, data.description);
-    const axis = data.paint?.muted ? { fill: data.paint.muted } : {}, grid = data.paint?.grid || "var(--cfx-color-border,#e2e8f0)";
+    const axis = data.paint?.muted ? { fill: data.paint.muted } : {}, grid = forcedColors(document)?.matches ? "GrayText" : data.paint?.grid || "var(--cfx-color-border,#e2e8f0)";
     const label = (x, y, value, anchor, extra = {}) => element(document, "text", { x, y, fill: "currentColor", "font-size": 12, "text-anchor": anchor, ...extra }, svg, value);
     const legend = data.states.slice(0, data.legend), longest = values => values.reduce((most, value) => Math.max(most, value), 0);
     const left = data.laneLabels ? Math.min(width * .34, 260, longest(data.lanes.map(lane => lane.name.length * 7 + lane.level * 10)) + 14) : 0;

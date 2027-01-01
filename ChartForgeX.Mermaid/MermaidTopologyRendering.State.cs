@@ -22,7 +22,7 @@ public static partial class MermaidTopologyRendering {
             regions.Add(region.Id, id);
         }
         foreach (var composite in document.States.Where(state => state.IsComposite || document.States.Exists(item => item.ParentId == state.Id))) {
-            chart.AddAutoGroup(composite.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(composite.Label, composite.Id)), TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-state-composite");
+            chart.Group(composite.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(composite.Label, composite.Id)), n => n.Status(TopologyHealthStatus.Unknown).CssClass("cfx-mermaid-state-composite"));
             var group = chart.Groups[chart.Groups.Count - 1];
             group.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(composite.Label, composite.Id));
             group.Metadata["mermaid.source.label"] = composite.Label ?? composite.Id;
@@ -30,7 +30,7 @@ public static partial class MermaidTopologyRendering {
             group.LayoutDirection = composite.Direction == null ? null : DiagramDirection(composite.Direction, direction);
         }
         foreach (var region in document.Regions.Where(region => regions.ContainsKey(region.Id))) {
-            chart.AddAutoGroup(regions[region.Id], "Region " + (region.Index + 1).ToString(CultureInfo.InvariantCulture));
+            chart.Group(regions[region.Id], "Region " + (region.Index + 1).ToString(CultureInfo.InvariantCulture));
             var group = chart.Groups[chart.Groups.Count - 1];
             group.ParentGroupId = region.CompositeStateId;
             group.Presentation = TopologyGroupPresentation.Compartment;
@@ -40,9 +40,7 @@ public static partial class MermaidTopologyRendering {
             if (chart.Groups.Exists(group => group.Id == item.Id)) continue;
             var localDirection = RegionStateDirection(document, item, direction);
             var pseudo = IsPseudoState(item);
-            chart.AddAutoNode(item.Id, pseudo ? item.Kind == "start" ? "Start" : "End" : MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(item.Label, item.Id)),
-                TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: NativeParent(item),
-                width: ToStateWidth(item, localDirection), height: ToStateHeight(item, localDirection), cssClass: "cfx-mermaid-state");
+            chart.Node(item.Id, pseudo ? item.Kind == "start" ? "Start" : "End" : MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(NativeParent(item)).Width(ToStateWidth(item, localDirection)).Height(ToStateHeight(item, localDirection)).CssClass("cfx-mermaid-state"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             if (!pseudo) node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id));
             if (item.Label != null) node.Metadata["mermaid.source.label"] = item.Label;
@@ -59,8 +57,7 @@ public static partial class MermaidTopologyRendering {
             var item = document.Transitions[index];
             var id = EdgeId(index);
             while (!usedIds.Add(id)) id += "-edge";
-            chart.AddEdge(id, item.SourceId, item.TargetId, item.Label == null ? null : MermaidInlineCaption.Plain(item.Label), TopologyEdgeKind.Dependency,
-                TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            chart.Edge(id, item.SourceId, item.TargetId, item.Label == null ? null : MermaidInlineCaption.Plain(item.Label), n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1];
             if (item.Label != null) {
                 edge.LabelContent = MermaidInlineCaption.Content(item.Label);

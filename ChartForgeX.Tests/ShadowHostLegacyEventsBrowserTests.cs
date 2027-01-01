@@ -14,7 +14,7 @@ public sealed class ShadowHostLegacyEventsBrowserTests {
     public async Task TopologyPublicNotificationsCrossShadowHostWhilePeerSyncStaysLocal(string shadowMode) {
         if (!Enabled) return;
         var options = new TopologyRenderOptions { Html = { SelectionPanel = false, ViewportControls = true, SynchronizedState = true, SyncGroupName = "shadow-legacy-topology" } };
-        var html = Topology("shadow-topology-source").ToInteractiveHtmlPage(options);
+        var html = Topology("shadow-topology-source").ToInteractiveHtml(options);
         var peer = Topology("shadow-topology-peer").ToInteractiveHtmlFragmentWithoutAssets(options);
         await using var session = await OpenAsync(html.Replace("</body>", peer + "</body>", StringComparison.Ordinal), 1000, 1000);
         var page = session.Page;
@@ -76,8 +76,8 @@ public sealed class ShadowHostLegacyEventsBrowserTests {
     [InlineData("closed")]
     public async Task IconBrowserSelectionCrossesShadowHostWithItsStableIconIdentity(string shadowMode) {
         if (!Enabled) return;
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("shadow-icons", "Shadow Icons", vendor: "Example")
-            .AddIcon(new TopologyIconDefinition("shadow-icons", "worker", "Worker", TopologyNodeKind.Application, TopologyIconShape.Application) {
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("shadow-icons", "Shadow Icons", vendor: "Example")
+            .Icon(new TopologyIconDefinition("shadow-icons", "worker", "Worker", TopologyNodeKind.Application, TopologyIconShape.Application) {
                 Symbol = "W", Category = "Services"
             }));
         var html = catalog.ToStencilBrowserHtmlPage(new TopologyIconStencilBrowserOptions {
@@ -111,11 +111,11 @@ public sealed class ShadowHostLegacyEventsBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static TopologyChart Topology(string id) => TopologyChart.Create().Id(id)
+    private static TopologyChart Topology(string id) => new TopologyChart().Id(id)
         .Viewport(new TopologyViewport(640, 300, 20)).Legend((TopologyLegend?)null)
-        .AddNode("a", "API", 80, 120, width: 120, height: 70)
-        .AddNode("b", "Worker", 400, 120, width: 120, height: 70)
-        .AddEdge("ab", "a", "b");
+        .Node("a", "API", 80, 120, n => n.Width(120).Height(70))
+        .Node("b", "Worker", 400, 120, n => n.Width(120).Height(70))
+        .Edge("ab", "a", "b");
 
     private static Task MoveBoundRootToShadowAsync(IPage page, string selector, string mode, string[] names) => page.EvaluateAsync("""
         ({selector,mode,names}) => {

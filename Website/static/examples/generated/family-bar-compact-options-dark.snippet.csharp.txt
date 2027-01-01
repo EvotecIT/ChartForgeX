@@ -19,7 +19,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 chart.XLabels("North", "South", "East", "West").YAxis(y => y.Title("Share (%)"));
 var names = new[] { "First half · Completed", "First half · Remaining", "Second half · Completed", "Second half · Remaining" };
 var ids = new[] { "first-half-completed", "first-half-remaining", "second-half-completed", "second-half-remaining" };
@@ -28,7 +28,7 @@ for (var index = 0; index < names.Length; index++) {
     var points = values[index].Select((value, point) => new ChartPoint(point + 1, value));
     var series = ChartSeries.CreateBar(new ChartSeriesId(ids[index]), names[index], points)
         .StackGroup(index < 2 ? "first-half" : "second-half").NormalizedTo(100);
-    chart.AddSeries(series);
+    chart.Series(series);
 }
 chart.Options.YAxis.Bounds(0, 100).LabelBy(Percent).Reversed(true);
 chart.Bars(b => b.Style(ChartBarStyle.SegmentedCapsule).ShowTotals()).DataLabels(false);
@@ -40,7 +40,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class BarRecipe {

@@ -22,7 +22,7 @@ public sealed class AreaDepthBrowserTests {
         Assert.NotNull(chart);
         chart!.Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(compactDark ? ThemeMode.Dark : ThemeMode.Light);
         foreach (var series in chart.Series) series.Markers(markers => markers.Radius = 3);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit; options.Tooltip.Mode = HtmlChartTooltipMode.Single;
         }), compactDark ? 390 : 880, 620);
         var page = session.Page; var index = kind == ChartSeriesKind.StackedArea ? 2 : 3;

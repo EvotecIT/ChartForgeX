@@ -31,8 +31,8 @@ public sealed class GeoJsonObservationImportTests {
         Assert.Equal(59.9139, routes[0].ToLatitude);
         Assert.Throws<NotSupportedException>(() => ((IList<ChartMapPoint>)points)[0] = new ChartMapPoint("Changed", 0, 0));
         Assert.Throws<NotSupportedException>(() => ((IList<ChartMapConnector>)routes).Clear());
-        var chart = Chart.Create().Size(560, 340).Legend(false).DataLabels()
-            .Map(m => m.Viewport(ChartMapViewport.Europe())).AddDottedMap("Imported ports", points);
+        var chart = new Chart().Size(560, 340).Legend(false).DataLabels()
+            .Map(m => m.Viewport(ChartMapViewport.Europe())).DottedMap("Imported ports", points);
         chart.Options.Map.Connectors.AddRange(routes);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Equal(3, prepared.Scene.Nodes.OfType<VisualSceneGroup>().Count(node => node.Role == "dotted-map-point-source"));
@@ -86,7 +86,7 @@ public sealed class GeoJsonObservationImportTests {
         var options = new ChartMapGeoJsonOptions { SkipUnsupportedGeometries = false };
         Assert.Contains("Polygon", Assert.Throws<ArgumentException>(() => ChartMapGeoJson.ToMapPoints(input, options)).Message);
         Assert.Contains("Polygon", Assert.Throws<ArgumentException>(() => ChartMapGeoJson.ToMapConnectors(input, options)).Message);
-        var chart = Chart.Create().AddDottedMap("Sites", ChartMapGeoJson.ToMapPoints(input));
+        var chart = new Chart().DottedMap("Sites", ChartMapGeoJson.ToMapPoints(input));
         Assert.Equal(0, chart.Series[0].ObservationCount);
         chart.Series[0].ReplaceMapPoints(ChartMapGeoJson.ToMapPoints(Features));
         Assert.Equal(4, chart.Series[0].ObservationCount);

@@ -91,7 +91,7 @@ public sealed class GeographicMapCompositionTests {
 
     [Fact]
     public void StandaloneDottedMapKeepsItsExistingUnoutlinedCaptionPaint() {
-        var chart = Chart.Create().DataLabels().AddDottedMap("Sites", new[] { new ChartMapPoint("Site", 5, 52, 10) });
+        var chart = new Chart().DataLabels().DottedMap("Sites", new[] { new ChartMapPoint("Site", 5, 52, 10) });
         var label = Assert.Single(Prepare(chart).Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "dotted-map-data-label");
         Assert.Null(label.Stroke);
     }
@@ -107,9 +107,9 @@ public sealed class GeographicMapCompositionTests {
         var sites = ChartSeries.CreateDottedMap(new ChartSeriesId("sites"), "Sites", new[] {
             new ChartMapPoint("West depot", 0, 50, 10), new ChartMapPoint("North depot", 10, 60, 20)
         }).ReplaceMapConnectors(new[] { new ChartMapConnector("Delivery route", 0, 50, 10, 60) });
-        var chart = Chart.Create().Size(640, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode).ShowHeader(false).Legend(false).Map(m => m.ShowLabels(false)).DataLabels()
-            .AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("zone"), "Coverage", definition, new[] { new ChartRegionMapItem("all", 80) })
-                .ColorScale(ChartColorScale.Sequential(blue, blue).WithValueRange(0, 100))).AddSeries(sites);
+        var chart = new Chart().Size(640, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode).ShowHeader(false).Legend(false).Map(m => m.ShowLabels(false)).DataLabels()
+            .Series(ChartSeries.CreateRegionMap(new ChartSeriesId("zone"), "Coverage", definition, new[] { new ChartRegionMapItem("all", 80) })
+                .ColorScale(ChartColorScale.Sequential(blue, blue).WithValueRange(0, 100))).Series(sites);
         var prepared = Prepare(chart); var scene = prepared.Scene;
         var labels = scene.Nodes.OfType<VisualSceneText>().Where(IsMapCaption).ToArray();
         Assert.Equal(3, labels.Length);
@@ -149,14 +149,14 @@ public sealed class GeographicMapCompositionTests {
     [Fact]
     public void HomogeneousGeographicDatasetsUseTheSameCompositorWithoutDroppingPeers() {
         var definition = ChartMapGeoJson.ToMapDefinition("same-frame", "Same frame", Geometry);
-        var regions = Chart.Create().AddRegionMap("First", definition, new[] { new ChartRegionMapItem("A", 1) })
-            .AddRegionMap("Second", definition, new[] { new ChartRegionMapItem("B", 10) });
+        var regions = new Chart().RegionMap("First", definition, new[] { new ChartRegionMapItem("A", 1) })
+            .RegionMap("Second", definition, new[] { new ChartRegionMapItem("B", 10) });
         var regionScene = Prepare(regions);
         Assert.Equal(6, regionScene.Scene.Nodes.OfType<VisualScenePath>().Count(node => node.Role == "region-map-region"));
         Assert.Equal(2, regionScene.Scene.Nodes.OfType<VisualSceneGroup>().Count(node => node.Role == "map-series"));
         Assert.Equal(2, regionScene.Scene.Nodes.OfType<VisualSceneGroup>().Count(node => node.Role == "map-color-scale-source"));
-        var sites = Chart.Create().AddDottedMap("First", new[] { new ChartMapPoint("First site", 1, 2, 3) })
-            .AddDottedMap("Second", new[] { new ChartMapPoint("Second site", 3, 4, 5) });
+        var sites = new Chart().DottedMap("First", new[] { new ChartMapPoint("First site", 1, 2, 3) })
+            .DottedMap("Second", new[] { new ChartMapPoint("Second site", 3, 4, 5) });
         var siteScene = Prepare(sites);
         Assert.Equal(2, siteScene.Scene.Nodes.OfType<VisualSceneEllipse>().Count(node => node.Role == "dotted-map-point"));
         Assert.Equal(2, siteScene.Scene.Nodes.OfType<VisualSceneGroup>().Count(node => node.Role == "dotted-map"));
@@ -187,20 +187,20 @@ public sealed class GeographicMapCompositionTests {
     [Fact]
     public void AmbiguousCoordinateSystemsAndMapPointNamesRejectAtPublicBoundaries() {
         var arbitrary = new ChartMapDefinition("xy", "XY", 10, 10, new[] { new ChartMapRegion("A", "A", "M0 0L10 0L10 10Z") });
-        var chart = Chart.Create().AddRegionMap("Regions", arbitrary, new[] { new ChartRegionMapItem("A", 1) })
-            .AddDottedMap("Sites", new[] { new ChartMapPoint("Site", 1, 1) });
+        var chart = new Chart().RegionMap("Regions", arbitrary, new[] { new ChartRegionMapItem("A", 1) })
+            .DottedMap("Sites", new[] { new ChartMapPoint("Site", 1, 1) });
         Assert.Contains("projection", Assert.Throws<InvalidOperationException>(() => Prepare(chart)).Message);
         var equirectangular = ChartMapGeoJson.ToMapDefinition("eq", "EQ", Geometry);
         var mercator = ChartMapGeoJson.ToMapDefinition("merc", "Merc", Geometry, new ChartMapGeoJsonOptions { Projection = ChartMapGeoJsonProjection.WebMercator });
-        var mismatch = Chart.Create().AddRegionMap("EQ", equirectangular, new[] { new ChartRegionMapItem("A", 1) })
-            .AddRegionMap("Merc", mercator, new[] { new ChartRegionMapItem("A", 2) });
+        var mismatch = new Chart().RegionMap("EQ", equirectangular, new[] { new ChartRegionMapItem("A", 1) })
+            .RegionMap("Merc", mercator, new[] { new ChartRegionMapItem("A", 2) });
         Assert.Contains("same projection", Assert.Throws<InvalidOperationException>(() => Prepare(mismatch)).Message);
-        var tiles = Chart.Create().AddTileMap("Tiles", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 2) })
-            .AddDottedMap("Sites", new[] { new ChartMapPoint("Site", 1, 1) });
+        var tiles = new Chart().TileMap("Tiles", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 2) })
+            .DottedMap("Sites", new[] { new ChartMapPoint("Site", 1, 1) });
         Assert.Throws<InvalidOperationException>(() => Prepare(tiles));
-        var duplicates = Chart.Create().AddDottedMap("First", new[] { new ChartMapPoint("Shared", 1, 1) })
-            .AddDottedMap("Second", new[] { new ChartMapPoint("Shared", 2, 2), new ChartMapPoint("Other", 3, 3) });
-        Assert.Contains("one geographic location", Assert.Throws<ArgumentException>(() => duplicates.AddMapConnectorBetweenPoints("Ambiguous", "Shared", "Other")).Message);
+        var duplicates = new Chart().DottedMap("First", new[] { new ChartMapPoint("Shared", 1, 1) })
+            .DottedMap("Second", new[] { new ChartMapPoint("Shared", 2, 2), new ChartMapPoint("Other", 3, 3) });
+        Assert.Contains("one geographic location", Assert.Throws<ArgumentException>(() => duplicates.MapConnectorBetweenPoints("Ambiguous", "Shared", "Other")).Message);
     }
 
     [Theory]
@@ -210,11 +210,11 @@ public sealed class GeographicMapCompositionTests {
         var first = new ChartMapPoint("Shared", 21, 52, 3).WithColorValue(-5);
         var peer = new ChartMapPoint("shared", 21, 52, 9).WithColorValue(5);
         var destination = new ChartMapPoint("Other", 10, 60, 12);
-        var chart = Chart.Create().Size(640, 460).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
-            .AddDottedMap("First", acrossDatasets ? new[] { first, destination } : new[] { first, peer, destination });
-        if (acrossDatasets) chart.AddDottedMap("Second", new[] { peer });
-        if (acrossDatasets) chart.AddMapConnectorBetweenPoints("Shared route", "SHARED", "Other");
-        else chart.AddMapConnectorBetweenPoints("Shared route", " SHARED ", "Other");
+        var chart = new Chart().Size(640, 460).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
+            .DottedMap("First", acrossDatasets ? new[] { first, destination } : new[] { first, peer, destination });
+        if (acrossDatasets) chart.DottedMap("Second", new[] { peer });
+        if (acrossDatasets) chart.MapConnectorBetweenPoints("Shared route", "SHARED", "Other");
+        else chart.MapConnectorBetweenPoints("Shared route", " SHARED ", "Other");
         var connector = Assert.Single(chart.Options.Map.Connectors);
         Assert.Equal((21d, 52d, 10d, 60d),
             (connector.FromLongitude, connector.FromLatitude, connector.ToLongitude, connector.ToLatitude));
@@ -236,9 +236,9 @@ public sealed class GeographicMapCompositionTests {
     public void LabelRoutesRejectEvenAdjacentRepresentableCoordinatesWithoutAddingAConnector(bool longitudeDiffers) {
         var longitude = longitudeDiffers ? Math.BitIncrement(21d) : 21;
         var latitude = longitudeDiffers ? 52 : Math.BitIncrement(52d);
-        var chart = Chart.Create().AddDottedMap("First", new[] { new ChartMapPoint("Shared", 21, 52) })
-            .AddDottedMap("Second", new[] { new ChartMapPoint("Shared", longitude, latitude), new ChartMapPoint("Other", 10, 60) });
-        var error = Assert.Throws<ArgumentException>(() => chart.AddMapConnectorBetweenPoints("Ambiguous", "Shared", "Other"));
+        var chart = new Chart().DottedMap("First", new[] { new ChartMapPoint("Shared", 21, 52) })
+            .DottedMap("Second", new[] { new ChartMapPoint("Shared", longitude, latitude), new ChartMapPoint("Other", 10, 60) });
+        var error = Assert.Throws<ArgumentException>(() => chart.MapConnectorBetweenPoints("Ambiguous", "Shared", "Other"));
         Assert.Equal("fromPointLabel", error.ParamName);
         Assert.Empty(chart.Options.Map.Connectors);
         Assert.Equal(3, chart.Series.Sum(series => series.MapPoints.Count));
@@ -256,9 +256,9 @@ public sealed class GeographicMapCompositionTests {
         sites.ColorDimension(options => options.Name = "Delay");
         sites.ObservationIds(new[] { new ChartObservationId("west"), new ChartObservationId("north") });
         sites.ReplaceMapConnectors(new[] { new ChartMapConnector("Gateway route", new[] { points[0], new ChartMapPoint("Transfer", 6, 52), points[1] }) });
-        return Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, 460).Title("Districts and gateways")
+        return new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, 460).Title("Districts and gateways")
             .Subtitle("Independent coverage and delay colors; marker size shows traffic")
-            .Legend(true).Map(m => m.ShowLabels(false)).DataLabels().AddSeries(regions).AddSeries(sites);
+            .Legend(true).Map(m => m.ShowLabels(false)).DataLabels().Series(regions).Series(sites);
     }
 
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

@@ -51,13 +51,13 @@ public sealed class OrdinaryTableExtractionControlsTests {
     }
 
     private static ChartTable Create(string variant, int width, bool dark) {
-        var table = ChartTable.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var table = new ChartTable().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(width, 280).RasterScale(1).Title("Publication facts")
             .Subtitle("Source values and independent cell presentations");
         if (variant == "rich") {
-            table.Dense(width == 390).AddColumn("Name", width: 70).AddColumn("State", width: 80)
-                .AddColumn("Load", TextAlignment.Right).AddColumn("History", TextAlignment.Center)
-                .StatusColumn(1).AddRow("API", "Ready", "bars", "trend").AddRow("Queue", "Warning", 0, false);
+            table.Dense(width == 390).Column("Name", width: 70).Column("State", width: 80)
+                .Column("Load", TextAlignment.Right).Column("History", TextAlignment.Center)
+                .StatusColumn(1).Row("API", "Ready", "bars", "trend").Row("Queue", "Warning", 0, false);
             table.UpdateRow(0, row => {
                 row.Background = ChartColor.FromHex("#18394A"); row.Foreground = ChartColor.FromHex("#F2F6FA");
                 row.Cells[1].Badge("Ready", Tone.Success, style: VisualBadgeStyle.Outline);
@@ -67,7 +67,7 @@ public sealed class OrdinaryTableExtractionControlsTests {
             table.UpdateRow(1, row => { row.Cells[1].Tone = Tone.Warning; row.Cells[2].Alignment = TextAlignment.Center;
                 row.Cells[2].Foreground = ChartColor.FromHex("#245C41"); row.Cells[2].Background = ChartColor.FromHex("#D8F0E2"); });
         } else {
-            table.Columns("Name", "Value").AddRow("API", 0).AddRow("Queue", false).AddRow("Missing", null).AddRow("Empty", "");
+            table.Columns("Name", "Value").Row("API", 0).Row("Queue", false).Row("Missing", null).Row("Empty", "");
             if (variant == "bare") table.ShowHeader(false).RowStriping(false).Dense().ShowCard(false).TransparentBackground().Padding(12);
         }
         return table;

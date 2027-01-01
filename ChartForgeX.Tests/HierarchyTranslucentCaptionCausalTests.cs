@@ -44,7 +44,7 @@ public sealed class HierarchyTranslucentCaptionCausalTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NestedTreemapInkIncludesAllActuallyPaintedAncestorSurfaces(bool dark) {
-        var chart = Chart.Create().DataLabels().AddTreemap("Allocation", new[] {
+        var chart = new Chart().DataLabels().Treemap("Allocation", new[] {
             new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("section", "Section", "root"),
             new ChartHierarchyItem("target", "Target", "section", 4)
         });
@@ -65,10 +65,10 @@ public sealed class HierarchyTranslucentCaptionCausalTests {
     }
 
     internal static Chart Single(ChartSeriesKind kind) {
-        var chart = Chart.Create().DataLabels();
-        if (kind == ChartSeriesKind.Tree) return chart.AddTree("One", new[] { new ChartNode("target", "Target") }, Array.Empty<ChartTreeLink>());
+        var chart = new Chart().DataLabels();
+        if (kind == ChartSeriesKind.Tree) return chart.Tree("One", new[] { new ChartNode("target", "Target") }, Array.Empty<ChartTreeLink>());
         var items = new[] { new ChartHierarchyItem("target", "Target", value: 4) };
-        return kind == ChartSeriesKind.Treemap ? chart.AddTreemap("One", items) : chart.AddSunburst("One", items);
+        return kind == ChartSeriesKind.Treemap ? chart.Treemap("One", items) : chart.Sunburst("One", items);
     }
     internal static VisualRenderContext Context(bool dark, int width) => new(new VisualLayoutOptions(new VisualSize(width, 460)),
         VisualTheme.Graphite(), dark ? ThemeMode.Dark : ThemeMode.Light, new VisualFrame(showLegend: false),

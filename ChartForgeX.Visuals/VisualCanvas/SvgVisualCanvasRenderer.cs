@@ -22,7 +22,8 @@ internal sealed partial class SvgVisualCanvasRenderer {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         VisualCanvas.ValidateEnum(canvas.BackdropStyle, nameof(canvas.BackdropStyle));
         var provisionalId = SvgRenderedIdentity.CreateProvisionalId("cfx-visual-canvas", idScope, canvas.Title, canvas.Width.ToString(CultureInfo.InvariantCulture), canvas.Height.ToString(CultureInfo.InvariantCulture));
-        var svg = RenderCore(canvas, provisionalId);
+        var svg = SvgForcedColors.Apply(RenderCore(canvas, provisionalId), provisionalId,
+            new[] { canvas.BackgroundTop, canvas.BackgroundBottom }, Array.Empty<ChartColor>());
         return SvgRenderedIdentity.Bind(svg, provisionalId, "cfx-visual-canvas", idScope);
     }
 

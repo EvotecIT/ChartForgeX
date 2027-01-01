@@ -13,10 +13,10 @@ public static class ScatterPositionedColorScaleRecipe {
         var recorded = ChartSeries.CreateScatter(new ChartSeriesId("recorded-batches"), "Recorded batches", temperatures.Select((value, index) =>
             new ChartPoint((index + 1) * 8, minutes[index]).WithColorValue(value)));
         recorded.ColorScale(TemperatureScale().WithNoDataColor(colors.Border));
-        return NumericAxes().Labels(labels => { labels.Color = "Temperature (°C)"; labels.NoData = "Not sampled"; }).AddSeries(recorded);
+        return NumericAxes().Labels(labels => { labels.Color = "Temperature (°C)"; labels.NoData = "Not sampled"; }).Series(recorded);
     }
 
-    private static Chart NumericAxes() => Chart.Create().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
+    private static Chart NumericAxes() => new Chart().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
         .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() => ChartColorScale.Diverging(new[] {

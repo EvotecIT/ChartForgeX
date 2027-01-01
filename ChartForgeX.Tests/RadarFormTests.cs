@@ -12,7 +12,7 @@ public sealed class RadarFormTests {
     [Fact]
     public void RadarHelpersUseOneSeriesKindAndValidateFormAndAreaOnlyPaint() {
         var points = new[] { new ChartPoint(1, 50), new ChartPoint(2, 50), new ChartPoint(3, 50) };
-        var chart = Chart.Create().AddRadar("Default", points).AddRadarLine("Line", points).AddRadar("Area", points);
+        var chart = new Chart().Radar("Default", points).RadarLine("Line", points).Radar("Area", points);
         Assert.All(chart.Series, series => Assert.Equal(ChartSeriesKind.Radar, series.Kind));
         Assert.Equal(new[] { ChartLineAreaForm.Area, ChartLineAreaForm.Line, ChartLineAreaForm.Area }, chart.Series.Select(series => series.Radar.Form));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Series[0].Radar.Form = (ChartLineAreaForm)99);
@@ -22,7 +22,7 @@ public sealed class RadarFormTests {
         Assert.Throws<ArgumentNullException>(() => chart.Series[0].Radar((Action<ChartRadarOptions>)null!));
         chart.Series[1].Radar.FillOpacity = .4;
         Assert.Throws<InvalidOperationException>(() => Prepare(chart));
-        var scatter = Chart.Create().AddScatter("Samples", points);
+        var scatter = new Chart().Scatter("Samples", points);
         scatter.Series[0].Radar.Form = ChartLineAreaForm.Line;
         Assert.Throws<InvalidOperationException>(() => Prepare(scatter));
     }
@@ -31,7 +31,7 @@ public sealed class RadarFormTests {
     [InlineData(ChartLineAreaForm.Line, 0)]
     [InlineData(ChartLineAreaForm.Area, 102)]
     public void ExplicitFormsPaintTheSameClosedOutlineButOnlyAreaFillsItsNativeInterior(ChartLineAreaForm form, int alpha) {
-        var chart = Bare().AddRadar("Signal", SixValues(50), ChartColor.FromHex("#2468AC"));
+        var chart = Bare().Radar("Signal", SixValues(50), ChartColor.FromHex("#2468AC"));
         chart.Series[0].Radar.Form = form;
         chart.Series[0].Markers.Enabled = false;
         if (form == ChartLineAreaForm.Area) chart.Series[0].Radar.FillOpacity = .4;
@@ -61,8 +61,8 @@ public sealed class RadarFormTests {
     [Fact]
     public void MixedFormsShareCategoryAndValueGeometryAndKeepMissingZeroDistinctFromAuthoredZero() {
         var color = ChartColor.FromHex("#2468AC");
-        var chart = Bare().AddRadar("Area", new[] { new ChartPoint(3, 80), new ChartPoint(1, 0), new ChartPoint(2, 50) }, color)
-            .AddRadarLine("Line", new[] { new ChartPoint(1 + 4e-16, 0), new ChartPoint(3, 80), new ChartPoint(4, 20) }, color);
+        var chart = Bare().Radar("Area", new[] { new ChartPoint(3, 80), new ChartPoint(1, 0), new ChartPoint(2, 50) }, color)
+            .RadarLine("Line", new[] { new ChartPoint(1 + 4e-16, 0), new ChartPoint(3, 80), new ChartPoint(4, 20) }, color);
         chart.Series[0].Markers(marker => { marker.Shape = ChartMarkerShape.Star; marker.Radius = 6; });
         chart.Series[0].PointColor(0, ChartColor.FromHex("#AB1234")).PointLabel(0, "Complete source label");
         var prepared = Prepare(chart);
@@ -89,7 +89,7 @@ public sealed class RadarFormTests {
 
     [Fact]
     public void NearbyDistinctCategoriesKeepEveryAuthoredValueAndObservationIdentity() {
-        var chart = Bare().AddRadar("Samples", new[] {
+        var chart = Bare().Radar("Samples", new[] {
             new ChartPoint(1, 10), new ChartPoint(1.0000000001, 90), new ChartPoint(2, 40), new ChartPoint(3, 60)
         });
         chart.Series[0].ObservationId(1, new ChartObservationId("nearby"));
@@ -104,7 +104,7 @@ public sealed class RadarFormTests {
 
     [Fact]
     public void ZeroOpacityRemovesAreaInkIncludingPatternWhileKeepingOutlineAndSourceFacts() {
-        var chart = Bare().Legend().AddRadar("Signal", SixValues(50));
+        var chart = Bare().Legend().Radar("Signal", SixValues(50));
         chart.Series[0].Radar(radar => radar.FillOpacity = 0);
         chart.Series[0].FillPattern = ChartFillPattern.Crosshatch;
         chart.Series[0].Markers.Enabled = false;
@@ -121,7 +121,7 @@ public sealed class RadarFormTests {
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(320, 220).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
+        var chart = new Chart().Size(320, 220).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.Bounds(0, 100));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false; return chart;
     }
 

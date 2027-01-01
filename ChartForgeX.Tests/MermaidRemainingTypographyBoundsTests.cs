@@ -22,8 +22,8 @@ public sealed class MermaidRemainingTypographyBoundsTests {
     [InlineData(true, 960, true)]
     public async Task MaximumBodyFontKeepsBlockCellAndEdgeLabelsVisible(bool dark, int width, bool circle) {
         var theme = VisualTheme.Graphite().WithFontFamily("Arial"); theme = theme.Configure(builder => { builder.Typography = new VisualTypography(family: builder.Typography.Family, titleSize: builder.Typography.TitleSize, subtitleSize: builder.Typography.SubtitleSize, axisSize: builder.Typography.AxisSize, legendSize: builder.Typography.LegendSize, dataLabelSize: 256, axisTitleSize: builder.Typography.AxisTitleSize, scalarValueSize: builder.Typography.ScalarValueSize, centerValueSize: builder.Typography.CenterValueSize, monospaceFamily: builder.Typography.MonospaceFamily); });
-        var block = BlockLayoutBlock.Create().Size(width, 300).ShowCard(false).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Columns(2)
-            .AddItem("a", "API").AddItem("b", "Store", shape: circle ? BlockLayoutShape.Circle : BlockLayoutShape.Rectangle).AddEdge("a", "b", "link");
+        var block = new BlockLayoutBlock().Size(width, 300).ShowCard(false).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Columns(2)
+            .Item("a", "API").Item("b", "Store", shape: circle ? BlockLayoutShape.Circle : BlockLayoutShape.Rectangle).Edge("a", "b", "link");
         var svg = block.ToSvg();
         var labels = XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value).ToArray();
         foreach (var caption in new[] { "API", "Store", "link" }) Assert.Contains(caption, labels);

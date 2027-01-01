@@ -18,5 +18,5 @@ var artifact = result.Artifact;
 File.WriteAllText("board.mmd", source);
 File.WriteAllText("board.svg", artifact.ToSvg());
 File.WriteAllBytes("board.png", artifact.ToPng());
-File.WriteAllText("board.html", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+File.WriteAllText("board.html", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
 File.WriteAllText("board.json", artifact.ToInterchangeJson());

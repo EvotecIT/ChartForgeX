@@ -18,43 +18,43 @@ internal static partial class SmokeTests {
         Assert(scene.Edges[0].Shape == GraphEdgeShape.ContinuousCurve && !scene.Edges[0].Directed && scene.Edges[0].SourceArrow && !scene.Edges[0].TargetArrow && scene.Edges[0].Style.Width == 3 && !scene.Edges[0].Style.Physics, "Vis-network source-only arrows, smoothing, width, and physics flags should map to reusable edge styling without implying target arrows.");
         Assert(scene.Edges[0].Metadata["vis.arrows.from"] == "true" && scene.Edges[0].Metadata["vis.smooth"] == "Continuous", "Vis-network edge-specific options should remain available as metadata for host inspectors.");
 
-        var defaultManipulation = VisNetworkGraph.Create();
+        var defaultManipulation = new VisNetworkGraph();
         defaultManipulation.Options.Manipulation.Enabled = true;
-        defaultManipulation.AddNode("a", "A").AddNode("b", "B").AddEdge("a-b", "a", "b");
+        defaultManipulation.Node("a", "A").Node("b", "B").Edge("a-b", "a", "b");
         var defaultManipulationScene = defaultManipulation.ToGraphScene("default-manipulation", "Default manipulation");
         Assert(defaultManipulationScene.Options.Manipulation.CanAddNodes && defaultManipulationScene.Options.Manipulation.CanDeleteNodes && defaultManipulationScene.Options.Manipulation.CanAddEdges && defaultManipulationScene.Options.Manipulation.CanEditEdges && defaultManipulationScene.Options.Manipulation.CanDeleteEdges && !defaultManipulationScene.Options.Manipulation.CanEditNodes, "Vis-network manipulation defaults should expose the standard add/edit/delete surface when manipulation is enabled without per-action overrides.");
 
-        var implicitGroup = VisNetworkGraph.Create();
-        implicitGroup.AddNode("api", "API", node => node.Group = "implicit");
+        var implicitGroup = new VisNetworkGraph();
+        implicitGroup.Node("api", "API", node => node.Group = "implicit");
         var implicitScene = implicitGroup.ToGraphScene("implicit", "Implicit group");
         Assert(implicitScene.Clusters.Count == 1 && implicitScene.Nodes[0].ClusterId == "implicit", "Vis-network groups should create clusters even when callers do not configure explicit group defaults.");
 
-        var plain = VisNetworkGraph.Create()
-            .AddNode("partial", "Partial", node => node.X = 42)
-            .AddNode("fixed", "Fixed", node => {
+        var plain = new VisNetworkGraph()
+            .Node("partial", "Partial", node => node.X = 42)
+            .Node("fixed", "Fixed", node => {
                 node.X = 12;
                 node.Y = 24;
                 node.Fixed = true;
             })
-            .AddEdge("", "partial", "fixed");
+            .Edge("", "partial", "fixed");
         var plainScene = plain.ToGraphScene("plain-vis", "Plain vis");
         Assert(plainScene.Edges[0].Id == "edge-0" && !plainScene.Edges[0].Directed && !plainScene.Edges[0].TargetArrow && plainScene.Edges[0].LayoutDirected, "Vis-network edges without ids should get stable synthetic ids while plain edges remain visually undirected but usable for hierarchy inference.");
         Assert(!plainScene.Nodes.Single(node => node.Id == "partial").HasExplicitPosition && plainScene.Nodes.Single(node => node.Id == "fixed").HasExplicitPosition && plainScene.Nodes.Single(node => node.Id == "fixed").Fixed, "Vis-network coordinates should only pin graph nodes when callers supply both x and y.");
 
-        var friendly = VisNetworkGraph.Create()
-            .AddNode("app server", "App Server", node => node.Group = "core services")
-            .AddNode("sql db", "SQL DB", node => node.Fixed = true)
-            .AddEdge("app link", "app server", "sql db");
+        var friendly = new VisNetworkGraph()
+            .Node("app server", "App Server", node => node.Group = "core services")
+            .Node("sql db", "SQL DB", node => node.Fixed = true)
+            .Edge("app link", "app server", "sql db");
         var friendlyScene = friendly.ToGraphScene("friendly-vis", "Friendly vis");
         friendlyScene.Validate();
         Assert(friendlyScene.Nodes.Any(node => node.Id == "app-server" && node.Metadata["vis.id"] == "app server" && node.GroupId == "core-services"), "Vis-network compatibility should normalize friendly node and group ids while preserving original ids in metadata.");
         Assert(friendlyScene.Nodes.Single(node => node.Id == "sql-db").Fixed && !friendlyScene.Nodes.Single(node => node.Id == "sql-db").HasExplicitPosition, "Vis-network fixed nodes without coordinates should remain fixed after the prepared layout chooses an initial position.");
         Assert(friendlyScene.Edges.Single().Id == "app-link" && friendlyScene.Edges.Single().SourceNodeId == "app-server" && friendlyScene.Edges.Single().TargetNodeId == "sql-db", "Vis-network compatibility should normalize friendly edge ids and rewrite edge endpoints to normalized node ids.");
 
-        var middleArrow = VisNetworkGraph.Create()
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("middle", "a", "b", configure: edge => edge.ArrowsMiddle = true);
+        var middleArrow = new VisNetworkGraph()
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("middle", "a", "b", configure: edge => edge.ArrowsMiddle = true);
         var middleArrowScene = middleArrow.ToGraphScene("middle-arrow", "Middle arrow");
         Assert(middleArrowScene.Edges[0].MiddleArrow && !middleArrowScene.Edges[0].Directed && !middleArrowScene.Edges[0].TargetArrow && middleArrowScene.Edges[0].Metadata["vis.arrows.middle"] == "true", "Vis-network middle-only arrows should map to a middle arrow without adding a target arrow.");
 
@@ -63,14 +63,14 @@ internal static partial class SmokeTests {
         var runtimeHierarchyScene = runtimeHierarchy.ToGraphScene("runtime-hierarchy", "Runtime hierarchy");
         Assert(runtimeHierarchyScene.Options.HasFeature(GraphSceneFeatures.RuntimePhysics) && runtimeHierarchyScene.Options.HasFeature(GraphSceneFeatures.Stabilization), "Vis-network compatibility should still enable runtime physics when callers choose a runtime-capable hierarchical solver.");
 
-        var dashPattern = VisNetworkGraph.Create()
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("dash", "a", "b", configure: edge => edge.Style.DashPattern = "4 2");
+        var dashPattern = new VisNetworkGraph()
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("dash", "a", "b", configure: edge => edge.Style.DashPattern = "4 2");
         var dashPatternScene = dashPattern.ToGraphScene("dash-pattern", "Dash pattern");
         Assert(dashPatternScene.Edges[0].Dashed && dashPatternScene.Edges[0].Style.DashPattern == "4 2", "Vis-network compatibility should preserve explicit edge dash patterns even when Dashes is not separately enabled.");
 
-        var idOnly = VisNetworkGraph.Create();
+        var idOnly = new VisNetworkGraph();
         idOnly.Nodes.Add(new VisNetworkNode { Id = "id-only" });
         var idOnlyScene = idOnly.ToGraphScene("id-only", "Id only");
         Assert(idOnlyScene.Nodes.Single().Label == "id-only", "Vis-network compatibility should fall back to the id for id-only node records.");
@@ -78,12 +78,12 @@ internal static partial class SmokeTests {
         var friendlyIdOnlyScene = idOnly.ToGraphScene("friendly-id-only", "Friendly id only");
         Assert(friendlyIdOnlyScene.Nodes.Single(node => node.Id == "app-server").Label == "app server", "Vis-network compatibility should preserve original id text as the fallback label when graph ids are normalized.");
 
-        var imageShapes = VisNetworkGraph.Create()
-            .AddNode("rect", "Rectangle", node => {
+        var imageShapes = new VisNetworkGraph()
+            .Node("rect", "Rectangle", node => {
                 node.Shape = VisNetworkNodeShape.Image;
                 node.Image = "data:image/svg+xml,%3Csvg viewBox='0 0 10 6'%3E%3Crect width='10' height='6' fill='%23f00'/%3E%3C/svg%3E";
             })
-            .AddNode("circle", "Circle", node => {
+            .Node("circle", "Circle", node => {
                 node.Shape = VisNetworkNodeShape.CircularImage;
                 node.Image = "data:image/svg+xml,%3Csvg viewBox='0 0 10 10'%3E%3Ccircle cx='5' cy='5' r='5' fill='%2300f'/%3E%3C/svg%3E";
             });
@@ -92,9 +92,9 @@ internal static partial class SmokeTests {
         Assert(imageShapeScene.Nodes.Single(node => node.Id == "rect").Shape == GraphNodeShape.RectangularImage && imageShapeScene.Nodes.Single(node => node.Id == "circle").Shape == GraphNodeShape.Image, "Vis-network compatibility should keep image and circularImage as distinct graph node shapes.");
         Assert(imageShapeHtml.Contains("data-node-shape=\"imageRect\"", StringComparison.Ordinal) && imageShapeHtml.Contains("data-node-shape=\"image\"", StringComparison.Ordinal) && imageShapeHtml.Contains(".cfx-graph-node image {", StringComparison.Ordinal) && imageShapeHtml.Contains(".cfx-graph-node .cfx-graph-node-image-rect", StringComparison.Ordinal), "Graph explorer output should serialize and render rectangular and circular vis image nodes distinctly.");
 
-        var noNavigation = VisNetworkGraph.Create();
+        var noNavigation = new VisNetworkGraph();
         noNavigation.Options.Interaction.NavigationButtons = false;
-        noNavigation.AddNode("a", "A").AddNode("b", "B").AddEdge("a-b", "a", "b");
+        noNavigation.Node("a", "A").Node("b", "B").Edge("a-b", "a", "b");
         var noNavigationScene = noNavigation.ToGraphScene("no-navigation-scene", "No navigation");
         var noNavigationHtml = CompactAssetSources.Expand(noNavigationScene.ToGraphExplorerHtmlFragment());
         Assert(noNavigationScene.Options.HasFeature(GraphSceneFeatures.Viewport) && noNavigationScene.Metadata["vis.interaction.navigationButtons"] == "false" && !noNavigationHtml.Contains("data-cfx-graph-action=\"fit\"", StringComparison.Ordinal) && noNavigationHtml.Contains("hasFeature(root, 'Viewport')", StringComparison.Ordinal), "Vis-network navigationButtons=false should suppress toolbar buttons without disabling viewport pan and zoom behavior.");
@@ -134,32 +134,32 @@ internal static partial class SmokeTests {
         var dbX = GetAttribute(html, "data-node-id=\"db\"", "data-node-x");
         Assert(rootX < apiX && apiX < dbX, "Left-to-right hierarchical layout should place increasing levels from left to right.");
 
-        var cyclic = GraphScene.Create("cycle", "Cycle")
-            .AddNode("s", "Source", node => node.Level = 0)
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("s-a", "s", "a")
-            .AddEdge("a-b", "a", "b")
-            .AddEdge("b-a", "b", "a");
+        var cyclic = new GraphScene("cycle", "Cycle")
+            .Node("s", "Source", node => node.Level = 0)
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("s-a", "s", "a")
+            .Edge("a-b", "a", "b")
+            .Edge("b-a", "b", "a");
         cyclic.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
         var cyclicHtml = cyclic.ToGraphExplorerHtmlFragment();
         Assert(cyclicHtml.Contains("data-node-id=\"b\"", StringComparison.Ordinal), "Hierarchical layout inference should terminate and render cyclic graphs.");
 
-        var peers = GraphScene.Create("peers", "Peers")
-            .AddNode("left", "Left")
-            .AddNode("right", "Right")
-            .AddEdge("left-right", "left", "right");
+        var peers = new GraphScene("peers", "Peers")
+            .Node("left", "Left")
+            .Node("right", "Right")
+            .Edge("left-right", "left", "right");
         peers.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
         var peerHtml = peers.ToGraphExplorerHtmlFragment();
         Assert(Math.Abs(GetAttribute(peerHtml, "data-node-id=\"left\"", "data-node-y") - GetAttribute(peerHtml, "data-node-id=\"right\"", "data-node-y")) < 0.01, "Hierarchical level inference should ignore undirected peer edges unless callers set levels explicitly.");
 
-        var separated = GraphScene.Create("hier-components", "Hierarchical components")
-            .AddNode("a-root", "A root", node => node.Level = 0)
-            .AddNode("a-child", "A child", node => node.Level = 1)
-            .AddNode("b-root", "B root", node => node.Level = 0)
-            .AddNode("b-child", "B child", node => node.Level = 1)
-            .AddEdge("a-link", "a-root", "a-child")
-            .AddEdge("b-link", "b-root", "b-child");
+        var separated = new GraphScene("hier-components", "Hierarchical components")
+            .Node("a-root", "A root", node => node.Level = 0)
+            .Node("a-child", "A child", node => node.Level = 1)
+            .Node("b-root", "B root", node => node.Level = 0)
+            .Node("b-child", "B child", node => node.Level = 1)
+            .Edge("a-link", "a-root", "a-child")
+            .Edge("b-link", "b-root", "b-child");
         separated.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
         separated.Options.Layout.Direction = GraphLayoutDirection.LeftToRight;
         separated.Options.Layout.NodeSpacing = 30;
@@ -169,14 +169,14 @@ internal static partial class SmokeTests {
         var bRootY = GetAttribute(separatedHtml, "data-node-id=\"b-root\"", "data-node-y");
         Assert(Math.Abs(aRootY - bRootY) > 100, "Hierarchical layout should use ComponentSpacing to separate disconnected components.");
 
-        var wide = GraphScene.Create("wide-hier-components", "Wide hierarchical components");
-        wide.AddNode("a-root", "A root", node => node.Level = 0);
-        wide.AddNode("b-root", "B root", node => node.Level = 0);
+        var wide = new GraphScene("wide-hier-components", "Wide hierarchical components");
+        wide.Node("a-root", "A root", node => node.Level = 0);
+        wide.Node("b-root", "B root", node => node.Level = 0);
         for (var index = 0; index < 10; index++) {
-            wide.AddNode("a-" + index, "A " + index, node => node.Level = 1);
-            wide.AddNode("b-" + index, "B " + index, node => node.Level = 1);
-            wide.AddEdge("a-link-" + index, "a-root", "a-" + index);
-            wide.AddEdge("b-link-" + index, "b-root", "b-" + index);
+            wide.Node("a-" + index, "A " + index, node => node.Level = 1);
+            wide.Node("b-" + index, "B " + index, node => node.Level = 1);
+            wide.Edge("a-link-" + index, "a-root", "a-" + index);
+            wide.Edge("b-link-" + index, "b-root", "b-" + index);
         }
 
         wide.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
@@ -188,19 +188,19 @@ internal static partial class SmokeTests {
         var bTop = Enumerable.Range(0, 10).Select(index => GetAttribute(wideHtml, "data-node-id=\"b-" + index + "\"", "data-node-y")).Min();
         Assert(aBottom < bTop, "Hierarchical layout should add each disconnected component's breadth before ComponentSpacing so wide levels do not overlap.");
 
-        var visHierarchy = VisNetworkGraph.Create();
+        var visHierarchy = new VisNetworkGraph();
         visHierarchy.Options.Layout.Hierarchical.Enabled = true;
         visHierarchy.Options.Layout.Hierarchical.Direction = GraphLayoutDirection.LeftToRight;
-        visHierarchy.AddNode("root", "Root").AddNode("child", "Child").AddEdge("root-child", "root", "child");
+        visHierarchy.Node("root", "Root").Node("child", "Child").Edge("root-child", "root", "child");
         var visHierarchyHtml = visHierarchy.ToGraphScene("vis-hierarchy", "Vis hierarchy").ToGraphExplorerHtmlFragment();
         Assert(GetAttribute(visHierarchyHtml, "data-node-id=\"root\"", "data-node-x") < GetAttribute(visHierarchyHtml, "data-node-id=\"child\"", "data-node-x"), "Vis-network hierarchical layouts should infer levels from from/to edges without requiring visible arrows.");
 
-        var textNodeHtml = CompactAssetSources.Expand(GraphScene.Create("text-node", "Text node").AddNode("note", "Anchor note", node => { node.Shape = GraphNodeShape.Text; node.Style.LabelBackgroundColor = "#E0F2FE"; }).ToGraphExplorerHtmlFragment());
+        var textNodeHtml = CompactAssetSources.Expand(new GraphScene("text-node", "Text node").Node("note", "Anchor note", node => { node.Shape = GraphNodeShape.Text; node.Style.LabelBackgroundColor = "#E0F2FE"; }).ToGraphExplorerHtmlFragment());
         Assert(textNodeHtml.Contains("data-node-shape=\"text\"", StringComparison.Ordinal) && textNodeHtml.Contains("class=\"cfx-graph-node-label-bg\" x=\"-41.8\" y=\"-9\"", StringComparison.Ordinal) && textNodeHtml.Contains("<text class=\"cfx-graph-node-label\" y=\"4\">Anchor note</text>", StringComparison.Ordinal) && CompactAssetSources.GraphScript.Contains("const labelY = node.shape === 'text' ? node.y", StringComparison.Ordinal) && CompactAssetSources.GraphStyleSheet.Contains(".cfx-graph-lod-compact .cfx-graph-node:not([data-node-shape=\"text\"]) text", StringComparison.Ordinal), "Graph explorer should render text-shaped nodes as premium label marks anchored at the node coordinates across SVG, Canvas, and compact modes.");
     }
 
     private static VisNetworkGraph SampleVisNetworkCompatGraph() {
-        var graph = VisNetworkGraph.Create();
+        var graph = new VisNetworkGraph();
         graph.Options.Layout.Hierarchical.Enabled = true;
         graph.Options.Layout.Hierarchical.Direction = GraphLayoutDirection.LeftToRight;
         graph.Options.Layout.Hierarchical.LevelSeparation = 150;
@@ -227,7 +227,7 @@ internal static partial class SmokeTests {
         graph.Groups["data"].Style.BackgroundColor = "#F5F3FF";
         graph.Groups["data"].Style.BorderColor = "#7C3AED";
 
-        graph.AddNode("identity", "Identity", node => {
+        graph.Node("identity", "Identity", node => {
             node.Group = "identity";
             node.Level = 0;
             node.Shape = VisNetworkNodeShape.Star;
@@ -237,15 +237,15 @@ internal static partial class SmokeTests {
             node.Style.LabelBackgroundColor = "#FFF7ED";
             node.Style.Shadow = true;
         });
-        graph.AddNode("api", "API", node => {
+        graph.Node("api", "API", node => {
             node.Group = "identity";
             node.Level = 1;
         });
-        graph.AddNode("db", "Database", node => {
+        graph.Node("db", "Database", node => {
             node.Group = "data";
             node.Level = 2;
         });
-        graph.AddEdge("identity-api", "identity", "api", "issues", edge => {
+        graph.Edge("identity-api", "identity", "api", "issues", edge => {
             edge.ArrowsFrom = true;
             edge.ArrowsTo = false;
             edge.Smooth = VisNetworkSmoothType.Continuous;
@@ -254,7 +254,7 @@ internal static partial class SmokeTests {
             edge.Style.Width = 3;
             edge.Style.Physics = false;
         });
-        graph.AddEdge("api-db", "api", "db", "queries", edge => {
+        graph.Edge("api-db", "api", "db", "queries", edge => {
             edge.Kind = "dataflow";
             edge.Dashes = true;
             edge.Style.Hidden = true;

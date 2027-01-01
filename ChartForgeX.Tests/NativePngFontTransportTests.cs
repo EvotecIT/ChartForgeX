@@ -49,7 +49,7 @@ public sealed class NativePngFontTransportTests : IDisposable {
         FontRegistry.Register(Family, OpenTypeTestFonts.NameKeyed());
         var font = FontSpec.FromFamily(Family); var builder = new VisualSceneBuilder(new VisualSize(240, 130), font);
         foreach (var size in new[] { 20d, 40d }) {
-            var style = TextStyle.Create(size, ChartColor.Black); style.Font = font; style.Hinting = TextHinting.None;
+            var style = new TextStyle(size, ChartColor.Black); style.Font = font; style.Hinting = TextHinting.None;
             builder.Text("HH", 12, size == 20 ? 40 : 105, style, role: "captured-caption", stroke: ChartColor.Black, strokeWidth: 1.5);
         }
         var document = XDocument.Parse(new PreparedVisual(builder.Build()).ForInteractivePngExport().ToSvg());
@@ -83,7 +83,7 @@ public sealed class NativePngFontTransportTests : IDisposable {
         FontRegistry.Register(Family, Embedded("variable-true-type.ttf"));
         var builder = new VisualSceneBuilder(new VisualSize(240, 130), FontSpec.FromFamily(Family));
         foreach (var weight in new[] { 100d, 900d }) {
-            var style = TextStyle.Create(40, ChartColor.Black);
+            var style = new TextStyle(40, ChartColor.Black);
             style.Font = FontSpec.FromFamily(Family).Variation("wght", weight); style.Hinting = TextHinting.None;
             builder.Text("HH", 12, weight == 100 ? 45 : 105, style, role: "captured-caption");
         }
@@ -119,15 +119,15 @@ public sealed class NativePngFontTransportTests : IDisposable {
     public void ChartAndTopologyCallbackCaptureAreOptedInByTheirExistingExportFeature() {
         FontRegistry.Register(Family, OpenTypeTestFonts.NameKeyed());
         FontRegistry.Register(Family, OpenTypeTestFonts.NameKeyed(weight: 700), weight: 700);
-        var chart = Chart.Create().Size(360, 240).Theme(VisualTheme.Graphite().WithFontFamily(Family))
-            .Title("HH").XLabels("H").AddBar("H", ChartPoints.FromValues(12));
+        var chart = new Chart().Size(360, 240).Theme(VisualTheme.Graphite().WithFontFamily(Family))
+            .Title("HH").XLabels("H").Bar("H", ChartPoints.FromValues(12));
         var renderer = new HtmlInteractiveChartRenderer();
         var plain = renderer.PrepareSection(chart, configure: options => options.Interaction.Disable(ChartInteractionFeatures.Export));
         var exported = renderer.PrepareSection(chart, configure: options => options.Interaction.Enable(ChartInteractionFeatures.Export));
         Assert.DoesNotContain("data-cfx-png-glyphs", plain.Html, StringComparison.Ordinal);
         Assert.Contains("data-cfx-png-glyphs", exported.Html, StringComparison.Ordinal);
         Assert.Equal(plain.PreparedVisual.ToSvg(), exported.PreparedVisual.ToSvg());
-        var topology = TopologyChart.Create().Viewport(new TopologyViewport(360, 240)).Theme(VisualTheme.Graphite().WithFontFamily(Family));
+        var topology = new TopologyChart().Viewport(new TopologyViewport(360, 240)).Theme(VisualTheme.Graphite().WithFontFamily(Family));
         topology.Title = "HH";
         topology.Nodes.Add(new TopologyNode { Id = "node", Label = "H", X = 30, Y = 60, Width = 160, Height = 60 });
         var ordinary = topology.Prepare().ToSvg(); var calls = 0; string? callbackSvg = null;
@@ -140,7 +140,7 @@ public sealed class NativePngFontTransportTests : IDisposable {
     }
 
     private static PreparedVisual Prepare(string text, FontSpec font) {
-        var style = TextStyle.Create(20, ChartColor.Black); style.Font = font; style.Hinting = TextHinting.None;
+        var style = new TextStyle(20, ChartColor.Black); style.Font = font; style.Hinting = TextHinting.None;
         var builder = new VisualSceneBuilder(new VisualSize(240, 80), font);
         builder.Text(text, 12, 48, style, role: "captured-caption");
         return new PreparedVisual(builder.Build());

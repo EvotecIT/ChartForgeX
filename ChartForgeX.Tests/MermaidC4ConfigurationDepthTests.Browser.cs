@@ -18,7 +18,7 @@ public sealed partial class MermaidC4ConfigurationDepthTests {
         var fence=new MermaidVisualMarkupParser(options).Parse("```mermaid\n"+source+"\n```");Assert.False(fence.HasErrors);
         foreach(var item in new[]{("direct",direct.Artifact!),("fence",Assert.Single(fence.Artifacts))}) {
             var name="c4-config-"+item.Item1+"-"+width+(dark?"-dark":"-light");Capture(item.Item2,name);
-            await using var session=await BrowserProofFonts.OpenAsync(item.Item2.ToHtmlPage(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,900);
+            await using var session=await BrowserProofFonts.OpenAsync(item.Item2.ToHtml(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,900);
             var raw=await session.Page.EvaluateAsync<string>("""
                 () => {
                     const svg=document.querySelector('svg'),frame=svg.getBoundingClientRect(),clipped=[],fonts=[];

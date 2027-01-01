@@ -38,7 +38,7 @@ public sealed class GanttDependencyWindowTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var chart = Create(1, 2, 3, 4, false, width)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        chart.AddGanttTask("Visible", 12, 18).AddGanttDependency(chart.Series[1], chart.Series[2]);
+        chart.GanttTask("Visible", 12, 18).GanttDependency(chart.Series[1], chart.Series[2]);
         await using var session = await InteractiveChartBrowser.OpenAsync(
             "<!doctype html><html><body style='margin:0'>" + chart.ToHtmlFragment() + "</body></html>", width, 400);
         Assert.Equal(1, await session.Page.Locator("[data-cfx-role='gantt-dependency-arrow']").CountAsync());
@@ -55,10 +55,10 @@ public sealed class GanttDependencyWindowTests {
     }
 
     private static Chart Create(double firstStart, double firstEnd, double nextStart, double nextEnd, bool milestones, int width) {
-        var chart = Chart.Create().Size(width, 360).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(width, 360).Legend(false).DataLabels(false)
             .XAxis(axis => { axis.Min = 10; axis.Max = 20; });
-        if (milestones) chart.AddGanttMilestone("First", firstStart).AddGanttMilestone("Next", nextStart);
-        else chart.AddGanttTask("First", firstStart, firstEnd).AddGanttTask("Next", nextStart, nextEnd);
-        return chart.AddGanttDependency(chart.Series[0], chart.Series[1]);
+        if (milestones) chart.GanttMilestone("First", firstStart).GanttMilestone("Next", nextStart);
+        else chart.GanttTask("First", firstStart, firstEnd).GanttTask("Next", nextStart, nextEnd);
+        return chart.GanttDependency(chart.Series[0], chart.Series[1]);
     }
 }

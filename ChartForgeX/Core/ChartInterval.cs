@@ -7,6 +7,9 @@ namespace ChartForgeX.Core;
 /// Represents one category or x-value with a start and end value.
 /// </summary>
 public readonly struct ChartInterval {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>
     /// Gets the category coordinate, mapped to X for vertical range bars and Y for horizontal range bars.
     /// </summary>
@@ -43,8 +46,7 @@ public readonly struct ChartInterval {
     /// <param name="x">The date/time category coordinate.</param>
     /// <param name="start">The interval start value.</param>
     /// <param name="end">The interval end value.</param>
-    public ChartInterval(DateTime x, double start, double end) : this(ChartDateTime.ToOADate(x), start, end) {
-    }
+    public ChartInterval(DateTime x, double start, double end) : this(ChartDateTime.ToOADate(x), start, end) => IsDate = true;
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
     public ChartMarkOptions? MarkOptions { get; }
@@ -58,4 +60,13 @@ public readonly struct ChartInterval {
         this = source;
         MarkOptions = options;
     }
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, ChartMarkOptions?) Values => (X, Start, End, MarkOptions);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartInterval other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

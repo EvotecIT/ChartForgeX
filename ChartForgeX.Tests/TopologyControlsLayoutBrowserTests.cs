@@ -55,8 +55,8 @@ public sealed class TopologyControlsLayoutBrowserTests {
             "e=>{const s=getComputedStyle(e);return [s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft].join(' ')}"));
     }
 
-    private static TopologyChart Chart() => TopologyChart.Create().Id("narrow-controls").Viewport(new TopologyViewport(190, 420)).Legend((TopologyLegend?)null)
+    private static TopologyChart Chart() => new TopologyChart().Id("narrow-controls").Viewport(new TopologyViewport(190, 420)).Legend((TopologyLegend?)null)
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom)
-        .AddAutoNode("stopped", "Stopped").AddAutoNode("running", "Running").AddAutoNode("paused", "Paused")
-        .AddEdge("start", "stopped", "running", "start").AddEdge("pause", "running", "paused", "pause");
+        .Node("stopped", "Stopped").Node("running", "Running").Node("paused", "Paused")
+        .Edge("start", "stopped", "running", "start").Edge("pause", "running", "paused", "pause");
 }

@@ -18,7 +18,7 @@ public sealed partial class MermaidC4PresentationDepthTests {
             var fenced=new MermaidVisualMarkupParser(options).Parse("```mermaid\n"+source+"\n```");Assert.False(fenced.HasErrors);
             foreach(var pair in new[]{("direct",direct.Artifact!),("fenced",Assert.Single(fenced.Artifacts))}) {
                 var artifact=pair.Item2;var stem=name+"-"+pair.Item1+"-"+width+(dark?"-dark":"-light");Capture(artifact,stem);
-                await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing=VisualArtifactHtmlSizing.PreserveSize }),width,850);
+                await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing=VisualArtifactHtmlSizing.PreserveSize }),width,850);
                 var host=session.Page.Locator("[data-cfx-html-sizing='preserve-size']");var output=Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
                 await BrowserProofCaptions.InstallAsync(session.Page);
                 var raw=await session.Page.EvaluateAsync<string>("""

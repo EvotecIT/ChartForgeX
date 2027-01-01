@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Builds a lollipop comparison of orders at each delivery stage.</summary>
@@ -37,6 +37,6 @@ public static class LollipopRecipe {
         var points = Enumerable.Range(1, 6).Where(index => variant != "sparse" || index is 1 or 3 or 6)
             .Select(index => new ChartPoint(index, 20 + index * 7 % 29));
         var orders = new ChartSeries(new ChartSeriesId("orders"), "Orders", ChartSeriesKind.Lollipop, points);
-        return Chart.Create().XLabels("Received", "Packed", "Shipped", "In transit", "Delivered", "Reviewed").AddSeries(orders);
+        return new Chart().XLabels("Received", "Packed", "Shipped", "In transit", "Delivered", "Reviewed").Series(orders);
     }
 }

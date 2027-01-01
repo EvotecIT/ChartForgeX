@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-c75e8af7" width="760" height="340" viewBox="0 0 760 340" role="img" aria-labelledby="cfx-visual-c75e8af7-title cfx-visual-c75e8af7-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block">
-<title id="cfx-visual-c75e8af7-title">Packages</title>
-<desc id="cfx-visual-c75e8af7-desc">Static ChartForgeX visual block.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" id="cfx-visual-7db927d4" width="760" height="340" viewBox="0 0 760 340" role="img" aria-labelledby="cfx-visual-7db927d4-title cfx-visual-7db927d4-desc" preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" data-cfx-look="graphite" style="max-width:100%;height:auto;display:block" data-cfx-forced="cfx-visual-7db927d4">
+<title id="cfx-visual-7db927d4-title">Packages</title>
+<desc id="cfx-visual-7db927d4-desc">Static ChartForgeX visual block.</desc><style>@media (forced-colors:active){[data-cfx-forced="cfx-visual-7db927d4"]{[fill="#F5F6F7"],[fill="#F7F8F9"],[fill="#FFFFFF"],[fill="rgba(247,248,249,0.431)"]{fill:Canvas}[stroke="#E4E6E9"]{stroke:GrayText}:is(text){fill:CanvasText;stroke:Canvas;stroke-width:3px;paint-order:stroke}}}</style>
 <defs>
-<style>#cfx-visual-c75e8af7 .cfx-guide-stroke,#cfx-visual-c75e8af7 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-c75e8af7 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
-<clipPath id="cfx-visual-c75e8af7-visualCardClip"><rect x="0" y="0" width="760" height="340" rx="10"/></clipPath>
+<style>#cfx-visual-7db927d4 .cfx-guide-stroke,#cfx-visual-7db927d4 .cfx-premium-stroke{vector-effect:non-scaling-stroke;shape-rendering:geometricPrecision}#cfx-visual-7db927d4 text{text-rendering:geometricPrecision;-webkit-font-smoothing:antialiased}</style>
+<clipPath id="cfx-visual-7db927d4-visualCardClip"><rect x="0" y="0" width="760" height="340" rx="10"/></clipPath>
 </defs>
 <rect data-cfx-role="visual-background" width="100%" height="100%" fill="#F5F6F7"/>
 <rect data-cfx-role="visual-card" class="cfx-guide-stroke" x="0.5" y="0.5" width="759" height="339" rx="10" fill="#FFFFFF" stroke="#E4E6E9"/>

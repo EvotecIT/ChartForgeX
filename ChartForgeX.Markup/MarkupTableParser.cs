@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -47,7 +48,7 @@ public sealed class MarkupTableParser {
     }
 
     private static MarkupParseResult<TableArtifact> ParseBlockCore(VisualMarkupBlock block, MarkupParseResult<TableArtifact> result) {
-        result.Document = TableArtifact.Create("table");
+        result.Document = new TableArtifact("table");
         if (block.SchemaVersion != 1) Add(result, block.FenceLine, MarkupDiagnosticSeverity.Error, "ChartForgeX table markup requires schema version v1.");
         ApplyFenceAttributes(result, result.Document, block);
         var lines = block.Payload.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
@@ -61,7 +62,7 @@ public sealed class MarkupTableParser {
             if (string.IsNullOrWhiteSpace(line)) continue;
 
             if (IsSection(line)) {
-                section = NormalizeKey(line.TrimEnd(':'));
+                section = SourceText.Key(line.TrimEnd(':'));
                 tableHeaders = null;
                 continue;
             }
@@ -103,7 +104,7 @@ public sealed class MarkupTableParser {
     private static void ParseCommand(MarkupParseResult<TableArtifact> result, TableArtifact table, string line, int lineNumber) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
 
         try {
             switch (command) {
@@ -140,10 +141,10 @@ public sealed class MarkupTableParser {
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
         if (headers == null) {
-            var normalized = cells.Select(cell => NormalizeKey(cell)).ToList();
+            var normalized = cells.Select(cell => SourceText.Key(cell)).ToList();
             if (section.Length == 0) {
                 try {
-                    foreach (var cell in cells) table.AddColumn(MakeColumnId(cell, table.Columns.Count), cell);
+                    foreach (var cell in cells) table.Column(MakeColumnId(cell, table.Columns.Count), cell);
                 } catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException) {
                     Add(result, lineNumber, MarkupDiagnosticSeverity.Error, ex.Message);
                 }
@@ -155,7 +156,7 @@ public sealed class MarkupTableParser {
         try {
             if (section == "columns") {
                 var row = Row(headers, cells);
-                table.AddColumn(
+                table.Column(
                     Required(row, "id"),
                     Value(row, "label", Required(row, "id")),
                     ParseColumnType(Value(row, "type", "text")),
@@ -182,7 +183,7 @@ public sealed class MarkupTableParser {
             values[i] = sourceIndex >= 0 && sourceIndex < cells.Count ? cells[sourceIndex] : string.Empty;
         }
 
-        table.AddRow(rowKey, values);
+        table.Row(rowKey, values);
         var row = table.Rows[table.Rows.Count - 1];
         for (var i = 0; i < row.Cells.Count; i++) {
             if (table.Columns[i].Type == TableArtifactColumnType.Status) row.Cells[i].Tone = ParseStatus(row.Cells[i].DisplayText);
@@ -204,8 +205,8 @@ public sealed class MarkupTableParser {
     }
 
     private static int FindColumnIndex(List<string> headers, TableArtifactColumn column, int fallbackIndex) {
-        var id = NormalizeKey(column.Id);
-        var label = NormalizeKey(column.Label);
+        var id = SourceText.Key(column.Id);
+        var label = SourceText.Key(column.Label);
         for (var i = 0; i < headers.Count; i++) {
             if (headers[i] == id || headers[i] == label) return i;
         }
@@ -222,7 +223,7 @@ public sealed class MarkupTableParser {
     private static TableArtifactCapabilities ParseCapabilities(List<string> tokens, int start) {
         var capabilities = TableArtifactCapabilities.None;
         for (var i = start; i < tokens.Count; i++) {
-            switch (NormalizeKey(tokens[i])) {
+            switch (SourceText.Key(tokens[i])) {
                 case "search":
                 case "searchable":
                     capabilities |= TableArtifactCapabilities.Search;
@@ -266,7 +267,7 @@ public sealed class MarkupTableParser {
     }
 
     private static TableArtifactColumnType ParseColumnType(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "text":
             case "string":
                 return TableArtifactColumnType.Text;
@@ -295,7 +296,7 @@ public sealed class MarkupTableParser {
     }
 
     private static TextAlignment ParseAlignment(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "left":
                 return TextAlignment.Left;
             case "center":
@@ -309,7 +310,7 @@ public sealed class MarkupTableParser {
     }
 
     private static Tone ParseStatus(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "healthy":
             case "ok":
             case "success":
@@ -340,13 +341,13 @@ public sealed class MarkupTableParser {
     }
 
     private static string MakeColumnId(string label, int index) {
-        var normalized = NormalizeKey(label);
+        var normalized = SourceText.Key(label);
         return normalized.Length == 0 ? "column" + (index + 1).ToString(CultureInfo.InvariantCulture) : normalized;
     }
 
     private static bool Boolean(Dictionary<string, string> values, string key, bool fallback) {
         if (!values.TryGetValue(key, out var value) || string.IsNullOrWhiteSpace(value)) return fallback;
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "true":
             case "yes":
             case "1":
@@ -466,20 +467,11 @@ public sealed class MarkupTableParser {
     }
 
     private static bool IsSection(string line) {
-        var value = NormalizeKey(line.TrimEnd(':'));
+        var value = SourceText.Key(line.TrimEnd(':'));
         return line.EndsWith(":", StringComparison.Ordinal) && (value == "columns" || value == "rows");
     }
 
-    private static bool IsSectionEnd(string line) => NormalizeKey(line) == "end";
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
-    }
+    private static bool IsSectionEnd(string line) => SourceText.Key(line) == "end";
 
     private static void Add(MarkupParseResult<TableArtifact> result, int line, MarkupDiagnosticSeverity severity, string message) {
         result.Diagnostics.Add(new MarkupDiagnostic {

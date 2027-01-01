@@ -105,7 +105,7 @@ public sealed class TopologyInterchangeRestorationTests {
 
     [Fact]
     public void NestedCompartmentPresentationAndGroupEdgeEndpointsRestoreWithoutFlatteningTheirIdentities() {
-        var source = TopologyChart.Create().Viewport(new TopologyViewport(1000, 500));
+        var source = new TopologyChart().Viewport(new TopologyViewport(1000, 500));
         source.Groups.Add(new TopologyGroup { Id = "outer", Label = "Transaction", X = 20, Y = 20, Width = 700, Height = 280 });
         source.Groups.Add(new TopologyGroup { Id = "before", Label = "Before", ParentGroupId = "outer", Presentation = TopologyGroupPresentation.Compartment,
             LayoutDirection = TopologyLayoutDirection.LeftToRight, X = 25, Y = 60, Width = 340, Height = 230, BackgroundColor = ChartColor.FromHex("#EEF2FF"), BorderColor = ChartColor.FromHex("#2563EB") });
@@ -127,7 +127,7 @@ public sealed class TopologyInterchangeRestorationTests {
     }
 
     internal static TopologyChart Source(bool dark, int width) {
-        var chart = TopologyChart.Create().Id("portable-topology").Title("Editable request route")
+        var chart = new TopologyChart().Id("portable-topology").Title("Editable request route")
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Viewport(new TopologyViewport(width, 520)).DefaultRenderOptions(new TopologyRenderOptions { IncludeLegend = true, WrapNodeLabels = true });
         chart.Accessibility.Name = "Imported request graph"; chart.Accessibility.Language = "en";
@@ -151,7 +151,7 @@ public sealed class TopologyInterchangeRestorationTests {
             LabelAnchorNodeId = "source", LabelAnchor = new ChartPoint(290, 150) };
         edge.DashPattern.AddRange(new[] { 6d, 2d }); edge.Waypoints.Add(new ChartPoint(310, 125)); edge.Waypoints.Add(new ChartPoint(350, 125));
         edge.Metadata["route.fact"] = "opaque"; edge.Metrics["latency"] = "41"; chart.Edges.Add(edge); chart.UpdateEdge("request", edge => edge.RouteLane(0));
-        chart.Legend = TopologyLegend.Create("Route key").AddNodeKind("Service", TopologyNodeKind.Server).AddEdgeKind("Request", TopologyEdgeKind.Generic);
+        chart.Legend = new TopologyLegend("Route key").NodeKind("Service", TopologyNodeKind.Server).EdgeKind("Request", TopologyEdgeKind.Generic);
         var scenario = new TopologyScenario { Id = "delivery", Label = "Delivery path", LoopPlayback = true, AutoPlay = false, Spotlight = true };
         scenario.Metadata["kind"] = "path"; scenario.Steps.Add(new TopologyScenarioStep { Id = "source", Kind = TopologyScenarioStepKind.Node });
         scenario.Steps.Add(new TopologyScenarioStep { Id = "request", Kind = TopologyScenarioStepKind.Edge, DurationMilliseconds = 1200 });

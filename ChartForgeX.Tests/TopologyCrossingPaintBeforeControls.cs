@@ -54,11 +54,11 @@ public sealed class TopologyCrossingPaintBeforeControls {
 
 internal static class CrossingPaintControlFixture {
     internal static TopologyChart Create(string form = "X") {
-        var chart = TopologyChart.Create().Id("crossing-control").Viewport(new TopologyViewport(400, 320, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
-        chart.AddNode("left", "Left", 20, 100, width: 40, height: 40).AddNode("right", "Right", 300, 100, width: 40, height: 40)
-            .AddNode("top", "Top", 150, 20, width: 40, height: 40).AddNode("bottom", "Bottom", 150, 240, width: 40, height: 40);
+        var chart = new TopologyChart().Id("crossing-control").Viewport(new TopologyViewport(400, 320, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
+        chart.Node("left", "Left", 20, 100, n => n.Width(40).Height(40)).Node("right", "Right", 300, 100, n => n.Width(40).Height(40))
+            .Node("top", "Top", 150, 20, n => n.Width(40).Height(40)).Node("bottom", "Bottom", 150, 240, n => n.Width(40).Height(40));
         foreach (var node in chart.Nodes) { node.Kind = TopologyNodeKind.Generic; node.ShowStatusBadge = false; }
-        chart.AddEdge("horizontal", "left", "right", direction: VisualLinkDirection.None).AddEdge("vertical", "top", "bottom", direction: VisualLinkDirection.None);
+        chart.Edge("horizontal", "left", "right", n => n.Direction(VisualLinkDirection.None)).Edge("vertical", "top", "bottom", n => n.Direction(VisualLinkDirection.None));
         chart.Edges[0].PathGeometry = new TopologyPathGeometry("M 60 120 L 300 120");
         chart.Edges[1].PathGeometry = new TopologyPathGeometry(form switch {
             "T" => "M 170 120 L 170 240", "shared" => "M 300 120 L 300 240",
@@ -66,7 +66,7 @@ internal static class CrossingPaintControlFixture {
             "near-bend" => "M 170 114 L 170 200 L 250 200", "crowded" => "M 170 60 L 170 240",
             "cubic" => "M 170 60 C 260 80 80 200 170 240", _ => "M 170 60 L 170 240"
         });
-        if (form == "crowded") { chart.AddEdge("neighbor", "left", "right", direction: VisualLinkDirection.None); chart.Edges[2].PathGeometry = new TopologyPathGeometry("M 60 125 L 300 125"); }
+        if (form == "crowded") { chart.Edge("neighbor", "left", "right", n => n.Direction(VisualLinkDirection.None)); chart.Edges[2].PathGeometry = new TopologyPathGeometry("M 60 125 L 300 125"); }
         return chart;
     }
     internal static TopologyRenderOptions Options(bool fit = false) => new() { IncludeLegend = false, IncludeNodeLabels = false,

@@ -19,10 +19,10 @@ var theme = VisualTheme.Graphite();
 #endregion
 
 var dark = mode == ThemeMode.Dark;
-var model = SequenceArtifact.Create("sequence-surface-shadows").Width(390).Height(900)
-    .AddParticipant("A", "Review", SequenceArtifactParticipantKind.Actor)
-    .AddParticipant("B", "Archive", SequenceArtifactParticipantKind.Control)
-    .AddMessage("A", "B", "Save").AddMessage("B", "A", "Stored");
+var model = new SequenceArtifact("sequence-surface-shadows").Width(390).Height(900)
+    .Participant("A", "Review", SequenceArtifactParticipantKind.Actor)
+    .Participant("B", "Archive", SequenceArtifactParticipantKind.Control)
+    .Message("A", "B", "Save").Message("B", "A", "Stored");
 model.ThemeMode = mode;
 model.Layout = new SequenceLayoutPolicy(participantBands: new SequenceParticipantBands(),
     participantMinimumWidth: 64, participantSpacing: 8,
@@ -35,9 +35,9 @@ var style = new ChartForgeX.Effects.VisualDropShadow(ChartColor.Black, 1, 2, 2, 
 model.Paint.NoteShadow = style;
 model.Paint.FragmentTabShadow = style;
 model.Paint.BackgroundShadow = style;
-model.AddNote(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain audit facts");
+model.Note(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain audit facts");
 model.Notes[0].StepIndex = 1;
-model.AddBlock(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
+model.Block(SequenceArtifactBlockKind.Loop, "Audit", 0, 1);
 
 #region Output
 var context = new VisualRenderContext(
@@ -46,5 +46,5 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion

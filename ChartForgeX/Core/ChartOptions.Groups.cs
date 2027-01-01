@@ -72,7 +72,7 @@ public sealed partial class ChartOptions {
     /// <summary>Gets or sets the pie and donut slices, labels and centre text.</summary>
     public ChartPieOptions Pie {
         get => _pie;
-        set => _pie = value ?? throw new ArgumentNullException(nameof(value));
+        set { _pie = value ?? throw new ArgumentNullException(nameof(value)); _pie.ApplyTheme(Theme); }
     }
 
     private ChartWordCloudOptions _wordCloud = new();

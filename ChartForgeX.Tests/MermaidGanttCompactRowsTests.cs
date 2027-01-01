@@ -62,7 +62,7 @@ public sealed class MermaidGanttCompactRowsTests {
     [Fact]
     public void CompactRowsWorkForChartsBuiltInCode() {
         var day = new DateTime(2028, 2, 7);
-        var chart = Chart.Create().Size(800, 320).AddGanttTask("One", day, day.AddDays(1)).AddGanttTask("Two", day.AddDays(2), day.AddDays(3)).AddGanttTask("Three", day, day.AddDays(3));
+        var chart = new Chart().Size(800, 320).GanttTask("One", day, day.AddDays(1)).GanttTask("Two", day.AddDays(2), day.AddDays(3)).GanttTask("Three", day, day.AddDays(3));
         double[] Tops() => XDocument.Parse(chart.ToSvg()).Descendants().Where(node => Role(node) == "gantt-task-shape").Select(Top).ToArray();
         Assert.Equal(3, Tops().Distinct().Count());
         chart.Options.Gantt.CompactRows = true;
@@ -94,7 +94,7 @@ public sealed class MermaidGanttCompactRowsTests {
 
     [Fact]
     public void WithoutRowNamesADataLabelStaysOnTheTask() {
-        var day = new DateTime(2028, 2, 7); var chart = Chart.Create().Size(800, 320).AddGanttTask("One", day, day.AddDays(4), .5);
+        var day = new DateTime(2028, 2, 7); var chart = new Chart().Size(800, 320).GanttTask("One", day, day.AddDays(4), .5);
         chart.Options.Gantt.CompactRows = true; chart.Options.YAxis.Visible = false; chart.Series[0].ShowDataLabels = true;
         Assert.Contains(XDocument.Parse(chart.ToSvg()).Descendants(), node => node.Name.LocalName == "text" && node.Value == "50%");
     }
@@ -116,11 +116,11 @@ public sealed class MermaidGanttCompactRowsTests {
     [InlineData(true)]
     public void LinksGoAroundTheNamesBesideBars(bool reversed) {
         var day = new DateTime(2028, 1, 1);
-        var chart = Chart.Create().Size(960, 320);
-        ChartSeries Task(string name, int start, int days) { chart.AddGanttTask(name, day.AddDays(start), day.AddDays(start + days)); return chart.Series[chart.Series.Count - 1]; }
+        var chart = new Chart().Size(960, 320);
+        ChartSeries Task(string name, int start, int days) { chart.GanttTask(name, day.AddDays(start), day.AddDays(start + days)); return chart.Series[chart.Series.Count - 1]; }
         var prepare = Task("Prepare notes", 0, 1); var announce = Task("Announce it", 5, 1); var ship = Task("Ship", 10, 6);
         var collect = Task("Collect feedback", 6, 4); var close = Task("Close the milestone", 16, 1);
-        chart.AddGanttDependency(prepare, announce).AddGanttDependency(prepare, ship).AddGanttDependency(announce, collect).AddGanttDependency(ship, close);
+        chart.GanttDependency(prepare, announce).GanttDependency(prepare, ship).GanttDependency(announce, collect).GanttDependency(ship, close);
         foreach (var series in new[] { collect, close }) series.LaneGroup = "Later";
         foreach (var series in new[] { prepare, announce, ship }) series.LaneGroup = "Build";
         chart.Options.Gantt.CompactRows = true; chart.Options.XAxis.Reversed = reversed;

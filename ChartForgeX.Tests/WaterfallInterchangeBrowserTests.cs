@@ -18,7 +18,7 @@ public sealed class WaterfallInterchangeBrowserTests {
         source.Series[0].ObservationId(2, new ChartObservationId("stage-checkpoint"));
         var chart = VisualArtifactInterchangeEnvelope.FromUtf8Json(source.ToVisualArtifact().ToInterchangeUtf8Json()).ToWaterfallChart();
         chart.Series[0].UpdateWaterfallItem(1, ChartWaterfallItem.Delta(2, -40)); chart.Legend(false).DataLabels(false);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit), width, 620);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit), width, 620);
         var page = session.Page;
         const string selector = "[data-cfx-waterfall-kind='subtotal'][data-cfx-point='2']:not([data-cfx-role='legend-item'])";
         var checkpoint = page.Locator(selector);

@@ -7,7 +7,7 @@ using ChartForgeX.Themes;
 
 internal static class AxisQualityExamples {
     public static void Write(string output, ChartRasterScale pngOutputScale) {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Automatic Axis Label Fitting")
             .Subtitle("Dense long-form values thin predictably instead of colliding")
             .Theme(VisualTheme.Graphite())
@@ -19,10 +19,10 @@ internal static class AxisQualityExamples {
             .YAxis(y => y.LabelDensity(ChartLabelDensity.Auto))
             .FormatValuesBy(value => "$" + value.ToString("#,0.00", CultureInfo.InvariantCulture))
             .XLabels("W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8")
-            .AddSmoothArea("Processed", new[] { 1200000d, 1218000d, 1212000d, 1231000d, 1226000d, 1244000d, 1240000d, 1259000d }.Select((value, index) => new ChartPoint(index + 1, value)));
+            .SmoothArea("Processed", new[] { 1200000d, 1218000d, 1212000d, 1231000d, 1226000d, 1244000d, 1240000d, 1259000d }.Select((value, index) => new ChartPoint(index + 1, value)));
         chart.Raster(p => p.OutputScale((int)pngOutputScale));
-        chart.SaveSvg(Path.Combine(output, "axis-label-fitting-showcase.svg"));
-        chart.SaveHtml(Path.Combine(output, "axis-label-fitting-showcase.html"));
-        chart.SavePng(Path.Combine(output, "axis-label-fitting-showcase.png"));
+        chart.Save(Path.Combine(output, "axis-label-fitting-showcase.svg"));
+        chart.Save(Path.Combine(output, "axis-label-fitting-showcase.html"));
+        chart.Save(Path.Combine(output, "axis-label-fitting-showcase.png"));
     }
 }

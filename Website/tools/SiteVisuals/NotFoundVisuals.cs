@@ -8,7 +8,7 @@ namespace SiteVisuals;
 
 internal static class NotFoundVisuals {
     public static Dictionary<string, object> Write(VisualOutput output) {
-        Chart Empty(ThemeMode mode) => Chart.Create()
+        Chart Empty(ThemeMode mode) => new Chart()
             .ThemeMode(mode)
             .TransparentBackground()
             .ShowCard(false)
@@ -18,7 +18,7 @@ internal static class NotFoundVisuals {
             .YAxis(y => y.Title("Pages found").Bounds(0, 100))
             .XLabels("/docs/", "/gallery/", "/api/", "this page")
             .HighlightXAxisLabel(4)
-            .AddBar("Pages found", new[] { new ChartPoint(1, 0), new ChartPoint(2, 0), new ChartPoint(3, 0), new ChartPoint(4, 0) });
+            .Bar("Pages found", new[] { new ChartPoint(1, 0), new ChartPoint(2, 0), new ChartPoint(3, 0), new ChartPoint(4, 0) });
 
         return output.Pair("pages/not-found", (mode, _) => Empty(mode).ToSvg("cfx-not-found"));
     }

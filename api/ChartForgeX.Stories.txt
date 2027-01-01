@@ -1,0 +1,571 @@
+# Public API of ChartForgeX.Stories, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Motion.VisualMotionCue : sealed class
+ChartForgeX.Motion.VisualMotionCue..ctor(System.String targetId, ChartForgeX.Motion.VisualMotionEffect effect)
+ChartForgeX.Motion.VisualMotionCue.ChartForgeX.Motion.VisualMotionCue Timing(System.Double delaySeconds, System.Double durationSeconds)
+ChartForgeX.Motion.VisualMotionCue.ChartForgeX.Motion.VisualMotionEasing Easing { get; set; }
+ChartForgeX.Motion.VisualMotionCue.ChartForgeX.Motion.VisualMotionEffect Effect { get; set; }
+ChartForgeX.Motion.VisualMotionCue.System.Double DelaySeconds { get; set; }
+ChartForgeX.Motion.VisualMotionCue.System.Double DistancePixels { get; set; }
+ChartForgeX.Motion.VisualMotionCue.System.Double DurationSeconds { get; set; }
+ChartForgeX.Motion.VisualMotionCue.System.String TargetId { get; set; }
+ChartForgeX.Motion.VisualMotionCueFluent : static class
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue DelaySeconds(ChartForgeX.Motion.VisualMotionCue visualMotionCue, System.Double value)
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue DistancePixels(ChartForgeX.Motion.VisualMotionCue visualMotionCue, System.Double value)
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue DurationSeconds(ChartForgeX.Motion.VisualMotionCue visualMotionCue, System.Double value)
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue Easing(ChartForgeX.Motion.VisualMotionCue visualMotionCue, ChartForgeX.Motion.VisualMotionEasing value)
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue Effect(ChartForgeX.Motion.VisualMotionCue visualMotionCue, ChartForgeX.Motion.VisualMotionEffect value)
+ChartForgeX.Motion.VisualMotionCueFluent.static ChartForgeX.Motion.VisualMotionCue TargetId(ChartForgeX.Motion.VisualMotionCue visualMotionCue, System.String value)
+ChartForgeX.Motion.VisualMotionEasing : enum System.Int32
+ChartForgeX.Motion.VisualMotionEasing.const ChartForgeX.Motion.VisualMotionEasing EaseInOut = 2
+ChartForgeX.Motion.VisualMotionEasing.const ChartForgeX.Motion.VisualMotionEasing EaseOut = 1
+ChartForgeX.Motion.VisualMotionEasing.const ChartForgeX.Motion.VisualMotionEasing Emphasized = 3
+ChartForgeX.Motion.VisualMotionEasing.const ChartForgeX.Motion.VisualMotionEasing Linear = 0
+ChartForgeX.Motion.VisualMotionEffect : enum System.Int32
+ChartForgeX.Motion.VisualMotionEffect.const ChartForgeX.Motion.VisualMotionEffect Fade = 0
+ChartForgeX.Motion.VisualMotionEffect.const ChartForgeX.Motion.VisualMotionEffect Pulse = 4
+ChartForgeX.Motion.VisualMotionEffect.const ChartForgeX.Motion.VisualMotionEffect Reveal = 2
+ChartForgeX.Motion.VisualMotionEffect.const ChartForgeX.Motion.VisualMotionEffect Rise = 1
+ChartForgeX.Motion.VisualMotionEffect.const ChartForgeX.Motion.VisualMotionEffect Scale = 3
+ChartForgeX.Motion.VisualMotionPresentation : sealed class (ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource)
+ChartForgeX.Motion.VisualMotionPresentation.ChartForgeX.Raster.RgbaImage ToRgbaImage()
+ChartForgeX.Motion.VisualMotionPresentation.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Motion.VisualMotionPresentation.System.Byte[] ToPng()
+ChartForgeX.Motion.VisualMotionPresentation.System.String ToHtml()
+ChartForgeX.Motion.VisualMotionPresentation.System.String ToHtmlFragment(System.String idScope = "")
+ChartForgeX.Motion.VisualMotionPresentation.System.String ToSvg(System.String idScope = "")
+ChartForgeX.Motion.VisualMotionPresentation.static ChartForgeX.Motion.VisualMotionPresentation Create(ChartForgeX.Rendering.IStaticVisualSource source, ChartForgeX.Motion.VisualMotionTimeline timeline)
+ChartForgeX.Motion.VisualMotionPresentation.static ChartForgeX.Motion.VisualMotionPresentation Create(ChartForgeX.Rendering.PreparedVisual prepared, ChartForgeX.Motion.VisualMotionTimeline timeline)
+ChartForgeX.Motion.VisualMotionTimeline : sealed class
+ChartForgeX.Motion.VisualMotionTimeline..ctor()
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Add(ChartForgeX.Motion.VisualMotionCue cue)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Add(System.String targetId, ChartForgeX.Motion.VisualMotionEffect effect, System.Double delaySeconds = 0, System.Double durationSeconds = 0.7, ChartForgeX.Motion.VisualMotionEasing easing = Emphasized, System.Double distancePixels = 12)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Cascade(System.Collections.Generic.IEnumerable<System.String> targetIds, ChartForgeX.Motion.VisualMotionEffect effect = Rise, System.Double initialDelaySeconds = 0, System.Double intervalSeconds = 0.12, System.Double durationSeconds = 0.7)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Fade(System.String targetId, System.Double delaySeconds = 0, System.Double durationSeconds = 0.7)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Pulse(System.String targetId, System.Double delaySeconds = 0, System.Double durationSeconds = 0.8)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Reveal(System.String targetId, System.Double delaySeconds = 0, System.Double durationSeconds = 0.8)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Rise(System.String targetId, System.Double delaySeconds = 0, System.Double durationSeconds = 0.7, System.Double distancePixels = 12)
+ChartForgeX.Motion.VisualMotionTimeline.ChartForgeX.Motion.VisualMotionTimeline Scale(System.String targetId, System.Double delaySeconds = 0, System.Double durationSeconds = 0.7)
+ChartForgeX.Motion.VisualMotionTimeline.System.Collections.Generic.IReadOnlyList<ChartForgeX.Motion.VisualMotionCue> Cues { get; }
+ChartForgeX.Raster.RasterStoryExtensions : static class
+ChartForgeX.Raster.RasterStoryExtensions.static System.Byte[] ToApng(System.Collections.Generic.IReadOnlyList<ChartForgeX.Raster.RgbaImage> frames, System.Int32 delayCentiseconds = 10, System.Boolean loop = True)
+ChartForgeX.Raster.RasterStoryExtensions.static System.Byte[] ToGif(System.Collections.Generic.IReadOnlyList<ChartForgeX.Raster.RgbaImage> frames, System.Int32 delayCentiseconds = 10, System.Boolean loop = True)
+ChartForgeX.Stories.IStorySourceTokenizer : interface
+ChartForgeX.Stories.IStorySourceTokenizer.System.String Language { get; }
+ChartForgeX.Stories.IStorySourceTokenizer.abstract ChartForgeX.Stories.StorySourceText Tokenize(System.String source)
+ChartForgeX.Stories.PreparedVisualStory : sealed class (ChartForgeX.IOutputSource)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.Raster.RasterAnimationSource FrameSource(ChartForgeX.Raster.RasterAnimationFormat format, ChartForgeX.Stories.VisualStoryFrameOptions? options = null)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.Raster.RasterAnimationSource FrameSource(ChartForgeX.Stories.VisualStoryFrameOptions? options = null)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.Raster.RgbaImage RenderAt(System.TimeSpan timestamp, System.Int32 outputScale = 1)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.Rendering.PreparedVisual PrepareFrame(System.TimeSpan timestamp)
+ChartForgeX.Stories.PreparedVisualStory.ChartForgeX.Stories.VisualStoryPlaybackOptions Playback { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.Byte[] ToApng(ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.Byte[] ToGif(ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.Byte[] ToPng(System.Nullable<System.TimeSpan> timestamp = null, System.Int32 outputScale = 1)
+ChartForgeX.Stories.PreparedVisualStory.System.Collections.Generic.IEnumerable<ChartForgeX.Raster.RasterAnimationFrame> Frames(ChartForgeX.Raster.RasterAnimationFormat format, ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.Collections.Generic.IEnumerable<ChartForgeX.Raster.RasterAnimationFrame> Frames(ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.VisualStoryChapter> Chapters { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.Int32 Height { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.Int32 Width { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.String Title { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.String ToAnimatedSvg(ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.String idScope = "", System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.String ToHtml(ChartForgeX.Stories.VisualStoryFrameOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.PreparedVisualStory.System.String ToSvg(System.Nullable<System.TimeSpan> timestamp = null)
+ChartForgeX.Stories.PreparedVisualStory.System.String ToTranscript()
+ChartForgeX.Stories.PreparedVisualStory.System.TimeSpan ContentDuration { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.TimeSpan Duration { get; }
+ChartForgeX.Stories.PreparedVisualStory.System.Void Save(System.IO.Stream stream, ChartForgeX.OutputFormat format, ChartForgeX.Stories.VisualStoryFrameOptions? frames, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Stories.StoryArtifactExtensions : static class
+ChartForgeX.Stories.StoryArtifactExtensions.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Stories.VisualStory story, System.String? id = null, ChartForgeX.VisualArtifacts.VisualArtifactSourceLanguage sourceLanguage = Native)
+ChartForgeX.Stories.StoryArtifactExtensions.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Terminal.TerminalStory story, System.String? id = null, ChartForgeX.VisualArtifacts.VisualArtifactSourceLanguage sourceLanguage = Native)
+ChartForgeX.Stories.StoryReplay : sealed class
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay ChangeDirectory(System.TimeSpan at, System.String directory)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Clear(System.TimeSpan at)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Command(System.TimeSpan at, System.String command)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay CompressPauses(System.TimeSpan maximumGap)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Explain(System.TimeSpan at, System.String label)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Marker(System.TimeSpan at, System.String label)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay OpenTab(System.TimeSpan at, System.String id, System.String title, ChartForgeX.Terminal.TerminalDialect dialect = PowerShell, System.String workingDirectory = ".", System.String? customPrompt = null)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Output(System.TimeSpan at, System.String text, System.Nullable<ChartForgeX.Tone> tone = null)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay ReplaceLine(System.TimeSpan at, System.String text, System.Nullable<ChartForgeX.Tone> tone = null)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay SelectTab(System.TimeSpan at, System.String id)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Stories.StoryReplay Trim(System.TimeSpan start, System.TimeSpan end)
+ChartForgeX.Stories.StoryReplay.ChartForgeX.Terminal.TerminalDialect Dialect { get; }
+ChartForgeX.Stories.StoryReplay.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.StoryReplayEvent> Events { get; }
+ChartForgeX.Stories.StoryReplay.System.String CustomPrompt { get; }
+ChartForgeX.Stories.StoryReplay.System.String Title { get; }
+ChartForgeX.Stories.StoryReplay.System.String ToTranscript()
+ChartForgeX.Stories.StoryReplay.System.String WorkingDirectory { get; }
+ChartForgeX.Stories.StoryReplay.System.TimeSpan Duration { get; }
+ChartForgeX.Stories.StoryReplay.System.TimeSpan OriginalDuration { get; }
+ChartForgeX.Stories.StoryReplay.static ChartForgeX.Stories.StoryReplay Create(System.TimeSpan duration, ChartForgeX.Terminal.TerminalDialect dialect = PowerShell, System.String workingDirectory = ".", System.String title = "PowerShell", System.String? customPrompt = null)
+ChartForgeX.Stories.StoryReplayEvent : sealed class
+ChartForgeX.Stories.StoryReplayEvent.ChartForgeX.Stories.StoryReplayEventKind Kind { get; }
+ChartForgeX.Stories.StoryReplayEvent.ChartForgeX.Tone Tone { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.Nullable<ChartForgeX.Terminal.TerminalDialect> TabDialect { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.Nullable<System.TimeSpan> OriginalTimestamp { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.String TabId { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.String Text { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.String? TabCustomPrompt { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.String? TabTitle { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.String? TabWorkingDirectory { get; }
+ChartForgeX.Stories.StoryReplayEvent.System.TimeSpan Timestamp { get; }
+ChartForgeX.Stories.StoryReplayEventKind : enum System.Int32
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind Clear = 3
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind Command = 0
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind Directory = 6
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind Marker = 7
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind OpenTab = 4
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind Output = 1
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind ReplaceLine = 2
+ChartForgeX.Stories.StoryReplayEventKind.const ChartForgeX.Stories.StoryReplayEventKind SelectTab = 5
+ChartForgeX.Stories.StorySourceSpan : struct
+ChartForgeX.Stories.StorySourceSpan..ctor(System.Int32 start, System.Int32 length, ChartForgeX.Stories.StorySyntaxKind kind)
+ChartForgeX.Stories.StorySourceSpan.ChartForgeX.Stories.StorySyntaxKind Kind { get; }
+ChartForgeX.Stories.StorySourceSpan.System.Int32 End { get; }
+ChartForgeX.Stories.StorySourceSpan.System.Int32 Length { get; }
+ChartForgeX.Stories.StorySourceSpan.System.Int32 Start { get; }
+ChartForgeX.Stories.StorySourceText : sealed class
+ChartForgeX.Stories.StorySourceText.ChartForgeX.Stories.StorySourceText Span(ChartForgeX.Stories.StorySourceSpan span)
+ChartForgeX.Stories.StorySourceText.ChartForgeX.Stories.StorySourceText Span(System.Int32 start, System.Int32 length, ChartForgeX.Stories.StorySyntaxKind kind)
+ChartForgeX.Stories.StorySourceText.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.StorySourceSpan> Spans { get; }
+ChartForgeX.Stories.StorySourceText.System.String Language { get; set; }
+ChartForgeX.Stories.StorySourceText.System.String Text { get; }
+ChartForgeX.Stories.StorySourceText.static ChartForgeX.Stories.StorySourceText Create(System.String text, System.String? language = null)
+ChartForgeX.Stories.StorySourceTextFluent : static class
+ChartForgeX.Stories.StorySourceTextFluent.static ChartForgeX.Stories.StorySourceText Language(ChartForgeX.Stories.StorySourceText storySourceText, System.String value)
+ChartForgeX.Stories.StorySourceTimeline : sealed class
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceText Source { get; }
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Delete(System.Int32 start, System.Int32 length, System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Edit(System.Int32 start, System.Int32 removeLength, ChartForgeX.Stories.StorySourceText insertion, System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Paste(ChartForgeX.Stories.StorySourceText source)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Pause(System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Select(System.Int32 start, System.Int32 length, System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Type(ChartForgeX.Stories.StorySourceText source, System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.ChartForgeX.Stories.StorySourceTimeline Type(System.String text, System.TimeSpan duration)
+ChartForgeX.Stories.StorySourceTimeline.System.TimeSpan Duration { get; }
+ChartForgeX.Stories.StorySourceTimeline.static ChartForgeX.Stories.StorySourceTimeline Create(ChartForgeX.Stories.StorySourceText initial)
+ChartForgeX.Stories.StorySyntaxKind : enum System.Int32
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Command = 3
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Comment = 9
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Keyword = 1
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Number = 8
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Operator = 10
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Parameter = 4
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Plain = 0
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Property = 6
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Punctuation = 11
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind String = 7
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Type = 2
+ChartForgeX.Stories.StorySyntaxKind.const ChartForgeX.Stories.StorySyntaxKind Variable = 5
+ChartForgeX.Stories.StorySyntaxPalette : sealed class
+ChartForgeX.Stories.StorySyntaxPalette..ctor()
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Command { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Comment { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Keyword { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Number { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Operator { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Parameter { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Plain { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Property { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Punctuation { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Resolve(ChartForgeX.Stories.StorySyntaxKind kind)
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor String { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Type { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Primitives.ChartColor Variable { get; set; }
+ChartForgeX.Stories.StorySyntaxPalette.ChartForgeX.Stories.StorySyntaxPalette Clone()
+ChartForgeX.Stories.StorySyntaxPaletteFluent : static class
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Command(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Comment(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Keyword(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Number(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Operator(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Parameter(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Plain(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Property(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Punctuation(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette String(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Type(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.StorySyntaxPaletteFluent.static ChartForgeX.Stories.StorySyntaxPalette Variable(ChartForgeX.Stories.StorySyntaxPalette storySyntaxPalette, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Stories.VisualStory : sealed class (ChartForgeX.IOutputSource)
+ChartForgeX.Stories.VisualStory..ctor(System.String title)
+ChartForgeX.Stories.VisualStory.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Stories.VisualStory.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Stories.VisualStoryAnimationOptions? animation)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.PreparedVisualStory Prepare(ChartForgeX.Stories.VisualStoryPlaybackOptions? playback = null)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.VisualStory Format(ChartForgeX.Stories.VisualStoryFormat format, System.Int32 shortSide = 720)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.VisualStory Outcome(System.String id, System.String label, System.String completedPanelId)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.VisualStory Size(System.Int32 width, System.Int32 height)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.VisualStoryScene Scene(System.String id, System.String title, System.Double durationSeconds = 2.5, ChartForgeX.Stories.VisualStorySceneLayout layout = Focus)
+ChartForgeX.Stories.VisualStory.ChartForgeX.Stories.VisualStoryStyleOptions Style { get; set; }
+ChartForgeX.Stories.VisualStory.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.Stories.VisualStory.ChartForgeX.Themes.VisualTheme Theme { get; set; }
+ChartForgeX.Stories.VisualStory.System.Boolean ReflowPanels { get; set; }
+ChartForgeX.Stories.VisualStory.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.VisualStoryOutcome> Outcomes { get; }
+ChartForgeX.Stories.VisualStory.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.VisualStoryScene> Scenes { get; }
+ChartForgeX.Stories.VisualStory.System.Int32 Height { get; set; }
+ChartForgeX.Stories.VisualStory.System.Int32 Width { get; set; }
+ChartForgeX.Stories.VisualStory.System.String Description { get; set; }
+ChartForgeX.Stories.VisualStory.System.String Title { get; }
+ChartForgeX.Stories.VisualStoryAnimationOptions : sealed class
+ChartForgeX.Stories.VisualStoryAnimationOptions..ctor()
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Boolean Loop { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Double EndHoldSeconds { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Double TransitionSeconds { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Int32 FramesPerSecond { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Int32 MaximumFrames { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptions.System.Int32 OutputScale { get; set; }
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent : static class
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions EndHoldSeconds(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Double value)
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions FramesPerSecond(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions Loop(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Boolean value = True)
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions MaximumFrames(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions OutputScale(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Stories.VisualStoryAnimationOptionsFluent.static ChartForgeX.Stories.VisualStoryAnimationOptions TransitionSeconds(ChartForgeX.Stories.VisualStoryAnimationOptions visualStoryAnimationOptions, System.Double value)
+ChartForgeX.Stories.VisualStoryChapter : sealed class
+ChartForgeX.Stories.VisualStoryChapter.System.String Id { get; }
+ChartForgeX.Stories.VisualStoryChapter.System.String Title { get; }
+ChartForgeX.Stories.VisualStoryChapter.System.TimeSpan Duration { get; }
+ChartForgeX.Stories.VisualStoryChapter.System.TimeSpan Start { get; }
+ChartForgeX.Stories.VisualStoryExtensions : static class
+ChartForgeX.Stories.VisualStoryExtensions.static System.Byte[] ToApng(ChartForgeX.Stories.VisualStory story, ChartForgeX.Stories.VisualStoryAnimationOptions? options = null)
+ChartForgeX.Stories.VisualStoryExtensions.static System.Byte[] ToGif(ChartForgeX.Stories.VisualStory story, ChartForgeX.Stories.VisualStoryAnimationOptions? options = null)
+ChartForgeX.Stories.VisualStoryExtensions.static System.Byte[] ToPng(ChartForgeX.Stories.VisualStory story)
+ChartForgeX.Stories.VisualStoryExtensions.static System.String ToHtml(ChartForgeX.Stories.VisualStory story)
+ChartForgeX.Stories.VisualStoryExtensions.static System.String ToHtmlFragment(ChartForgeX.Stories.VisualStory story)
+ChartForgeX.Stories.VisualStoryExtensions.static System.String ToSvg(ChartForgeX.Stories.VisualStory story)
+ChartForgeX.Stories.VisualStoryExtensions.static System.String ToSvg(ChartForgeX.Stories.VisualStory story, System.String idScope)
+ChartForgeX.Stories.VisualStoryExtensions.static System.String ToTranscript(ChartForgeX.Stories.VisualStory story)
+ChartForgeX.Stories.VisualStoryExtensions.static System.Void Save(ChartForgeX.Stories.VisualStory story, System.String path, ChartForgeX.OutputFormat format, ChartForgeX.Stories.VisualStoryAnimationOptions? animation)
+ChartForgeX.Stories.VisualStoryExtensions.static System.Void Save(ChartForgeX.Stories.VisualStory story, System.String path, ChartForgeX.Stories.VisualStoryAnimationOptions? animation)
+ChartForgeX.Stories.VisualStoryFluent : static class
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Description(ChartForgeX.Stories.VisualStory visualStory, System.String value)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Height(ChartForgeX.Stories.VisualStory visualStory, System.Int32 value)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory ReflowPanels(ChartForgeX.Stories.VisualStory visualStory, System.Boolean value = True)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Style(ChartForgeX.Stories.VisualStory visualStory, ChartForgeX.Stories.VisualStoryStyleOptions value)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Style(ChartForgeX.Stories.VisualStory visualStory, System.Action<ChartForgeX.Stories.VisualStoryStyleOptions> configure)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Theme(ChartForgeX.Stories.VisualStory visualStory, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory ThemeMode(ChartForgeX.Stories.VisualStory visualStory, ChartForgeX.ThemeMode value)
+ChartForgeX.Stories.VisualStoryFluent.static ChartForgeX.Stories.VisualStory Width(ChartForgeX.Stories.VisualStory visualStory, System.Int32 value)
+ChartForgeX.Stories.VisualStoryFormat : enum System.Int32
+ChartForgeX.Stories.VisualStoryFormat.const ChartForgeX.Stories.VisualStoryFormat Portrait = 2
+ChartForgeX.Stories.VisualStoryFormat.const ChartForgeX.Stories.VisualStoryFormat Square = 1
+ChartForgeX.Stories.VisualStoryFormat.const ChartForgeX.Stories.VisualStoryFormat Widescreen = 0
+ChartForgeX.Stories.VisualStoryFrameOptions : sealed class
+ChartForgeX.Stories.VisualStoryFrameOptions..ctor(System.Int32 framesPerSecond = 6, System.Int32 outputScale = 1, System.Int32 maximumFrames = 600)
+ChartForgeX.Stories.VisualStoryFrameOptions.System.Int32 FramesPerSecond { get; }
+ChartForgeX.Stories.VisualStoryFrameOptions.System.Int32 MaximumFrames { get; }
+ChartForgeX.Stories.VisualStoryFrameOptions.System.Int32 OutputScale { get; }
+ChartForgeX.Stories.VisualStoryMediaSurface : sealed class (ChartForgeX.Stories.VisualStorySurface)
+ChartForgeX.Stories.VisualStoryMediaSurface..ctor(ChartForgeX.Raster.RgbaImage raster, System.String accessibleText, System.String? svg = null)
+ChartForgeX.Stories.VisualStoryMediaSurface..ctor(ChartForgeX.Rendering.IStaticVisualSource source, System.String accessibleText)
+ChartForgeX.Stories.VisualStoryMediaSurface..ctor(ChartForgeX.Rendering.PreparedVisual prepared, System.String accessibleText)
+ChartForgeX.Stories.VisualStoryMediaSurface..ctor(System.Byte[] rasterBytes, System.String accessibleText, System.String? svg = null)
+ChartForgeX.Stories.VisualStoryMediaSurface.ChartForgeX.Raster.RgbaImage Raster { get; }
+ChartForgeX.Stories.VisualStoryMediaSurface.System.String Svg { get; }
+ChartForgeX.Stories.VisualStoryOutcome : sealed class
+ChartForgeX.Stories.VisualStoryOutcome.System.String Id { get; }
+ChartForgeX.Stories.VisualStoryOutcome.System.String Label { get; }
+ChartForgeX.Stories.VisualStoryOutcome.System.String PanelId { get; }
+ChartForgeX.Stories.VisualStoryPanel : sealed class
+ChartForgeX.Stories.VisualStoryPanel.ChartForgeX.Stories.VisualStorySurface Surface { get; }
+ChartForgeX.Stories.VisualStoryPanel.System.Double Weight { get; }
+ChartForgeX.Stories.VisualStoryPanel.System.String Id { get; }
+ChartForgeX.Stories.VisualStoryPanel.System.String Title { get; }
+ChartForgeX.Stories.VisualStoryPlaybackOptions : sealed class
+ChartForgeX.Stories.VisualStoryPlaybackOptions..ctor(System.Nullable<System.TimeSpan> endHold = null, System.Nullable<System.TimeSpan> transition = null, System.Int32 playCount = 0)
+ChartForgeX.Stories.VisualStoryPlaybackOptions.System.Int32 PlayCount { get; }
+ChartForgeX.Stories.VisualStoryPlaybackOptions.System.TimeSpan EndHold { get; }
+ChartForgeX.Stories.VisualStoryPlaybackOptions.System.TimeSpan Transition { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface : sealed class (ChartForgeX.Stories.VisualStorySurface)
+ChartForgeX.Stories.VisualStoryReplaySurface..ctor(ChartForgeX.Stories.StoryReplay replay, System.String? accessibleText = null, ChartForgeX.Stories.VisualStoryTerminalOptions? options = null, ChartForgeX.Themes.VisualTheme? theme = null, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Stories.VisualStoryReplaySurface.ChartForgeX.Stories.StoryReplay Replay { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface.ChartForgeX.Stories.VisualStoryTerminalOptions Options { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface.ChartForgeX.Terminal.TerminalStyleOptions Style { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface.ChartForgeX.ThemeMode ThemeMode { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface.ChartForgeX.Themes.VisualTheme? Theme { get; }
+ChartForgeX.Stories.VisualStoryReplaySurface.System.String AccessibleText { get; }
+ChartForgeX.Stories.VisualStoryScene : sealed class
+ChartForgeX.Stories.VisualStoryScene.ChartForgeX.Stories.VisualStoryScene Panel(System.String id, ChartForgeX.Stories.VisualStorySurface surface, System.String? title = null, System.Double weight = 1)
+ChartForgeX.Stories.VisualStoryScene.ChartForgeX.Stories.VisualStorySceneLayout Layout { get; }
+ChartForgeX.Stories.VisualStoryScene.System.Collections.Generic.IReadOnlyList<ChartForgeX.Stories.VisualStoryPanel> Panels { get; }
+ChartForgeX.Stories.VisualStoryScene.System.Double DurationSeconds { get; }
+ChartForgeX.Stories.VisualStoryScene.System.String Id { get; }
+ChartForgeX.Stories.VisualStoryScene.System.String Title { get; }
+ChartForgeX.Stories.VisualStorySceneLayout : enum System.Int32
+ChartForgeX.Stories.VisualStorySceneLayout.const ChartForgeX.Stories.VisualStorySceneLayout Focus = 0
+ChartForgeX.Stories.VisualStorySceneLayout.const ChartForgeX.Stories.VisualStorySceneLayout Split = 1
+ChartForgeX.Stories.VisualStorySceneLayout.const ChartForgeX.Stories.VisualStorySceneLayout Stacked = 2
+ChartForgeX.Stories.VisualStorySourceOptions : sealed class
+ChartForgeX.Stories.VisualStorySourceOptions..ctor(System.String? fileName = null, System.Double fontSize = 18, System.Boolean wrap = True, System.Boolean lineNumbers = True, System.Int32 highlightedLine = 0)
+ChartForgeX.Stories.VisualStorySourceOptions.System.Boolean LineNumbers { get; }
+ChartForgeX.Stories.VisualStorySourceOptions.System.Boolean Wrap { get; }
+ChartForgeX.Stories.VisualStorySourceOptions.System.Double FontSize { get; }
+ChartForgeX.Stories.VisualStorySourceOptions.System.Int32 HighlightedLine { get; }
+ChartForgeX.Stories.VisualStorySourceOptions.System.String FileName { get; }
+ChartForgeX.Stories.VisualStorySourceSurface : sealed class (ChartForgeX.Stories.VisualStorySurface)
+ChartForgeX.Stories.VisualStorySourceSurface..ctor(ChartForgeX.Stories.StorySourceText source, System.String? caption = null, ChartForgeX.Stories.VisualStorySourceOptions? options = null)
+ChartForgeX.Stories.VisualStorySourceSurface..ctor(ChartForgeX.Stories.StorySourceTimeline timeline, System.String? caption = null, ChartForgeX.Stories.VisualStorySourceOptions? options = null)
+ChartForgeX.Stories.VisualStorySourceSurface.ChartForgeX.Stories.StorySourceText Source { get; }
+ChartForgeX.Stories.VisualStorySourceSurface.ChartForgeX.Stories.StorySourceTimeline? Timeline { get; }
+ChartForgeX.Stories.VisualStorySourceSurface.ChartForgeX.Stories.VisualStorySourceOptions? Options { get; }
+ChartForgeX.Stories.VisualStorySourceSurface.System.String AccessibleText { get; }
+ChartForgeX.Stories.VisualStoryStyleOptions : sealed class
+ChartForgeX.Stories.VisualStoryStyleOptions..ctor()
+ChartForgeX.Stories.VisualStoryStyleOptions.ChartForgeX.Stories.StorySyntaxPalette? Syntax { get; set; }
+ChartForgeX.Stories.VisualStoryStyleOptions.ChartForgeX.Stories.VisualStoryStyleOptions Clone()
+ChartForgeX.Stories.VisualStoryStyleOptions.ChartForgeX.Terminal.TerminalWindowStyle WindowStyle { get; set; }
+ChartForgeX.Stories.VisualStoryStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> BackgroundEnd { get; set; }
+ChartForgeX.Stories.VisualStoryStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> WindowHeader { get; set; }
+ChartForgeX.Stories.VisualStoryStyleOptions.static ChartForgeX.Stories.VisualStoryStyleOptions Linux(ChartForgeX.ThemeMode mode = Dark)
+ChartForgeX.Stories.VisualStoryStyleOptions.static ChartForgeX.Stories.VisualStoryStyleOptions MacOS(ChartForgeX.ThemeMode mode = Dark)
+ChartForgeX.Stories.VisualStoryStyleOptions.static ChartForgeX.Stories.VisualStoryStyleOptions Windows(ChartForgeX.ThemeMode mode = Dark)
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent : static class
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent.static ChartForgeX.Stories.VisualStoryStyleOptions BackgroundEnd(ChartForgeX.Stories.VisualStoryStyleOptions visualStoryStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent.static ChartForgeX.Stories.VisualStoryStyleOptions Syntax(ChartForgeX.Stories.VisualStoryStyleOptions visualStoryStyleOptions, ChartForgeX.Stories.StorySyntaxPalette? value)
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent.static ChartForgeX.Stories.VisualStoryStyleOptions Syntax(ChartForgeX.Stories.VisualStoryStyleOptions visualStoryStyleOptions, System.Action<ChartForgeX.Stories.StorySyntaxPalette> configure)
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent.static ChartForgeX.Stories.VisualStoryStyleOptions WindowHeader(ChartForgeX.Stories.VisualStoryStyleOptions visualStoryStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Stories.VisualStoryStyleOptionsFluent.static ChartForgeX.Stories.VisualStoryStyleOptions WindowStyle(ChartForgeX.Stories.VisualStoryStyleOptions visualStoryStyleOptions, ChartForgeX.Terminal.TerminalWindowStyle value)
+ChartForgeX.Stories.VisualStorySurface : abstract class
+ChartForgeX.Stories.VisualStorySurface.ChartForgeX.Stories.VisualStorySurfaceKind Kind { get; }
+ChartForgeX.Stories.VisualStorySurface.System.String AccessibleText { get; }
+ChartForgeX.Stories.VisualStorySurfaceKind : enum System.Int32
+ChartForgeX.Stories.VisualStorySurfaceKind.const ChartForgeX.Stories.VisualStorySurfaceKind Media = 2
+ChartForgeX.Stories.VisualStorySurfaceKind.const ChartForgeX.Stories.VisualStorySurfaceKind Source = 0
+ChartForgeX.Stories.VisualStorySurfaceKind.const ChartForgeX.Stories.VisualStorySurfaceKind Terminal = 1
+ChartForgeX.Stories.VisualStorySurfaceKind.const ChartForgeX.Stories.VisualStorySurfaceKind Text = 3
+ChartForgeX.Stories.VisualStoryTerminalOptions : sealed class
+ChartForgeX.Stories.VisualStoryTerminalOptions..ctor(System.Double fontSize = 18, System.Int32 historyLines = 200, System.Boolean wrap = True)
+ChartForgeX.Stories.VisualStoryTerminalOptions.System.Boolean Wrap { get; }
+ChartForgeX.Stories.VisualStoryTerminalOptions.System.Double FontSize { get; }
+ChartForgeX.Stories.VisualStoryTerminalOptions.System.Int32 HistoryLines { get; }
+ChartForgeX.Stories.VisualStoryTerminalSurface : sealed class (ChartForgeX.Stories.VisualStorySurface)
+ChartForgeX.Stories.VisualStoryTerminalSurface..ctor(ChartForgeX.Terminal.TerminalStory terminal, System.String? accessibleText = null, ChartForgeX.Stories.VisualStoryTerminalOptions? options = null)
+ChartForgeX.Stories.VisualStoryTerminalSurface.ChartForgeX.Stories.VisualStoryTerminalOptions? Options { get; }
+ChartForgeX.Stories.VisualStoryTerminalSurface.ChartForgeX.Terminal.TerminalStory Terminal { get; }
+ChartForgeX.Stories.VisualStoryTerminalSurface.System.String AccessibleText { get; }
+ChartForgeX.Stories.VisualStoryTextSurface : sealed class (ChartForgeX.Stories.VisualStorySurface)
+ChartForgeX.Stories.VisualStoryTextSurface..ctor(System.String text, System.Boolean emphasized = False)
+ChartForgeX.Stories.VisualStoryTextSurface.System.Boolean Emphasized { get; }
+ChartForgeX.Stories.VisualStoryTextSurface.System.String Text { get; }
+ChartForgeX.Stories.VisualStoryThemes : static class
+ChartForgeX.Stories.VisualStoryThemes.static ChartForgeX.Themes.VisualTheme Linux()
+ChartForgeX.Stories.VisualStoryThemes.static ChartForgeX.Themes.VisualTheme MacOS()
+ChartForgeX.Stories.VisualStoryThemes.static ChartForgeX.Themes.VisualTheme Premium()
+ChartForgeX.Stories.VisualStoryThemes.static ChartForgeX.Themes.VisualTheme Windows()
+ChartForgeX.Story : static class
+ChartForgeX.Story.static ChartForgeX.Stories.VisualStory Visual(System.String title, System.Action<ChartForgeX.Stories.VisualStory>? configure = null)
+ChartForgeX.Story.static ChartForgeX.Terminal.TerminalStory Terminal(System.String title, System.Action<ChartForgeX.Terminal.TerminalStory>? configure = null)
+ChartForgeX.Terminal.TerminalColumnAlignment : enum System.Int32
+ChartForgeX.Terminal.TerminalColumnAlignment.const ChartForgeX.Terminal.TerminalColumnAlignment Left = 0
+ChartForgeX.Terminal.TerminalColumnAlignment.const ChartForgeX.Terminal.TerminalColumnAlignment Right = 1
+ChartForgeX.Terminal.TerminalDialect : enum System.Int32
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect Bash = 1
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect CSharp = 4
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect CommandPrompt = 2
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect Custom = 5
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect PowerShell = 0
+ChartForgeX.Terminal.TerminalDialect.const ChartForgeX.Terminal.TerminalDialect Python = 3
+ChartForgeX.Terminal.TerminalStory : sealed class (ChartForgeX.IOutputSource)
+ChartForgeX.Terminal.TerminalStory..ctor()
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Terminal.TerminalStoryAnimationOptions? animation)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalDialect Dialect { get; }
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Blank()
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Command(System.String command, System.Double durationSeconds = 0)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory DeclareTab(System.String id, System.String title, ChartForgeX.Terminal.TerminalDialect dialect, System.String workingDirectory, ChartForgeX.Themes.VisualTheme theme, System.Nullable<ChartForgeX.Icon> icon = null, System.String? customPrompt = null, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory InitialTab(System.String id, System.String title, ChartForgeX.Terminal.TerminalDialect dialect, System.String workingDirectory, ChartForgeX.Themes.VisualTheme theme, System.Nullable<ChartForgeX.Icon> icon = null, System.String? customPrompt = null, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory OpenTab(System.String id, System.String title, ChartForgeX.Terminal.TerminalDialect dialect, System.String workingDirectory, ChartForgeX.Themes.VisualTheme theme, System.Nullable<ChartForgeX.Icon> icon = null, System.String? customPrompt = null, System.Double transitionSeconds = 0.2, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Output(System.String text, System.Nullable<ChartForgeX.Tone> tone = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Pause(System.Double seconds)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory PlaybackSpeed(ChartForgeX.Terminal.TerminalStoryPlaybackSpeed speed)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Progress(System.String label, System.Double fraction, System.Int32 width = 22)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory SelectTab(System.String id, System.Double transitionSeconds = 0.2, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Table(ChartForgeX.Terminal.TerminalTable table)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Transcript(System.Collections.Generic.IEnumerable<System.String> lines, System.Nullable<ChartForgeX.Tone> tone = null)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStory Typography(System.Double fontSize, System.Double lineHeight)
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalStyleOptions Style { get; set; }
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Terminal.TerminalWindowStyle WindowStyle { get; set; }
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.Terminal.TerminalStory.ChartForgeX.Themes.VisualTheme Theme { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Boolean ShowFinalPrompt { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Collections.Generic.IReadOnlyList<ChartForgeX.Terminal.TerminalStoryStep> Steps { get; }
+ChartForgeX.Terminal.TerminalStory.System.Collections.Generic.IReadOnlyList<ChartForgeX.Terminal.TerminalTab> Tabs { get; }
+ChartForgeX.Terminal.TerminalStory.System.Double CharactersPerSecond { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Double FontSize { get; }
+ChartForgeX.Terminal.TerminalStory.System.Double GetCommandDurationSeconds(System.String command)
+ChartForgeX.Terminal.TerminalStory.System.Double InitialDelaySeconds { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Double LineDelaySeconds { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Double LineHeight { get; }
+ChartForgeX.Terminal.TerminalStory.System.Double TabHoldSeconds { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Int32 RasterScale { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.Int32 Width { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.String ActiveTabId { get; }
+ChartForgeX.Terminal.TerminalStory.System.String CustomPrompt { get; }
+ChartForgeX.Terminal.TerminalStory.System.String Title { get; set; }
+ChartForgeX.Terminal.TerminalStory.System.String WorkingDirectory { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptions : sealed class
+ChartForgeX.Terminal.TerminalStoryAnimationOptions..ctor()
+ChartForgeX.Terminal.TerminalStoryAnimationOptions.System.Boolean Loop { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptions.System.Double EndHoldSeconds { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptions.System.Int32 FramesPerSecond { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptions.System.Int32 MaximumFrames { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptions.System.Int32 OutputScale { get; set; }
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent : static class
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent.static ChartForgeX.Terminal.TerminalStoryAnimationOptions EndHoldSeconds(ChartForgeX.Terminal.TerminalStoryAnimationOptions terminalStoryAnimationOptions, System.Double value)
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent.static ChartForgeX.Terminal.TerminalStoryAnimationOptions FramesPerSecond(ChartForgeX.Terminal.TerminalStoryAnimationOptions terminalStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent.static ChartForgeX.Terminal.TerminalStoryAnimationOptions Loop(ChartForgeX.Terminal.TerminalStoryAnimationOptions terminalStoryAnimationOptions, System.Boolean value = True)
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent.static ChartForgeX.Terminal.TerminalStoryAnimationOptions MaximumFrames(ChartForgeX.Terminal.TerminalStoryAnimationOptions terminalStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Terminal.TerminalStoryAnimationOptionsFluent.static ChartForgeX.Terminal.TerminalStoryAnimationOptions OutputScale(ChartForgeX.Terminal.TerminalStoryAnimationOptions terminalStoryAnimationOptions, System.Int32 value)
+ChartForgeX.Terminal.TerminalStoryExtensions : static class
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.Byte[] ToApng(ChartForgeX.Terminal.TerminalStory story, ChartForgeX.Terminal.TerminalStoryAnimationOptions? options = null)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.Byte[] ToGif(ChartForgeX.Terminal.TerminalStory story, ChartForgeX.Terminal.TerminalStoryAnimationOptions? options = null)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.Byte[] ToPng(ChartForgeX.Terminal.TerminalStory story)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToHtml(ChartForgeX.Terminal.TerminalStory story)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToHtmlFragment(ChartForgeX.Terminal.TerminalStory story)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToHtmlFragment(ChartForgeX.Terminal.TerminalStory story, System.String idScope)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToSvg(ChartForgeX.Terminal.TerminalStory story)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToSvg(ChartForgeX.Terminal.TerminalStory story, System.String idScope)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.String ToTranscript(ChartForgeX.Terminal.TerminalStory story)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.Void Save(ChartForgeX.Terminal.TerminalStory story, System.String path, ChartForgeX.OutputFormat format, ChartForgeX.Terminal.TerminalStoryAnimationOptions? animation)
+ChartForgeX.Terminal.TerminalStoryExtensions.static System.Void Save(ChartForgeX.Terminal.TerminalStory story, System.String path, ChartForgeX.Terminal.TerminalStoryAnimationOptions? animation)
+ChartForgeX.Terminal.TerminalStoryFluent : static class
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory CharactersPerSecond(ChartForgeX.Terminal.TerminalStory terminalStory, System.Double value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Dialect(ChartForgeX.Terminal.TerminalStory terminalStory, ChartForgeX.Terminal.TerminalDialect dialect, System.String? customPrompt = null, ChartForgeX.ThemeMode themeMode = Dark, ChartForgeX.Terminal.TerminalStyleOptions? style = null)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory InitialDelaySeconds(ChartForgeX.Terminal.TerminalStory terminalStory, System.Double value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory LineDelaySeconds(ChartForgeX.Terminal.TerminalStory terminalStory, System.Double value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory RasterScale(ChartForgeX.Terminal.TerminalStory terminalStory, System.Int32 value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory ShowFinalPrompt(ChartForgeX.Terminal.TerminalStory terminalStory, System.Boolean value = True)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Style(ChartForgeX.Terminal.TerminalStory terminalStory, ChartForgeX.Terminal.TerminalStyleOptions value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Style(ChartForgeX.Terminal.TerminalStory terminalStory, System.Action<ChartForgeX.Terminal.TerminalStyleOptions> configure)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory TabHoldSeconds(ChartForgeX.Terminal.TerminalStory terminalStory, System.Double value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Theme(ChartForgeX.Terminal.TerminalStory terminalStory, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory ThemeMode(ChartForgeX.Terminal.TerminalStory terminalStory, ChartForgeX.ThemeMode value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Title(ChartForgeX.Terminal.TerminalStory terminalStory, System.String value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory Width(ChartForgeX.Terminal.TerminalStory terminalStory, System.Int32 value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory WindowStyle(ChartForgeX.Terminal.TerminalStory terminalStory, ChartForgeX.Terminal.TerminalWindowStyle value)
+ChartForgeX.Terminal.TerminalStoryFluent.static ChartForgeX.Terminal.TerminalStory WorkingDirectory(ChartForgeX.Terminal.TerminalStory terminalStory, System.String value)
+ChartForgeX.Terminal.TerminalStoryPlaybackSpeed : enum System.Int32
+ChartForgeX.Terminal.TerminalStoryPlaybackSpeed.const ChartForgeX.Terminal.TerminalStoryPlaybackSpeed Fast = 2
+ChartForgeX.Terminal.TerminalStoryPlaybackSpeed.const ChartForgeX.Terminal.TerminalStoryPlaybackSpeed Normal = 1
+ChartForgeX.Terminal.TerminalStoryPlaybackSpeed.const ChartForgeX.Terminal.TerminalStoryPlaybackSpeed Slow = 0
+ChartForgeX.Terminal.TerminalStoryStep : sealed class
+ChartForgeX.Terminal.TerminalStoryStep.ChartForgeX.Terminal.TerminalStoryStepKind Kind { get; }
+ChartForgeX.Terminal.TerminalStoryStep.ChartForgeX.Terminal.TerminalTab? Tab { get; }
+ChartForgeX.Terminal.TerminalStoryStep.ChartForgeX.Terminal.TerminalTable? Table { get; }
+ChartForgeX.Terminal.TerminalStoryStep.ChartForgeX.Tone Tone { get; }
+ChartForgeX.Terminal.TerminalStoryStep.System.Double DurationSeconds { get; }
+ChartForgeX.Terminal.TerminalStoryStep.System.String TabId { get; }
+ChartForgeX.Terminal.TerminalStoryStep.System.String Text { get; }
+ChartForgeX.Terminal.TerminalStoryStepKind : enum System.Int32
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind Blank = 2
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind Command = 0
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind DeclareTab = 5
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind OpenTab = 6
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind Output = 1
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind Pause = 3
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind SelectTab = 7
+ChartForgeX.Terminal.TerminalStoryStepKind.const ChartForgeX.Terminal.TerminalStoryStepKind Table = 4
+ChartForgeX.Terminal.TerminalStyleOptions : sealed class
+ChartForgeX.Terminal.TerminalStyleOptions..ctor()
+ChartForgeX.Terminal.TerminalStyleOptions.ChartForgeX.Terminal.TerminalStyleOptions Clone()
+ChartForgeX.Terminal.TerminalStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> Cursor { get; set; }
+ChartForgeX.Terminal.TerminalStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> HeaderBackground { get; set; }
+ChartForgeX.Terminal.TerminalStyleOptionsFluent : static class
+ChartForgeX.Terminal.TerminalStyleOptionsFluent.static ChartForgeX.Terminal.TerminalStyleOptions Cursor(ChartForgeX.Terminal.TerminalStyleOptions terminalStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Terminal.TerminalStyleOptionsFluent.static ChartForgeX.Terminal.TerminalStyleOptions HeaderBackground(ChartForgeX.Terminal.TerminalStyleOptions terminalStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Terminal.TerminalTab : sealed class
+ChartForgeX.Terminal.TerminalTab.ChartForgeX.Icon Icon { get; }
+ChartForgeX.Terminal.TerminalTab.ChartForgeX.Terminal.TerminalDialect Dialect { get; }
+ChartForgeX.Terminal.TerminalTab.ChartForgeX.Terminal.TerminalStyleOptions Style { get; }
+ChartForgeX.Terminal.TerminalTab.ChartForgeX.ThemeMode ThemeMode { get; }
+ChartForgeX.Terminal.TerminalTab.ChartForgeX.Themes.VisualTheme Theme { get; }
+ChartForgeX.Terminal.TerminalTab.System.String CustomPrompt { get; }
+ChartForgeX.Terminal.TerminalTab.System.String Id { get; }
+ChartForgeX.Terminal.TerminalTab.System.String Title { get; }
+ChartForgeX.Terminal.TerminalTab.System.String WorkingDirectory { get; }
+ChartForgeX.Terminal.TerminalTabIcons : static class
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon Bash { get; }
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon CommandPrompt { get; }
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon PowerShell { get; }
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon Terminal { get; }
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon Ubuntu { get; }
+ChartForgeX.Terminal.TerminalTabIcons.static ChartForgeX.Icon WindowsPowerShell { get; }
+ChartForgeX.Terminal.TerminalTable : sealed class
+ChartForgeX.Terminal.TerminalTable..ctor()
+ChartForgeX.Terminal.TerminalTable.ChartForgeX.Terminal.TerminalTable AlignColumn(System.Int32 index, ChartForgeX.Terminal.TerminalColumnAlignment alignment)
+ChartForgeX.Terminal.TerminalTable.ChartForgeX.Terminal.TerminalTable Row(params System.Object[] values)
+ChartForgeX.Terminal.TerminalTable.System.Collections.Generic.IReadOnlyList<ChartForgeX.Terminal.TerminalColumnAlignment> Alignments { get; }
+ChartForgeX.Terminal.TerminalTable.System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<System.String>> Rows { get; }
+ChartForgeX.Terminal.TerminalTable.System.Collections.Generic.IReadOnlyList<System.String> Columns { get; }
+ChartForgeX.Terminal.TerminalTableFluent : static class
+ChartForgeX.Terminal.TerminalTableFluent.static ChartForgeX.Terminal.TerminalTable Columns(ChartForgeX.Terminal.TerminalTable terminalTable, params System.String[] columns)
+ChartForgeX.Terminal.TerminalThemes : static class
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme Campbell()
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme Classic()
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme Default()
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme PowerShell()
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme Ubuntu()
+ChartForgeX.Terminal.TerminalThemes.static ChartForgeX.Themes.VisualTheme WindowsPowerShell()
+ChartForgeX.Terminal.TerminalWindowStyle : enum System.Int32
+ChartForgeX.Terminal.TerminalWindowStyle.const ChartForgeX.Terminal.TerminalWindowStyle Linux = 4
+ChartForgeX.Terminal.TerminalWindowStyle.const ChartForgeX.Terminal.TerminalWindowStyle MacOS = 0
+ChartForgeX.Terminal.TerminalWindowStyle.const ChartForgeX.Terminal.TerminalWindowStyle Minimal = 2
+ChartForgeX.Terminal.TerminalWindowStyle.const ChartForgeX.Terminal.TerminalWindowStyle None = 3
+ChartForgeX.Terminal.TerminalWindowStyle.const ChartForgeX.Terminal.TerminalWindowStyle WindowsTerminal = 1
+ChartForgeX.Topology.TopologyMotionExtensions : static class
+ChartForgeX.Topology.TopologyMotionExtensions.static ChartForgeX.Topology.TopologyMotionPresentation Motion(ChartForgeX.Topology.PreparedTopology prepared, ChartForgeX.Topology.TopologyMotionOptions motion)
+ChartForgeX.Topology.TopologyMotionExtensions.static ChartForgeX.Topology.TopologyMotionPresentation Motion(ChartForgeX.Topology.PreparedTopology prepared, ChartForgeX.Topology.TopologyMotionOptions motion, System.String? preferredScenarioId)
+ChartForgeX.Topology.TopologyMotionExtensions.static ChartForgeX.Topology.TopologyMotionPresentation Motion(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyMotionOptions motion, ChartForgeX.Topology.TopologyRenderOptions? options, System.String? preferredScenarioId)
+ChartForgeX.Topology.TopologyMotionExtensions.static ChartForgeX.Topology.TopologyMotionPresentation Motion(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyMotionOptions? motion = null, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Topology.TopologyMotionOptions : sealed class
+ChartForgeX.Topology.TopologyMotionOptions..ctor()
+ChartForgeX.Topology.TopologyMotionOptions.ChartForgeX.Topology.TopologyMotionOptions AtProgress(System.Double progress)
+ChartForgeX.Topology.TopologyMotionOptions.ChartForgeX.Topology.TopologyMotionOptions Edges(params System.String[] edgeIds)
+ChartForgeX.Topology.TopologyMotionOptions.System.Boolean Loop { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Boolean PulseRouteEndpoints { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Collections.Generic.List<System.String> EdgeIds { get; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Double DurationSeconds { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Double FramesPerSecond { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Double MarkerRadius { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Double Progress { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.Int32 MaximumRasterFrames { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.String? MarkerColor { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.System.String? ScenarioId { get; set; }
+ChartForgeX.Topology.TopologyMotionOptions.static ChartForgeX.Topology.TopologyMotionOptions RoutePulse(System.String? scenarioId = null, params System.String[] edgeIds)
+ChartForgeX.Topology.TopologyMotionOptions.static ChartForgeX.Topology.TopologyMotionOptions RoutePulseForEdges(params System.String[] edgeIds)
+ChartForgeX.Topology.TopologyMotionOptions.static ChartForgeX.Topology.TopologyMotionOptions RoutePulseForScenario(System.String scenarioId)
+ChartForgeX.Topology.TopologyMotionOptionsFluent : static class
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions DurationSeconds(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Double value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions EdgeId(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.String item)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions EdgeIds(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Collections.Generic.IEnumerable<System.String> items)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions FramesPerSecond(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Double value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions Loop(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Boolean value = True)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions MarkerColor(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.String? value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions MarkerRadius(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Double value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions MaximumRasterFrames(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Int32 value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions Progress(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Double value)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions PulseRouteEndpoints(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.Boolean value = True)
+ChartForgeX.Topology.TopologyMotionOptionsFluent.static ChartForgeX.Topology.TopologyMotionOptions ScenarioId(ChartForgeX.Topology.TopologyMotionOptions topologyMotionOptions, System.String? value)
+ChartForgeX.Topology.TopologyMotionPresentation : sealed class (ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource)
+ChartForgeX.Topology.TopologyMotionPresentation.ChartForgeX.Raster.RgbaImage ToRgbaImage()
+ChartForgeX.Topology.TopologyMotionPresentation.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Topology.TopologyMotionPresentation.ChartForgeX.Rendering.PreparedVisual Sample(System.Double progress)
+ChartForgeX.Topology.TopologyMotionPresentation.ChartForgeX.Rendering.PreparedVisual StaticVisual { get; }
+ChartForgeX.Topology.TopologyMotionPresentation.System.Byte[] ToApng()
+ChartForgeX.Topology.TopologyMotionPresentation.System.Byte[] ToGif()
+ChartForgeX.Topology.TopologyMotionPresentation.System.Byte[] ToPng()
+ChartForgeX.Topology.TopologyMotionPresentation.System.Double Height { get; }
+ChartForgeX.Topology.TopologyMotionPresentation.System.Double Width { get; }
+ChartForgeX.Topology.TopologyMotionPresentation.System.String ToHtml()
+ChartForgeX.Topology.TopologyMotionPresentation.System.String ToHtml(System.Func<System.String, System.String> svgDecorator)
+ChartForgeX.Topology.TopologyMotionPresentation.System.String ToHtmlFragment()
+ChartForgeX.Topology.TopologyMotionPresentation.System.String ToSvg()
+ChartForgeX.Topology.TopologyMotionPresentation.System.String ToSvg(System.String idScope)
+ChartForgeX.Topology.TopologyScenarioStoryExtensions : static class
+ChartForgeX.Topology.TopologyScenarioStoryExtensions.const System.Int32 MaximumSteps = 24
+ChartForgeX.Topology.TopologyScenarioStoryExtensions.static ChartForgeX.Stories.VisualStory ToScenarioStory(ChartForgeX.Topology.TopologyChart chart, System.String scenarioId, ChartForgeX.Topology.TopologyScenarioStoryOptions? options = null)
+ChartForgeX.Topology.TopologyScenarioStoryOptions : sealed class
+ChartForgeX.Topology.TopologyScenarioStoryOptions..ctor()
+ChartForgeX.Topology.TopologyScenarioStoryOptions.ChartForgeX.Topology.TopologyRenderOptions? RenderOptions { get; set; }
+ChartForgeX.Topology.TopologyScenarioStoryOptions.System.Double StepSeconds { get; set; }
+ChartForgeX.Topology.TopologyScenarioStoryOptions.System.Nullable<ChartForgeX.Stories.VisualStoryFormat> Format { get; set; }

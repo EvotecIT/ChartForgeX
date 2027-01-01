@@ -15,17 +15,17 @@ public sealed class EmptyHorizontalLineCategoryCaptionTests {
     [InlineData(false, false, 800, false)]
     [InlineData(true, false, 360, true)]
     public async Task EmptyLineCompanionsPreserveBarCategoryCaptionsAndPixels(bool step, bool legacy, int width, bool dark) {
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddHorizontalBar("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 60) });
+            .HorizontalBar("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40), new ChartPoint(3, 60) });
         chart.Size(width, 320);
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var labels = legacy ? chart.Options.XAxis.Labels : chart.Options.YAxis.Labels;
         labels.Add(new ChartAxisLabel(1, "Alpha")); labels.Add(new ChartAxisLabel(2, "Beta")); labels.Add(new ChartAxisLabel(3, "Gamma"));
         var before = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var expectedPng = before.ToPng();
-        if (step) chart.AddStepLine("Empty", Array.Empty<ChartPoint>());
-        else chart.AddLine("Empty", Array.Empty<ChartPoint>());
+        if (step) chart.StepLine("Empty", Array.Empty<ChartPoint>());
+        else chart.Line("Empty", Array.Empty<ChartPoint>());
         var after = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = after.ToSvg(); var png = after.ToPng();
         var capture = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
@@ -37,7 +37,7 @@ public sealed class EmptyHorizontalLineCategoryCaptionTests {
             File.WriteAllBytes(stem + "-native.png", png);
         }
         if (InteractiveChartBrowser.Enabled) {
-            var html = chart.ToInteractiveHtmlPage();
+            var html = chart.ToInteractiveHtml();
             await using var session = await InteractiveChartBrowser.OpenAsync(html, width + 32, 440);
             if (stem != null) {
                 File.WriteAllText(stem + ".html", html);

@@ -5,19 +5,19 @@ internal static class GraphEdgeStylesExample {
     public static void Write(string output) {
         var graph = Build();
         foreach (var backend in new[] { HtmlGraphRenderBackend.Svg, HtmlGraphRenderBackend.Canvas, HtmlGraphRenderBackend.WebGl }) {
-            File.WriteAllText(Path.Combine(output, "graph-edge-styles-" + backend.ToString().ToLowerInvariant() + ".html"), graph.ToGraphExplorerHtmlPage(options => {
+            File.WriteAllText(Path.Combine(output, "graph-edge-styles-" + backend.ToString().ToLowerInvariant() + ".html"), graph.ToGraphExplorerHtml(options => {
                 options.PageTitle = "Edge styles and tooltips — " + backend;
                 options.RenderBackend = backend;
             }));
         }
         var path = Path.Combine(output, "graph-edge-styles");
-        File.WriteAllText(path + ".svg", graph.ToGraphSvg());
-        File.WriteAllBytes(path + ".png", graph.ToGraphPng());
+        File.WriteAllText(path + ".svg", graph.ToSvg());
+        File.WriteAllBytes(path + ".png", graph.ToPng());
         File.WriteAllText(path + ".static-only", "Static export of the edge-style explorer: every arrow shape, arrow position, dash pattern and value-mapped width.\n");
     }
 
     internal static GraphScene Build() {
-        var graph = GraphScene.Create("edge-styles", "Edge styles and tooltips");
+        var graph = new GraphScene("edge-styles", "Edge styles and tooltips");
         graph.Subtitle = "Rest the pointer on a node or relationship to read its tooltip; Tab to the graph and use the arrow keys to read the same text. The thick route widens on hover and when selected.";
         graph.Options.Cluster.CollapseOnLoad = false;
         graph.Options.LevelOfDetail.CollapseClustersOnLoad = false;
@@ -59,9 +59,9 @@ internal static class GraphEdgeStylesExample {
             edge.Dashed = true; edge.Style.DashPattern = "10 4 2 4"; edge.Style.Width = 2; edge.Directed = true;
             edge.Tooltip = "Dash array 10 4 2 4.";
         });
-        graph.AddNode("route-a", "R1", node => Place(node, 420, 470, "Route start"));
-        graph.AddNode("route-b", "R2", node => Place(node, 660, 520, "Route end"));
-        graph.AddEdge("route", "route-a", "route-b", "Route with middle arrow", edge => {
+        graph.Node("route-a", "R1", node => Place(node, 420, 470, "Route start"));
+        graph.Node("route-b", "R2", node => Place(node, 660, 520, "Route end"));
+        graph.Edge("route", "route-a", "route-b", "Route with middle arrow", edge => {
             edge.Shape = GraphEdgeShape.Polyline; edge.MiddleArrow = true; edge.Directed = true;
             // Half the route length falls on the long first run, so the caption sits above a straight segment.
             edge.RoutePoints.Add(new GraphScenePoint(420, 470));
@@ -83,19 +83,19 @@ internal static class GraphEdgeStylesExample {
             edge.Style.Width = 3; edge.Style.HoverWidth = 6; edge.Style.SelectionWidth = 9;
             edge.Tooltip = "Width 3 at rest, 6 under the pointer and 9 when selected.";
         });
-        graph.AddNode("loop", "Loop", node => Place(node, 880, 470, "A self reference."));
-        graph.AddEdge("loop-edge", "loop", "loop", "Self loop", edge => {
+        graph.Node("loop", "Loop", node => Place(node, 880, 470, "A self reference."));
+        graph.Edge("loop-edge", "loop", "loop", "Self loop", edge => {
             edge.Shape = GraphEdgeShape.SelfReference; edge.Directed = true;
             edge.Tooltip = "A directed loop ends in one arrowhead.";
         });
-        graph.AddNode("escape", "Plain text", node => Place(node, 1020, 520, "Tooltips are text: <b>markup</b> & entities stay literal."));
+        graph.Node("escape", "Plain text", node => Place(node, 1020, 520, "Tooltips are text: <b>markup</b> & entities stay literal."));
         return graph;
     }
 
     private static void Pair(GraphScene graph, string id, double x1, double y, double x2, string label, Action<GraphSceneEdge> configure) {
-        graph.AddNode(id + "-a", label, node => Place(node, x1, y, label + "\nSource node"));
-        graph.AddNode(id + "-b", "To", node => Place(node, x2, y, label + "\nTarget node"));
-        graph.AddEdge(id, id + "-a", id + "-b", configure: configure);
+        graph.Node(id + "-a", label, node => Place(node, x1, y, label + "\nSource node"));
+        graph.Node(id + "-b", "To", node => Place(node, x2, y, label + "\nTarget node"));
+        graph.Edge(id, id + "-a", id + "-b", configure: configure);
     }
 
     private static void Place(GraphSceneNode node, double x, double y, string tooltip) {

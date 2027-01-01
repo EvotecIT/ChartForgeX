@@ -16,16 +16,16 @@ using Chart = ChartForgeX.Core.Chart;
 
 internal static class ChartForgeXLane {
     internal static byte[] Render(Scenario scenario, bool png, bool adaptive) {
-        var chart = Chart.Create().Size(Scenario.Width, Scenario.Height).Title(Scenario.Title).Legend();
+        var chart = new Chart().Size(Scenario.Width, Scenario.Height).Title(Scenario.Title).Legend();
         for (var series = 0; series < scenario.Y.Length; series++) {
             var points = new ChartPoint[scenario.X.Length]; var name = "S" + series;
             for (var i = 0; i < points.Length; i++) points[i] = new ChartPoint(scenario.X[i], scenario.Y[series][i]);
             _ = (scenario.Kind, adaptive) switch {
-                (MarkKind.Bar, _) => chart.AddBar(name, points),
-                (MarkKind.Scatter, true) => chart.AddAdaptiveScatter(name, points, Scenario.Width),
-                (MarkKind.Scatter, false) => chart.AddScatter(name, points),
-                (_, true) => chart.AddAdaptiveLine(name, points, Scenario.Width),
-                _ => chart.AddLine(name, points)
+                (MarkKind.Bar, _) => chart.Bar(name, points),
+                (MarkKind.Scatter, true) => chart.AdaptiveScatter(name, points, Scenario.Width),
+                (MarkKind.Scatter, false) => chart.Scatter(name, points),
+                (_, true) => chart.AdaptiveLine(name, points, Scenario.Width),
+                _ => chart.Line(name, points)
             };
         }
         return png ? chart.ToPng() : Encoding.UTF8.GetBytes(chart.ToSvg());

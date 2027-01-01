@@ -72,11 +72,11 @@ public sealed class FlowArtifactLabelLayoutTests : IDisposable {
 
     [Fact]
     public void EndpointCaptionUsesUnpaintedHeaderSpaceWithoutMovingAwayFromItsEndpoint() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
-            .AddGroup("service", "Service", 32, 60, 300, 180)
-            .AddNode("source", "Source", 180, 45, width: 20, height: 20)
-            .AddNode("target", "Target", 300, 45, width: 20, height: 20)
-            .AddEdge("link", "source", "target", routing: TopologyEdgeRouting.Orthogonal)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
+            .Group("service", "Service", 32, 60, 300, 180)
+            .Node("source", "Source", 180, 45, n => n.Width(20).Height(20))
+            .Node("target", "Target", 300, 45, n => n.Width(20).Height(20))
+            .Edge("link", "source", "target", n => n.Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("link", e => e.SourceLabel("TCP").TargetLabel(null));
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(400, 300), 16), VisualTheme.Graphite(),
             frame: new VisualFrame(showLegend: false), font: FontSpec.FromFamily(Family));

@@ -139,14 +139,14 @@ public sealed class SankeyOptionsTests {
         Assert.NotEmpty(Prepare(chart).Regions); Assert.Equal(4, chart.Series[0].Nodes.Count); Assert.Equal(3, chart.Series[0].FlowLinks.Count);
     }
 
-    private static Chart UnequalPaths() => Chart.Create().AddSankey("Paths", new[] {
+    private static Chart UnequalPaths() => new Chart().Sankey("Paths", new[] {
         new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C"), new ChartNode("d", "D"),
         new ChartNode("early", "Early sink"), new ChartNode("late", "Late source"), new ChartNode("x", "Other source"), new ChartNode("y", "Other sink")
     }, new[] {
         new ChartFlowLink("ab", "a", "b", 6), new ChartFlowLink("bc", "b", "c", 6), new ChartFlowLink("cd", "c", "d", 6),
         new ChartFlowLink("early", "a", "early", 2), new ChartFlowLink("late", "late", "d", 4), new ChartFlowLink("other", "x", "y", 3)
     });
-    private static Chart OrderedBranches() => Chart.Create().AddSankey("Order", new[] {
+    private static Chart OrderedBranches() => new Chart().Sankey("Order", new[] {
         new ChartNode("root", "Root"), new ChartNode("b", "Alpha"), new ChartNode("z", "alpha"), new ChartNode("a", "Alpha")
     }, new[] { new ChartFlowLink("to-z", "root", "z", 7), new ChartFlowLink("to-b", "root", "b", 4), new ChartFlowLink("to-a", "root", "a", 2) });
     private static PreparedVisual Prepare(Chart chart, ThemeMode mode = ThemeMode.Light) {

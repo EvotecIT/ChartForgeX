@@ -15,7 +15,7 @@ public sealed class RelationshipDataLifecycleTests {
     public void ATreeWithOneRootNeedsNoBranchesAndCanClearAndRefillWithoutInventedLinks(ThemeMode mode) {
         var nodes = new[] { new ChartNode("only", "Only node") };
         var series = ChartSeries.CreateTree(new ChartSeriesId("one-root"), "Tree", nodes, Array.Empty<ChartTreeLink>());
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false).AddSeries(series);
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false).Series(series);
         var color = ChartColor.FromHex("#A42B71"); series.Color(color);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(500, 320)), VisualTheme.Graphite(), mode,
             frame: new VisualFrame(showLegend: false));
@@ -27,7 +27,7 @@ public sealed class RelationshipDataLifecycleTests {
         Assert.Equal(250, bounds.Left + bounds.Width / 2, 8); Assert.Equal(160, bounds.Top + bounds.Height / 2, 8);
         var image = single.ToRgbaImage(Raster()); var offset = (160 * image.Width + 250) * 4;
         Assert.Equal(color.R, image.Pixels[offset]); Assert.Equal(color.G, image.Pixels[offset + 1]); Assert.Equal(color.B, image.Pixels[offset + 2]);
-        var convenience = Chart.Create().AddTree("Tree", nodes, Array.Empty<ChartTreeLink>()).Prepare(context);
+        var convenience = new Chart().Tree("Tree", nodes, Array.Empty<ChartTreeLink>()).Prepare(context);
         Assert.Single(Targets(convenience.ToSvg()));
         series.ReplaceTreeData(Array.Empty<ChartNode>(), Array.Empty<ChartTreeLink>());
         Assert.Empty(Targets(chart.Prepare(context).ToSvg()));
@@ -61,7 +61,7 @@ public sealed class RelationshipDataLifecycleTests {
             .PointDataLabelStyle(0, style => style.Color(ChartColor.FromHex("#FFFFFF")))
             .NodeState("input", ChartSeriesState.Danger);
         if (IsFlow(kind)) series.FlowState("received", ChartSeriesState.Danger).FlowStyle("received", new ChartFlowStyle(fill: ChartColor.FromHex("#FF0000")));
-        var chart = Chart.Create().AddSeries(series).Legend(false);
+        var chart = new Chart().Series(series).Legend(false);
         var before = chart.Prepare(Context()); var svg = before.ToSvg(); var png = before.ToPng(Raster());
         var oldNodes = series.Nodes;
         var nodes = Nodes(reversed: true); var flows = Flows(9); var branches = Branches(9); var items = Items(9, reversed: true);
@@ -89,8 +89,8 @@ public sealed class RelationshipDataLifecycleTests {
         Assert.Equal("Resolved", (string?)output.Attribute("data-cfx-label")); Assert.Equal("9", (string?)output.Attribute("data-cfx-value"));
         if (IsFlow(kind)) Assert.Equal("received", Id(Assert.Single(targets, target => !IsNode(target))));
         Assert.NotEqual(svg, fresh.ToSvg()); Assert.NotEmpty(fresh.ToPng(Raster()));
-        Assert.Contains("data-cfx-target-id=\"output\"", chart.ToHtmlPage());
-        Assert.Contains("data-cfx-target-id=\"output\"", chart.ToInteractiveHtmlPage());
+        Assert.Contains("data-cfx-target-id=\"output\"", chart.ToHtml());
+        Assert.Contains("data-cfx-target-id=\"output\"", chart.ToInteractiveHtml());
     }
 
     [Theory]
@@ -103,7 +103,7 @@ public sealed class RelationshipDataLifecycleTests {
         var series = Create(kind).ObservationId(0, new ChartObservationId("retained"))
             .PointColor(0, ChartColor.FromHex("#B34C89")).NodeState("input", ChartSeriesState.Warning);
         if (IsFlow(kind)) series.FlowState("received", ChartSeriesState.Danger).FlowStyle("received", new ChartFlowStyle(fillOpacity: .4));
-        var chart = Chart.Create().AddSeries(series); var before = chart.Prepare(Context()).ToSvg();
+        var chart = new Chart().Series(series); var before = chart.Prepare(Context()).ToSvg();
         var oldNodes = series.Nodes; var oldFlows = series.FlowLinks; var oldBranches = series.TreeLinks; var oldItems = series.HierarchyItems;
         if (IsFlow(kind)) {
             Assert.Throws<ArgumentException>(() => series.ReplaceFlowData(Nodes(), new[] { new ChartFlowLink("invalid", "input", "missing", 1) }));
@@ -139,7 +139,7 @@ public sealed class RelationshipDataLifecycleTests {
     [InlineData(ChartSeriesKind.Sunburst)]
     [InlineData(ChartSeriesKind.Treemap)]
     public void EmptyFactoriesAndClearRefillKeepTheSameSeriesAndExportNoInventedTargets(ChartSeriesKind kind) {
-        var series = Create(kind, empty: true); var chart = Chart.Create().AddSeries(series);
+        var series = Create(kind, empty: true); var chart = new Chart().Series(series);
         AssertEmpty();
         Replace(series, Nodes(), Flows(5), Branches(5), Items(5));
         Assert.Equal(2, Targets(chart.Prepare(Context()).ToSvg()).Count(IsNode));
@@ -152,7 +152,7 @@ public sealed class RelationshipDataLifecycleTests {
         void AssertEmpty() {
             Assert.Equal(0, series.ObservationCount); Assert.Equal(0, series.SourcePointCount); Assert.Empty(series.Nodes); Assert.True(series.Points.IsReadOnly);
             var empty = chart.Prepare(Context()); Assert.Empty(Targets(empty.ToSvg())); Assert.NotEmpty(empty.ToPng(Raster()));
-            Assert.DoesNotContain("data-cfx-target-kind=\"node\"", chart.ToHtmlPage());
+            Assert.DoesNotContain("data-cfx-target-kind=\"node\"", chart.ToHtml());
         }
     }
 

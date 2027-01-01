@@ -36,7 +36,7 @@ public sealed class MermaidFontSizeTests {
         Assert.NotEmpty(artifact.ToSvg());
         Assert.NotEmpty(artifact.ToPng());
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), 960, 720);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), 960, 720);
         if (!body.Contains("autonumber", StringComparison.Ordinal))
             await session.Page.Locator(".chartforgex-visual-artifact").EvaluateAsync("element => element.scrollLeft = element.scrollWidth");
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
@@ -69,7 +69,7 @@ public sealed class MermaidFontSizeTests {
             + double.Parse(item.Attribute("font-size")!.Value, CultureInfo.InvariantCulture) * 0.3 <= participantTop));
         Assert.NotEmpty(artifact.ToPng());
         if (!InteractiveChartBrowser.Enabled || size != 256) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), 960, 720);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), 960, 720);
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         var captures = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
@@ -191,7 +191,7 @@ public sealed class MermaidFontSizeTests {
     public async Task ExplicitFontSizeIsVisibleInBrowserAndNativeOutput(bool dark, int width) {
         var artifact = MermaidRenderer.Render(Source("flowchart LR\nA[API] --> B[Store]", dark)).Artifact!;
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 460);
         Assert.Equal("18.5px", await session.Page.Locator("[data-cfx-role='topology-node-label'] text").First.EvaluateAsync<string>("element => getComputedStyle(element).fontSize"));
         Assert.True(await session.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= innerWidth"));
         InteractiveChartBrowser.AssertNoConsoleErrors(session);

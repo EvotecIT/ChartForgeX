@@ -10,7 +10,7 @@ public sealed class FlowPortablePresentationRecipeTests {
     public void CoreOnlyCompiledAndEmittedWorkflowRetainTheSeparateFrameAndEditableFlow(string variant,bool dark) {
         var mode=dark?ThemeMode.Dark:ThemeMode.Light;var artifact=FlowPortablePresentationRecipe.Create(variant,mode);
         var json=artifact.ToInterchangeJson();var flow=VisualArtifactInterchangeEnvelope.FromJson(json).ToFlowArtifact();var restored=flow.ToVisualArtifact();
-        var program=ExampleRecipeSource.EmitFlowPortablePresentation(variant,mode);var svg=artifact.ToSvg();var png=artifact.ToPng();var html=artifact.ToHtmlPage();
+        var program=ExampleRecipeSource.EmitFlowPortablePresentation(variant,mode);var svg=artifact.ToSvg();var png=artifact.ToPng();var html=artifact.ToHtml();
         FlowchartAssetRecipeTests.Capture("flow-portable-program-"+variant+"-"+dark,svg,png,json,html,program);
         FlowchartAssetRecipeTests.Capture("flow-portable-program-restored-"+variant+"-"+dark,restored.ToSvg(),restored.ToPng(),restored.ToInterchangeJson(),"","");
         Assert.Equal("Request review",flow.Title);Assert.Equal("One editable workflow",flow.Subtitle);Assert.Equal(png,restored.ToPng());

@@ -10,9 +10,9 @@ public sealed partial class Chart {
     /// <param name="label">The annotation label.</param>
     /// <param name="color">An optional annotation color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHorizontalLine(double value, string label = "", ChartColor? color = null) {
+    public Chart HorizontalLine(double value, string label = "", ChartColor? color = null) {
         ChartGuards.Finite(value, nameof(value));
-        AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, value, null, label, color ?? Options.ResolvedTheme.Text2, 1) { UsesThemeColor = !color.HasValue });
+        Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, value, null, label, color ?? Options.ResolvedTheme.Text2, 1) { UsesThemeColor = !color.HasValue });
         return this;
     }
 
@@ -23,9 +23,9 @@ public sealed partial class Chart {
     /// <param name="label">The annotation label.</param>
     /// <param name="color">An optional annotation color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddVerticalLine(double value, string label = "", ChartColor? color = null) {
+    public Chart VerticalLine(double value, string label = "", ChartColor? color = null) {
         ChartGuards.Finite(value, nameof(value));
-        AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalLine, value, null, label, color ?? Options.ResolvedTheme.Text2, 1) { UsesThemeColor = !color.HasValue });
+        Annotation(new ChartAnnotation(ChartAnnotationKind.VerticalLine, value, null, label, color ?? Options.ResolvedTheme.Text2, 1) { UsesThemeColor = !color.HasValue });
         return this;
     }
 
@@ -38,11 +38,11 @@ public sealed partial class Chart {
     /// <param name="color">An optional annotation color.</param>
     /// <param name="opacity">The band opacity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHorizontalBand(double start, double end, string label = "", ChartColor? color = null, double opacity = 0.14) {
+    public Chart HorizontalBand(double start, double end, string label = "", ChartColor? color = null, double opacity = 0.14) {
         ChartGuards.Finite(start, nameof(start));
         ChartGuards.Finite(end, nameof(end));
         ChartGuards.UnitInterval(opacity, nameof(opacity));
-        AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, start, end, label, color ?? Options.ResolvedTheme.Axis, opacity));
+        Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalBand, start, end, label, color ?? Options.ResolvedTheme.Axis, opacity));
         return this;
     }
 
@@ -55,11 +55,11 @@ public sealed partial class Chart {
     /// <param name="color">An optional annotation color.</param>
     /// <param name="opacity">The band opacity.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddVerticalBand(double start, double end, string label = "", ChartColor? color = null, double opacity = 0.14) {
+    public Chart VerticalBand(double start, double end, string label = "", ChartColor? color = null, double opacity = 0.14) {
         ChartGuards.Finite(start, nameof(start));
         ChartGuards.Finite(end, nameof(end));
         ChartGuards.UnitInterval(opacity, nameof(opacity));
-        AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start, end, label, color ?? Options.ResolvedTheme.Axis, opacity));
+        Annotation(new ChartAnnotation(ChartAnnotationKind.VerticalBand, start, end, label, color ?? Options.ResolvedTheme.Axis, opacity));
         return this;
     }
 }

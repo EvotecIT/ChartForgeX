@@ -91,9 +91,9 @@ public sealed class ColorScaleNumericTests {
         Assert.Equal("#808080", (string?)Role(document, "map-scale-step").ElementAt(2).Attribute("fill"));
     }
 
-    private static Chart Map(ChartColorScale scale, double low, double midpoint, double high) => Chart.Create()
+    private static Chart Map(ChartColorScale scale, double low, double midpoint, double high) => new Chart()
         .Size(760, 420).Map(m => m.ShowLabels(false).ColorScale(scale))
-        .AddTileMap("Dimension", ChartTileMapCatalog.Get("us-states"), new[] {
+        .TileMap("Dimension", ChartTileMapCatalog.Get("us-states"), new[] {
             new ChartRegionMapItem("CA", low), new ChartRegionMapItem("NY", midpoint), new ChartRegionMapItem("TX", high)
         });
 

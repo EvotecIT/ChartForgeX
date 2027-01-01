@@ -11,7 +11,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     public async Task SharedPendingObserverReleasesACanceledShadowTreeWhileAnotherChartIsQueued() {
         if (!Enabled) return;
         const int queuedDelay = 1000;
-        var html = new[] { Observations(false), Observations(false) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { Observations(false), Observations(false) }.ToInteractiveHtmlDashboard(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Range = HtmlChartTooltipRange.Exact; options.Tooltip.DelayMilliseconds = queuedDelay;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;

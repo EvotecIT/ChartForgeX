@@ -15,9 +15,9 @@ namespace ChartForgeX.Tests;
 public sealed class ExternalCspBrowserTests {
     private static readonly XNamespace SvgNamespace = "http://www.w3.org/2000/svg";
     private static readonly Dictionary<string, Func<string>> Pages = new() {
-        ["chart"] = () => Line().ToInteractiveHtmlPage(options =>
+        ["chart"] = () => Line().ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan)),
-        ["chart adaptive"] = () => Line().ToInteractiveHtmlPage(options => {
+        ["chart adaptive"] = () => Line().ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Export);
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.Breakpoint = 1200;
         }),
@@ -25,11 +25,11 @@ public sealed class ExternalCspBrowserTests {
             options => options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts)),
         ["topology"] = () => new HtmlInteractiveTopologyRenderer().RenderPage(Topology(),
             new TopologyRenderOptions { Html = { ExportControls = true, ViewportControls = true } }),
-        ["topology report"] = () => Topology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage(),
-        ["flow diagram"] = () => FlowRecipe.Create().ToInteractiveHtmlPage(),
-        ["sequence diagram"] = () => SequenceRecipe.Create().ToInteractiveHtmlPage(),
-        ["graph explorer"] = () => Graph().ToGraphExplorerHtmlPage(options => options.PersistThemePreference = false),
-        ["graph explorer with asset references"] = () => Graph().ToGraphExplorerHtmlPage(options => {
+        ["topology report"] = () => Topology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtml(),
+        ["flow diagram"] = () => FlowRecipe.Create().ToInteractiveHtml(),
+        ["sequence diagram"] = () => SequenceRecipe.Create().ToInteractiveHtml(),
+        ["graph explorer"] = () => Graph().ToGraphExplorerHtml(options => options.PersistThemePreference = false),
+        ["graph explorer with asset references"] = () => Graph().ToGraphExplorerHtml(options => {
             options.PersistThemePreference = false;
             options.ExternalAssets = new HtmlAssetReferences(ExternalCspBrowserHarness.AssetPath) { IncludeIntegrity = true };
         })
@@ -80,7 +80,7 @@ public sealed class ExternalCspBrowserTests {
     [BrowserFact]
     public async Task SplitChartDownloadsSvgWithItsFontPaletteRule() {
         var chart = Line().TitleStyle(style => style.FontFamily("CFX Palette").ColorPaletteIndex(2));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Export);
             options.TextPresentation = HtmlChartTextPresentation.Browser;
         });
@@ -94,7 +94,7 @@ public sealed class ExternalCspBrowserTests {
 
     [BrowserFact]
     public async Task SplitChartOpensAnEmbeddedDrilldownUnderAFilesOnlyPolicy() {
-        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtmlPage(options => {
+        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Drilldown.Add("Q1", InteractiveDrilldownTests.Regions("Q1"));
         });
@@ -113,9 +113,9 @@ public sealed class ExternalCspBrowserTests {
     [BrowserFact]
     public async Task GraphDownloadRetainsStylesWhenOnlyTheSiblingSheetIsReadable() {
         const string cdn = "https://assets.chartforgex.test";
-        var graph = GraphScene.Create("services", "Services").AddNode("a", "Service A");
+        var graph = new GraphScene("services", "Services").Node("a", "Service A");
         graph.Options.Enable(GraphSceneFeatures.Export);
-        var split = HtmlExternalAssets.Split(graph.ToGraphExplorerHtmlPage(),
+        var split = HtmlExternalAssets.Split(graph.ToGraphExplorerHtml(),
             new HtmlAssetReferences(cdn + "/" + ExternalCspBrowserHarness.AssetPath));
         await using var session = await ExternalCspBrowserHarness.OpenAsync(WithEarlierSplitStyle(split), assetOrigin: cdn);
         var browser = session.Page;
@@ -155,25 +155,25 @@ public sealed class ExternalCspBrowserTests {
         Assert.Throws<Xunit.Sdk.TrueException>(() => ExternalCspBrowserHarness.AssertSourceLoadsFilesOnly(new HtmlExternalPage(inline, Array.Empty<HtmlAssetFile>())));
     }
 
-    private static Chart Line() => Chart.Create().Title("Checks").Size(640, 360).XLabels("Mon", "Tue", "Wed", "Thu")
-        .AddLine("Passed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 6), new ChartPoint(3, 5), new ChartPoint(4, 7) })
-        .AddLine("Failed", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 1), new ChartPoint(4, 3) });
+    private static Chart Line() => new Chart().Title("Checks").Size(640, 360).XLabels("Mon", "Tue", "Wed", "Thu")
+        .Line("Passed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 6), new ChartPoint(3, 5), new ChartPoint(4, 7) })
+        .Line("Failed", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 1), new ChartPoint(4, 3) });
 
-    private static Chart Bars() => Chart.Create().Title("Domains").Size(640, 360).XLabels("North", "South", "East")
-        .AddBar("Controllers", new[] { new ChartPoint(1, 12), new ChartPoint(2, 9), new ChartPoint(3, 15) });
+    private static Chart Bars() => new Chart().Title("Domains").Size(640, 360).XLabels("North", "South", "East")
+        .Bar("Controllers", new[] { new ChartPoint(1, 12), new ChartPoint(2, 9), new ChartPoint(3, 15) });
 
-    private static TopologyChart Topology() => TopologyChart.Create().Id("notes").Title("Save a note")
+    private static TopologyChart Topology() => new TopologyChart().Id("notes").Title("Save a note")
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-        .AddNode("app", "Notes app", 0, 0, TopologyNodeKind.Person)
-        .AddNode("api", "Notes API", 0, 0, TopologyNodeKind.Server)
-        .AddNode("db", "Notes store", 0, 0, TopologyNodeKind.Database)
-        .AddEdge("http", "app", "api", "HTTPS").AddEdge("sql", "api", "db", "SQL")
-        .AddScenario("save", "Save a note", scenario => scenario.AddEdgeStep("http").AddEdgeStep("sql"));
+        .Node("app", "Notes app", 0, 0, n => n.Kind(TopologyNodeKind.Person))
+        .Node("api", "Notes API", 0, 0, n => n.Kind(TopologyNodeKind.Server))
+        .Node("db", "Notes store", 0, 0, n => n.Kind(TopologyNodeKind.Database))
+        .Edge("http", "app", "api", "HTTPS").Edge("sql", "api", "db", "SQL")
+        .Scenario("save", "Save a note", scenario => scenario.EdgeStep("http").EdgeStep("sql"));
 
     private static GraphScene Graph() {
-        var scene = GraphScene.Create("services", "Services");
-        for (var index = 0; index < 170; index++) scene.AddNode("n" + index, "Service " + index);
-        for (var index = 1; index < 170; index++) scene.AddEdge("e" + index, "n" + (index - 1), "n" + index);
+        var scene = new GraphScene("services", "Services");
+        for (var index = 0; index < 170; index++) scene.Node("n" + index, "Service " + index);
+        for (var index = 1; index < 170; index++) scene.Edge("e" + index, "n" + (index - 1), "n" + index);
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.Export);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
         return scene;

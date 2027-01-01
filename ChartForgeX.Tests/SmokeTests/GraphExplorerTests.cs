@@ -36,130 +36,130 @@ internal static partial class SmokeTests {
         Assert(scene.Nodes[0].Shape == GraphNodeShape.Image && scene.Nodes[0].ImageUrl != null && scene.Nodes[0].IconText == "A", "Graph scenes should model image and icon nodes without binding to an adapter.");
         Assert(scene.Edges[0].Directed && scene.Edges[0].Shape == GraphEdgeShape.Curve && scene.Edges[0].Dashed, "Graph scenes should model directional rich edges for adapters that support arrows, curves, and dashed strokes.");
 
-        var originScene = GraphScene.Create("origin", "Origin")
-            .AddNode("origin-node", "Origin node", node => {
+        var originScene = new GraphScene("origin", "Origin")
+            .Node("origin-node", "Origin node", node => {
                 node.X = 0;
                 node.Y = 0;
             });
         var originHtml = originScene.ToGraphExplorerHtmlFragment();
         Assert(originScene.Nodes[0].HasExplicitPosition && originHtml.Contains("data-node-x=\"0\"", StringComparison.Ordinal) && originHtml.Contains("data-node-y=\"0\"", StringComparison.Ordinal), "Graph scenes should preserve caller-supplied origin positions instead of treating zero coordinates as unset.");
 
-        var fixedOnlyHtml = GraphScene.Create("fixed-only", "Fixed only")
-            .AddNode("fixed", "Fixed", node => node.Fixed = true)
+        var fixedOnlyHtml = new GraphScene("fixed-only", "Fixed only")
+            .Node("fixed", "Fixed", node => node.Fixed = true)
             .ToGraphExplorerHtmlFragment();
         Assert(fixedOnlyHtml.Contains("data-node-fixed=\"true\"", StringComparison.Ordinal) && !fixedOnlyHtml.Contains("data-node-x=\"0\" data-node-y=\"0\"", StringComparison.Ordinal), "Graph explorer prepared layout should not treat Fixed as a caller-supplied origin position.");
 
-        var duplicateNode = GraphScene.Create("duplicate-node", "Duplicate node")
-            .AddNode("api", "API")
-            .AddNode("api", "API copy");
+        var duplicateNode = new GraphScene("duplicate-node", "Duplicate node")
+            .Node("api", "API")
+            .Node("api", "API copy");
         AssertThrows<InvalidOperationException>(() => duplicateNode.Validate(), "Graph scenes should reject duplicate node ids before adapters render misleading state.");
 
-        var missingEdgeTarget = GraphScene.Create("missing-target", "Missing target")
-            .AddNode("api", "API")
-            .AddEdge("api-db", "api", "db");
+        var missingEdgeTarget = new GraphScene("missing-target", "Missing target")
+            .Node("api", "API")
+            .Edge("api-db", "api", "db");
         AssertThrows<InvalidOperationException>(() => missingEdgeTarget.Validate(), "Graph scenes should reject edges that reference missing nodes.");
 
-        var missingClusterNode = GraphScene.Create("missing-cluster-node", "Missing cluster node")
-            .AddNode("api", "API")
-            .AddCluster("core", "Core", new[] { "api", "db" });
+        var missingClusterNode = new GraphScene("missing-cluster-node", "Missing cluster node")
+            .Node("api", "API")
+            .Cluster("core", "Core", new[] { "api", "db" });
         AssertThrows<InvalidOperationException>(() => missingClusterNode.Validate(), "Graph scenes should reject clusters that reference missing nodes.");
 
-        var conflictingClusterNode = GraphScene.Create("conflicting-cluster", "Conflicting cluster")
-            .AddNode("api", "API", node => node.ClusterId = "right")
-            .AddCluster("left", "Left", new[] { "api" });
+        var conflictingClusterNode = new GraphScene("conflicting-cluster", "Conflicting cluster")
+            .Node("api", "API", node => node.ClusterId = "right")
+            .Cluster("left", "Left", new[] { "api" });
         AssertThrows<InvalidOperationException>(() => conflictingClusterNode.Validate(), "Graph scenes should reject nodes whose explicit ClusterId conflicts with declared cluster membership.");
 
-        var missingExplicitClusterNode = GraphScene.Create("missing-explicit-cluster", "Missing explicit cluster")
-            .AddNode("api", "API", node => node.ClusterId = "missing")
-            .AddCluster("core", "Core", Array.Empty<string>());
+        var missingExplicitClusterNode = new GraphScene("missing-explicit-cluster", "Missing explicit cluster")
+            .Node("api", "API", node => node.ClusterId = "missing")
+            .Cluster("core", "Core", Array.Empty<string>());
         AssertThrows<InvalidOperationException>(() => missingExplicitClusterNode.Validate(), "Graph scenes should reject nodes whose explicit ClusterId does not match a declared cluster.");
 
-        var unknownFeatures = GraphScene.Create("unknown-features", "Unknown features").AddNode("node", "Node");
+        var unknownFeatures = new GraphScene("unknown-features", "Unknown features").Node("node", "Node");
         unknownFeatures.Options.Features |= (GraphSceneFeatures)(1 << 20);
         AssertThrows<InvalidOperationException>(() => unknownFeatures.Validate(), "Graph scenes should reject unknown feature bits before adapters serialize browser feature flags.");
 
-        var unknownPhysicsSolver = GraphScene.Create("unknown-physics", "Unknown physics").AddNode("node", "Node");
+        var unknownPhysicsSolver = new GraphScene("unknown-physics", "Unknown physics").Node("node", "Node");
         unknownPhysicsSolver.Options.Physics.Solver = (GraphPhysicsSolver)999;
         AssertThrows<InvalidOperationException>(() => unknownPhysicsSolver.Validate(), "Graph scenes should reject unknown physics solver values before adapters serialize runtime physics settings.");
 
-        var nonPositiveSize = GraphScene.Create("bad-size-range", "Bad size range")
-            .AddNode("node", "Node", node => node.Size = 0);
+        var nonPositiveSize = new GraphScene("bad-size-range", "Bad size range")
+            .Node("node", "Node", node => node.Size = 0);
         AssertThrows<InvalidOperationException>(() => nonPositiveSize.Validate(), "Graph scenes should reject non-positive node sizes instead of exporting clamped marks.");
 
-        var unknownNodeShape = GraphScene.Create("bad-node-shape", "Bad node shape").AddNode("node", "Node", node => node.Shape = (GraphNodeShape)999);
+        var unknownNodeShape = new GraphScene("bad-node-shape", "Bad node shape").Node("node", "Node", node => node.Shape = (GraphNodeShape)999);
         AssertThrows<InvalidOperationException>(() => unknownNodeShape.Validate(), "Graph scenes should reject unknown node shape values before adapters silently fall back to circles.");
 
-        var unknownEdgeShape = GraphScene.Create("bad-edge-shape", "Bad edge shape").AddNode("a", "A").AddNode("b", "B").AddEdge("edge", "a", "b", configure: edge => edge.Shape = (GraphEdgeShape)999);
+        var unknownEdgeShape = new GraphScene("bad-edge-shape", "Bad edge shape").Node("a", "A").Node("b", "B").Edge("edge", "a", "b", configure: edge => edge.Shape = (GraphEdgeShape)999);
         AssertThrows<InvalidOperationException>(() => unknownEdgeShape.Validate(), "Graph scenes should reject unknown edge shape values before adapters silently fall back to lines.");
 
-        var blankPublicNode = GraphScene.Create("blank-node", "Blank node");
+        var blankPublicNode = new GraphScene("blank-node", "Blank node");
         blankPublicNode.Nodes.Add(new GraphSceneNode());
         AssertThrows<InvalidOperationException>(() => blankPublicNode.Validate(), "Graph scenes should reject blank public node ids before adapters render empty keys.");
 
-        var blankPublicNodeLabel = GraphScene.Create("blank-node-label", "Blank node label");
+        var blankPublicNodeLabel = new GraphScene("blank-node-label", "Blank node label");
         blankPublicNodeLabel.Nodes.Add(new GraphSceneNode { Id = "node" });
         AssertThrows<InvalidOperationException>(() => blankPublicNodeLabel.Validate(), "Graph scenes should reject blank public node labels before adapters render invisible nodes.");
 
-        var blankPublicClusterLabel = GraphScene.Create("blank-cluster-label", "Blank cluster label")
-            .AddNode("node", "Node");
+        var blankPublicClusterLabel = new GraphScene("blank-cluster-label", "Blank cluster label")
+            .Node("node", "Node");
         blankPublicClusterLabel.Clusters.Add(new GraphSceneCluster { Id = "cluster" });
         blankPublicClusterLabel.Clusters[0].NodeIds.Add("node");
         AssertThrows<InvalidOperationException>(() => blankPublicClusterLabel.Validate(), "Graph scenes should reject blank public cluster labels before adapters render invisible cluster summaries.");
 
-        var nonFinitePosition = GraphScene.Create("bad-position", "Bad position")
-            .AddNode("bad", "Bad", node => node.X = double.NaN);
+        var nonFinitePosition = new GraphScene("bad-position", "Bad position")
+            .Node("bad", "Bad", node => node.X = double.NaN);
         AssertThrows<InvalidOperationException>(() => nonFinitePosition.Validate(), "Graph scenes should reject non-finite explicit node coordinates before adapters serialize invalid geometry.");
 
-        var nonFiniteSize = GraphScene.Create("bad-size", "Bad size")
-            .AddNode("bad", "Bad", node => node.Size = double.PositiveInfinity);
+        var nonFiniteSize = new GraphScene("bad-size", "Bad size")
+            .Node("bad", "Bad", node => node.Size = double.PositiveInfinity);
         AssertThrows<InvalidOperationException>(() => nonFiniteSize.Validate(), "Graph scenes should reject non-finite node sizes before adapters serialize invalid marks.");
 
-        var invalidPhysics = GraphScene.Create("bad-physics", "Bad physics").AddNode("node", "Node");
+        var invalidPhysics = new GraphScene("bad-physics", "Bad physics").Node("node", "Node");
         invalidPhysics.Options.Physics.BarnesHut.Damping = double.NaN;
         AssertThrows<InvalidOperationException>(() => invalidPhysics.Validate(), "Graph scenes should reject non-finite or out-of-range physics options before adapters serialize invalid runtime settings.");
-        var zeroRepulsion = GraphScene.Create("zero-repulsion", "Zero repulsion").AddNode("node", "Node"); zeroRepulsion.Options.Physics.Repulsion.Strength = 0;
+        var zeroRepulsion = new GraphScene("zero-repulsion", "Zero repulsion").Node("node", "Node"); zeroRepulsion.Options.Physics.Repulsion.Strength = 0;
         AssertThrows<InvalidOperationException>(() => zeroRepulsion.Validate(), "Graph scenes should reject zero physics repulsion before the runtime silently clamps it to a different force.");
 
-        var invalidPerformance = GraphScene.Create("bad-performance", "Bad performance").AddNode("node", "Node");
+        var invalidPerformance = new GraphScene("bad-performance", "Bad performance").Node("node", "Node");
         invalidPerformance.Options.Performance.FrameBudgetMilliseconds = 0;
         AssertThrows<InvalidOperationException>(() => invalidPerformance.Validate(), "Graph scenes should reject non-positive frame budgets before adapters report misleading performance telemetry.");
 
-        var negativePerformanceLimit = GraphScene.Create("bad-performance-limit", "Bad performance limit").AddNode("node", "Node");
+        var negativePerformanceLimit = new GraphScene("bad-performance-limit", "Bad performance limit").Node("node", "Node");
         negativePerformanceLimit.Options.Performance.MaxInteractiveCanvasEdges = -1;
         AssertThrows<InvalidOperationException>(() => negativePerformanceLimit.Validate(), "Graph scenes should reject negative SVG or Canvas performance limits before runtime gating.");
 
-        var negativeLodThreshold = GraphScene.Create("bad-lod", "Bad LOD").AddNode("node", "Node");
+        var negativeLodThreshold = new GraphScene("bad-lod", "Bad LOD").Node("node", "Node");
         negativeLodThreshold.Options.LevelOfDetail.HideEdgeLabelsThreshold = -1;
         AssertThrows<InvalidOperationException>(() => negativeLodThreshold.Validate(), "Graph scenes should reject negative LOD thresholds before every graph falls into compact or Canvas modes.");
 
-        var nonFiniteCurvature = GraphScene.Create("bad-curvature", "Bad curvature")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Curvature = double.NaN);
+        var nonFiniteCurvature = new GraphScene("bad-curvature", "Bad curvature")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("source-target", "source", "target", configure: edge => edge.Curvature = double.NaN);
         AssertThrows<InvalidOperationException>(() => nonFiniteCurvature.Validate(), "Graph scenes should reject non-finite edge curvature before adapters serialize invalid paths.");
 
-        var nonFiniteWeight = GraphScene.Create("bad-weight", "Bad weight")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Weight = double.PositiveInfinity);
+        var nonFiniteWeight = new GraphScene("bad-weight", "Bad weight")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("source-target", "source", "target", configure: edge => edge.Weight = double.PositiveInfinity);
         AssertThrows<InvalidOperationException>(() => nonFiniteWeight.Validate(), "Graph scenes should reject non-finite edge weights before adapters serialize inconsistent physics hints.");
 
-        var nonFiniteLength = GraphScene.Create("bad-length", "Bad length")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Length = double.NaN);
+        var nonFiniteLength = new GraphScene("bad-length", "Bad length")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("source-target", "source", "target", configure: edge => edge.Length = double.NaN);
         AssertThrows<InvalidOperationException>(() => nonFiniteLength.Validate(), "Graph scenes should reject non-finite edge lengths before adapters serialize inconsistent physics hints.");
 
-        var negativeWeight = GraphScene.Create("bad-weight-range", "Bad weight range")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Weight = 0);
+        var negativeWeight = new GraphScene("bad-weight-range", "Bad weight range")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("source-target", "source", "target", configure: edge => edge.Weight = 0);
         AssertThrows<InvalidOperationException>(() => negativeWeight.Validate(), "Graph scenes should reject non-positive edge weights instead of exporting physics hints that the runtime clamps differently.");
 
-        var negativeLength = GraphScene.Create("bad-length-range", "Bad length range")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Length = -1);
+        var negativeLength = new GraphScene("bad-length-range", "Bad length range")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("source-target", "source", "target", configure: edge => edge.Length = -1);
         AssertThrows<InvalidOperationException>(() => negativeLength.Validate(), "Graph scenes should reject negative edge lengths instead of exporting physics hints that the runtime ignores.");
 
     }
@@ -181,13 +181,13 @@ internal static partial class SmokeTests {
         scene.Options.Performance.MaxInteractiveCanvasEdges = 14000;
         scene.Options.Performance.TelemetrySampleInterval = 7;
 
-        var html = scene.ToGraphExplorerHtmlPage(options => {
+        var html = scene.ToGraphExplorerHtml(options => {
             options.PageTitle = "Graph Explorer";
         });
         html = CompactAssetSources.Expand(html);
 
         Assert(html.Contains("<title>Graph Explorer</title>", StringComparison.Ordinal), "Graph explorer pages should honor configured page titles.");
-        Assert(scene.ToGraphExplorerHtmlPage(options => options.Nonce = "nonce-graph").Contains("<script nonce=\"nonce-graph\">", StringComparison.Ordinal), "Graph explorer pages should support CSP nonces.");
+        Assert(scene.ToGraphExplorerHtml(options => options.Nonce = "nonce-graph").Contains("<script nonce=\"nonce-graph\">", StringComparison.Ordinal), "Graph explorer pages should support CSP nonces.");
         Assert(html.Contains("data-cfx-graph-id=\"service-map\"", StringComparison.Ordinal), "Graph explorer pages should expose a stable scene id.");
         Assert(html.Contains("data-cfx-graph-renderer=\"svg\"", StringComparison.Ordinal), "Graph explorer pages should default to a dependency-free SVG renderer.");
         Assert(html.Contains("data-cfx-graph-layout=\"structured-prepared\"", StringComparison.Ordinal), "Graph explorer pages should expose the graph-aware prepared layout path used before runtime physics starts.");
@@ -226,7 +226,7 @@ internal static partial class SmokeTests {
         var rendererSource = System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepositoryRoot(), "ChartForgeX.Interactivity.Html", "HtmlGraphExplorerRenderer.cs"));
         var edgeRendererSource = System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepositoryRoot(), "ChartForgeX.Interactivity.Html", "HtmlGraphExplorerRenderer.Edges.cs"));
         var layoutSource = System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepositoryRoot(), "ChartForgeX.Interactivity.Html", "HtmlGraphExplorerRenderer.Layout.cs"));
-        Assert(rendererSource.Contains("DirectedTargetPoint", StringComparison.Ordinal) && rendererSource.Contains("TargetBoundaryInset", StringComparison.Ordinal) && rendererSource.Contains("GraphNodeShape.Box", StringComparison.Ordinal), "Graph explorer SVG should trim directed edges before marker placement with shape-aware boundaries so arrowheads remain visible.");
+        Assert(rendererSource.Contains("TargetBoundaryPoint", StringComparison.Ordinal) && rendererSource.Contains("TargetBoundaryInset", StringComparison.Ordinal) && rendererSource.Contains("GraphNodeShape.Box", StringComparison.Ordinal), "Graph explorer SVG should trim directed edges before marker placement with shape-aware boundaries so arrowheads remain visible.");
         Assert(rendererSource.Contains("BuildCollapsedNodeRenderRadii", StringComparison.Ordinal) && edgeRendererSource.Contains("collapsedNodeRadii.TryGetValue(edge.TargetNodeId", StringComparison.Ordinal) && edgeRendererSource.Contains("collapsedNodeRadii.TryGetValue(edge.SourceNodeId", StringComparison.Ordinal), "Graph explorer static collapsed-cluster arrows should trim against each cluster summary radius instead of a fixed inset.");
         Assert(CompactAssetSources.GraphScript.Contains("const hasLayoutBox = rect.width > 0 && rect.height > 0", StringComparison.Ordinal), "Hidden SVG-mode canvases should size PNG exports from the scene instead of compounding reflected high-DPI canvas attributes.");
         Assert(html.Contains("data-cfx-role=\"graph-edge-label\"", StringComparison.Ordinal), "Graph explorer SVG should render relationship labels as addressable graph output.");
@@ -357,7 +357,7 @@ internal static partial class SmokeTests {
         Assert(fragment.Contains("<script nonce=\"fragment-nonce\">", StringComparison.Ordinal), "Graph explorer fragments should support CSP nonces.");
         var scopedFragment = scene.ToGraphExplorerHtmlFragment(options => options.IdScope = "host-scope");
         Assert(scopedFragment.Contains("id=\"host-scope-title\"", StringComparison.Ordinal), "Graph explorer fragments should let hosts provide a deterministic SVG id scope for repeated embeds.");
-        var repeatedScene = GraphScene.Create("graph", "Repeated graph").AddNode("a", "A");
+        var repeatedScene = new GraphScene("graph", "Repeated graph").Node("a", "A");
         var firstRepeatedFragment = repeatedScene.ToGraphExplorerHtmlFragment();
         var secondRepeatedFragment = repeatedScene.ToGraphExplorerHtmlFragment();
         Assert(firstRepeatedFragment == secondRepeatedFragment && !firstRepeatedFragment.Contains("id=\"graph-title\"", StringComparison.Ordinal), "Graph explorer fragments should derive deterministic default SVG ids without process-global counters.");
@@ -386,18 +386,18 @@ internal static partial class SmokeTests {
         AssertThrows<InvalidOperationException>(() => scene.ToGraphExplorerHtmlFragment(options => options.RenderBackend = (HtmlGraphRenderBackend)999), "Graph explorer should reject unknown render backend enum values instead of silently falling back to SVG.");
         Assert(CompactAssetSources.GraphScript.Contains("configured === 'webgl' && webGlAvailable(root) ? 'webgl'", StringComparison.Ordinal) && CompactAssetSources.GraphScript.Contains("root.dataset.cfxGraphRendererFallback", StringComparison.Ordinal), "Graph explorer runtime should activate WebGL when available and report the Canvas fallback when acceleration is unavailable.");
 
-        var expandedClusterHtml = GraphScene.Create("expanded-cluster", "Expanded cluster")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddCluster("expanded", "Expanded", new[] { "a", "b" })
+        var expandedClusterHtml = new GraphScene("expanded-cluster", "Expanded cluster")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Cluster("expanded", "Expanded", new[] { "a", "b" })
             .ToGraphExplorerHtmlFragment();
         Assert(expandedClusterHtml.Contains("class=\"cfx-graph-cluster cfx-graph-cluster-expanded\" data-cfx-role=\"graph-cluster\" tabindex=\"-1\" aria-hidden=\"true\"", StringComparison.Ordinal), "Graph explorer SVG should remove expanded transparent cluster summaries from the keyboard tab order before browser bindings run.");
 
-        var clusteringDisabledScene = GraphScene.Create("cluster-disabled", "Cluster disabled")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("a-b", "a", "b")
-            .AddCluster("disabled", "Disabled", new[] { "a", "b" }, cluster => {
+        var clusteringDisabledScene = new GraphScene("cluster-disabled", "Cluster disabled")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("a-b", "a", "b")
+            .Cluster("disabled", "Disabled", new[] { "a", "b" }, cluster => {
                 cluster.Collapsed = true;
                 cluster.Kind = "cluster-only";
             });
@@ -407,11 +407,11 @@ internal static partial class SmokeTests {
         Assert(!clusteringDisabledHtml.Contains("<g class=\"cfx-graph-cluster", StringComparison.Ordinal) && !clusteringDisabledHtml.Contains("class=\"cfx-graph-node cfx-graph-cluster-collapsed-member\"", StringComparison.Ordinal) && !clusteringDisabledHtml.Contains("class=\"cfx-graph-edge cfx-graph-cluster-collapsed-member\"", StringComparison.Ordinal), "Graph explorer static markup should not hide cluster members when the host disables clustering.");
         Assert(!clusteringDisabledHtml.Contains("<option value=\"cluster-only\">", StringComparison.Ordinal), "Graph explorer filters should not expose cluster-only kind facets when the host disables clustering.");
 
-        var readOnlyScene = GraphScene.Create("read-only", "Read only")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("a-b", "a", "b")
-            .AddCluster("readonly-cluster", "Read only cluster", new[] { "a", "b" }, cluster => cluster.Collapsed = true);
+        var readOnlyScene = new GraphScene("read-only", "Read only")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("a-b", "a", "b")
+            .Cluster("readonly-cluster", "Read only cluster", new[] { "a", "b" }, cluster => cluster.Collapsed = true);
         readOnlyScene.Options.Disable(GraphSceneFeatures.Selection | GraphSceneFeatures.BoxSelection);
         var readOnlyHtml = readOnlyScene.ToGraphExplorerHtmlFragment();
         Assert(readOnlyHtml.Contains("tabindex=\"-1\" data-cfx-role=\"graph-node\" data-node-id=\"a\"", StringComparison.Ordinal) && readOnlyHtml.Contains("tabindex=\"-1\" data-cfx-role=\"graph-edge\" data-edge-id=\"a-b\"", StringComparison.Ordinal) && readOnlyHtml.Contains("data-cfx-role=\"graph-cluster\" tabindex=\"-1\" aria-hidden=\"false\"", StringComparison.Ordinal), "Graph explorer static markup should not leave inert graph items in the tab order when selection is disabled.");
@@ -420,18 +420,18 @@ internal static partial class SmokeTests {
         var noLodCanvasHtml = CompactAssetSources.Expand(readOnlyScene.ToGraphExplorerHtmlFragment(options => options.RenderBackend = HtmlGraphRenderBackend.Canvas));
         Assert(noLodCanvasHtml.Contains("syncGraphItemTabStops(root);", StringComparison.Ordinal), "Graph explorer binding should sync invisible SVG tab stops when Canvas is requested while LOD is disabled.");
 
-        var declaredClusterHtml = GraphScene.Create("declared-cluster", "Declared cluster")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddCluster("declared", "Declared", new[] { "a", "b" })
+        var declaredClusterHtml = new GraphScene("declared-cluster", "Declared cluster")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Cluster("declared", "Declared", new[] { "a", "b" })
             .ToGraphExplorerHtmlFragment();
         Assert(declaredClusterHtml.Contains("data-node-id=\"a\" data-node-label=\"A\" data-node-cluster=\"declared\"", StringComparison.Ordinal) && declaredClusterHtml.Contains("data-node-id=\"b\" data-node-label=\"B\" data-node-cluster=\"declared\"", StringComparison.Ordinal), "Graph explorer renderer should derive node cluster membership from declared GraphSceneCluster.NodeIds when node ClusterId is not duplicated.");
         Assert(!declaredClusterHtml.Contains("data-cfx-role=\"graph-cluster\" tabindex=\"0\" aria-hidden=\"false\" data-cluster-id=\"declared\" data-cluster-label=\"Declared\" data-cluster-kind=\"\" data-cluster-node-ids=\"a,b\" data-cluster-collapsed=\"false\" data-cfx-status=", StringComparison.Ordinal), "Graph explorer renderer should not serialize cluster kind as status.");
-        var nodeSideClusterHtml = GraphScene.Create("node-side-cluster", "Node side cluster")
-            .AddNode("a", "A", node => node.ClusterId = "declared")
-            .AddNode("b", "B")
-            .AddEdge("a-b", "a", "b")
-            .AddCluster("declared", "Declared", Array.Empty<string>(), cluster => cluster.Collapsed = true)
+        var nodeSideClusterHtml = new GraphScene("node-side-cluster", "Node side cluster")
+            .Node("a", "A", node => node.ClusterId = "declared")
+            .Node("b", "B")
+            .Edge("a-b", "a", "b")
+            .Cluster("declared", "Declared", Array.Empty<string>(), cluster => cluster.Collapsed = true)
             .ToGraphExplorerHtmlFragment();
         Assert(nodeSideClusterHtml.Contains("data-cluster-node-ids=\"a\"", StringComparison.Ordinal) && nodeSideClusterHtml.Contains("class=\"cfx-graph-node cfx-graph-cluster-collapsed-member\" tabindex=\"-1\" data-cfx-role=\"graph-node\" role=\"button\" aria-pressed=\"false\" data-node-id=\"a\"", StringComparison.Ordinal), "Graph explorer collapsed clusters should honor node-side ClusterId membership even when GraphSceneCluster.NodeIds is not duplicated.");
         Assert(!nodeSideClusterHtml.Contains("class=\"cfx-graph-edge cfx-graph-cluster-collapsed-member\"", StringComparison.Ordinal), "Graph explorer collapsed clusters should keep cross-boundary edges visible for aggregate rendering.");
@@ -439,98 +439,98 @@ internal static partial class SmokeTests {
         Assert(layoutSource.Contains("SeparatePreparedOverlaps", StringComparison.Ordinal) && layoutSource.Contains("GridKey", StringComparison.Ordinal), "Graph explorer prepared layout should resolve opening overlaps with a scalable spatial grid before runtime physics starts.");
         Assert(layoutSource.Contains("if (pairs > maxPairs) return moved;", StringComparison.Ordinal), "Graph explorer prepared layout should stop scanning overlap pairs once the static layout budget is exhausted.");
 
-        var loadCollapsedHtml = GraphScene.Create("load-collapsed", "Load collapsed")
-            .AddNode("a", "A")
-            .AddCluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
+        var loadCollapsedHtml = new GraphScene("load-collapsed", "Load collapsed")
+            .Node("a", "A")
+            .Cluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
         loadCollapsedHtml.Options.LevelOfDetail.CollapseClustersOnLoad = true;
         Assert(loadCollapsedHtml.ToGraphExplorerHtmlFragment().Contains("data-cluster-collapsed=\"true\"", StringComparison.Ordinal), "Graph explorer static markup should serialize the effective load-collapsed cluster state before bindings run.");
 
-        var explicitClusterCollapse = GraphScene.Create("explicit-cluster-collapse", "Explicit cluster collapse")
-            .AddNode("a", "A")
-            .AddCluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
+        var explicitClusterCollapse = new GraphScene("explicit-cluster-collapse", "Explicit cluster collapse")
+            .Node("a", "A")
+            .Cluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
         explicitClusterCollapse.Options.Cluster.CollapseOnLoad = true;
         var explicitClusterCollapseHtml = CompactAssetSources.Expand(explicitClusterCollapse.ToGraphExplorerHtmlFragment());
         Assert(explicitClusterCollapseHtml.Contains("data-cfx-graph-cluster-collapse-on-load=\"true\"", StringComparison.Ordinal) && explicitClusterCollapseHtml.Contains("collapseOnLoad: attr(root, 'data-cfx-lod-collapse-clusters') === 'true' || attr(root, 'data-cfx-graph-cluster-collapse-on-load') === 'true'", StringComparison.Ordinal), "Graph explorer JSON export should report explicit cluster collapse defaults, not only LOD collapse defaults.");
 
-        var dashPatternOnly = GraphScene.Create("dash-pattern-only", "Dash pattern only")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddEdge("a-b", "a", "b", configure: edge => edge.Style.DashPattern = "4 2");
+        var dashPatternOnly = new GraphScene("dash-pattern-only", "Dash pattern only")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Edge("a-b", "a", "b", configure: edge => edge.Style.DashPattern = "4 2");
         var dashPatternOnlyHtml = dashPatternOnly.ToGraphExplorerHtmlFragment();
         Assert(dashPatternOnlyHtml.Contains("data-edge-dash-pattern=\"4 2\"", StringComparison.Ordinal) && !dashPatternOnlyHtml.Contains("stroke-dasharray:4 2", StringComparison.Ordinal), "Graph explorer SVG should only apply dash patterns when the graph edge is marked dashed, matching Canvas and PNG behavior.");
 
-        var anchoredHierarchy = GraphScene.Create("anchored-hierarchy", "Anchored hierarchy")
-            .AddNode("root", "Root", node => {
+        var anchoredHierarchy = new GraphScene("anchored-hierarchy", "Anchored hierarchy")
+            .Node("root", "Root", node => {
                 node.Level = 0;
                 node.X = 480;
                 node.Y = 280;
                 node.Fixed = true;
             })
-            .AddNode("child", "Child")
-            .AddEdge("root-child", "root", "child", configure: edge => edge.Directed = true);
+            .Node("child", "Child")
+            .Edge("root-child", "root", "child", configure: edge => edge.Directed = true);
         anchoredHierarchy.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
         var anchoredHierarchyHtml = anchoredHierarchy.ToGraphExplorerHtmlFragment();
         Assert(anchoredHierarchyHtml.Contains("data-node-id=\"root\" data-node-label=\"Root\"", StringComparison.Ordinal) && anchoredHierarchyHtml.Contains("data-node-id=\"child\" data-node-label=\"Child\"", StringComparison.Ordinal) && anchoredHierarchyHtml.Contains("data-node-y=\"400\"", StringComparison.Ordinal), "Hierarchical graph layout should place generated nodes relative to explicit fixed anchors instead of collapsing them onto the viewport center.");
 
-        var largeCollapsedCluster = GraphScene.Create("large-collapsed-cluster", "Large collapsed cluster");
-        for (var i = 0; i < 16; i++) largeCollapsedCluster.AddNode("n" + i, "Node " + i);
-        largeCollapsedCluster.AddCluster("large", "Large", Enumerable.Range(0, 16).Select(i => "n" + i).ToArray(), cluster => cluster.Collapsed = true);
+        var largeCollapsedCluster = new GraphScene("large-collapsed-cluster", "Large collapsed cluster");
+        for (var i = 0; i < 16; i++) largeCollapsedCluster.Node("n" + i, "Node " + i);
+        largeCollapsedCluster.Cluster("large", "Large", Enumerable.Range(0, 16).Select(i => "n" + i).ToArray(), cluster => cluster.Collapsed = true);
         Assert(largeCollapsedCluster.ToGraphExplorerHtmlFragment().Contains("data-cluster-id=\"large\"", StringComparison.Ordinal) && largeCollapsedCluster.ToGraphExplorerHtmlFragment().Contains("<circle r=\"48\"></circle>", StringComparison.Ordinal), "Graph explorer SVG collapsed cluster summaries should serialize the same member-count radius used by runtime Canvas metrics.");
 
-        var loadCollapsedCrossEdgeHtml = GraphScene.Create("load-collapsed-cross-edge", "Load collapsed cross edge")
-            .AddNode("a", "A", node => { node.X = 100; node.Y = 100; })
-            .AddNode("b", "B", node => { node.X = 300; node.Y = 100; })
-            .AddNode("c", "C", node => { node.X = 100; node.Y = 300; })
-            .AddNode("d", "D", node => { node.X = 300; node.Y = 300; })
-            .AddEdge("a-b", "a", "b")
-            .AddCluster("left", "Left", new[] { "a", "c" }, cluster => cluster.Collapsed = false)
-            .AddCluster("right", "Right", new[] { "b", "d" }, cluster => cluster.Collapsed = false);
+        var loadCollapsedCrossEdgeHtml = new GraphScene("load-collapsed-cross-edge", "Load collapsed cross edge")
+            .Node("a", "A", node => { node.X = 100; node.Y = 100; })
+            .Node("b", "B", node => { node.X = 300; node.Y = 100; })
+            .Node("c", "C", node => { node.X = 100; node.Y = 300; })
+            .Node("d", "D", node => { node.X = 300; node.Y = 300; })
+            .Edge("a-b", "a", "b")
+            .Cluster("left", "Left", new[] { "a", "c" }, cluster => cluster.Collapsed = false)
+            .Cluster("right", "Right", new[] { "b", "d" }, cluster => cluster.Collapsed = false);
         loadCollapsedCrossEdgeHtml.Options.LevelOfDetail.CollapseClustersOnLoad = true;
         var loadCollapsedCrossEdgeMarkup = loadCollapsedCrossEdgeHtml.ToGraphExplorerHtmlFragment();
         Assert(!loadCollapsedCrossEdgeMarkup.Contains("class=\"cfx-graph-edge cfx-graph-cluster-collapsed-member\"", StringComparison.Ordinal), "Graph explorer static load-collapse should preserve cross-cluster edges for aggregate rendering.");
         Assert(loadCollapsedCrossEdgeMarkup.Contains("data-edge-id=\"a-b\"", StringComparison.Ordinal) && loadCollapsedCrossEdgeMarkup.Contains("d=\"M 134 200 L 266 200\"", StringComparison.Ordinal), "Graph explorer static load-collapse should retarget visible cross-cluster edges to cluster summaries and trim them away from collapsed summaries.");
 
-        var lodDisabledLoadCollapseScene = GraphScene.Create("lod-disabled-load-collapsed", "LOD disabled load collapsed")
-            .AddNode("a", "A")
-            .AddCluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
+        var lodDisabledLoadCollapseScene = new GraphScene("lod-disabled-load-collapsed", "LOD disabled load collapsed")
+            .Node("a", "A")
+            .Cluster("collapsed", "Collapsed", new[] { "a" }, cluster => cluster.Collapsed = false);
         lodDisabledLoadCollapseScene.Options.LevelOfDetail.CollapseClustersOnLoad = true;
         lodDisabledLoadCollapseScene.Options.Disable(GraphSceneFeatures.LevelOfDetail);
         var lodDisabledLoadCollapseHtml = lodDisabledLoadCollapseScene.ToGraphExplorerHtmlFragment();
         Assert(lodDisabledLoadCollapseHtml.Contains("data-cluster-collapsed=\"false\"", StringComparison.Ordinal) && lodDisabledLoadCollapseHtml.Contains("cfx-graph-cluster-expanded", StringComparison.Ordinal), "Graph explorer static load-collapse should not collapse clusters when the host disables LevelOfDetail.");
 
-        var staticEmbed = GraphScene.Create("static-embed", "Static embed").AddNode("a", "A");
+        var staticEmbed = new GraphScene("static-embed", "Static embed").Node("a", "A");
         staticEmbed.Options.Disable(GraphSceneFeatures.Viewport | GraphSceneFeatures.DragNodes);
         Assert(!staticEmbed.ToGraphExplorerHtmlFragment().Contains("class=\"cfx-graph-explorer cfx-graph-interactive-touch\"", StringComparison.Ordinal), "Graph explorer static embeds should not block native touch scrolling when panning and dragging are disabled.");
 
-        var nonRuntimePhysics = GraphScene.Create("non-runtime-physics", "Non runtime physics").AddNode("a", "A");
+        var nonRuntimePhysics = new GraphScene("non-runtime-physics", "Non runtime physics").Node("a", "A");
         nonRuntimePhysics.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization);
         var nonRuntimePhysicsHtml = nonRuntimePhysics.ToGraphExplorerHtmlFragment();
         Assert(!nonRuntimePhysicsHtml.Contains("<button class=\"cfx-graph-tool\" type=\"button\" data-cfx-graph-action=\"physics\"", StringComparison.Ordinal) && !nonRuntimePhysicsHtml.Contains("<button class=\"cfx-graph-tool\" type=\"button\" data-cfx-graph-action=\"stabilize\"", StringComparison.Ordinal), "Graph explorer toolbar should hide physics controls when the selected solver cannot run runtime physics.");
 
-        var layoutScene = GraphScene.Create("layout-quality", "Layout quality");
-        layoutScene.AddNode("hub", "Hub", node => {
+        var layoutScene = new GraphScene("layout-quality", "Layout quality");
+        layoutScene.Node("hub", "Hub", node => {
             node.Kind = "service";
             node.Size = 14;
         });
         for (var index = 0; index < 4; index++) {
             var id = "left-" + index.ToString(CultureInfo.InvariantCulture);
-            layoutScene.AddNode(id, "Left " + index.ToString(CultureInfo.InvariantCulture), node => {
+            layoutScene.Node(id, "Left " + index.ToString(CultureInfo.InvariantCulture), node => {
                 node.Kind = "identity";
                 node.ClusterId = "left";
             });
-            layoutScene.AddEdge("hub-" + id, "hub", id);
+            layoutScene.Edge("hub-" + id, "hub", id);
         }
         for (var index = 0; index < 4; index++) {
             var id = "right-" + index.ToString(CultureInfo.InvariantCulture);
-            layoutScene.AddNode(id, "Right " + index.ToString(CultureInfo.InvariantCulture), node => {
+            layoutScene.Node(id, "Right " + index.ToString(CultureInfo.InvariantCulture), node => {
                 node.Kind = "database";
                 node.ClusterId = "right";
             });
-            layoutScene.AddEdge("hub-" + id, "hub", id);
+            layoutScene.Edge("hub-" + id, "hub", id);
         }
 
-        layoutScene.AddCluster("left", "Left", Enumerable.Range(0, 4).Select(index => "left-" + index.ToString(CultureInfo.InvariantCulture)).ToArray());
-        layoutScene.AddCluster("right", "Right", Enumerable.Range(0, 4).Select(index => "right-" + index.ToString(CultureInfo.InvariantCulture)).ToArray());
+        layoutScene.Cluster("left", "Left", Enumerable.Range(0, 4).Select(index => "left-" + index.ToString(CultureInfo.InvariantCulture)).ToArray());
+        layoutScene.Cluster("right", "Right", Enumerable.Range(0, 4).Select(index => "right-" + index.ToString(CultureInfo.InvariantCulture)).ToArray());
 
         var layoutHtml = layoutScene.ToGraphExplorerHtmlFragment();
         var hub = ExtractGraphNodePoint(layoutHtml, "hub");
@@ -547,103 +547,103 @@ internal static partial class SmokeTests {
             Assert(Distance(hub, left) > 35 && Distance(hub, right) > 35, "Graph explorer prepared layout should push non-hub nodes outward from the centered hub.");
         }
 
-        var explicitNeighborHtml = GraphScene.Create("explicit-neighbor", "Explicit neighbor")
-            .AddNode("fixed", "Fixed", node => {
+        var explicitNeighborHtml = new GraphScene("explicit-neighbor", "Explicit neighbor")
+            .Node("fixed", "Fixed", node => {
                 node.X = 320;
                 node.Y = 240;
                 node.Size = 20;
             })
-            .AddNode("generated", "Generated", node => node.Size = 18)
-            .AddEdge("fixed-generated", "fixed", "generated")
+            .Node("generated", "Generated", node => node.Size = 18)
+            .Edge("fixed-generated", "fixed", "generated")
             .ToGraphExplorerHtmlFragment();
         Assert(Distance(ExtractGraphNodePoint(explicitNeighborHtml, "fixed"), ExtractGraphNodePoint(explicitNeighborHtml, "generated")) > 70, "Graph explorer prepared layout should keep a generated neighbor visibly away from an explicit-position node.");
 
-        var centeredExplicitNeighborHtml = GraphScene.Create("center-explicit-neighbor", "Center explicit neighbor")
-            .AddNode("fixed", "Fixed", node => {
+        var centeredExplicitNeighborHtml = new GraphScene("center-explicit-neighbor", "Center explicit neighbor")
+            .Node("fixed", "Fixed", node => {
                 node.X = 480;
                 node.Y = 280;
                 node.Size = 20;
             })
-            .AddNode("generated", "Generated", node => node.Size = 18)
-            .AddEdge("fixed-generated", "fixed", "generated")
+            .Node("generated", "Generated", node => node.Size = 18)
+            .Edge("fixed-generated", "fixed", "generated")
             .ToGraphExplorerHtmlFragment();
         Assert(Distance(ExtractGraphNodePoint(centeredExplicitNeighborHtml, "fixed"), ExtractGraphNodePoint(centeredExplicitNeighborHtml, "generated")) > 70, "Graph explorer prepared layout should not normalize a single generated neighbor back over an explicit center anchor.");
 
-        var mixedAnchorHtml = GraphScene.Create("mixed-anchor", "Mixed anchor")
-            .AddNode("fixed", "Fixed", node => {
+        var mixedAnchorHtml = new GraphScene("mixed-anchor", "Mixed anchor")
+            .Node("fixed", "Fixed", node => {
                 node.X = 100;
                 node.Y = 100;
                 node.Size = 20;
             })
-            .AddNode("generated-0", "Generated 0")
-            .AddNode("generated-1", "Generated 1")
-            .AddEdge("fixed-generated-0", "fixed", "generated-0")
-            .AddEdge("fixed-generated-1", "fixed", "generated-1")
+            .Node("generated-0", "Generated 0")
+            .Node("generated-1", "Generated 1")
+            .Edge("fixed-generated-0", "fixed", "generated-0")
+            .Edge("fixed-generated-1", "fixed", "generated-1")
             .ToGraphExplorerHtmlFragment();
         var mixedAverage = AveragePoint(mixedAnchorHtml, "generated-", 2);
         Assert(mixedAverage.X < 300 && mixedAverage.Y < 280 && Distance(ExtractGraphNodePoint(mixedAnchorHtml, "fixed"), mixedAverage) < 220, "Graph explorer prepared layout should keep generated neighbors anchored near explicit positions instead of normalizing them to the scene center.");
         var mixedFixed = ExtractGraphNodePoint(mixedAnchorHtml, "fixed");
         Assert(Distance(mixedFixed, ExtractGraphNodePoint(mixedAnchorHtml, "generated-0")) > 70 && Distance(mixedFixed, ExtractGraphNodePoint(mixedAnchorHtml, "generated-1")) > 70, "Graph explorer prepared layout should reserve explicit-anchor spacing for each generated neighbor in a mixed component.");
 
-        var generatedHubHtml = GraphScene.Create("generated-hub-anchor", "Generated hub anchor")
-            .AddNode("fixed", "Fixed", node => {
+        var generatedHubHtml = new GraphScene("generated-hub-anchor", "Generated hub anchor")
+            .Node("fixed", "Fixed", node => {
                 node.X = 120;
                 node.Y = 120;
                 node.Size = 20;
             })
-            .AddNode("generated-hub", "Generated hub")
-            .AddNode("generated-leaf", "Generated leaf")
-            .AddEdge("fixed-generated-hub", "fixed", "generated-hub")
-            .AddEdge("generated-hub-generated-leaf", "generated-hub", "generated-leaf")
+            .Node("generated-hub", "Generated hub")
+            .Node("generated-leaf", "Generated leaf")
+            .Edge("fixed-generated-hub", "fixed", "generated-hub")
+            .Edge("generated-hub-generated-leaf", "generated-hub", "generated-leaf")
             .ToGraphExplorerHtmlFragment();
         Assert(Distance(ExtractGraphNodePoint(generatedHubHtml, "fixed"), ExtractGraphNodePoint(generatedHubHtml, "generated-hub")) > 70, "Graph explorer prepared layout should keep generated hubs from landing on explicit anchors in mixed components.");
 
-        var generatedHubsHtml = GraphScene.Create("generated-hubs-anchor", "Generated hubs anchor")
-            .AddNode("fixed", "Fixed", node => {
+        var generatedHubsHtml = new GraphScene("generated-hubs-anchor", "Generated hubs anchor")
+            .Node("fixed", "Fixed", node => {
                 node.X = 140;
                 node.Y = 140;
                 node.Size = 20;
             })
-            .AddNode("generated-hub-a", "Generated hub A")
-            .AddNode("generated-hub-b", "Generated hub B")
-            .AddNode("generated-leaf-a", "Generated leaf A").AddNode("generated-leaf-b", "Generated leaf B")
-            .AddEdge("fixed-generated-hub-a", "fixed", "generated-hub-a")
-            .AddEdge("fixed-generated-hub-b", "fixed", "generated-hub-b")
-            .AddEdge("generated-hub-a-leaf-a", "generated-hub-a", "generated-leaf-a").AddEdge("generated-hub-b-leaf-b", "generated-hub-b", "generated-leaf-b")
+            .Node("generated-hub-a", "Generated hub A")
+            .Node("generated-hub-b", "Generated hub B")
+            .Node("generated-leaf-a", "Generated leaf A").Node("generated-leaf-b", "Generated leaf B")
+            .Edge("fixed-generated-hub-a", "fixed", "generated-hub-a")
+            .Edge("fixed-generated-hub-b", "fixed", "generated-hub-b")
+            .Edge("generated-hub-a-leaf-a", "generated-hub-a", "generated-leaf-a").Edge("generated-hub-b-leaf-b", "generated-hub-b", "generated-leaf-b")
             .ToGraphExplorerHtmlFragment();
         var generatedHubsFixed = ExtractGraphNodePoint(generatedHubsHtml, "fixed");
         Assert(Distance(generatedHubsFixed, ExtractGraphNodePoint(generatedHubsHtml, "generated-hub-a")) > 70 && Distance(generatedHubsFixed, ExtractGraphNodePoint(generatedHubsHtml, "generated-hub-b")) > 70, "Graph explorer prepared layout should apply explicit-anchor spacing to every generated hub in multi-hub mixed components.");
 
-        var selfLoopHtml = GraphScene.Create("self-loop", "Self loop")
-            .AddNode("node", "Node", node => {
+        var selfLoopHtml = new GraphScene("self-loop", "Self loop")
+            .Node("node", "Node", node => {
                 node.X = 480;
                 node.Y = 280;
             })
-            .AddEdge("loop", "node", "node", label: "Loop", configure: edge => edge.Directed = true)
+            .Edge("loop", "node", "node", label: "Loop", configure: edge => edge.Directed = true)
             .ToGraphExplorerHtmlFragment();
         Assert(ExtractGraphEdgePath(selfLoopHtml, "loop").Contains(" C ", StringComparison.Ordinal), "Graph explorer SVG should render accepted self-loop edges as visible paths instead of a zero-length segment hidden by the node.");
         Assert(ExtractGraphEdgeLabelPoint(selfLoopHtml, "loop").Y < ExtractGraphNodePoint(selfLoopHtml, "node").Y - 40, "Graph explorer SVG should place self-loop labels on the loop instead of at the node center.");
 
-        var boxTargetHtml = GraphScene.Create("box-target", "Box target")
-            .AddNode("source", "Source", node => {
+        var boxTargetHtml = new GraphScene("box-target", "Box target")
+            .Node("source", "Source", node => {
                 node.X = 100;
                 node.Y = 280;
             })
-            .AddNode("target", "Target", node => {
+            .Node("target", "Target", node => {
                 node.X = 480;
                 node.Y = 280;
                 node.Size = 30;
                 node.Shape = GraphNodeShape.Box;
             })
-            .AddEdge("source-target", "source", "target", configure: edge => edge.Directed = true)
+            .Edge("source-target", "source", "target", configure: edge => edge.Directed = true)
             .ToGraphExplorerHtmlFragment();
         Assert(ExtractGraphEdgePath(boxTargetHtml, "source-target").Contains("L 429.5 280", StringComparison.Ordinal), "Graph explorer SVG should trim directed arrows to the visible edge of box nodes instead of under the rectangle fill.");
 
-        var collapsedRouteLabelHtml = GraphScene.Create("collapsed-route-label", "Collapsed route label")
-            .AddNode("source", "Source", node => { node.X = 100; node.Y = 260; node.ClusterId = "cluster"; })
-            .AddNode("target", "Target", node => { node.X = 520; node.Y = 260; })
-            .AddCluster("cluster", "Cluster", new[] { "source" }, cluster => cluster.Collapsed = true)
-            .AddEdge("route", "source", "target", "Route", edge => {
+        var collapsedRouteLabelHtml = new GraphScene("collapsed-route-label", "Collapsed route label")
+            .Node("source", "Source", node => { node.X = 100; node.Y = 260; node.ClusterId = "cluster"; })
+            .Node("target", "Target", node => { node.X = 520; node.Y = 260; })
+            .Cluster("cluster", "Cluster", new[] { "source" }, cluster => cluster.Collapsed = true)
+            .Edge("route", "source", "target", "Route", edge => {
                 edge.Shape = GraphEdgeShape.Polyline;
                 edge.RoutePoints.AddRange(new[] { new GraphScenePoint(100, 260), new GraphScenePoint(100, 120), new GraphScenePoint(520, 120), new GraphScenePoint(520, 260) });
                 edge.Directed = true;
@@ -651,20 +651,20 @@ internal static partial class SmokeTests {
             .ToGraphExplorerHtmlFragment();
         Assert(Math.Abs(ExtractGraphEdgeLabelPoint(collapsedRouteLabelHtml, "route").Y - 253) < 0.001, "Graph explorer SVG should place collapsed routed-edge labels on the rendered collapsed geometry instead of the hidden member route.");
 
-        var routedArrowHtml = GraphScene.Create("routed-arrow", "Routed arrow")
-            .AddNode("source", "Source", node => { node.X = 100; node.Y = 260; })
-            .AddNode("target", "Target", node => { node.X = 520; node.Y = 260; })
-            .AddEdge("route", "source", "target", "Route", edge => { edge.Shape = GraphEdgeShape.Polyline; edge.RoutePoints.AddRange(new[] { new GraphScenePoint(100, 260), new GraphScenePoint(100, 120), new GraphScenePoint(520, 120), new GraphScenePoint(520, 260) }); edge.Directed = true; edge.SourceArrow = true; })
+        var routedArrowHtml = new GraphScene("routed-arrow", "Routed arrow")
+            .Node("source", "Source", node => { node.X = 100; node.Y = 260; })
+            .Node("target", "Target", node => { node.X = 520; node.Y = 260; })
+            .Edge("route", "source", "target", "Route", edge => { edge.Shape = GraphEdgeShape.Polyline; edge.RoutePoints.AddRange(new[] { new GraphScenePoint(100, 260), new GraphScenePoint(100, 120), new GraphScenePoint(520, 120), new GraphScenePoint(520, 260) }); edge.Directed = true; edge.SourceArrow = true; })
             .ToGraphExplorerHtmlFragment();
         Assert(ExtractGraphEdgePath(routedArrowHtml, "route").Contains("M 100 245", StringComparison.Ordinal) && ExtractGraphEdgePath(routedArrowHtml, "route").Contains("L 520 245", StringComparison.Ordinal), "Graph explorer SVG should trim prepared routed-edge endpoints before placing source and target arrow markers.");
         AssertRoutedLabelCollisionStaysOnPolyline();
-        var boundaryRouteHtml = GraphScene.Create("boundary-routed-arrow", "Boundary routed arrow").AddNode("source", "Source", node => { node.X = 100; node.Y = 260; }).AddNode("target", "Target", node => { node.X = 520; node.Y = 260; }).AddEdge("route", "source", "target", "Route", edge => { edge.Shape = GraphEdgeShape.Polyline; edge.RoutePoints.AddRange(new[] { new GraphScenePoint(100, 245), new GraphScenePoint(100, 120), new GraphScenePoint(520, 120), new GraphScenePoint(520, 245) }); edge.Directed = true; edge.SourceArrow = true; }).ToGraphExplorerHtmlFragment();
+        var boundaryRouteHtml = new GraphScene("boundary-routed-arrow", "Boundary routed arrow").Node("source", "Source", node => { node.X = 100; node.Y = 260; }).Node("target", "Target", node => { node.X = 520; node.Y = 260; }).Edge("route", "source", "target", "Route", edge => { edge.Shape = GraphEdgeShape.Polyline; edge.RoutePoints.AddRange(new[] { new GraphScenePoint(100, 245), new GraphScenePoint(100, 120), new GraphScenePoint(520, 120), new GraphScenePoint(520, 245) }); edge.Directed = true; edge.SourceArrow = true; }).ToGraphExplorerHtmlFragment();
         Assert(ExtractGraphEdgePath(boundaryRouteHtml, "route").Contains("M 100 245", StringComparison.Ordinal) && ExtractGraphEdgePath(boundaryRouteHtml, "route").Contains("L 520 245", StringComparison.Ordinal), "Graph explorer SVG should not double-trim prepared route endpoints that already land on node boundaries.");
-        var imageFallbackHtml = GraphScene.Create("image-fallback-target", "Image fallback target").AddNode("source", "Source", node => { node.X = 100; node.Y = 280; }).AddNode("target", "Target", node => { node.X = 480; node.Y = 280; node.Size = 30; node.Shape = GraphNodeShape.Image; }).AddEdge("source-target", "source", "target", configure: edge => edge.Directed = true).ToGraphExplorerHtmlFragment();
+        var imageFallbackHtml = new GraphScene("image-fallback-target", "Image fallback target").Node("source", "Source", node => { node.X = 100; node.Y = 280; }).Node("target", "Target", node => { node.X = 480; node.Y = 280; node.Size = 30; node.Shape = GraphNodeShape.Image; }).Edge("source-target", "source", "target", configure: edge => edge.Directed = true).ToGraphExplorerHtmlFragment();
         Assert(imageFallbackHtml.Contains("data-node-shape=\"circle\"", StringComparison.Ordinal) && ExtractGraphEdgePath(imageFallbackHtml, "source-target").Contains("L 443 280", StringComparison.Ordinal), "Graph explorer SVG should use the effective rendered circle shape for image nodes without image URLs.");
 
-        var dottedIdHtml = GraphScene.Create("graph.with.dot", "Graph with dot").AddNode("a", "A").ToGraphExplorerHtmlFragment();
-        var dashedIdHtml = GraphScene.Create("graph-with-dot", "Graph with dash").AddNode("a", "A").ToGraphExplorerHtmlFragment();
+        var dottedIdHtml = new GraphScene("graph.with.dot", "Graph with dot").Node("a", "A").ToGraphExplorerHtmlFragment();
+        var dashedIdHtml = new GraphScene("graph-with-dot", "Graph with dash").Node("a", "A").ToGraphExplorerHtmlFragment();
         Assert(dottedIdHtml.Contains("id=\"graph.with.dot-", StringComparison.Ordinal) && dottedIdHtml.Contains("-title\"", StringComparison.Ordinal), "Graph explorer SVG ids should preserve valid dots in scoped scene ids.");
         Assert(dashedIdHtml.Contains("id=\"graph-with-dot-", StringComparison.Ordinal) && dashedIdHtml.Contains("-title\"", StringComparison.Ordinal), "Graph explorer SVG ids should keep dashed scoped scene ids distinct from dotted scene ids.");
 
@@ -752,12 +752,12 @@ internal static partial class SmokeTests {
     }
 
     private static GraphScene BuildScaleConfidenceScene(int nodeCount, int edgeCount) {
-        var scene = GraphScene.Create("scale-confidence", "Scale confidence");
+        var scene = new GraphScene("scale-confidence", "Scale confidence");
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.Export | GraphSceneFeatures.PerformanceTelemetry);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
         for (var index = 0; index < nodeCount; index++) {
             var current = index;
-            scene.AddNode("n" + current.ToString(CultureInfo.InvariantCulture), "Node " + current.ToString(CultureInfo.InvariantCulture), node => {
+            scene.Node("n" + current.ToString(CultureInfo.InvariantCulture), "Node " + current.ToString(CultureInfo.InvariantCulture), node => {
                 node.Kind = current % 5 == 0 ? "service" : current % 5 == 1 ? "identity" : current % 5 == 2 ? "endpoint" : current % 5 == 3 ? "data" : "network";
                 node.ClusterId = "c" + (current % 12).ToString(CultureInfo.InvariantCulture);
                 node.Size = current % 17 == 0 ? 12 : 8;
@@ -768,7 +768,7 @@ internal static partial class SmokeTests {
             var source = index % nodeCount;
             var target = (index * 37 + 11) % nodeCount;
             if (target == source) target = (target + 1) % nodeCount;
-            scene.AddEdge("e" + index.ToString(CultureInfo.InvariantCulture), "n" + source.ToString(CultureInfo.InvariantCulture), "n" + target.ToString(CultureInfo.InvariantCulture), configure: edge => {
+            scene.Edge("e" + index.ToString(CultureInfo.InvariantCulture), "n" + source.ToString(CultureInfo.InvariantCulture), "n" + target.ToString(CultureInfo.InvariantCulture), configure: edge => {
                 edge.Directed = true;
                 edge.Weight = index % 9 == 0 ? 1.8 : 1;
                 edge.Length = 80 + index % 5 * 14;
@@ -777,7 +777,7 @@ internal static partial class SmokeTests {
 
         for (var index = 0; index < 12; index++) {
             var clusterId = "c" + index.ToString(CultureInfo.InvariantCulture);
-            scene.AddCluster(clusterId, "Cluster " + index.ToString(CultureInfo.InvariantCulture), scene.Nodes.Where(node => string.Equals(node.ClusterId, clusterId, StringComparison.Ordinal)).Select(node => node.Id).ToArray());
+            scene.Cluster(clusterId, "Cluster " + index.ToString(CultureInfo.InvariantCulture), scene.Nodes.Where(node => string.Equals(node.ClusterId, clusterId, StringComparison.Ordinal)).Select(node => node.Id).ToArray());
         }
 
         return scene;

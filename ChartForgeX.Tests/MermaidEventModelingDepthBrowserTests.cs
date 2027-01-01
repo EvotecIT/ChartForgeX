@@ -16,7 +16,7 @@ public sealed class MermaidEventModelingDepthBrowserTests {
         var result = MermaidRenderer.Render(MermaidEventModelingDepthTests.Source, MermaidEventModelingDepthTests.Options(dark, width));
         Assert.False(result.HasErrors); Assert.Empty(result.Diagnostics); var artifact = result.Artifact!;
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
         Assert.Equal(0, await session.Page.Locator("script, image, foreignObject").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("""
             () => {
@@ -71,7 +71,7 @@ public sealed class MermaidEventModelingDepthBrowserTests {
         var source = "eventmodeling\ntf 30 ui " + name + ".X\ntf 10 cmd Save\ntf 20 ui " + name + ".Y";
         var result = MermaidRenderer.Render(source, MermaidEventModelingDepthTests.Options(dark, 390)); Assert.False(result.HasErrors);
         var chart = Assert.IsType<TopologyChart>(result.Artifact!.Model); var label = chart.Groups.Single(group => group.Label.Contains(name)).Label;
-        await using var session = await BrowserProofFonts.OpenAsync(result.Artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), 390, 760);
+        await using var session = await BrowserProofFonts.OpenAsync(result.Artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), 390, 760);
         var caption = session.Page.Locator("[data-cfx-role=topology-group-label]").Filter(new LocatorFilterOptions { HasText = name });
         Assert.Equal(label, await caption.TextContentAsync());
         Assert.True(await caption.EvaluateAsync<bool>("""

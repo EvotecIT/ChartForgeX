@@ -16,15 +16,15 @@ public sealed class ResponsiveMatrixLayoutBrowserTests {
     [InlineData(false, true, true)]
     public async Task RowLabelsCellsAndLegendStayInsideTheirBandsAcrossWideCompactAndReturn(bool categorical, bool bottom, bool compressed) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(1200, 320).ShowHeader(false)
+        var chart = new Chart().Size(1200, 320).ShowHeader(false)
             .XLabels("00:00", "00:15", "00:30", "00:45")
             .Legend(l => l.Position(bottom ? ChartLegendPosition.Bottom : ChartLegendPosition.TopLeft));
         if (categorical) {
             var captions = new[] { "Maintenance", "No data", "Below 50%", "50-90%", "90-99.9%", "99.9-100%" };
             chart.StateCategories(captions.Select((caption, index) => new ChartStateCategory("s" + index, caption, ChartColor.FromHex("#258960"))).ToArray())
-                .AddHeatmapCategoryRow("dc-one", new ChartHeatmapCell("s5"), new ChartHeatmapCell("s4"), new ChartHeatmapCell("s3"), new ChartHeatmapCell("s1"));
+                .HeatmapCategoryRow("dc-one", new ChartHeatmapCell("s5"), new ChartHeatmapCell("s4"), new ChartHeatmapCell("s3"), new ChartHeatmapCell("s1"));
         } else {
-            chart.AddHeatmapRow("dc-one", new[] { new ChartPoint(1, 99.9), new ChartPoint(2, 95), new ChartPoint(3, 80), new ChartPoint(4, 60) });
+            chart.HeatmapRow("dc-one", new[] { new ChartPoint(1, 99.9), new ChartPoint(2, 95), new ChartPoint(3, 80), new ChartPoint(4, 60) });
         }
         var html = "<html><body style='margin:0'><div id='panel' style='width:1120px'>" +
             new HtmlResponsiveChartRenderer().RenderFragment(chart, 240, 1600, compressLayouts: compressed) + "</div></body></html>";

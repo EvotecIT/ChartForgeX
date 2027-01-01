@@ -105,9 +105,9 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
     }
 
     private static string ImageRetentionPage() {
-        var graph = GraphScene.Create("image-retention", "Image ownership")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
+        var graph = new GraphScene("image-retention", "Image ownership")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 500; node.Y = 180; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.LevelOfDetail
             | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Export;
         graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 2;

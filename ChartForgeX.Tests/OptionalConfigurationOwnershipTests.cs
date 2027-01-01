@@ -12,7 +12,7 @@ namespace ChartForgeX.Tests;
 public sealed class OptionalConfigurationOwnershipTests {
     [Fact]
     public void TableRowCallbacksDetachCellsMicrovisualsAndBadgesAndRollBackBeforeExport() {
-        var table = ChartTable.Create().Size(480, 180).Columns("Name", "Status", "History").AddRow("Original", "Status", "History");
+        var table = new ChartTable().Size(480, 180).Columns("Name", "Status", "History").Row("Original", "Status", "History");
         var previous = table.Rows[0];
         previous.Background = ChartColor.FromHex("#203040");
         previous.Foreground = ChartColor.FromHex("#F0F1F2");
@@ -68,7 +68,7 @@ public sealed class OptionalConfigurationOwnershipTests {
 
     [Fact]
     public void CanvasCallbacksDetachPriorAndCandidateOptionsAndPreserveArtifactsAfterFailure() {
-        var canvas = VisualCanvas.Create(360, 160).AddInfoTile(16, 16, 328, 120, "PC", "Host", "Workstation");
+        var canvas = new VisualCanvas(360, 160).InfoTile(16, 16, 328, 120, "PC", "Host", "Workstation");
         var previousStyle = canvas.Style;
         var previousAccessibility = canvas.Accessibility;
         VisualCanvasStyleOptions? styleCandidate = null;
@@ -111,9 +111,9 @@ public sealed class OptionalConfigurationOwnershipTests {
 
     [Fact]
     public void SegmentedItemCallbackInstallsIndependentFactsAndDoesNotAppendAfterFailure() {
-        var block = SegmentedMetricBlock.Create(SegmentedMetricStyle.ProgressRows).Size(440, 200);
+        var block = new SegmentedMetricBlock(SegmentedMetricStyle.ProgressRows).Size(440, 200);
         SegmentedMetricItem? candidate = null;
-        block.AddItem("Ready", 8, item => {
+        block.Item("Ready", 8, item => {
             candidate = item;
             item.Maximum(10).Segments(10).Delta("+2").DisplayValue("8 of 10");
             item.Color = ChartColor.FromHex("#20A0FF");
@@ -127,7 +127,7 @@ public sealed class OptionalConfigurationOwnershipTests {
         retained.Value = 0;
         retained.Segments = 1;
         retained.Color = ChartColor.White;
-        Assert.Throws<InvalidOperationException>(() => block.AddItem("Partial item", 5, item => {
+        Assert.Throws<InvalidOperationException>(() => block.Item("Partial item", 5, item => {
             item.Maximum(5).Segments(5);
             throw new InvalidOperationException();
         }));

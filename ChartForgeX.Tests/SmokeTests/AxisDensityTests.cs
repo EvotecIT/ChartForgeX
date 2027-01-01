@@ -9,12 +9,12 @@ internal static partial class SmokeTests {
     private static void FormattedNumericXAxisTicksThinWhenCrowded() {
         string Formatter(double value) => "Checkpoint " + value.ToString("00", CultureInfo.InvariantCulture);
 
-        var automatic = Chart.Create()
+        var automatic = new Chart()
             .Size(360, 260)
             .XAxis(x => x.Bounds(0, 12))
             .TickCount(13)
             .XAxis(x => x.LabelBy(Formatter))
-            .AddLine("Values", new[] {
+            .Line("Values", new[] {
                 new ChartPoint(0, 10),
                 new ChartPoint(6, 20),
                 new ChartPoint(12, 15)
@@ -36,26 +36,26 @@ internal static partial class SmokeTests {
             Assert(System.Math.Abs(label.X + label.Text.Metrics.Width / 2 - source.Bounds.Left) <= .5, "Every formatted label should remain centered on its own tick.");
         }
 
-        var all = Chart.Create()
+        var all = new Chart()
             .Size(360, 260)
             .XAxis(x => x.Bounds(0, 12))
             .TickCount(13)
             .XAxis(x => x.LabelDensity(ChartLabelDensity.All).LabelBy(Formatter))
-            .AddLine("Values", new[] {
+            .Line("Values", new[] {
                 new ChartPoint(0, 10),
                 new ChartPoint(6, 20),
                 new ChartPoint(12, 15)
             })
             .ToSvg();
         Assert(all.Contains(">Checkpoint 01</text>", System.StringComparison.Ordinal), "All label density should preserve every generated formatted x-axis tick.");
-        Assert(Chart.Create().Size(360, 260).XAxis(x => x.Bounds(0, 12)).TickCount(13).XAxis(x => x.LabelBy(Formatter)).AddLine("Values", new[] { new ChartPoint(0, 10), new ChartPoint(6, 20), new ChartPoint(12, 15) }).ToPng().Length > 64, "PNG should render formatted generated ticks with density-aware layout.");
+        Assert(new Chart().Size(360, 260).XAxis(x => x.Bounds(0, 12)).TickCount(13).XAxis(x => x.LabelBy(Formatter)).Line("Values", new[] { new ChartPoint(0, 10), new ChartPoint(6, 20), new ChartPoint(12, 15) }).ToPng().Length > 64, "PNG should render formatted generated ticks with density-aware layout.");
     }
 
     private static void HorizontalCategoryLabelsWrapInSvg() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 260)
             .XLabels("Mail auth enforcement", "DNSSEC")
-            .AddHorizontalBar("Coverage", Points(82, 74));
+            .HorizontalBar("Coverage", Points(82, 74));
         var prepared = PreparedFamily(chart);
         var svg = chart.ToSvg();
         var labels = FamilyLabels(prepared, "axis-y-label");
@@ -71,29 +71,29 @@ internal static partial class SmokeTests {
     }
 
     private static void NumericYAxisTicksThinWhenCrowded() {
-        var automatic = Chart.Create()
+        var automatic = new Chart()
             .Size(360, 150)
             .YAxis(y => y.Bounds(0, 100))
             .TickCount(11)
-            .AddLine("Values", Points(10, 50, 90));
+            .Line("Values", Points(10, 50, 90));
         var automaticSvg = automatic.ToSvg();
         var automaticLabels = CountOccurrences(automaticSvg, "data-cfx-role=\"axis-y-label\"");
         Assert(automaticLabels >= 2 && automaticLabels < 11, "Automatic y-axis density should retain the endpoints while removing vertically crowded labels.");
         Assert(automatic.ToPng().Length > 64, "PNG should use the same y-axis density policy.");
 
-        var allSvg = Chart.Create()
+        var allSvg = new Chart()
             .Size(360, 150)
             .YAxis(y => y.Bounds(0, 100))
             .TickCount(11)
             .YAxis(y => y.LabelDensity(ChartLabelDensity.All))
-            .AddLine("Values", Points(10, 50, 90))
+            .Line("Values", Points(10, 50, 90))
             .ToSvg();
         Assert(CountOccurrences(allSvg, "data-cfx-role=\"axis-y-label\"") == 11, "All y-axis density should preserve every generated label.");
 
-        var secondary = Chart.Create()
+        var secondary = new Chart()
             .Size(360, 150)
             .SecondaryYAxis(s => s.Title("Rate").Bounds(0, 100))
-            .AddLine("Rate", Points(10, 50, 90));
+            .Line("Rate", Points(10, 50, 90));
         secondary.Series[0].SecondaryAxis();
         secondary.Options.YAxis.LabelDensity = ChartLabelDensity.Relaxed;
         secondary.Options.SecondaryYAxis.TickCount = 11;

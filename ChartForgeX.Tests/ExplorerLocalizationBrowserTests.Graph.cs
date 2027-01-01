@@ -15,18 +15,18 @@ public sealed partial class ExplorerLocalizationBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl, 960, false)]
     public async Task GraphMessagesFollowNativeInputPatchExportAndRemountWithoutTranslatingFacts(HtmlGraphRenderBackend backend, int width, bool external) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("translated-graph", "Authored title")
-            .AddNode("a", "Source {target}", node => { node.Fixed = true; node.X = 200; node.Y = 170; node.Status = "Healthy"; node.Size = 24; })
-            .AddNode("b", "Authored destination", node => { node.Fixed = true; node.X = 500; node.Y = 170; node.Size = 24; })
-            .AddEdge("flow", "a", "b", "  Authored relationship  ")
-            .AddEdge("blank", "a", "b", " \t ");
+        var graph = new GraphScene("translated-graph", "Authored title")
+            .Node("a", "Source {target}", node => { node.Fixed = true; node.X = 200; node.Y = 170; node.Status = "Healthy"; node.Size = 24; })
+            .Node("b", "Authored destination", node => { node.Fixed = true; node.X = 500; node.Y = 170; node.Size = 24; })
+            .Edge("flow", "a", "b", "  Authored relationship  ")
+            .Edge("blank", "a", "b", " \t ");
         graph.Options.Enable(GraphSceneFeatures.Manipulation | GraphSceneFeatures.IncrementalUpdates);
         graph.Options.Manipulation.EnableEditing();
         if (backend != HtmlGraphRenderBackend.Svg) {
             graph.Options.Enable(GraphSceneFeatures.LevelOfDetail);
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
-        var html = graph.ToGraphExplorerHtmlPage(options => {
+        var html = graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light;
             options.PersistThemePreference = false; Arabic(options.Localization);
             if (external) options.ExternalAssets = new HtmlAssetReferences("https://assets.example.test/");
@@ -36,7 +36,7 @@ public sealed partial class ExplorerLocalizationBrowserTests {
         await ObserveNativeCanvasPaintAsync(page);
         if (external) foreach (var asset in HtmlInteractiveAssetFiles.GraphExplorer())
             await page.RouteAsync("https://assets.example.test/" + asset.FileName, route => route.FulfillAsync(new() { ContentType = asset.ContentType, Body = asset.Content }));
-        var baseline = graph.ToGraphExplorerHtmlPage(options => { options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light; options.PersistThemePreference = false; });
+        var baseline = graph.ToGraphExplorerHtml(options => { options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light; options.PersistThemePreference = false; });
         await page.SetContentAsync(baseline);
         await AssertGraphChromeContrastAsync(page);
         var native = await NativeSnapshotAsync(page, ".cfx-graph-explorer");

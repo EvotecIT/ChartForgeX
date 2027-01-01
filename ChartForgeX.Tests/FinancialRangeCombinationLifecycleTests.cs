@@ -27,8 +27,8 @@ public sealed class FinancialRangeCombinationLifecycleTests {
         financial.FinancialValues((value, _, style) => {
             if (value.High >= 90) { style.Stroke = ChartColor.FromHex("#CC7733"); style.StrokeWidth = 4; }
         });
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, 420)
-            .Title("Price and forecast").Legend(true).AddSeries(range).AddSeries(financial);
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(width, 420)
+            .Title("Price and forecast").Legend(true).Series(range).Series(financial);
         AssertDomains(chart, 10, 90, -200, 300);
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         AssertSource(prepared, "prices", "opening", "high", 90);

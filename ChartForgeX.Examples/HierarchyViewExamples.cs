@@ -15,9 +15,9 @@ internal static class HierarchyViewExamples {
                 if (kind == ChartSeriesKind.Sunburst) sunburst.Sunburst(options => {
                     options.SectorGap = 6; options.MinimumLabelFontSize = 10; options.CornerRadius = 4;
                 });
-                var chart = kind == ChartSeriesKind.Sunburst ? sunburst : Chart.Create().Size(width, height).DataLabels()
+                var chart = kind == ChartSeriesKind.Sunburst ? sunburst : new Chart().Size(width, height).DataLabels()
                     .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-                    .AddSeries(ChartSeries.CreateTreemap(new ChartSeriesId("allocation"), "Allocated work", sunburst.Series[0].HierarchyItems))
+                    .Series(ChartSeries.CreateTreemap(new ChartSeriesId("allocation"), "Allocated work", sunburst.Series[0].HierarchyItems))
                     .Treemap(options => options.ColorScale = sunburst.Options.Sunburst.ColorScale);
                 foreach (var selected in new[] { false, true }) {
                     var id = "hierarchy-view-" + kind.ToString().ToLowerInvariant() + "-" + (selected ? "engineering" : "full") + "-" + (dark ? "dark" : "light");
@@ -28,7 +28,7 @@ internal static class HierarchyViewExamples {
                     var prepared = chart.PrepareHierarchy(context, selected ? new ChartHierarchyView("engineering") : null);
                     ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".svg"), prepared.ToSvg(id));
                     File.WriteAllBytes(Path.Combine(output, id + ".png"), prepared.ToPng());
-                    ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".html"), prepared.ToArtifact(id).ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
+                    ExampleArtifactWriter.WriteText(Path.Combine(output, id + ".html"), prepared.ToArtifact(id).ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
                 }
             }
     }

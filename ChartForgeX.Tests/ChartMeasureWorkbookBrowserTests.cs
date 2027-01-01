@@ -22,28 +22,28 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     private sealed record Family(Action<Chart> Add, string[] Fields, string[] Headings, double[][] Values);
 
     private static readonly Dictionary<string, Family> Families = new() {
-        ["Bubble"] = new(chart => chart.AddBubble("Load", new[] { new ChartBubble(Day, 4, 10), new ChartBubble(Day.AddDays(1), 6.5, 20) }),
+        ["Bubble"] = new(chart => chart.Bubble("Load", new[] { new ChartBubble(Day, 4, 10), new ChartBubble(Day.AddDays(1), 6.5, 20) }),
             new[] { "value", "size" }, new[] { "Load Value", "Load Size" }, new[] { new double[] { 4, 10 }, new double[] { 6.5, 20 } }),
-        ["Candlestick"] = new(chart => chart.AddCandlestick("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
+        ["Candlestick"] = new(chart => chart.Candlestick("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
             new[] { "open", "high", "low", "close" }, new[] { "Price Open", "Price High", "Price Low", "Price Close" },
             new[] { new double[] { 3, 7, 2, 6 }, new double[] { 6, 9, 3, 4 } }),
-        ["Ohlc"] = new(chart => chart.AddOhlc("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
+        ["Ohlc"] = new(chart => chart.Ohlc("Price", new[] { new ChartCandlestick(Day, 3, 7, 2, 6), new ChartCandlestick(Day.AddDays(1), 6, 9, 3, 4) }),
             new[] { "open", "high", "low", "close" }, new[] { "Price Open", "Price High", "Price Low", "Price Close" },
             new[] { new double[] { 3, 7, 2, 6 }, new double[] { 6, 9, 3, 4 } }),
-        ["RangeBand"] = new(chart => chart.AddRangeBand("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
+        ["RangeBand"] = new(chart => chart.RangeBand("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
             new[] { "lower", "upper" }, new[] { "Range Lower", "Range Upper" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
-        ["RangeArea"] = new(chart => chart.AddRangeArea("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
+        ["RangeArea"] = new(chart => chart.RangeArea("Range", new[] { new ChartRangeBand(Day, 3, 7), new ChartRangeBand(Day.AddDays(1), 4, 9) }),
             new[] { "lower", "upper" }, new[] { "Range Lower", "Range Upper" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
-        ["RangeBar"] = new(chart => chart.AddRangeBar("Window", new[] { new ChartInterval(Day, 3, 7), new ChartInterval(Day.AddDays(1), 4, 9) }),
+        ["RangeBar"] = new(chart => chart.RangeBar("Window", new[] { new ChartInterval(Day, 3, 7), new ChartInterval(Day.AddDays(1), 4, 9) }),
             new[] { "start", "end" }, new[] { "Window Start", "Window End" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
-        ["Dumbbell"] = new(chart => chart.AddDumbbell("Change", new[] { new ChartDumbbell(Day, 3, 7), new ChartDumbbell(Day.AddDays(1), 4, 9) }),
+        ["Dumbbell"] = new(chart => chart.Dumbbell("Change", new[] { new ChartDumbbell(Day, 3, 7), new ChartDumbbell(Day.AddDays(1), 4, 9) }),
             new[] { "start", "end" }, new[] { "Change Start", "Change End" }, new[] { new double[] { 3, 7 }, new double[] { 4, 9 } }),
-        ["DifferenceArea"] = new(chart => chart.AddDifferenceArea("Gap", new[] { new ChartDifferencePoint(Day, 3, 7), new ChartDifferencePoint(Day.AddDays(1), 9, 4) }),
+        ["DifferenceArea"] = new(chart => chart.DifferenceArea("Gap", new[] { new ChartDifferencePoint(Day, 3, 7), new ChartDifferencePoint(Day.AddDays(1), 9, 4) }),
             new[] { "first", "second" }, new[] { "Gap First", "Gap Second" }, new[] { new double[] { 3, 7 }, new double[] { 9, 4 } }),
-        ["BoxPlot"] = new(chart => chart.AddBoxPlot("Latency", new[] { new ChartBoxPlot(Day, 1, 2, 3, 4, 5), new ChartBoxPlot(Day.AddDays(1), 2, 3, 5, 8, 13) }),
+        ["BoxPlot"] = new(chart => chart.BoxPlot("Latency", new[] { new ChartBoxPlot(Day, 1, 2, 3, 4, 5), new ChartBoxPlot(Day.AddDays(1), 2, 3, 5, 8, 13) }),
             new[] { "minimum", "q1", "median", "q3", "maximum" }, new[] { "Latency Minimum", "Latency Q1", "Latency Median", "Latency Q3", "Latency Maximum" },
             new[] { new double[] { 1, 2, 3, 4, 5 }, new double[] { 2, 3, 5, 8, 13 } }),
-        ["ErrorBar"] = new(chart => chart.AddErrorBar("Reading", new[] {
+        ["ErrorBar"] = new(chart => chart.ErrorBar("Reading", new[] {
                 new ChartErrorBar(Day, 4, yBounds: new ChartErrorBounds(3, 5.5)), new ChartErrorBar(Day.AddDays(1), 6, yBounds: new ChartErrorBounds(5, 8)) }),
             new[] { "value", "yLower", "yUpper" }, new[] { "Reading Value", "Reading Y lower", "Reading Y upper" },
             new[] { new double[] { 4, 3, 5.5 }, new double[] { 6, 5, 8 } }),
@@ -56,7 +56,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     public async Task EveryMeasureGetsATypedColumnAndCaptionThatMatchesCsv(string name) {
         if (!Enabled) return;
         var family = Families[name];
-        var chart = Chart.Create().Size(640, 360).Title("Readings")
+        var chart = new Chart().Size(640, 360).Title("Readings")
             // Labelled measures use the value format; the others are read against the value axis.
             .FormatValuesBy(value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u")
             .YAxis(axis => axis.LabelFormatter = value => value.ToString("0.0", CultureInfo.InvariantCulture) + " u");
@@ -89,7 +89,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task RepeatedXValuesKeepEachObservationOnItsOwnRow() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+        var chart = new Chart().Size(640, 360).Bubble("Hosts", new[] {
             new ChartBubble(Day.AddHours(6), 4, 10), new ChartBubble(Day.AddHours(6), 6, 20), new ChartBubble(Day.AddDays(1), 5, 15) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);
@@ -107,7 +107,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task InstantsWithinOneMillisecondKeepEachObservationOnItsOwnRow() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+        var chart = new Chart().Size(640, 360).Bubble("Hosts", new[] {
             new ChartBubble(Day.AddTicks(1000), 4, 10), new ChartBubble(Day.AddTicks(4000), 6, 20) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);
@@ -120,7 +120,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task HorizontalErrorBoundsOnATimeAxisAreDates() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddErrorBar("Reading", new[] {
+        var chart = new Chart().Size(640, 360).ErrorBar("Reading", new[] {
             new ChartErrorBar(Day.AddDays(2), 4, yBounds: new ChartErrorBounds(3, 5)),
             new ChartErrorBar(Day.AddDays(3), 6, new ChartErrorBounds(Day.AddHours(12).AddSeconds(1), Day.AddDays(4)), new ChartErrorBounds(5, 8)) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
@@ -147,8 +147,8 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     public async Task CategoriesMixedSeriesAndOutliersShareOneSheet() {
         if (!Enabled) return;
         var samples = new[] { 1d, 2, 3, 4, 5, 6, 40, 60 };
-        var boxes = Chart.Create().Size(640, 360).XLabels("North", "South")
-            .AddBoxPlot("Latency", 1, samples);
+        var boxes = new Chart().Size(640, 360).XLabels("North", "South")
+            .BoxPlot("Latency", 1, samples);
         boxes.Series[0].BoxPlotStatistics(statistics => statistics.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
         await using (var session = await OpenWithOfficeAsync(boxes)) {
             var sheet = await DownloadWorkbookAsync(session.Page);
@@ -160,9 +160,9 @@ public sealed class ChartMeasureWorkbookBrowserTests {
             Assert.Equal(new object?[] { 40d, 60d }, sheet.Skip(at + 2).Select(row => row[header.IndexOf("Latency Outlier")]));
         }
 
-        var mixed = Chart.Create().Size(640, 360).XLabels("Mon", "Tue")
-            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
-            .AddLine("Average", ChartPoints.FromValues(5, 6));
+        var mixed = new Chart().Size(640, 360).XLabels("Mon", "Tue")
+            .Candlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
+            .Line("Average", ChartPoints.FromValues(5, 6));
         await using (var session = await OpenWithOfficeAsync(mixed)) {
             var sheet = await DownloadWorkbookAsync(session.Page);
             var at = sheet.FindIndex(row => Equals(row[0], "X"));
@@ -176,8 +176,8 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task WaterfallStepsKeepTheirChangeAndRunningBounds() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).XLabels("New", "Closed")
-            .AddWaterfall("Tickets", new[] { new ChartPoint(1, 8), new ChartPoint(2, -3) });
+        var chart = new Chart().Size(640, 360).XLabels("New", "Closed")
+            .Waterfall("Tickets", new[] { new ChartPoint(1, 8), new ChartPoint(2, -3) });
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
         var at = sheet.FindIndex(row => Equals(row[0], "X"));
@@ -192,10 +192,10 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task PositionsSharingACategoryLabelKeepTheirOwnRows() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360)
+        var chart = new Chart().Size(640, 360)
             .XLabels(new[] { new ChartAxisLabel(1, "Mon"), new ChartAxisLabel(2, "Tue"), new ChartAxisLabel(8, "Mon"), new ChartAxisLabel(9, "Tue") })
-            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
-            .AddLine("Average", new[] { new ChartPoint(8, 5), new ChartPoint(9, 6) });
+            .Candlestick("Price", new[] { new ChartCandlestick(1, 3, 7, 2, 6), new ChartCandlestick(2, 6, 9, 3, 4) })
+            .Line("Average", new[] { new ChartPoint(8, 5), new ChartPoint(9, 6) });
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
         var at = sheet.FindIndex(row => Equals(row[0], "Observation"));
@@ -212,7 +212,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
         if (!Enabled) return;
         ChartSeries Prices(string id, double start) => ChartSeries.CreateRangeBand(new ChartSeriesId(id), "Price",
             new[] { new ChartRangeBand(1.5, start, start + 2), new ChartRangeBand(2.5, start + 1, start + 4) });
-        var chart = Chart.Create().Size(640, 360).AddSeries(Prices("north", 3)).AddSeries(Prices("south", 5));
+        var chart = new Chart().Size(640, 360).Series(Prices("north", 3)).Series(Prices("south", 5));
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
         var at = sheet.FindIndex(row => Equals(row[0], "X"));
@@ -228,7 +228,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task ASingleOutlierKeepsItsOwnRowLikeSeveralDo() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddBoxPlot("Latency", 1, new[] { 1d, 2, 3, 4, 5, 6, 40 });
+        var chart = new Chart().Size(640, 360).BoxPlot("Latency", 1, new[] { 1d, 2, 3, 4, 5, 6, 40 });
         chart.Series[0].BoxPlotStatistics(statistics => statistics.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
@@ -242,8 +242,8 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task MeasuresSharingALabelKeepDifferentHeadings() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).Labels(labels => labels.Size = "Value")
-            .AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("load"), "Load", new[] { new ChartBubble(1.5, 4, 10), new ChartBubble(2.5, 6, 20) }));
+        var chart = new Chart().Size(640, 360).Labels(labels => labels.Size = "Value")
+            .Series(ChartSeries.CreateBubble(new ChartSeriesId("load"), "Load", new[] { new ChartBubble(1.5, 4, 10), new ChartBubble(2.5, 6, 20) }));
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
         var at = sheet.FindIndex(row => Equals(row[0], "X"));
@@ -256,7 +256,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task ScatterColourMeasurementsGetTheirOwnColumn() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddScatter("Hosts", new[] { new ChartPoint(1.5, 4).WithColorValue(10), new ChartPoint(2.5, 6).WithColorValue(20) });
+        var chart = new Chart().Size(640, 360).Scatter("Hosts", new[] { new ChartPoint(1.5, 4).WithColorValue(10), new ChartPoint(2.5, 6).WithColorValue(20) });
         chart.Series[0].ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#DBEAFE"), ChartColor.FromHex("#1D4ED8")));
         await using var session = await OpenWithOfficeAsync(chart);
         var sheet = await DownloadWorkbookAsync(session.Page);
@@ -271,7 +271,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     public async Task HorizontalBoundsBefore1900ReportAnErrorInsteadOfAWrongDate() {
         if (!Enabled) return;
         var old = new DateTime(1899, 12, 30, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(640, 360).AddErrorBar("Reading", new[] {
+        var chart = new Chart().Size(640, 360).ErrorBar("Reading", new[] {
             new ChartErrorBar(old.AddDays(4), 4, new ChartErrorBounds(old.AddDays(1), old.AddDays(6)), new ChartErrorBounds(3, 5)) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);
@@ -285,7 +285,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     }
 
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenWithOfficeAsync(Chart chart) {
-        var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.IncludeContextMenu = true;
             options.Interaction.Features |= ChartInteractionFeatures.Export;
         }), 900, 720);
@@ -297,7 +297,7 @@ public sealed class ChartMeasureWorkbookBrowserTests {
     [BrowserFact]
     public async Task DateColumnsAreWideEnoughWhenObservationsShareADate() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddBubble("Hosts", new[] {
+        var chart = new Chart().Size(640, 360).Bubble("Hosts", new[] {
             new ChartBubble(Day.AddHours(6), 4, 10), new ChartBubble(Day.AddHours(6), 6, 20), new ChartBubble(Day.AddDays(1), 5, 15) });
         chart.Options.XAxis.Scale = ChartScaleKind.Time;
         await using var session = await OpenWithOfficeAsync(chart);

@@ -18,7 +18,7 @@
     if (view && !nativePreparationBinding(root, 'viewport') && standaloneTimeCaptured(axis)) {
       // Calendar ticks round to seconds. A subsecond range needs precise bounds even when both fall in one second.
       if (span * 864e5 < 1e3)
-        return new Date(standaloneTimeMs(value)).toISOString();
+        return new Date(oaMilliseconds(value)).toISOString();
       const ticks = view.windows.x && view.axes.find(axis => axis.name === 'x')?.currentTicks;
       if (ticks) {
         const calendar = view.calendar ||= standaloneCalendar(axis), day = 864e5;
@@ -33,8 +33,10 @@
     }
     const native = [...(axis?.displayBounds || []), ...(axis?.displayTicks || [])].find(tick => tick.value === value);
     const shown = dataValue(value, axis?.scale === 'time' && value >= 0);
-    // Window arithmetic leaves binary residue (0.9999999999999998); captions show the represented value.
-    return native ? native.text : String(typeof shown === 'number' ? +shown.toPrecision(12) : shown);
+    // Window arithmetic leaves binary residue (0.9999999999999998); captions show the represented value,
+    // with the digits that tell the ends of a narrow window at a large value apart.
+    const digits = Math.max(12, Math.min(17, Math.ceil(Math.log10(Math.abs(value) / span)) + 9)) || 12;
+    return native ? native.text : String(typeof shown === 'number' ? +shown.toPrecision(digits) : shown);
   };
   const paintXNavigationRange = (root, first, last, rawWindow) => {
     const panel = root.querySelector('[data-cfx-x-navigation]'), projection = chartXProjection(root), axis = fullXNavigationAxis(root);

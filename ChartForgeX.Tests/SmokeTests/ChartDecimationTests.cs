@@ -34,7 +34,7 @@ internal static partial class SmokeTests {
 
     private static void DecimatedChartsPreserveSourcePointIdentities() {
         var points = Enumerable.Range(0, 120).Select(index => new ChartPoint(index, Math.Cos(index / 8d) * 10d)).ToArray();
-        var chart = Chart.Create().Size(640, 360).AddDecimatedLine("Latency", points, 24, ChartDecimationMode.MinMax);
+        var chart = new Chart().Size(640, 360).DecimatedLine("Latency", points, 24, ChartDecimationMode.MinMax);
         var series = chart.Series[0];
         Assert(series.IsDecimated && series.SourcePointCount == 120 && series.Points.Count <= 24, "Decimated series should expose truthful source and rendered counts.");
         Assert(series.DecimationMode == ChartDecimationMode.MinMax && series.SourcePointIndices.Count == series.Points.Count, "Decimated series should expose its algorithm and source-index mapping.");
@@ -69,7 +69,7 @@ internal static partial class SmokeTests {
         var points = Enumerable.Range(0, 10_000)
             .Select(index => new ChartPoint(index, index == 5_000 ? 1_000 : Math.Sin(index / 20d)))
             .ToArray();
-        var chart = Chart.Create().AddAdaptiveLine("Signal", points, 320);
+        var chart = new Chart().AdaptiveLine("Signal", points, 320);
         var series = chart.Series[0];
         Assert(series.IsDecimated && series.SourcePointCount == points.Length && series.Points.Count <= 640, "Adaptive series should decimate dense sources against the reusable width-aware budget.");
         Assert(series.SourcePointIndices.Contains(5_000), "Adaptive trend rendering should preserve material spikes through its default LTTB policy.");
@@ -80,13 +80,13 @@ internal static partial class SmokeTests {
         var interactiveHtml = PackedMarks.Expand(chart.ToInteractiveHtmlFragment());
         Assert(PreparedPointTargetCount(interactiveHtml) == series.Points.Count,
             "Interactive adaptive trends should retain every source observation's completed target bounds for tooltips, scenarios and keyboard interaction.");
-        var sparklineSvg = Chart.Create().Sparkline().AddAdaptiveLine("Signal", points, 320).ToSvg();
+        var sparklineSvg = new Chart().Sparkline().AdaptiveLine("Signal", points, 320).ToSvg();
         Assert(!sparklineSvg.Contains("data-cfx-role=\"line-point-target\"", StringComparison.Ordinal), "Static adaptive sparklines should omit interaction-only point targets.");
-        var sparklineHtml = PackedMarks.Expand(Chart.Create().Sparkline().AddAdaptiveLine("Signal", points, 320).ToInteractiveHtmlFragment());
+        var sparklineHtml = PackedMarks.Expand(new Chart().Sparkline().AdaptiveLine("Signal", points, 320).ToInteractiveHtmlFragment());
         Assert(PreparedPointTargetCount(sparklineHtml) == series.Points.Count,
             "Interactive adaptive sparklines should preserve observation target bounds even when static chrome and visible markers stay suppressed.");
 
-        var compact = Chart.Create().AddAdaptiveArea("Compact", points.Take(32), 320);
+        var compact = new Chart().AdaptiveArea("Compact", points.Take(32), 320);
         Assert(!compact.Series[0].IsDecimated && compact.Series[0].Points.Count == 32, "Adaptive series should preserve sources already inside the resolved budget.");
         Assert(!compact.Series[0].MarkerRadius.HasValue, "Short adaptive series should retain the chart theme marker treatment.");
 

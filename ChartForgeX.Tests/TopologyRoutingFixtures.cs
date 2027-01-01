@@ -9,28 +9,27 @@ internal static class TopologyRoutingFixtures {
         ReadableDenseLayout = true, IncludeLegend = false, IncludeEdgeLabels = false, IncludeTitle = false
     };
 
-    internal static TopologyChart PaintedHeader() => TopologyChart.Create().Id("painted-header").Viewport(new TopologyViewport(1000, 400)).Legend((TopologyLegend?)null)
-        .AddGroup("group", "Middle", 430, 40, 240, 220)
-        .AddNode("a", "Source", 350, 40, width: 60, height: 40)
-        .AddNode("b", "Target", 650, 40, width: 60, height: 40)
-        .AddEdge("planned", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+    internal static TopologyChart PaintedHeader() => new TopologyChart().Id("painted-header").Viewport(new TopologyViewport(1000, 400)).Legend((TopologyLegend?)null)
+        .Group("group", "Middle", 430, 40, 240, 220)
+        .Node("a", "Source", 350, 40, n => n.Width(60).Height(40))
+        .Node("b", "Target", 650, 40, n => n.Width(60).Height(40))
+        .Edge("planned", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
-    internal static TopologyChart Mixed(TopologyEdgeRouting routing) => TopologyChart.Create().Id("mixed-routes").Viewport(new TopologyViewport(900, 440)).Legend((TopologyLegend?)null)
-        .AddNode("a", "Source", 100, 120, width: 60, height: 44)
-        .AddNode("b", "Target", 700, 120, width: 60, height: 44)
-        .AddNode("c", "Fixed source", 100, 300, width: 60, height: 44)
-        .AddNode("d", "Fixed target", 700, 300, width: 60, height: 44)
-        .AddEdge("planned", "a", "b", status: TopologyHealthStatus.Healthy, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-        .AddEdge("fixed", "c", "d", status: TopologyHealthStatus.Warning, routing: routing);
+    internal static TopologyChart Mixed(TopologyEdgeRouting routing) => new TopologyChart().Id("mixed-routes").Viewport(new TopologyViewport(900, 440)).Legend((TopologyLegend?)null)
+        .Node("a", "Source", 100, 120, n => n.Width(60).Height(44))
+        .Node("b", "Target", 700, 120, n => n.Width(60).Height(44))
+        .Node("c", "Fixed source", 100, 300, n => n.Width(60).Height(44))
+        .Node("d", "Fixed target", 700, 300, n => n.Width(60).Height(44))
+        .Edge("planned", "a", "b", n => n.Status(TopologyHealthStatus.Healthy).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+        .Edge("fixed", "c", "d", n => n.Status(TopologyHealthStatus.Warning).Routing(routing));
 
     internal static TopologyChart FanIn(bool named) {
-        var chart = TopologyChart.Create().Id("shared-trunks").Viewport(new TopologyViewport(900, 460)).Legend((TopologyLegend?)null)
-            .AddNode("target", "Service", 700, 180, width: 100, height: 44);
-        if (named) chart.AddNodePort("target", "bus", TopologyEdgePort.Left, 0.35);
+        var chart = new TopologyChart().Id("shared-trunks").Viewport(new TopologyViewport(900, 460)).Legend((TopologyLegend?)null)
+            .Node("target", "Service", 700, 180, n => n.Width(100).Height(44));
+        if (named) chart.NodePort("target", "bus", TopologyEdgePort.Left, 0.35);
         for (var i = 0; i < 3; i++) {
-            chart.AddNode("n" + i, "Input " + i, 100, 60 + i * 120, width: 100, height: 44)
-                .AddEdge("e" + i, "n" + i, "target", kind: TopologyEdgeKind.Dependency, status: TopologyHealthStatus.Healthy,
-                    direction: VisualLinkDirection.Forward, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            chart.Node("n" + i, "Input " + i, 100, 60 + i * 120, node => node.Width(100).Height(44))
+                .Edge("e" + i, "n" + i, "target", node => node.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
                 .UpdateEdge("e" + i, e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
             if (named) chart.UpdateEdge("e" + i, e => e.SourcePortId(null).TargetPortId("bus"));
         }

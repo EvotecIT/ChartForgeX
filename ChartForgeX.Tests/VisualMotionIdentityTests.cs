@@ -16,7 +16,7 @@ namespace ChartForgeX.Tests;
 public sealed class VisualMotionIdentityTests {
     [Fact]
     public void CompletedTerminalArtifactsKeepAccessibleReferencesIsolatedBetweenExports() {
-        var terminal = TerminalStory.Create().Title("Completed terminal").Width(480)
+        var terminal = new TerminalStory().Title("Completed terminal").Width(480)
             .RasterScale(1).ShowFinalPrompt(false).Command("status", .1).Output("Ready");
         var artifact = terminal.ToVisualArtifact();
         Assert.Same(terminal, artifact.Model);
@@ -33,9 +33,9 @@ public sealed class VisualMotionIdentityTests {
 
     [Fact]
     public void GridMotionKeepsAccessibleReferencesWithinEachExport() {
-        var grid = VisualGrid.Create().Title("Capacity").Subtitle("Completed snapshot")
-            .Add("metric", MetricCard.Create().Metric("Ready", 42));
-        var motion = VisualMotionPresentation.Create(grid, VisualMotionTimeline.Create().Fade("metric"));
+        var grid = new VisualGrid().Title("Capacity").Subtitle("Completed snapshot")
+            .Add("metric", new MetricCard().Metric("Ready", 42));
+        var motion = VisualMotionPresentation.Create(grid, new VisualMotionTimeline().Fade("metric"));
         var first = XDocument.Parse(motion.ToSvg("first"));
         var second = XDocument.Parse(motion.ToSvg("second"));
         AssertReferencesResolve(first);
@@ -48,7 +48,7 @@ public sealed class VisualMotionIdentityTests {
 
     [Fact]
     public void NestedProducerLabelsPaintAndHrefRemainScopedWithoutChangingLabelText() {
-        var motion = VisualMotionPresentation.Create(new NestedSource(), VisualMotionTimeline.Create().Fade("panel"));
+        var motion = VisualMotionPresentation.Create(new NestedSource(), new VisualMotionTimeline().Fade("panel"));
         var document = XDocument.Parse(motion.ToSvg("nested"));
         AssertReferencesResolve(document);
         Assert.Equal("root", (string?)document.Root!.Attribute("aria-label"));

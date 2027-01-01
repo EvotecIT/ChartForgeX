@@ -107,11 +107,11 @@ public sealed partial class MermaidSequenceLifecycleTests {
 
     [Fact]
     public void NativeParticipantRangesAndLifetimeIndicesRejectInvalidPublicModels() {
-        var sequence = SequenceArtifact.Create("native").AddParticipant("A").AddParticipant("B").AddMessage("A", "B", "Create");
+        var sequence = new SequenceArtifact("native").Participant("A").Participant("B").Message("A", "B", "Create");
         sequence.Participants[1].CreatedAtMessageIndex = 1;
         Assert.Throws<InvalidOperationException>(() => sequence.ToSvg());
         sequence.Participants[1].CreatedAtMessageIndex = 0;
-        sequence.AddParticipantGroup("invalid", "Invalid range", 1, 2);
+        sequence.ParticipantGroup("invalid", "Invalid range", 1, 2);
         Assert.Throws<InvalidOperationException>(() => sequence.ToSvg());
     }
 
@@ -136,13 +136,13 @@ public sealed partial class MermaidSequenceLifecycleTests {
 
     [Fact]
     public void NativeNotesAndActivationsRespectTheCreatedParticipantBoundary() {
-        var sequence = SequenceArtifact.Create("native").AddParticipant("A").AddParticipant("B").AddMessage("A", "B", "Create");
+        var sequence = new SequenceArtifact("native").Participant("A").Participant("B").Message("A", "B", "Create");
         sequence.Participants[1].CreatedAtMessageIndex = 0;
-        sequence.AddNote(SequenceArtifactNotePlacement.Over, new[] { "B" }, "Before creation");
+        sequence.Note(SequenceArtifactNotePlacement.Over, new[] { "B" }, "Before creation");
         sequence.Notes[0].StepIndex = 0;
         Assert.Throws<InvalidOperationException>(() => sequence.ToSvg());
         sequence.Notes[0].StepIndex = 1;
-        sequence.AddActivation("B", true, 0);
+        sequence.Activation("B", true, 0);
         Assert.Throws<InvalidOperationException>(() => sequence.ToSvg());
         sequence.Activations[0].StepIndex = 1;
         Assert.True(sequence.ToPng().Length > 64);

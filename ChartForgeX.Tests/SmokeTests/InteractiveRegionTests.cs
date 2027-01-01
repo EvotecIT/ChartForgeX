@@ -6,12 +6,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void StaticSvgRetainsRegionIdentityWithoutBrowserBehavior() {
-        var heatmap = Chart.Create().XLabels("A").AddHeatmapRow("Row", Points(42));
-        var calendar = Chart.Create().AddCalendarHeatmap("Days", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 1) });
-        var map = Chart.Create().AddDottedMap("Visited", new[] {
+        var heatmap = new Chart().XLabels("A").HeatmapRow("Row", Points(42));
+        var calendar = new Chart().CalendarHeatmap("Days", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 1) });
+        var map = new Chart().DottedMap("Visited", new[] {
             new ChartMapPoint("Spain", -3.7038, 40.4168), new ChartMapPoint("Poland", 19.1451, 51.9194)
-        }).AddMapConnectorBetweenPoints("Spain to Poland", "Spain", "Poland");
-        var states = Chart.Create().AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 95) });
+        }).MapConnectorBetweenPoints("Spain to Poland", "Spain", "Poland");
+        var states = new Chart().TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 95) });
         foreach (var (chart, role) in new[] {
             (heatmap, "heatmap-cell"), (calendar, "calendar-cell"), (map, "dotted-map-point-source"),
             (map, "dotted-map-connector-source"), (states, "tile-map-region-source")

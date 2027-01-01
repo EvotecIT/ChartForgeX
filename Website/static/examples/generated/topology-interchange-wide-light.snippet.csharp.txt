@@ -30,7 +30,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Topology).ToHtml());
 #endregion
 
 static class TopologyInterchangeRecipe {
@@ -43,7 +43,7 @@ static class TopologyInterchangeRecipe {
     }
 
     internal static TopologyChart Author(ThemeMode mode) {
-        var chart = TopologyChart.Create().Id("saved-request-route").Title("An editable saved route")
+        var chart = new TopologyChart().Id("saved-request-route").Title("An editable saved route")
             .Subtitle("The loaded graph owns independent native data")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(900, 400));
         chart.Nodes.Add(new TopologyNode { Id = "request", Label = "Request", X = 40, Y = 75, Width = 210, Height = 110,

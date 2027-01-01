@@ -17,7 +17,7 @@ public sealed class TopologyAuthoredPathBadgeBrowserTests {
         var restored = VisualArtifactInterchangeEnvelope.FromJson(saved.ToJson()).ToTopologyChart();
         restored.Nodes.Single(node => node.Id == "gateway").Details[0].Text = "Pending review";
         var artifact = restored.ToVisualArtifact();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }), width, 720);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.FitToWidth }), width, 720);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {
                 const svg=document.querySelector('svg'), badges=[...svg.querySelectorAll('[data-cfx-role="topology-detail-badge"]')];
@@ -61,7 +61,7 @@ public sealed class TopologyAuthoredPathBadgeBrowserTests {
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         var saved = chart.ToVisualArtifact().ToInterchangeEnvelope(); var restored = VisualArtifactInterchangeEnvelope.FromJson(saved.ToJson()).ToTopologyChart();
         var artifact = restored.ToVisualArtifact();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 900);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 900);
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=topology-node][data-node-id=confusion] [data-cfx-role=topology-detail-badge]").CountAsync());
         Assert.Contains("Four", await session.Page.Locator("svg").EvaluateAsync<string>("node=>window.cfxCaptionText(node)"));
         Assert.True(await session.Page.EvaluateAsync<bool>("() => [...document.querySelectorAll('[data-cfx-role=topology-node-subtitle] text')].some(text=>getComputedStyle(text).fontStyle==='italic'&&text.getBoundingClientRect().width>0)"));

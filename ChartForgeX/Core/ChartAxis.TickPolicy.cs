@@ -94,7 +94,7 @@ public sealed partial class ChartAxis {
             if (sorted.Count > MaximumTickValues)
                 throw new ArgumentOutOfRangeException(nameof(values), "An axis accepts at most " + MaximumTickValues + " explicit tick values.");
         }
-        if (sorted.Count == 0) throw new ArgumentException("Provide at least one tick value, or call WithAutomaticTicks to clear them.", nameof(values));
+        if (sorted.Count == 0) throw new ArgumentException("Provide at least one tick value, or call AutomaticTicks to clear them.", nameof(values));
         RejectFixedConflict(values: true);
         _tickValues = sorted.ToArray(); return this;
     }
@@ -126,22 +126,22 @@ public sealed partial class ChartAxis {
     private void RejectFixedConflict(bool values) {
         if (HasTickSpacing) throw new InvalidOperationException("Tick spacing bounds steer automatic ticks; clear them before fixing the ticks.");
         if (values && (_tickStep.HasValue || _timeTickStep != null))
-            throw new InvalidOperationException("A tick step and explicit tick values cannot be combined; clear the step with WithAutomaticTicks first.");
+            throw new InvalidOperationException("A tick step and explicit tick values cannot be combined; clear the step with AutomaticTicks first.");
         if (!values && _tickValues.Length > 0)
-            throw new InvalidOperationException("Explicit tick values and a tick step cannot be combined; clear the values with WithAutomaticTicks first.");
+            throw new InvalidOperationException("Explicit tick values and a tick step cannot be combined; clear the values with AutomaticTicks first.");
     }
 
     /// <summary>Rejects a fixed step the selected scale cannot honour, before any layout runs.</summary>
     internal void ValidateTickPolicy(string axisName) {
         if (_tickStep.HasValue) {
             if (Scale == ChartScaleKind.Time)
-                throw new InvalidOperationException(axisName + " is a time axis; set a calendar step with WithTickStep(ChartTimeTickInterval).");
+                throw new InvalidOperationException(axisName + " is a time axis; set a calendar step with TickStep(ChartTimeTickInterval).");
             if (Scale == ChartScaleKind.SymmetricLogarithmic)
                 throw new InvalidOperationException(axisName + " uses a symmetric logarithmic scale, which has no uniform tick step; use explicit tick values.");
             if (Scale == ChartScaleKind.Logarithmic && Math.Abs(_tickStep.Value - Math.Round(_tickStep.Value)) > 1e-9)
                 throw new InvalidOperationException(axisName + " is logarithmic; its tick step counts whole powers of the base.");
         }
         if (_timeTickStep != null && Scale != ChartScaleKind.Time)
-            throw new InvalidOperationException(axisName + " is not a time axis; use a numeric WithTickStep.");
+            throw new InvalidOperationException(axisName + " is not a time axis; use a numeric TickStep.");
     }
 }

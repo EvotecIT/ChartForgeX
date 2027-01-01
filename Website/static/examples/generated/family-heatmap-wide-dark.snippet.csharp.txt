@@ -23,12 +23,12 @@ var sites = new[] { "London", "Frankfurt", "Warsaw", "New York", "Singapore", "S
 // Each service area has its own baseline; each site is a little ahead or behind, with uneven cells.
 var baselines = new[] { 91d, 84, 72, 63, 88, 55 };
 var siteOffsets = new[] { 6d, 3, -2, 4, -6, -9 };
-var chart = Chart.Create().XLabels(areas);
+var chart = new Chart().XLabels(areas);
 for (var row = 0; row < sites.Length; row++) {
     var site = Array.IndexOf(new[] { "London", "Frankfurt", "Warsaw", "New York", "Singapore", "Sydney" }, sites[row]);
     var values = areas.Select((_, column) => (double?)Math.Min(99, Math.Round(
         baselines[column] + siteOffsets[site] + Math.Sin(column * 1.9 + site * 1.3) * 6))).ToArray();
-    chart.AddHeatmapRow(sites[row], values, id: new ChartSeriesId(sites[row].Replace(" ", "-").ToLowerInvariant() + "-coverage"));
+    chart.HeatmapRow(sites[row], values, id: new ChartSeriesId(sites[row].Replace(" ", "-").ToLowerInvariant() + "-coverage"));
 }
 chart.Heatmap(heatmap => heatmap.ColorDimension(dimension => dimension.Name = "Coverage")).Heatmap(h => h.Scale(ChartHeatmapScale.Sequential).CellGap(3).CellRadius(3).ValueTextMode(ChartHeatmapValueTextMode.Auto))
     .ValueFormat(ChartValueFormat.Number("0'%'", CultureInfo.InvariantCulture));
@@ -40,5 +40,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

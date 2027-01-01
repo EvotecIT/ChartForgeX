@@ -6,11 +6,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void GraphScenePatchesApplyAtomically() {
-        var scene = GraphScene.Create("patch", "Patch")
-            .AddNode("api", "API")
-            .AddNode("db", "Database")
-            .AddEdge("api-db", "api", "db")
-            .AddCluster("core", "Core", new[] { "api", "db" });
+        var scene = new GraphScene("patch", "Patch")
+            .Node("api", "API")
+            .Node("db", "Database")
+            .Edge("api-db", "api", "db")
+            .Cluster("core", "Core", new[] { "api", "db" });
         scene.Validate();
 
         var patch = new GraphScenePatch();
@@ -33,12 +33,12 @@ internal static partial class SmokeTests {
         AssertThrows<InvalidOperationException>(() => scene.ApplyPatch(dangling), "Graph patches should reject node removal that leaves a surviving edge with a missing endpoint.");
         Assert(scene.Nodes.Count == 2 && scene.Edges.Single().Id == "api-queue", "Rejected dangling-edge patches should preserve the original graph document.");
 
-        var clustered = GraphScene.Create("patch-clusters", "Patch cluster moves")
-            .AddNode("a", "A")
-            .AddNode("b", "B")
-            .AddNode("c", "C")
-            .AddCluster("left", "Left", new[] { "a", "b" })
-            .AddCluster("right", "Right", new[] { "c" });
+        var clustered = new GraphScene("patch-clusters", "Patch cluster moves")
+            .Node("a", "A")
+            .Node("b", "B")
+            .Node("c", "C")
+            .Cluster("left", "Left", new[] { "a", "b" })
+            .Cluster("right", "Right", new[] { "c" });
         clustered.Validate();
         var move = new GraphScenePatch();
         move.UpsertNodes.Add(new GraphSceneNode { Id = "a", Label = "A", ClusterId = "right" });
@@ -51,7 +51,7 @@ internal static partial class SmokeTests {
         clustered.ApplyPatch(detach);
         Assert(clustered.Clusters.All(cluster => !cluster.NodeIds.Contains("a")), "Replacing a patched node without a cluster id should detach it from declared cluster membership.");
 
-        var declared = GraphScene.Create("patch-declared-membership", "Patch declared membership");
+        var declared = new GraphScene("patch-declared-membership", "Patch declared membership");
         var declaredPatch = new GraphScenePatch();
         declaredPatch.UpsertNodes.Add(new GraphSceneNode { Id = "new-node", Label = "New node" });
         var declaredCluster = new GraphSceneCluster { Id = "new-cluster", Label = "New cluster" };
@@ -60,10 +60,10 @@ internal static partial class SmokeTests {
         declared.ApplyPatch(declaredPatch);
         Assert(declared.Clusters.Single().NodeIds.SequenceEqual(new[] { "new-node" }), "Atomic patches should preserve membership declared by a cluster upsert when the same patch adds its nodes without duplicating ClusterId values.");
 
-        var nodeOwned = GraphScene.Create("patch-node-owned-cluster", "Patch node-owned cluster")
-            .AddNode("member", "Member", node => node.ClusterId = "owned")
-            .AddCluster("owned", "Owned", Array.Empty<string>())
-            .AddCluster("owned-child", "Owned child", Array.Empty<string>(), cluster => cluster.ParentClusterId = "owned");
+        var nodeOwned = new GraphScene("patch-node-owned-cluster", "Patch node-owned cluster")
+            .Node("member", "Member", node => node.ClusterId = "owned")
+            .Cluster("owned", "Owned", Array.Empty<string>())
+            .Cluster("owned-child", "Owned child", Array.Empty<string>(), cluster => cluster.ParentClusterId = "owned");
         nodeOwned.Validate();
         var failedClusterRemoval = new GraphScenePatch();
         failedClusterRemoval.RemoveClusterIds.Add("owned");

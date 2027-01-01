@@ -13,12 +13,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SvgAxisLayoutUsesResolvedTypography() {
-        static Chart AxisChart() => Chart.Create()
+        static Chart AxisChart() => new Chart()
             .Size(900, 300)
             .TickLabelStyle(style => style.FontSize(10))
             .XAxis(x => x.Title("delivery status"))
             .XLabels("mmmm one", "mmmm two", "mmmm three", "mmmm four", "mmmm five", "mmmm six", "mmmm seven", "mmmm eight", "mmmm nine")
-            .AddLine("Values", Points(1, 2, 3, 4, 5, 6, 7, 8, 9));
+            .Line("Values", Points(1, 2, 3, 4, 5, 6, 7, 8, 9));
 
         var regular = AxisChart().ToSvg();
         var styledChart = AxisChart()
@@ -50,7 +50,7 @@ internal static partial class SmokeTests {
             .Baseline(TextBaseline.Superscript)
             .TextCase(TextCaseTransform.Uppercase));
 
-        var pie = Chart.Create().Theme(VisualTheme.Graphite()).Size(560, 360).XLabels("north region", "south region").AddDonut("Coverage", Points(62, 38));
+        var pie = new Chart().Theme(VisualTheme.Graphite()).Size(560, 360).XLabels("north region", "south region").Donut("Coverage", Points(62, 38));
         var plainPiePng = pie.ToPng();
         ApplyLegendStyle(pie);
         var pieSvg = pie.ToSvg();
@@ -58,7 +58,7 @@ internal static partial class SmokeTests {
         AssertNativeStyledText(pie, "legend-label", "NORTH REGION", 18 * .65, "#D946EF", "monospace", true);
         Assert(!plainPiePng.SequenceEqual(pie.ToPng()), "Custom slice legends should preserve the complete legend style in raster output.");
 
-        var radial = Chart.Create().Theme(VisualTheme.Graphite()).Size(560, 360).XLabels("mail controls", "dns controls").AddProgressRing("Coverage", Points(82, 71));
+        var radial = new Chart().Theme(VisualTheme.Graphite()).Size(560, 360).XLabels("mail controls", "dns controls").ProgressRing("Coverage", Points(82, 71));
         var plainRadialPng = radial.ToPng();
         ApplyLegendStyle(radial);
         var radialSvg = radial.ToSvg();
@@ -70,13 +70,13 @@ internal static partial class SmokeTests {
     }
 
     private static void SpecializedAxesHonorTickTypography() {
-        var heatmap = Chart.Create()
+        var heatmap = new Chart()
             .Size(620, 380)
             .XAxis(x => x.Title("control family"))
             .YAxis(y => y.Title("domain group"))
             .XLabels("mail auth", "transport security")
-            .AddHeatmapRow("primary domains", Points(92, 81))
-            .AddHeatmapRow("regional domains", Points(78, 69));
+            .HeatmapRow("primary domains", Points(92, 81))
+            .HeatmapRow("regional domains", Points(78, 69));
         var plainPng = heatmap.ToPng();
         heatmap.TickLabelStyle(style => style
             .Color(ChartColor.FromHex("#d946ef"))
@@ -97,30 +97,30 @@ internal static partial class SmokeTests {
         Assert(!plainPng.SequenceEqual(heatmap.ToPng()), "Heatmap row, column, and scale labels should preserve tick styles in raster output.");
 
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).AddCalendarHeatmap("Commits", new[] {
+            new Chart().Size(640, 360).CalendarHeatmap("Commits", new[] {
                 new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 7),
                 new ChartCalendarHeatmapItem(new DateTime(2026, 2, 2), 12)
             }), "calendar-weekday", "MON");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).XLabels("mail", "dns").AddHexbinHeatmapRow("primary domains", Points(82, 91)),
+            new Chart().Size(640, 360).XLabels("mail", "dns").HexbinHeatmapRow("primary domains", Points(82, 91)),
             "heatmap-row-label", "PRIMARY DOMAINS");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).AddTimelineItem("certificate renewal", new DateTime(2026, 1, 5), new DateTime(2026, 2, 5)),
+            new Chart().Size(640, 360).TimelineItem("certificate renewal", new DateTime(2026, 1, 5), new DateTime(2026, 2, 5)),
             "schedule-row-label", "CERTIFICATE RENEWAL");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).GanttToday(new DateTime(2026, 1, 15)).AddGanttTask("inventory scope", new DateTime(2026, 1, 5), new DateTime(2026, 2, 5), 0.6),
+            new Chart().Size(640, 360).GanttToday(new DateTime(2026, 1, 15)).GanttTask("inventory scope", new DateTime(2026, 1, 5), new DateTime(2026, 2, 5), 0.6),
             "schedule-row-label", "INVENTORY SCOPE");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).XLabels("mail", "dns", "web").AddRadar("Coverage", Points(92, 81, 74)),
+            new Chart().Size(640, 360).XLabels("mail", "dns", "web").Radar("Coverage", Points(92, 81, 74)),
             "radar-axis-label", "MAIL");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).AddPictorial("Coverage", new[] { new ChartPictorialItem("primary domains", 4) }),
+            new Chart().Size(640, 360).Pictorial("Coverage", new[] { new ChartPictorialItem("primary domains", 4) }),
             "pictorial-label", "PRIMARY DOMAINS");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(640, 360).AddProgressBars("Coverage", new[] { new ChartProgressItem("mail auth", 82) }),
+            new Chart().Size(640, 360).ProgressBars("Coverage", new[] { new ChartProgressItem("mail auth", 82) }),
             "progress-label", "MAIL AUTH");
         AssertSpecializedTickStyle(
-            Chart.Create().Size(700, 420).AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 95) }),
+            new Chart().Size(700, 420).TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 95) }),
             "map-scale-label", "LESS");
 
         static void AssertSpecializedTickStyle(Chart chart, string role, string expectedText) {
@@ -162,11 +162,11 @@ internal static partial class SmokeTests {
     }
 
     private static void FunnelGalleryTextStaysReadable() {
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(920, 560)
             .DataLabels()
             .XLabels("Opened", "Deferred", "Closed")
-            .AddFunnel("Review flow", Points(100, 0, 18))
+            .Funnel("Review flow", Points(100, 0, 18))
             .ToSvg();
         var document = XDocument.Parse(svg);
         var ns = document.Root!.Name.Namespace;

@@ -163,7 +163,7 @@ public sealed class GraphMainThreadLayoutBrowserTests {
         var scene = RandomTree(240);
         scene.Options.Enable(GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Viewport);
         scene.Options.Physics.Stabilization.Iterations = 40;
-        scene.AddCluster("host-cluster", "Host cluster", new[] { "n1", "n2" });
+        scene.Cluster("host-cluster", "Host cluster", new[] { "n1", "n2" });
         await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg, """
             document.addEventListener('cfxgraphready', event => {
               const root = event.target, api = ChartForgeXGraphExplorer;

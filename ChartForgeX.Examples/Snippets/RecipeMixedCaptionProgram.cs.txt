@@ -15,7 +15,7 @@ FontRegistry.Register(captionFamily, args.Length > 1 ? args[1] : "fonts/Carlito-
 var artifact = MixedCaptionRecipe.Create({{VARIANT}}, ThemeMode.{{MODE}}, captionFamily);
 File.WriteAllText("caption.svg", artifact.ToSvg());
 File.WriteAllBytes("caption.png", artifact.ToPng());
-File.WriteAllText("caption.html", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+File.WriteAllText("caption.html", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
 File.WriteAllText("caption.json", artifact.ToInterchangeJson());
 
 {{SOURCE}}

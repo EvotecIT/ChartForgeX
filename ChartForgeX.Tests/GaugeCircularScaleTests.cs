@@ -73,9 +73,9 @@ public sealed class GaugeCircularScaleTests {
     [InlineData(ChartGaugeForm.Arc, false, true)]
     [InlineData(ChartGaugeForm.Needle, false, false)]
     public void EquivalentDefaultAnglesAndTickCountsKeepTheSameExportedGeometry(ChartGaugeForm form, bool compact, bool dark) {
-        Chart Baseline() => Chart.Create().Size(compact ? 360 : 800, compact ? 360 : 440).Legend(false)
+        Chart Baseline() => new Chart().Size(compact ? 360 : 800, compact ? 360 : 440).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
                 new ChartGaugeValue(50, targets: new[] { new ChartGaugeTarget(75, "Goal") })))
             .Gauge(options => options.Form = form);
         var baselineChart = Baseline();
@@ -97,7 +97,7 @@ public sealed class GaugeCircularScaleTests {
 
     [Fact]
     public void AuthoredCircularLabelsAndDifferentGeneratedCountsRetainTheirLocations() {
-        var chart = Chart.Create().Size(800, 440).Legend(false).AddGauge("Capacity", 50)
+        var chart = new Chart().Size(800, 440).Legend(false).Gauge("Capacity", 50)
             .Gauge(options => { options.TickCount = 2; options.TickLabels = new[] { new ChartAxisLabel(50, "Midpoint") }; });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var track = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneSlice>(), node => node.Role == "gauge-track");
@@ -109,9 +109,9 @@ public sealed class GaugeCircularScaleTests {
     }
 
     internal static Chart Create(ChartGaugeForm form, int requested, int width, int height, bool longFormat, bool dark, Action<double>? observe = null) =>
-        Chart.Create().Size(width, height).ShowHeader(false).Legend(false)
+        new Chart().Size(width, height).ShowHeader(false).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
                 new ChartGaugeValue(50, targets: new[] { new ChartGaugeTarget(75, "Goal") })))
             .FormatValuesBy(value => { observe?.Invoke(value); return value.ToString(longFormat ? "0.00" : "0.0", CultureInfo.InvariantCulture)
                 + (longFormat ? " calibrated capacity measurement units" : " u"); })
@@ -123,7 +123,7 @@ public sealed class GaugeCircularScaleTests {
         series.ShowDataLabels = false;
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         // Match the browser fixture's room for an authored 60 px face rather than relying on host fallback metrics.
-        var chart = Chart.Create().Size(520, fontSize >= 60 ? 360 : 260).Raster(p => p.FontPath(font)).ShowHeader(false).Legend(false).AddSeries(series)
+        var chart = new Chart().Size(520, fontSize >= 60 ? 360 : 260).Raster(p => p.FontPath(font)).ShowHeader(false).Legend(false).Series(series)
             .Gauge(options => { options.Form = form; options.StartAngleDegrees = -90; options.SweepAngleDegrees = 360; options.TickCount = 97; });
         chart.Options.TickLabelStyle.FontSize = fontSize;
         return chart;

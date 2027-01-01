@@ -63,7 +63,7 @@ public sealed class ComfortableCalendarAxisTests {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
             var start = new DateTime(2026, 9, 14);
             var chart = Base(110).YAxis(axis => axis.Visible = false).Padding(0, 0, 0, 0)
-                .AddLine("Readings", new[] { new ChartPoint(start, 10), new ChartPoint(start.AddDays(14), 20) });
+                .Line("Readings", new[] { new ChartPoint(start, 10), new ChartPoint(start.AddDays(14), 20) });
             var prepared = Prepare(chart);
             ScatterBubbleColorRenderingTests.Capture(prepared, "numeric-short-date-" + culture);
             var labels = Labels(prepared, "axis-x-label").Select(node => node.Text.Lines.Single().Text).ToArray();
@@ -77,7 +77,7 @@ public sealed class ComfortableCalendarAxisTests {
     [Fact]
     public void CrossingAYearRetainsTheYearAndAuthoredLocalizedFormatsStayAuthoritative() {
         var start = new DateTime(2026, 12, 20);
-        var chart = Base(720).AddLine("Readings", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day), day)));
+        var chart = Base(720).Line("Readings", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day), day)));
         var automatic = Prepare(chart);
         Assert.All(Labels(automatic, "axis-x-label"), label => Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", label.Text.Lines.Single().Text));
         var polish = CultureInfo.GetCultureInfo("pl-PL");
@@ -160,19 +160,19 @@ public sealed class ComfortableCalendarAxisTests {
             var hours = scenario == "state-ten-hours" ? 10 : 24;
             var chart = Base(hours == 10 ? 800 : 720).Size(hours == 10 ? 800 : 720, 320);
             var first = start.AddHours(hours == 10 ? 8 : 0);
-            chart.AddStateTimelineLane("Primary", new[] { new ChartStateTimelineSegment(first, first.AddHours(hours), "up") });
+            chart.StateTimelineLane("Primary", new[] { new ChartStateTimelineSegment(first, first.AddHours(hours), "up") });
             return chart;
         }
-        if (scenario == "eighteen-days") return Base(800).AddLine("Score", Enumerable.Range(0, 19)
+        if (scenario == "eighteen-days") return Base(800).Line("Score", Enumerable.Range(0, 19)
             .Select(day => new ChartPoint(new DateTime(2026, 9, 1).AddDays(day), 50 + day % 5 * 4)));
-        if (scenario == "threshold-month") return Base(1440).AddLine("Score", Enumerable.Range(0, 30)
+        if (scenario == "threshold-month") return Base(1440).Line("Score", Enumerable.Range(0, 30)
             .Select(day => new ChartPoint(start.AddDays(day - 30), 70 + Math.Sin(day))))
-            .AddHorizontalLine(80, "Target 80");
-        return Base(700).AddBar("Checks", Enumerable.Range(0, 15)
+            .HorizontalLine(80, "Target 80");
+        return Base(700).Bar("Checks", Enumerable.Range(0, 15)
             .Select(day => new ChartPoint(new DateTime(2026, 9, 14).AddDays(day * 2), 40 + day)));
     }
 
-    private static Chart Base(int width) => Chart.Create().Size(width, 320).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
+    private static Chart Base(int width) => new Chart().Size(width, 320).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
         .FontFamily(BrowserProofFonts.CarlitoFamily)
         .Raster(p => p.FontPath(BrowserProofFonts.CarlitoPath))
         .GridLineStyle(style => style.ShowVerticalLines = true);

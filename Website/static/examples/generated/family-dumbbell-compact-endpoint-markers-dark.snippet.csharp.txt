@@ -29,8 +29,8 @@ var capacity = ChartSeries.CreateDumbbell(new ChartSeriesId("capacity"), "Start 
         options.EndMarker.Shape = ChartMarkerShape.Diamond; options.EndMarker.Radius = 8;
         options.EndMarker.Fill = colors.Palette[0]; options.EndMarker.Stroke = colors.Surface; options.EndMarker.StrokeWidth = 1;
     });
-var chart = Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk", "Return")
-    .Legend(true).DataLabels(false).AddSeries(capacity)
+var chart = new Chart().XLabels("Standard", "Express", "Premium", "Bulk", "Return")
+    .Legend(true).DataLabels(false).Series(capacity)
     .ValueFormat(ChartValueFormat.Number("0", CultureInfo.InvariantCulture));
 chart.XAxis(x => x.Title("Service")).YAxis(y => y.Title("Capacity"));
 
@@ -41,5 +41,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

@@ -6,7 +6,7 @@ public static class PyramidPresentationRecipe {
         var compact = variant.StartsWith("compact", StringComparison.Ordinal);
         var horizontal = variant.EndsWith("horizontal", StringComparison.Ordinal);
         var reversed = variant.EndsWith("reversed", StringComparison.Ordinal);
-        var chart = Chart.Create().Size(compact ? 390 : 800, compact ? 500 : 560)
+        var chart = new Chart().Size(compact ? 390 : 800, compact ? 500 : 560)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Allocation by service")
             .Subtitle("Partition area encodes values; caption placement and borders preserve source order")
             .Legend(false).DataLabels().XLabels("Services", "Platform", "Support", "Unassigned");
@@ -15,7 +15,7 @@ public static class PyramidPresentationRecipe {
             .ObservationIds(new[] { new ChartObservationId("services"), new ChartObservationId("platform"), new ChartObservationId("support"), new ChartObservationId("unassigned") })
             .PointColor(0, ChartColor.FromHex("#357BA4")).PointColor(1, ChartColor.FromHex("#C18B3D")).PointColor(2, ChartColor.FromHex("#4D947D"))
             .PointFillPattern(1, ChartFillPattern.DiagonalForward).PointStrokeColor(1, ChartColor.FromHex("#8D3E69"));
-        chart.AddSeries(series).Pyramid(options => {
+        chart.Series(series).Pyramid(options => {
             options.ValueEncoding = ChartPyramidValueEncoding.Area; options.Reversed = reversed;
             options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
             options.LabelContent = ChartStageLabelContent.Separate;

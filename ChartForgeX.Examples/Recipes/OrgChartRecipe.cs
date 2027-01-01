@@ -4,10 +4,10 @@ public static class OrgChartRecipe {
     public static TopologyChart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("wide" or "compact")) throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant == "compact";
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(compact ? 390 : 960, compact ? 520 : 520)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(compact ? 390 : 960, compact ? 520 : 520)).Legend((TopologyLegend?)null);
         chart.Theme = VisualTheme.Graphite(); chart.ThemeMode = mode;
         chart.DefaultRenderOptions = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true };
-        chart.AddTeam("company", "Northwind Services", new[] {
+        chart.Team("company", "Northwind Services", new[] {
             // Wide charts keep each team in one row; compact ones stack every team under its manager.
             Person("avery", "Avery Quinn", "Managing director", policy: compact ? TopologyHierarchyLayoutPolicy.Vertical : null),
             Person("jordan", "Jordan Vale", "Engineering", "avery"),

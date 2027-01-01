@@ -11,6 +11,13 @@ internal static partial class VisualMarkerScene {
 
     internal static bool Enabled(ChartSeries series, bool familyDefault = true, ChartMarkerOptions? markerOptions = null) => (markerOptions ?? series.Markers).Enabled ?? familyDefault;
 
+    /// <summary>
+    /// Whether every point of a line or area shows its marker. Giving markers a shape, path, fill or outline, on the series or
+    /// in the theme, asks for them; a radius only sizes the markers something else asks for. The legend key follows the same answer.
+    /// </summary>
+    internal static bool ShowsLineMarkers(Chart chart, ChartMarkerOptions markers) => !chart.Options.IsSparkline
+        && (chart.Options.Lines.MarkerMode is { } mode ? mode == ChartLineMarkerMode.All : markers.HasNonRadiusConfiguration);
+
     internal static double Radius(ChartSeries series, VisualRenderContext context, ChartMarkerOptions? markerOptions = null) {
         var markers = markerOptions ?? series.Markers;
         if (markers.Radius.HasValue) return markers.Radius.Value;

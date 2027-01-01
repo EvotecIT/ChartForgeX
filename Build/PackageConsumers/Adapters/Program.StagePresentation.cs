@@ -7,8 +7,8 @@ using ChartForgeX.Primitives;
 
 internal static partial class Program {
     private static void NativeStagePresentationAdapterContract() {
-        var chart = Chart.Create().Size(640, 480).DataLabels().XLabels("Services", "Support")
-            .AddPyramid("Allocation", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) })
+        var chart = new Chart().Size(640, 480).DataLabels().XLabels("Services", "Support")
+            .Pyramid("Allocation", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) })
             .Pyramid(options => { options.LabelContent = ChartStageLabelContent.Separate; options.PartitionOutline = new ChartStrokeStyle(width: 2, dash: new[] { 4d, 2d }); });
         var html = chart.ToInteractiveHtmlFragment(options => options.Interaction.Enable(ChartInteractionFeatures.Export));
         PackageAssertions.Require(PackageAssertions.Contains(html, "pyramid-stage") && PackageAssertions.Contains(html, "pyramid-category-label")

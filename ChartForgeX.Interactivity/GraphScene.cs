@@ -41,13 +41,10 @@ public sealed class GraphScene {
     /// </summary>
     /// <param name="id">Stable scene identifier.</param>
     /// <param name="title">Human-readable scene title.</param>
-    /// <returns>A new graph scene.</returns>
-    public static GraphScene Create(string id, string title) {
-        return new GraphScene {
-            Id = id,
-            Title = title
-        };
-    }
+    public GraphScene(string id, string title) { Id = id; Title = title; }
+
+    /// <summary>Creates an empty graph scene.</summary>
+    public GraphScene() { }
 
     /// <summary>
     /// Validates node, edge, and cluster references before an adapter renders or mutates the scene.

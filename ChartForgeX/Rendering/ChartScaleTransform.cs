@@ -4,8 +4,6 @@ using ChartForgeX.Core;
 namespace ChartForgeX.Rendering;
 
 internal static class ChartScaleTransform {
-    private const double SmallRatio = 1e-8;
-
     public static double Normalize(double value, double minimum, double maximum, ChartAxis axis) {
         return Normalize(Forward(value, axis), Bound(minimum, axis, false), Bound(maximum, axis, true), axis.Reversed);
     }
@@ -40,9 +38,7 @@ internal static class ChartScaleTransform {
                 if (!axis.IsInLogarithmicDomain(value)) throw new InvalidOperationException("Logarithmic axes require " + axis.LogarithmicDomainName + " source values and bounds.");
                 return axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? -Logarithm(-value, axis) : Logarithm(value, axis);
             case ChartScaleKind.SymmetricLogarithmic:
-                var ratio = Math.Abs(value) / axis.SymmetricLogarithmThreshold;
-                // Adding one would lose a ratio this small; the curve is a straight line there.
-                return Math.Sign(value) * (ratio < SmallRatio ? (ratio - ratio * ratio / 2) / Math.Log(axis.LogarithmBase) : Logarithm(1 + ratio, axis));
+                return Math.Sign(value) * SymmetricLogarithm(Math.Abs(value), axis);
             default:
                 return value;
         }
@@ -55,12 +51,32 @@ internal static class ChartScaleTransform {
             case ChartScaleKind.Logarithmic:
                 return axis.LogarithmicDomain == ChartLogarithmicDomain.Negative ? -Math.Pow(axis.LogarithmBase, -value) : Math.Pow(axis.LogarithmBase, value);
             case ChartScaleKind.SymmetricLogarithmic:
-                var exponent = Math.Abs(value) * Math.Log(axis.LogarithmBase);
-                return Math.Sign(value) * axis.SymmetricLogarithmThreshold
-                    * (exponent < SmallRatio ? exponent + exponent * exponent / 2 : Math.Pow(axis.LogarithmBase, Math.Abs(value)) - 1);
+                return Math.Sign(value) * SymmetricPower(Math.Abs(value), axis);
             default:
                 return value;
         }
+    }
+
+    /// <summary>Maps a magnitude to log(1 + magnitude / threshold) without losing magnitudes far below or above the threshold.</summary>
+    private static double SymmetricLogarithm(double magnitude, ChartAxis axis) {
+        var ratio = magnitude / axis.SymmetricLogarithmThreshold;
+        if (double.IsInfinity(ratio)) return Logarithm(magnitude, axis) - Logarithm(axis.SymmetricLogarithmThreshold, axis);
+        var sum = 1 + ratio;
+        if (ratio >= 1) return Logarithm(sum, axis);
+        // The quotient restores the digits that adding one rounded away.
+        return sum == 1 ? ratio / Math.Log(axis.LogarithmBase) : Logarithm(sum, axis) * (ratio / (sum - 1));
+    }
+
+    /// <summary>Reverses <see cref="SymmetricLogarithm"/> with the same care for very small and very large coordinates.</summary>
+    private static double SymmetricPower(double coordinate, ChartAxis axis) {
+        var exponent = coordinate * Math.Log(axis.LogarithmBase);
+        if (exponent < .5) {
+            var power = Math.Exp(exponent);
+            return axis.SymmetricLogarithmThreshold * (power == 1 ? exponent : (power - 1) * (exponent / Math.Log(power)));
+        }
+        var ratio = Math.Pow(axis.LogarithmBase, coordinate) - 1;
+        return double.IsInfinity(ratio) ? Math.Pow(axis.LogarithmBase, coordinate + Logarithm(axis.SymmetricLogarithmThreshold, axis))
+            : axis.SymmetricLogarithmThreshold * ratio;
     }
 
     /// <summary>Keeps the established base-ten arithmetic exact while allowing an authored logarithm base.</summary>

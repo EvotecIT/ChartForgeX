@@ -6,8 +6,8 @@ internal static partial class MermaidExamples {
         foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) foreach (var variant in new[] { "wide", "compact" }) {
             var block = WardleyDepthRecipe.Create(variant, mode).Theme(VisualTheme.Graphite().WithFontFamily(ExampleTypography.FontFamily)).ThemeMode(mode);
             var id = "native-wardley-depth-" + variant + "-" + mode.ToString().ToLowerInvariant();
-            block.SaveSvg(Path.Combine(output, id + ".svg")); block.SavePng(Path.Combine(output, id + ".png"));
-            File.WriteAllText(Path.Combine(output, id + ".html"), block.ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
+            block.Save(Path.Combine(output, id + ".svg")); block.Save(Path.Combine(output, id + ".png"));
+            File.WriteAllText(Path.Combine(output, id + ".html"), block.ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal));
             File.WriteAllText(Path.Combine(output, id + ".csharp.txt"), ExampleRecipeSource.EmitWardley(variant, mode));
             File.WriteAllText(Path.Combine(output, id + ".gallery.csharp.txt"), ExampleRecipeSource.EmitWardley(variant, mode, galleryTypography: true));
         }

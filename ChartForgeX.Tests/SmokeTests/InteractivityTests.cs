@@ -20,10 +20,10 @@ internal static partial class SmokeTests {
         Assert(!options.HasFeature(ChartInteractionFeatures.StateBookmarks), "Report-review interactivity should leave reusable state bookmarks as an opt-in host feature.");
         Assert(!options.HasFeature(ChartInteractionFeatures.Zoom), "Report-review interactivity should leave zoom as an opt-in host feature.");
         var renderedTargets = new ChartInteractionScenario { Id = "rendered-targets", Label = "Rendered targets" }
-            .AddRegionStep("region-emea")
-            .AddNodeStep("service-api")
-            .AddLinkStep("api-database")
-            .AddLegendStep("latency");
+            .RegionStep("region-emea")
+            .NodeStep("service-api")
+            .LinkStep("api-database")
+            .LegendStep("latency");
         Assert(renderedTargets.Steps[0].TargetKind == ChartInteractionTargetKinds.Region && renderedTargets.Steps[1].TargetKind == ChartInteractionTargetKinds.Node && renderedTargets.Steps[2].TargetKind == ChartInteractionTargetKinds.Link && renderedTargets.Steps[3].TargetKind == ChartInteractionTargetKinds.Legend, "Scenario helpers should address rendered regions, nodes, links, and legend entries without adapter-specific role strings.");
         Assert(!options.HasFeature(ChartInteractionFeatures.Scenarios), "Report-review interactivity should leave scenario routes as an opt-in host feature.");
 
@@ -41,14 +41,14 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentException>(() => options.GroupName = "", "Interactivity group names should reject empty values.");
 
         var scenarioOptions = ChartInteractionOptions.ReportReview()
-            .AddScenario("ops.route", "Operations route", scenario => scenario
+            .Scenario("ops.route", "Operations route", scenario => scenario
                 .Color("#2563EB")
                 .Description("Operator review flow")
                 .PlaybackDelayMilliseconds(1200).LoopPlayback().AutoPlay(false)
                 .FocusMode(ChartInteractionScenarioFocusMode.Spotlight)
                 .Metadata("owner", "noc")
-                .AddSeriesStep("latency", "Latency", configure: step => step.DurationMilliseconds(1800).Metadata("unit", "ms"))
-                .AddAnnotationStep("failover-window", "Failover"))
+                .SeriesStep("latency", "Latency", configure: step => step.DurationMilliseconds(1800).Metadata("unit", "ms"))
+                .AnnotationStep("failover-window", "Failover"))
             .ActiveScenario("ops.route")
             .DeepLinkState();
         Assert(scenarioOptions.HasFeature(ChartInteractionFeatures.Scenarios), "Adding a scenario should enable reusable scenario interactivity.");
@@ -63,10 +63,10 @@ internal static partial class SmokeTests {
         Assert(scenarioOptions.Scenarios[0].PlaybackDelayMilliseconds == 1200 && scenarioOptions.Scenarios[0].LoopPlayback && scenarioOptions.Scenarios[0].FocusMode == ChartInteractionScenarioFocusMode.Spotlight, "Reusable scenarios should own timeline playback and focus intent without adapter-specific configuration.");
         Assert(scenarioOptions.Scenarios[0].Steps[0].DurationMilliseconds == 1800, "Reusable scenario steps should support intentional per-step pacing.");
         Assert(scenarioOptions.ActiveScenarioId(null).ActiveScenarioId == null, "Interactivity options should expose a fluent active scenario clear helper.");
-        AssertThrows<ArgumentException>(() => ChartInteractionOptions.ReportReview().AddScenario("bad id", "Route"), "Reusable scenario ids should reject tokens that cannot round-trip through host adapters.");
-        AssertThrows<ArgumentException>(() => ChartInteractionOptions.ReportReview().AddScenario("route", " "), "Reusable scenario labels should reject empty labels.");
-        AssertThrows<ArgumentException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.AddStep("bad kind", "target"), "Reusable scenario target kinds should stay token-shaped for adapter attributes.");
-        AssertThrows<ArgumentException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.AddSeriesStep(" "), "Reusable scenario target ids should reject empty values.");
+        AssertThrows<ArgumentException>(() => ChartInteractionOptions.ReportReview().Scenario("bad id", "Route"), "Reusable scenario ids should reject tokens that cannot round-trip through host adapters.");
+        AssertThrows<ArgumentException>(() => ChartInteractionOptions.ReportReview().Scenario("route", " "), "Reusable scenario labels should reject empty labels.");
+        AssertThrows<ArgumentException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.Step("bad kind", "target"), "Reusable scenario target kinds should stay token-shaped for adapter attributes.");
+        AssertThrows<ArgumentException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.SeriesStep(" "), "Reusable scenario target ids should reject empty values.");
         AssertThrows<ArgumentOutOfRangeException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.PlaybackDelayMilliseconds(100).LoopPlayback(false).AutoPlay(false), "Reusable scenario timelines should reject unreadable playback delays.");
         AssertThrows<ArgumentOutOfRangeException>(() => new ChartInteractionScenario { Id = "route", Label = "Route" }.FocusMode((ChartInteractionScenarioFocusMode)99), "Reusable scenario timelines should reject unknown focus modes.");
         AssertThrows<ArgumentOutOfRangeException>(() => new ChartInteractionScenario { Id = "route", Label = "Route", FocusMode = (ChartInteractionScenarioFocusMode)99 }, "Direct scenario focus-mode assignment should reject unknown values.");
@@ -74,7 +74,7 @@ internal static partial class SmokeTests {
 
     private static void InteractiveHtmlWrapsSvgWithoutExternalDependencies() {
         var chart = SampleChart();
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.PageTitle = "Interactive security posture";
             options.IdScope = "security-posture";
             options.Nonce = "nonce-1";
@@ -82,16 +82,16 @@ internal static partial class SmokeTests {
             options.Interaction.GroupName = "dashboard-a";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.FocusTrail | ChartInteractionFeatures.RevealLabels | ChartInteractionFeatures.StateBookmarks);
             options.Interaction
-                .AddScenario("ops-route", "Ops route", scenario => scenario
+                .Scenario("ops-route", "Ops route", scenario => scenario
                     .Color("#2563EB")
                     .Description("Operations review path")
                     .PlaybackDelayMilliseconds(1100).LoopPlayback().AutoPlay(false)
                     .Metadata("owner", "noc")
-                    .AddSeriesStep(chart.Series[0].Id, "Passed", configure: step => step.DurationMilliseconds(1400).Metadata("unit", "checks"))
-                    .AddSeriesStep(chart.Series[1].Id, "Failed")
-                    .AddPointStep("1:2", "Failed Friday")
-                    .AddAnnotationStep("horizontal-line", "Threshold")
-                    .AddElementStep("authored-mark-detail", "Mark detail"))
+                    .SeriesStep(chart.Series[0].Id, "Passed", configure: step => step.DurationMilliseconds(1400).Metadata("unit", "checks"))
+                    .SeriesStep(chart.Series[1].Id, "Failed")
+                    .PointStep("1:2", "Failed Friday")
+                    .AnnotationStep("horizontal-line", "Threshold")
+                    .ElementStep("authored-mark-detail", "Mark detail"))
                 .ActiveScenario("ops-route")
                 .DeepLinkState();
         });
@@ -138,7 +138,7 @@ internal static partial class SmokeTests {
             && html.Contains("<script nonce=\"nonce-1\">" + HtmlInteractiveChartRenderer.Script + "</script>", StringComparison.Ordinal),
             "Interactive pages should embed the actual shipped runtime once under the authored CSP nonce.");
         var keyedSeries = ChartSeries.CreateBar(new ChartSeriesId("result.passed"), "Passed", ChartPoints.FromValues(1, 2));
-        var keyedChart = Chart.Create().AddSeries(keyedSeries);
+        var keyedChart = new Chart().Series(keyedSeries);
         AssertThrows<ArgumentException>(() => new ChartSeriesId("cfx:auto:1"), "The deterministic automatic identity namespace is reserved.");
         var keyedHtml = keyedChart.ToInteractiveHtmlFragmentWithoutAssets();
         Assert(keyedHtml.Contains("&quot;name&quot;:&quot;Passed&quot;", StringComparison.Ordinal) && keyedHtml.Contains("&quot;key&quot;:&quot;result.passed&quot;", StringComparison.Ordinal), "Interactive series should support stable keys that are independent from display names.");
@@ -147,11 +147,11 @@ internal static partial class SmokeTests {
         Assert(legendFreeKeyedHtml.Contains("&quot;key&quot;:&quot;result.passed&quot;", StringComparison.Ordinal) && legendFreeKeyedHtml.Contains("&quot;name&quot;:&quot;Passed&quot;", StringComparison.Ordinal), "Legend-free charts should preserve semantic series identity in host metadata.");
         keyedSeries.Name("Localized passed");
         Assert(keyedChart.ToSvg().Contains("data-cfx-series-key=\"result.passed\"", StringComparison.Ordinal), "Renaming a retained series must preserve its explicit identity.");
-        var numericNameChart = Chart.Create().Size(320, 220).AddLine("0", ChartPoints.FromValues(1, 2));
+        var numericNameChart = new Chart().Size(320, 220).Line("0", ChartPoints.FromValues(1, 2));
         Assert(numericNameChart.ToSvg().Contains("data-cfx-series-key=\"cfx:auto:1\"", StringComparison.Ordinal), "Automatic semantic identity should be independent of numeric display names.");
-        var linkedHtml = Chart.Create().XLabels("API")
+        var linkedHtml = new Chart().XLabels("API")
             .StateCategories(new ChartStateCategory("pass", "Passed", ChartColor.FromHex("#1d8a52")))
-            .AddHeatmapCategoryRow("Service", new ChartHeatmapCell("pass", "1", href: "#evidence"))
+            .HeatmapCategoryRow("Service", new ChartHeatmapCell("pass", "1", href: "#evidence"))
             .ToInteractiveHtmlFragmentWithoutAssets();
         var link = ReadEmbeddedSvgs(linkedHtml).Single().Descendants().Single(element => element.Name.LocalName == "a"
             && (string?)element.Attribute("data-cfx-role") == "heatmap-cell-link");
@@ -172,8 +172,8 @@ internal static partial class SmokeTests {
         Assert(html.Contains("class=\"cfx-reveal-layer\"", StringComparison.Ordinal) && html.Contains("data-cfx-reveal-layer=\"true\"", StringComparison.Ordinal), "Interactive HTML should include an opt-in reveal label layer.");
         Assert(html.Contains("class=\"cfx-brush-box\"", StringComparison.Ordinal), "Interactive HTML should include a brush selection overlay.");
         Assert(html.Contains("aria-label=\"Reset view\" title=\"Reset view\" data-cfx-reset=\"true\" hidden=\"hidden\"", StringComparison.Ordinal) && !html.Contains("class=\"cfx-reset\"", StringComparison.Ordinal), "Interactive HTML with a toolbar should lead it with a contextual Reset view control that starts hidden, with no reserved reset row.");
-        Assert(SampleChart().ToInteractiveHtmlPage().Contains("<button class=\"cfx-reset\" type=\"button\" data-cfx-reset=\"true\" hidden>Reset view</button>", StringComparison.Ordinal), "Interactive HTML without a toolbar should keep the contextual reset control below the plot, hidden by default.");
-        Assert(!SampleChart().ToInteractiveHtmlPage().Contains("class=\"cfx-toolbar\"", StringComparison.Ordinal), "Report-review charts without zoom, pan, brush, or export should not render permanent toolbar chrome.");
+        Assert(SampleChart().ToInteractiveHtml().Contains("<button class=\"cfx-reset\" type=\"button\" data-cfx-reset=\"true\" hidden>Reset view</button>", StringComparison.Ordinal), "Interactive HTML without a toolbar should keep the contextual reset control below the plot, hidden by default.");
+        Assert(!SampleChart().ToInteractiveHtml().Contains("class=\"cfx-toolbar\"", StringComparison.Ordinal), "Report-review charts without zoom, pan, brush, or export should not render permanent toolbar chrome.");
         Assert(html.Contains("<svg", StringComparison.Ordinal), "Interactive HTML should embed the static SVG output.");
         Assert(html.Contains("aria-live=\"polite\"", StringComparison.Ordinal), "Interactive tooltips should expose polite assistive announcements.");
         Assert(!html.Contains("<link", StringComparison.OrdinalIgnoreCase), "Interactive HTML should not reference external stylesheets.");
@@ -215,7 +215,7 @@ internal static partial class SmokeTests {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         };
         var noResetChart = SampleChart();
-        var noReset = CompactAssetSources.Expand(noResetChart.ToInteractiveHtmlPage(tooltipOnlyOptions));
+        var noReset = CompactAssetSources.Expand(noResetChart.ToInteractiveHtml(tooltipOnlyOptions));
         var noResetSection = noResetChart.ToInteractiveHtmlFragmentWithoutAssets(tooltipOnlyOptions);
         Assert(!noResetSection.Contains("data-cfx-reset=\"true\"", StringComparison.Ordinal), "Interactive HTML should allow reset controls to be suppressed.");
         Assert(!noResetSection.Contains("data-cfx-zoom=", StringComparison.Ordinal), "Interactive HTML should hide zoom controls when zoom is disabled.");
@@ -227,34 +227,34 @@ internal static partial class SmokeTests {
         Assert(noReset.Contains("data-cfx-interaction-features=\"Tooltips\"", StringComparison.Ordinal), "Interactive HTML should honor narrowed feature profiles.");
         Assert(noReset.Contains("data-cfx-responsive-layout=\"fit\"", StringComparison.Ordinal), "Interactive HTML should allow hosts to opt back into whole-chart fitting.");
         var noPlaybackChart = SampleChart();
-        var noPlayback = noPlaybackChart.ToInteractiveHtmlPage(options => {
+        var noPlayback = noPlaybackChart.ToInteractiveHtml(options => {
             options.Interaction
-                .AddScenario("review", "Review", scenario => scenario.AddSeriesStep(noPlaybackChart.Series[0].Id, "Passed"))
+                .Scenario("review", "Review", scenario => scenario.SeriesStep(noPlaybackChart.Series[0].Id, "Passed"))
                 .Disable(ChartInteractionFeatures.StepPlayback);
         });
         Assert(!noPlayback.Contains("<button class=\"cfx-tool\" type=\"button\" data-cfx-scenario-step-control=\"play\"", StringComparison.Ordinal), "Interactive HTML should hide scenario playback controls when StepPlayback is disabled.");
 
         var noDeepLinkChart = SampleChart();
-        var noDeepLink = noDeepLinkChart.ToInteractiveHtmlPage(options => {
+        var noDeepLink = noDeepLinkChart.ToInteractiveHtml(options => {
             options.Interaction
-                .AddScenario("review", "Review", scenario => scenario.AddSeriesStep(noDeepLinkChart.Series[0].Id, "Passed"))
+                .Scenario("review", "Review", scenario => scenario.SeriesStep(noDeepLinkChart.Series[0].Id, "Passed"))
                 .Enable(ChartInteractionFeatures.StepPlayback);
         });
         Assert(!noDeepLink.Contains("data-cfx-scenario-step-control=\"link\"", StringComparison.Ordinal), "Interactive HTML should hide scenario link controls when deep-link state is disabled.");
 
-        var escapedScenario = SampleChart().ToInteractiveHtmlPage(options => {
-            options.Interaction.AddScenario("escaped", "Escaped", scenario => scenario
+        var escapedScenario = SampleChart().ToInteractiveHtml(options => {
+            options.Interaction.Scenario("escaped", "Escaped", scenario => scenario
                 .Description("Line\tTab")
                 .Metadata("z", "last")
                 .Metadata("a", "first")
-                .AddElementStep("target-id", "Line\tTab"));
+                .ElementStep("target-id", "Line\tTab"));
         });
         Assert(escapedScenario.Contains("Line\\tTab", StringComparison.Ordinal), "Scenario JSON payloads should escape tabs and other control characters.");
         Assert(escapedScenario.Contains("data-cfx-scenario-metadata=\"{&quot;a&quot;:&quot;first&quot;,&quot;z&quot;:&quot;last&quot;}\"", StringComparison.Ordinal), "Scenario metadata JSON should be deterministic by key order.");
     }
 
     private static void InteractiveHtmlEscapesHostProvidedAttributes() {
-        var html = SampleChart().ToInteractiveHtmlPage(options => {
+        var html = SampleChart().ToInteractiveHtml(options => {
             options.PageTitle = "A < B & \"C\"";
             options.Nonce = "nonce\" data-bad=\"1";
             options.Interaction.ChartId = "chart\" onmouseover=\"bad";
@@ -277,7 +277,7 @@ internal static partial class SmokeTests {
             SampleChart().Title("Service availability"),
             SampleChart().Title("Response latency")
         };
-        var html = charts.ToInteractiveHtmlDashboardPage(options => {
+        var html = charts.ToInteractiveHtmlDashboard(options => {
             options.PageTitle = "Executive interactive dashboard";
             options.IdScope = "exec-dashboard";
             options.Columns = 2;
@@ -285,19 +285,19 @@ internal static partial class SmokeTests {
             options.Interaction.GroupName = "exec-review";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export | ChartInteractionFeatures.SynchronizedCharts);
             options.Interaction
-                .AddScenario("ops-route", "Ops route", scenario => scenario
+                .Scenario("ops-route", "Ops route", scenario => scenario
                     .Color("#2563EB")
                     .Description("Operations review path")
                     .PlaybackDelayMilliseconds(1200).LoopPlayback().AutoPlay()
                     .FocusMode(ChartInteractionScenarioFocusMode.Spotlight)
-                    .AddSeriesStep(charts[0].Series[0].Id, "Passed", configure: step => step.DurationMilliseconds(1600))
-                    .AddSeriesStep(charts[0].Series[1].Id, "Failed"))
+                    .SeriesStep(charts[0].Series[0].Id, "Passed", configure: step => step.DurationMilliseconds(1600))
+                    .SeriesStep(charts[0].Series[1].Id, "Failed"))
                 .ActiveScenario("ops-route")
                 .DeepLinkState();
         });
 
         Assert(html.Contains("<title>Executive interactive dashboard</title>", StringComparison.Ordinal), "Interactive dashboards should use the configured page title.");
-        Assert(charts.ToInteractiveHtmlDashboardPage(options => options.Nonce = "nonce-dashboard").Contains("<script nonce=\"nonce-dashboard\">", StringComparison.Ordinal), "Interactive dashboards should support CSP nonces.");
+        Assert(charts.ToInteractiveHtmlDashboard(options => options.Nonce = "nonce-dashboard").Contains("<script nonce=\"nonce-dashboard\">", StringComparison.Ordinal), "Interactive dashboards should support CSP nonces.");
         Assert(html.Contains("class=\"cfx-dashboard\"", StringComparison.Ordinal), "Interactive dashboards should render a grouped dashboard surface.");
         Assert(html.Contains("--cfx-dashboard-columns:2", StringComparison.Ordinal), "Interactive dashboards should honor configured column counts.");
         Assert(CountOccurrences(html, "class=\"cfx-interactive-chart\"") == 2, "Interactive dashboards should render one interactive chart section per chart.");
@@ -311,7 +311,7 @@ internal static partial class SmokeTests {
         Assert(CountOccurrences(html, "data-cfx-deep-link-state=\"true\"") == 2, "Interactive dashboards should preserve reusable scenario deep-link state for each child chart.");
         Assert(CountOccurrences(html, "data-cfx-scenario-playback-delay=\"1200\"") == 2 && CountOccurrences(html, "data-cfx-scenario-loop=\"true\"") == 2 && CountOccurrences(html, "data-cfx-scenario-autoplay=\"true\"") == 2 && CountOccurrences(html, "data-cfx-scenario-focus-mode=\"spotlight\"") == 2, "Interactive dashboards should preserve scenario playback and focus settings in every child chart.");
         Assert(CountOccurrences(html, "&quot;durationMilliseconds&quot;:1600") == 2, "Interactive dashboards should preserve per-step playback durations in every child chart.");
-        var noncedDashboard = charts.ToInteractiveHtmlDashboardPage(options => options.Nonce = "nonce-dashboard");
+        var noncedDashboard = charts.ToInteractiveHtmlDashboard(options => options.Nonce = "nonce-dashboard");
         Assert(CountOccurrences(noncedDashboard, "<script nonce=\"nonce-dashboard\">") == 1
             && noncedDashboard.Contains("<script nonce=\"nonce-dashboard\">" + HtmlInteractiveChartRenderer.Script + "</script>", StringComparison.Ordinal),
             "Interactive dashboards should share one copy of the actual shipped runtime under the authored CSP nonce.");

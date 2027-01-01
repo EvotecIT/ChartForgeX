@@ -9,10 +9,10 @@ namespace ChartForgeX.Interactivity.Html;
 /// <summary>Provides script-free SVG and PNG export helpers for graph scenes and hierarchy stages.</summary>
 public static class GraphSceneStaticExtensions {
     /// <summary>Renders a graph scene or planned stage to script-free SVG.</summary>
-    public static string ToGraphSvg(this GraphScene scene, GraphSceneStage? stage = null, Action<GraphSceneStaticRenderOptions>? configure = null) => new HtmlGraphExplorerRenderer().RenderStaticSvg(scene, stage, configure);
+    public static string ToSvg(this GraphScene scene, GraphSceneStage? stage = null, Action<GraphSceneStaticRenderOptions>? configure = null) => new HtmlGraphExplorerRenderer().RenderStaticSvg(scene, stage, configure);
 
     /// <summary>Renders a graph scene or planned stage to PNG bytes without opening a browser.</summary>
-    public static byte[] ToGraphPng(this GraphScene scene, GraphSceneStage? stage = null, Action<GraphSceneStaticRenderOptions>? configure = null) => new HtmlGraphExplorerRenderer().RenderStaticPng(scene, stage, configure);
+    public static byte[] ToPng(this GraphScene scene, GraphSceneStage? stage = null, Action<GraphSceneStaticRenderOptions>? configure = null) => new HtmlGraphExplorerRenderer().RenderStaticPng(scene, stage, configure);
 
     /// <summary>Saves deterministic overview-to-detail graph stage images without creating interactive HTML.</summary>
     public static IReadOnlyList<GraphSceneStageImageResult> SaveGraphStageImages(this GraphScene scene, string outputDirectory, string fileNamePrefix, Action<GraphSceneStageImageOptions>? configure = null) {
@@ -33,11 +33,11 @@ public static class GraphSceneStaticExtensions {
             string? pngPath = null;
             if ((options.Formats & GraphSceneStaticImageFormat.Svg) != 0) {
                 svgPath = Path.GetFullPath(Path.Combine(outputDirectory, baseName + ".svg"));
-                File.WriteAllText(svgPath, renderer.RenderStaticSvg(scene, stage, render => CopyRenderOptions(options.Render, render)));
+                OutputFiles.WriteText(svgPath, renderer.RenderStaticSvg(scene, stage, render => CopyRenderOptions(options.Render, render)));
             }
             if ((options.Formats & GraphSceneStaticImageFormat.Png) != 0) {
                 pngPath = Path.GetFullPath(Path.Combine(outputDirectory, baseName + ".png"));
-                File.WriteAllBytes(pngPath, renderer.RenderStaticPng(scene, stage, render => CopyRenderOptions(options.Render, render)));
+                OutputFiles.WriteBytes(pngPath, renderer.RenderStaticPng(scene, stage, render => CopyRenderOptions(options.Render, render)));
             }
             results.Add(new GraphSceneStageImageResult(stage, svgPath, pngPath));
         }

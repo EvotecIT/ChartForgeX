@@ -25,9 +25,9 @@ public static class SeamPolygonMapRecipe {
             new ChartMapPoint("Western port", 176, -23), new ChartMapPoint("Eastern port", -176, -7)
         }).ObservationIds(new[] { new ChartObservationId("west-port"), new ChartObservationId("east-port") })
             .MarkerRadius(4).ReplaceMapConnectors(new[] { new ChartMapConnector("Service route", 176, -23, -176, -7).WithEndpointClearance(2) });
-        var chart = Chart.Create().Size(width, 540).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
+        var chart = new Chart().Size(width, 540).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().Map(m => m.ShowLabels()).DataLabels()
             .Title("Dateline polygons retain their source").Subtitle("Complete rings and holes; the view clips paint without filtering features")
-            .Map(m => m.Viewport(viewport)).AddSeries(regions).AddSeries(ports);
+            .Map(m => m.Viewport(viewport)).Series(regions).Series(ports);
         chart.Options.Map.Callouts = new ChartMapCallouts(36, ChartMapRegionLabel.Name);
         return chart;
     }

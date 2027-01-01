@@ -7,9 +7,9 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyGroupCaptionVisibilityTests {
     private static TopologyChart Chart(TopologyLayoutMode mode, bool show) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(600, 400, 24)).LayoutMode(mode).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("scope", "Line one\nLine two\nLine three", subtitle: "Further detail", iconId: "common:server")
-            .AddAutoNode("node", "Visible node", groupId: "scope", width: 144, height: 64);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(600, 400, 24)).LayoutMode(mode).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Group("scope", "Line one\nLine two\nLine three", n => n.Subtitle("Further detail").IconId("common:server"))
+            .Node("node", "Visible node", n => n.GroupId("scope").Width(144).Height(64));
         chart.Groups[0].ShowLabel = show; chart.Groups[0].LayoutPolicy = TopologyGroupLayoutPolicy.VerticalStack;
         chart.Groups[0].LayoutDirection = TopologyLayoutDirection.LeftToRight;
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true;
@@ -40,7 +40,7 @@ public sealed class TopologyGroupCaptionVisibilityTests {
 
     [Fact]
     public void DefaultVisibleGroupsKeepTheExistingWireShapeAndOmittedFieldReadsAsTrue() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.DenseGrouped).AddAutoGroup("scope", "Scope").AddAutoNode("node", "Node", groupId: "scope");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.DenseGrouped).Group("scope", "Scope").Node("node", "Node", n => n.GroupId("scope"));
         var baseline = chart.Prepare(); var json = baseline.ToInterchangeEnvelope().ToJson();
         Assert.True(chart.Groups[0].ShowLabel); Assert.DoesNotContain("\"showLabel\"", json); Assert.DoesNotContain("data-group-show-label", baseline.ToSvg());
         var oldWire = VisualArtifactInterchangeEnvelope.FromJson(json); Assert.True(oldWire.Groups[0].Topology!.ShowLabel);
@@ -49,8 +49,8 @@ public sealed class TopologyGroupCaptionVisibilityTests {
 
     [Fact]
     public void GeographicCalloutCaptionPaintAlsoHonorsTheGroupFlagWhileStatusFactsRemain() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 500)).LayoutMode(TopologyLayoutMode.Geographic)
-            .AddAutoGroup("scope", "Hidden scope", subtitle: "Hidden detail").AddAutoNode("node", "Node", groupId: "scope");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(900, 500)).LayoutMode(TopologyLayoutMode.Geographic)
+            .Group("scope", "Hidden scope", n => n.Subtitle("Hidden detail")).Node("node", "Node", n => n.GroupId("scope"));
         chart.Groups[0].Longitude = 10; chart.Groups[0].Latitude = 52; chart.Groups[0].ShowLabel = false;
         chart.Nodes[0].Longitude = 10; chart.Nodes[0].Latitude = 52;
         var prepared = chart.Prepare(new TopologyRenderOptions { Geography = { IncludeCallouts = true }, IncludeLegend = false });

@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VisualStoryReviewRegressionsRemainBoundedAndDeterministic() {
-        StorySourceText.Create("\n\u0301value").AddSpan(0, 1, StorySyntaxKind.Keyword);
+        StorySourceText.Create("\n\u0301value").Span(0, 1, StorySyntaxKind.Keyword);
         Assert(TerminalTextWidth.Elements("\n\u0301").Count() == 2,
             "Grapheme controls should break before following combining marks.");
         Assert(TerminalTextWidth.Elements("\u0600🇦🇧").Count() == 1 &&
@@ -22,17 +22,17 @@ internal static partial class SmokeTests {
             "Extended pictographic sequences should remain joined after a Prepend scalar.");
         Assert(TerminalTextWidth.Elements("🇦\u0301🇧").Count() == 2,
             "An Extend scalar should reset regional-indicator pairing before the next indicator.");
-        StorySourceText.Create("🇦\u0301🇧").AddSpan(0, 3, StorySyntaxKind.Variable);
+        StorySourceText.Create("🇦\u0301🇧").Span(0, 3, StorySyntaxKind.Variable);
         var unmatchedJoiner = "👩‍\u0301‍💻";
         Assert(TerminalTextWidth.Elements(unmatchedJoiner).Count() == 2,
             "An unmatched pictographic ZWJ must reset GB11 state before a later ZWJ.");
-        StorySourceText.Create(unmatchedJoiner).AddSpan(0, 5, StorySyntaxKind.Variable);
+        StorySourceText.Create(unmatchedJoiner).Span(0, 5, StorySyntaxKind.Variable);
         var bengaliExtendJoiner = "👩\u09BE‍💻";
         Assert(TerminalTextWidth.Elements(bengaliExtendJoiner).Count() == 1,
             "Spacing-combining characters with GCB=Extend should preserve extended-pictographic state through a ZWJ.");
-        StorySourceText.Create(bengaliExtendJoiner).AddSpan(0, bengaliExtendJoiner.Length, StorySyntaxKind.Variable);
+        StorySourceText.Create(bengaliExtendJoiner).Span(0, bengaliExtendJoiner.Length, StorySyntaxKind.Variable);
         var longGrapheme = "x" + new string('\u0301', 65536);
-        StorySourceText.Create(longGrapheme).AddSpan(0, longGrapheme.Length, StorySyntaxKind.Variable);
+        StorySourceText.Create(longGrapheme).Span(0, longGrapheme.Length, StorySyntaxKind.Variable);
 
         foreach (var conditionalAttribute in new[] { "systemLanguage=\"pl\"", "requiredFeatures=\"feature\"", "requiredExtensions=\"extension\"" }) {
             AssertThrows<ArgumentException>(
@@ -107,20 +107,20 @@ internal static partial class SmokeTests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"><style>\\40 media print{rect{fill:red}}</style><rect/></svg>"),
             "Escaped CSS at-rules should remain blocked outside quoted values.");
 
-        var boundedOutcomeStory = VisualStory.Create("Bounded outcome").Size(480, 320);
+        var boundedOutcomeStory = new VisualStory("Bounded outcome").Size(480, 320);
         boundedOutcomeStory.Scene("valid", "Completed")
             .Panel("valid", new VisualStoryTextSurface("ready"));
         AssertThrows<ArgumentOutOfRangeException>(
             () => boundedOutcomeStory.Outcome("oversized", new string('x', 513), "valid"),
             "Outcome labels should be bounded before raster renderers aggregate badge text.");
         AssertThrows<ArgumentOutOfRangeException>(
-            () => VisualStory.Create(new string('x', VisualStorySurface.MaximumHeadingLength + 1)),
+            () => new VisualStory(new string('x', VisualStorySurface.MaximumHeadingLength + 1)),
             "Story headings should be bounded before raster measurement.");
         AssertThrows<ArgumentOutOfRangeException>(
-            () => VisualStory.Create("Bounded heading").Scene("scene", new string('x', VisualStorySurface.MaximumHeadingLength + 1)),
+            () => new VisualStory("Bounded heading").Scene("scene", new string('x', VisualStorySurface.MaximumHeadingLength + 1)),
             "Scene headings should be bounded before raster measurement.");
         AssertThrows<ArgumentOutOfRangeException>(
-            () => VisualStory.Create("Bounded heading").Scene("scene", "Scene").Panel(
+            () => new VisualStory("Bounded heading").Scene("scene", "Scene").Panel(
                 "panel",
                 new VisualStoryTextSurface("ready"),
                 new string('x', VisualStorySurface.MaximumHeadingLength + 1)),
@@ -128,10 +128,10 @@ internal static partial class SmokeTests {
 
         foreach (var invalidIdentifier in new[] { "item\u0001", "item\u0002", "item\tid", "item\nid", "item\uD800" }) {
             AssertThrows<ArgumentException>(
-                () => VisualStory.Create("Stable identifiers").Scene(invalidIdentifier, "Scene"),
+                () => new VisualStory("Stable identifiers").Scene(invalidIdentifier, "Scene"),
                 "Scene identifiers should reject values that cannot round-trip through emitted SVG attributes.");
         }
-        var stableIdentifiers = VisualStory.Create("Stable identifiers").Size(480, 320);
+        var stableIdentifiers = new VisualStory("Stable identifiers").Size(480, 320);
         var stableScene = stableIdentifiers.Scene("scene-😀", "Scene");
         AssertThrows<ArgumentException>(
             () => stableScene.Panel("panel\u0001", new VisualStoryTextSurface("ready")),
@@ -147,7 +147,7 @@ internal static partial class SmokeTests {
         Assert(stableIdentifiers.ToSvg().Contains("data-cfx-scene=\"scene-😀\"", StringComparison.Ordinal),
             "Valid supplementary scalar identifiers should round-trip through SVG output unchanged.");
 
-        var endpointScenes = VisualStory.Create("Endpoint scenes").Size(480, 320);
+        var endpointScenes = new VisualStory("Endpoint scenes").Size(480, 320);
         endpointScenes.Scene("first", "First", 0.25)
             .Panel("first-result", new VisualStoryTextSurface("first"));
         endpointScenes.Scene("last", "Last", 0.25)
@@ -155,24 +155,24 @@ internal static partial class SmokeTests {
         endpointScenes.Outcome("ready", "Ready", "last-result");
         AssertThrows<InvalidOperationException>(
             () => endpointScenes.ToGif(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(2)
                     .EndHoldSeconds(0)
                     .MaximumFrames(2)),
             "Raster stories should reject endpoint sampling when residual timing makes the completed scene effectively invisible.");
         Assert(endpointScenes.ToGif(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(4)
                     .EndHoldSeconds(0)
                     .MaximumFrames(2)).Length > 8,
             "Raster stories should retain short endpoint scenes when both receive their requested visible duration.");
-        var unrepresentableBoundary = VisualStory.Create("Unrepresentable boundary").Size(480, 320);
+        var unrepresentableBoundary = new VisualStory("Unrepresentable boundary").Size(480, 320);
         unrepresentableBoundary.Scene("first", "First", 0.75)
             .Panel("result", new VisualStoryTextSurface("first"));
         unrepresentableBoundary.Scene("last", "Last", 0.25)
             .Panel("result", new VisualStoryTextSurface("last"));
         unrepresentableBoundary.Outcome("ready", "Ready", "result");
-        var unrepresentableOptions = VisualStoryAnimationOptions.Create()
+        var unrepresentableOptions = new VisualStoryAnimationOptions()
             .FramesPerSecond(2)
             .TransitionSeconds(0)
             .EndHoldSeconds(0)
@@ -186,14 +186,14 @@ internal static partial class SmokeTests {
 
         var joinedText = StorySourceText.Create("a\u200Db");
         AssertThrows<ArgumentException>(
-            () => joinedText.AddSpan(0, 1, StorySyntaxKind.Variable),
+            () => joinedText.Span(0, 1, StorySyntaxKind.Variable),
             "Syntax spans should keep a ZWJ attached to the preceding grapheme even outside emoji sequences.");
-        joinedText.AddSpan(0, 2, StorySyntaxKind.Variable);
+        joinedText.Span(0, 2, StorySyntaxKind.Variable);
         var nonJoiningText = StorySourceText.Create("a\u200Cb");
         AssertThrows<ArgumentException>(
-            () => nonJoiningText.AddSpan(0, 1, StorySyntaxKind.Variable),
+            () => nonJoiningText.Span(0, 1, StorySyntaxKind.Variable),
             "Syntax spans should keep a ZWNJ attached to the preceding grapheme.");
-        nonJoiningText.AddSpan(0, 2, StorySyntaxKind.Variable);
+        nonJoiningText.Span(0, 2, StorySyntaxKind.Variable);
 
         foreach (var environmentPaint in new[] {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\" color-scheme=\"light dark\"><rect fill=\"CanvasText\"/></svg>",
@@ -237,16 +237,16 @@ internal static partial class SmokeTests {
 
         foreach (var separator in new[] { '\r', '\n', '\u000B', '\u000C', '\u0085', '\u2028', '\u2029' }) {
             AssertThrows<ArgumentException>(
-                () => VisualStory.Create("before" + separator + "after"),
+                () => new VisualStory("before" + separator + "after"),
                 "Single-line story fields should reject every semantic Unicode line separator.");
         }
 
-        var revealStory = TerminalStory.Create()
+        var revealStory = new TerminalStory()
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
             .ShowFinalPrompt(false)
             .Output("ready")
             .OpenTab("ubuntu", "Ubuntu", TerminalDialect.Bash, "~", TerminalThemes.Ubuntu(), transitionSeconds: 0)
-            .Table(TerminalTable.Create().Columns("State").AddRow("complete"))
+            .Table(new TerminalTable().Columns("State").Row("complete"))
             .SelectTab("main", transitionSeconds: 0);
         var revealLayout = TerminalStoryLayout.Build(revealStory);
         var mainRevealEnd = revealLayout.Lines
@@ -278,13 +278,13 @@ internal static partial class SmokeTests {
 
         var denseSource = StorySourceText.Create(new string('x', 1024 * 1024) + new string('y', 4096));
         for (var index = 0; index < 4096; index++) {
-            denseSource.AddSpan(1024 * 1024 + index, 1, StorySyntaxKind.Variable);
+            denseSource.Span(1024 * 1024 + index, 1, StorySyntaxKind.Variable);
         }
         denseSource.Validate();
         Assert(denseSource.Spans.Count == 4096,
             "Syntax-span boundary validation should advance linearly through the source instead of rescanning its prefix per span.");
 
-        var invalidScalarStory = VisualStory.Create("Broken\0\u0001\u007F\u0080\uDC00\uD800\uFDD0\uFFFE" + char.ConvertFromUtf32(0x1FFFE) + " title").Size(480, 320);
+        var invalidScalarStory = new VisualStory("Broken\0\u0001\u007F\u0080\uDC00\uD800\uFDD0\uFFFE" + char.ConvertFromUtf32(0x1FFFE) + " title").Size(480, 320);
         invalidScalarStory.Scene("result", "Completed")
             .Panel("result", new VisualStoryTextSurface("Visible result"));
         invalidScalarStory.Outcome("ready", "Ready", "result");
@@ -301,7 +301,7 @@ internal static partial class SmokeTests {
                invalidScalarHtml.Contains('\uFFFD'),
             "HTML story output should replace C0/C1 controls, noncharacters, and unpaired surrogate input with the Unicode replacement character.");
 
-        var boundedTabStory = TerminalStory.Create();
+        var boundedTabStory = new TerminalStory();
         AssertThrows<ArgumentOutOfRangeException>(
             () => boundedTabStory.Title(new string('x', 257)),
             "Initial terminal tab titles should be bounded before animated fitting.");
@@ -311,7 +311,7 @@ internal static partial class SmokeTests {
         Assert(boundedTabStory.Tabs.Count == 1,
             "Rejected terminal tab titles should not mutate tab declarations.");
 
-        var longTabbedStory = VisualStory.Create("Bounded tab expansion")
+        var longTabbedStory = new VisualStory("Bounded tab expansion")
             .Size(480, 320);
         longTabbedStory.Scene("result", "Completed")
             .Panel(
@@ -331,7 +331,7 @@ internal static partial class SmokeTests {
         Assert(oneFrameGifBudget >= gifPixelCount * 3,
             "GIF memory estimates should reserve the retained frame plus simultaneous previous/current optimization arrays.");
 
-        var tallTerminal = TerminalStory.Create()
+        var tallTerminal = new TerminalStory()
             .Width(1800)
             .Typography(24, 40)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
@@ -339,13 +339,13 @@ internal static partial class SmokeTests {
         for (var index = 0; index < 120; index++) {
             tallTerminal.Output("line " + index.ToString(CultureInfo.InvariantCulture));
         }
-        var nestedTerminalStory = VisualStory.Create("Nested terminal budget").Size(1400, 788);
+        var nestedTerminalStory = new VisualStory("Nested terminal budget").Size(1400, 788);
         nestedTerminalStory.Scene("result", "Completed", 0.25)
             .Panel("result", new VisualStoryTerminalSurface(tallTerminal));
         nestedTerminalStory.Outcome("ready", "Ready", "result");
         AssertThrows<InvalidOperationException>(
             () => nestedTerminalStory.ToGif(
-                VisualStoryAnimationOptions.Create()
+                new VisualStoryAnimationOptions()
                     .FramesPerSecond(4)
                     .EndHoldSeconds(0)
                     .OutputScale(2)

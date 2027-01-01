@@ -6,7 +6,7 @@ public static class FunnelPresentationRecipe {
         var compact = variant.StartsWith("compact", StringComparison.Ordinal);
         var cone = variant is "cone" or "compact-cone" or "cone-horizontal" or "compact-cone-horizontal";
         var horizontal = variant.EndsWith("horizontal", StringComparison.Ordinal);
-        var chart = Chart.Create().Size(compact ? 390 : 800, compact ? 560 : 620)
+        var chart = new Chart().Size(compact ? 390 : 800, compact ? 560 : 620)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Requests through the intake stages")
             .Subtitle("Native paint and captions retain every source value, including the zero completion stage")
             .Legend(false).DataLabels().XLabels("Received", "Reviewed", "Qualified", "Completed");
@@ -16,7 +16,7 @@ public static class FunnelPresentationRecipe {
             .PointColor(0, ChartColor.FromHex("#2978A5")).PointColor(1, ChartColor.FromHex("#3C8D70")).PointColor(2, ChartColor.FromHex("#BA7834"))
             .PointFillPattern(1, ChartFillPattern.DiagonalForward)
             .PointStrokeColor(1, ChartColor.FromHex("#93455E"));
-        chart.AddSeries(series).Funnel(options => {
+        chart.Series(series).Funnel(options => {
             options.Form = cone ? ChartFunnelForm.Cone : ChartFunnelForm.StageBars;
             options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
             options.LabelContent = ChartStageLabelContent.Separate;

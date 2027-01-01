@@ -29,10 +29,10 @@ public sealed class TopologyAnnotationCandidateUnitTests {
     [InlineData(false, false)] [InlineData(false, true)]
     [InlineData(true, false)] [InlineData(true, true)]
     public void AlignedNoteCandidatesProjectTheSameGapAndInsetForEnlargementAndShrink(bool left, bool shrink) {
-        var chart = TopologyChart.Create().Id("aligned-note-candidate").Title("")
+        var chart = new TopologyChart().Id("aligned-note-candidate").Title("")
             .Viewport(new TopologyViewport(shrink ? 240 : 800, shrink ? 180 : 500, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Layered)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .AddNode("node", "Node", 220, 100, width: 160, height: 40);
+            .Node("node", "Node", 220, 100, n => n.Width(160).Height(40));
         // The existing automatic layout admits both enlargement and shrink. A shaped Manual graph
         // that already fits deliberately retains unit scale and cannot prove an enlargement contract.
         var node = chart.Nodes[0]; node.Shape = TopologyNodeShape.Rectangle; node.PreserveDisplayModeSize = true;

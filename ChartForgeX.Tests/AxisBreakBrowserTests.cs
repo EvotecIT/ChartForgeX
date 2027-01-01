@@ -22,8 +22,8 @@ public sealed class AxisBreakBrowserTests {
         return ((float)at[0], (float)at[1]);
     }
 
-    private static Chart Broken(bool reversed) => Chart.Create().Size(700, 360).ShowHeader(false).Legend(false)
-        .AddLine("Load", new[] { new ChartPoint(0, 10), new ChartPoint(10, 20), new ChartPoint(200, 900), new ChartPoint(210, 15) })
+    private static Chart Broken(bool reversed) => new Chart().Size(700, 360).ShowHeader(false).Legend(false)
+        .Line("Load", new[] { new ChartPoint(0, 10), new ChartPoint(10, 20), new ChartPoint(200, 900), new ChartPoint(210, 15) })
         .XAxis(axis => axis.Bounds(0, 210).Break(20, 190).Reversed(reversed)).YAxis(axis => axis.Bounds(0, 920).Break(40, 860));
 
     [BrowserTheory]
@@ -32,7 +32,7 @@ public sealed class AxisBreakBrowserTests {
     public async Task HoverReportsTheSampleBeyondTheBreak(bool reversed) {
         if (!Enabled) return;
         var chart = Broken(reversed);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Tooltips)), 900, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Tooltips)), 900, 560);
         var page = session.Page; var at = await ScreenAsync(page, chart, 200, 900);
         await page.Mouse.MoveAsync(at.X - 1, at.Y + 1);
         await page.WaitForFunctionAsync("()=>/900/.test(document.querySelector('.cfx-tooltip')?.innerText||'')");
@@ -44,7 +44,7 @@ public sealed class AxisBreakBrowserTests {
     public async Task ABrushAcrossTheBreakReturnsSourceValuesOnBothSides(bool reversed) {
         if (!Enabled) return;
         var chart = Broken(reversed);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Brush); options.Interaction.BrushAxis = ChartBrushAxis.XY;
         }), 900, 560);
         var page = session.Page; var from = await ScreenAsync(page, chart, 5, 10); var to = await ScreenAsync(page, chart, 205, 890);
@@ -65,7 +65,7 @@ public sealed class AxisBreakBrowserTests {
     [BrowserFact]
     public async Task ASavedPageDeclinesZoomAndKeepsTheBreakVisible() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Broken(false).ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 900, 560);
+        await using var session = await OpenAsync(Broken(false).ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 900, 560);
         Assert.Equal("true", await session.Page.Locator(Chart1).GetAttributeAsync("data-cfx-zoom-declined"));
         Assert.Equal(2, await session.Page.Locator(".cfx-stage [data-cfx-role=axis-break]").CountAsync());
     }

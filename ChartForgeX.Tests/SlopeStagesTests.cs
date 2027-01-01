@@ -22,7 +22,7 @@ public sealed class SlopeStagesTests {
     public void OrderedStagesAndDisconnectedContoursUseCapturedPhysicalAxes(bool horizontal, bool reversed, bool secondary, int logDomain) {
         var values = logDomain == 0 ? new[] { -40d, 10, 30, -20 } : logDomain > 0 ? new[] { 10d, 20, 80, 40 } : new[] { -10d, -20, -80, -40 };
         var points = new[] { new ChartPoint(3, values[0]), new ChartPoint(1, values[1]), new ChartPoint(4, values[2], true), new ChartPoint(2, values[3]) };
-        var chart = Bare().AddSlope("Stages", points); var series = chart.Series[0];
+        var chart = Bare().Slope("Stages", points); var series = chart.Series[0];
         series.ObservationIds(new[] { "third", "first", "fourth", "second" }.Select(id => new ChartObservationId(id)));
         if (secondary) series.SecondaryAxis();
         chart.Options.SlopeOrientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
@@ -72,23 +72,23 @@ public sealed class SlopeStagesTests {
             if (++enumerations > 1) throw new InvalidOperationException("Do not enumerate the caller twice.");
             yield return new ChartPoint(3, 20); yield return new ChartPoint(1, 40); yield return new ChartPoint(4, 30, true);
         }
-        chart.AddSlope("Captured", Source()); Assert.Equal(1, enumerations); Assert.Equal(labels, chart.Options.XAxis.Labels);
+        chart.Slope("Captured", Source()); Assert.Equal(1, enumerations); Assert.Equal(labels, chart.Options.XAxis.Labels);
         var series = Assert.Single(chart.Series); var svg = chart.Prepare(Context()).ToSvg("capture");
-        Assert.Throws<ArgumentException>(() => chart.AddSlope("Single", new[] { new ChartPoint(1, 4) }));
-        Assert.Throws<ArgumentNullException>(() => chart.AddSlope("Null", (IEnumerable<ChartPoint>)null!));
-        Assert.Throws<ArgumentNullException>(() => chart.AddSlope(null!, new[] { new ChartPoint(1, 4), new ChartPoint(2, 8) }));
-        Assert.Throws<InvalidOperationException>(() => chart.AddSlope("Interrupted", Interrupted()));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddSlope("Nonfinite", Nonfinite()));
+        Assert.Throws<ArgumentException>(() => chart.Slope("Single", new[] { new ChartPoint(1, 4) }));
+        Assert.Throws<ArgumentNullException>(() => chart.Slope("Null", (IEnumerable<ChartPoint>)null!));
+        Assert.Throws<ArgumentNullException>(() => chart.Slope(null!, new[] { new ChartPoint(1, 4), new ChartPoint(2, 8) }));
+        Assert.Throws<InvalidOperationException>(() => chart.Slope("Interrupted", Interrupted()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.Slope("Nonfinite", Nonfinite()));
         Assert.Same(series, Assert.Single(chart.Series)); Assert.Equal(labels, chart.Options.XAxis.Labels);
         Assert.Equal(svg, chart.Prepare(Context()).ToSvg("capture"));
         var input = new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) };
-        var captured = Bare().AddSlope("Array", input); input[0] = new ChartPoint(1, 999);
+        var captured = Bare().Slope("Array", input); input[0] = new ChartPoint(1, 999);
         Assert.Equal(2, captured.Series[0].Points[0].Y);
     }
 
     [Fact]
     public void EmptySlopeRetainsItsHandleAndRefillsWhileOneStageAndTrendLineArityStayExplicit() {
-        var chart = Bare().AddSlope("Retained", Array.Empty<ChartPoint>()); var series = Assert.Single(chart.Series); var id = series.Id;
+        var chart = Bare().Slope("Retained", Array.Empty<ChartPoint>()); var series = Assert.Single(chart.Series); var id = series.Id;
         var empty = chart.Prepare(Context()); Assert.Contains(empty.Diagnostics, item => item.Code == "cartesian.no-data");
         Assert.DoesNotContain(empty.Scene.Nodes, node => node.Role == "slope-line"); Assert.NotEmpty(empty.ToPng());
         series.Points.Add(new ChartPoint(1, 12)); Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context()));
@@ -96,9 +96,9 @@ public sealed class SlopeStagesTests {
         var refill = chart.Prepare(Context()); Assert.Equal(3, Facts(refill).Length); Assert.Equal(id, series.Id);
         Assert.Equal(3, refill.Scene.Nodes.Count(node => node.Role == "slope-marker"));
         series.Points.Clear(); Assert.Contains(chart.Prepare(Context()).Diagnostics, item => item.Code == "cartesian.no-data");
-        var malformed = Bare().AddSeries(new ChartSeries(new ChartSeriesId("slope"), "Slope", ChartSeriesKind.Slope, new[] { new ChartPoint(1, 2) }));
+        var malformed = Bare().Series(new ChartSeries(new ChartSeriesId("slope"), "Slope", ChartSeriesKind.Slope, new[] { new ChartPoint(1, 2) }));
         Assert.Throws<InvalidOperationException>(() => malformed.Prepare(Context()));
-        var trend = Bare().AddSeries(new ChartSeries(new ChartSeriesId("trend"), "Trend", ChartSeriesKind.TrendLine,
+        var trend = Bare().Series(new ChartSeries(new ChartSeriesId("trend"), "Trend", ChartSeriesKind.TrendLine,
             new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(3, 4) }));
         Assert.Contains("exactly two", Assert.Throws<InvalidOperationException>(() => trend.Prepare(Context())).Message);
     }
@@ -107,7 +107,7 @@ public sealed class SlopeStagesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PhysicalCategoryAndSecondaryWindowsRetainEveryStageAndDetachedExports(bool horizontal) {
-        var chart = Bare().DataLabels().AddSlope("Stages", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
+        var chart = Bare().DataLabels().Slope("Stages", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
         var series = chart.Series[0].SecondaryAxis().PointLabel(1, "Middle recorded stage");
         chart.Options.SlopeOrientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         if (horizontal) chart.XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 5)).SecondaryXAxis(s => s.Bounds(0, 100));
@@ -133,7 +133,7 @@ public sealed class SlopeStagesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void VisibleCategoryFitDoesNotInventAConnectionAcrossAnExplicitStageGap(bool horizontal) {
-        var chart = Bare().AddSlope("Gaps", new[] { new ChartPoint(0, 10), new ChartPoint(1, 20), new ChartPoint(9, 80, true), new ChartPoint(10, 90) });
+        var chart = Bare().Slope("Gaps", new[] { new ChartPoint(0, 10), new ChartPoint(1, 20), new ChartPoint(9, 80, true), new ChartPoint(10, 90) });
         chart.Options.SlopeOrientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         var full = chart.Prepare(Context());
         var viewport = horizontal ? new ChartCartesianViewport(y: new ChartAxisWindow(4, 6), valueDomain: ChartValueDomain.VisibleCategories)
@@ -154,7 +154,7 @@ public sealed class SlopeStagesTests {
     public void HorizontalDatedStagesReuseTheCapturedTimeCategoryProjection() {
         var origin = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var source = new[] { new ChartPoint(origin, 10), new ChartPoint(origin.AddDays(3), 40), new ChartPoint(origin.AddDays(8), 25) };
-        var chart = Bare().AddSlope("Dated stages", source); chart.Options.SlopeOrientation = ChartOrientation.Horizontal;
+        var chart = Bare().Slope("Dated stages", source); chart.Options.SlopeOrientation = ChartOrientation.Horizontal;
         chart.Options.YAxis.Scale(ChartScaleKind.Time).Bounds(source[0].X - 1, source[2].X + 1).Reversed();
         chart.Options.XAxis.Bounds(0, 50);
         var prepared = chart.Prepare(Context()); Assert.Equal(ChartScaleKind.Time, prepared.YProjection!.Scale);
@@ -170,20 +170,20 @@ public sealed class SlopeStagesTests {
 
     [Fact]
     public void ExistingTwoValueFactoriesKeepTheirEndpointLabelsAndDefaultGeometry() {
-        var old = Bare().DataLabels().AddSlope("Legacy", 28, 64);
-        var captured = Bare().DataLabels().XLabels("Start", "End").AddSlope("Legacy", new[] { new ChartPoint(1, 28), new ChartPoint(2, 64) });
+        var old = Bare().DataLabels().Slope("Legacy", 28, 64);
+        var captured = Bare().DataLabels().XLabels("Start", "End").Slope("Legacy", new[] { new ChartPoint(1, 28), new ChartPoint(2, 64) });
         Assert.Equal(ChartOrientation.Vertical, old.Options.SlopeOrientation);
         Assert.Equal(old.Prepare(Context()).ToSvg("legacy"), captured.Prepare(Context()).ToSvg("legacy"));
-        var named = Bare().DataLabels().AddSlope("Named", 28, 64, "Before", "After");
+        var named = Bare().DataLabels().Slope("Named", 28, 64, "Before", "After");
         Assert.Equal(new[] { "Before", "After" }, named.Options.XAxis.Labels.Select(label => label.Text));
         Assert.Equal(2, named.Prepare(Context()).Scene.Nodes.Count(node => node.Role == "data-label"));
         Assert.Throws<ArgumentOutOfRangeException>(() => old.Options.SlopeOrientation = (ChartOrientation)42);
-        old.Options.SlopeOrientation = ChartOrientation.Horizontal; old.AddLine("Vertical", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        old.Options.SlopeOrientation = ChartOrientation.Horizontal; old.Line("Vertical", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         Assert.Throws<NotSupportedException>(() => old.Prepare(Context()));
     }
 
     private static Chart BareWindowClone(bool horizontal) {
-        var chart = Bare().DataLabels().AddSlope("Stages", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
+        var chart = Bare().DataLabels().Slope("Stages", new[] { new ChartPoint(1, 20), new ChartPoint(2, 45), new ChartPoint(3, 35, true), new ChartPoint(4, 70) });
         chart.Series[0].SecondaryAxis().PointLabel(1, "Middle recorded stage");
         chart.Options.SlopeOrientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         return horizontal ? chart.XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 5)).SecondaryXAxis(s => s.Bounds(0, 100))
@@ -191,7 +191,7 @@ public sealed class SlopeStagesTests {
     }
     private static IEnumerable<ChartPoint> Interrupted() { yield return new ChartPoint(1, 2); yield return new ChartPoint(2, 3); throw new InvalidOperationException("Interrupted source."); }
     private static IEnumerable<ChartPoint> Nonfinite() { yield return new ChartPoint(1, 2); yield return new ChartPoint(2, double.NaN); }
-    private static Chart Bare() => Chart.Create().Size(800, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false);
+    private static Chart Bare() => new Chart().Size(800, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false);
     internal static VisualRenderContext Context(int width = 800, ThemeMode mode = ThemeMode.Light) => new(new VisualLayoutOptions(new VisualSize(width, 400)),
         VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family), mode);
     private static XElement[] Facts(PreparedVisual prepared) => XDocument.Parse(prepared.ToSvg()).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "point").ToArray();

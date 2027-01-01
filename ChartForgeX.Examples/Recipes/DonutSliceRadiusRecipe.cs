@@ -8,8 +8,8 @@ public static class DonutSliceRadiusRecipe {
             .ObservationIds(new[] { new ChartObservationId("subscriptions"), new ChartObservationId("consulting"), new ChartObservationId("support") })
             .PointSliceRadiusRatio(0, .35).PointSliceRadiusRatio(1, .7).PointSliceRadiusRatio(2, 1);
         services.DataLabelPlacement = ChartDataLabelPlacement.Outside;
-        return Chart.Create().XLabels("Subscriptions", "Consulting", "Support").DataLabels()
+        return new Chart().XLabels("Subscriptions", "Consulting", "Support").DataLabels()
             .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent).ShowCenterLabel(false))
-            .AddSeries(services);
+            .Series(services);
     }
 }

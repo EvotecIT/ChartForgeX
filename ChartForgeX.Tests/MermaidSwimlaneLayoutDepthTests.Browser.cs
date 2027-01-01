@@ -15,7 +15,7 @@ public sealed partial class MermaidSwimlaneLayoutDepthTests {
         var fence=new MermaidVisualMarkupParser(options).Parse("```mermaid\n"+source+"\n```");Assert.False(fence.HasErrors);
         foreach(var pair in new[]{("direct",direct.Artifact!),("fence",Assert.Single(fence.Artifacts))}) {
             var artifact=pair.Item2;var name="swimlane-layout-depth-"+pair.Item1+"-"+width+"-"+dark;
-            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,1000);
+            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,1000);
             MermaidNestedSwimlaneTests.Capture(artifact,name);var output=Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
             if(!string.IsNullOrWhiteSpace(output)){Directory.CreateDirectory(output);await session.Page.ScreenshotAsync(new PageScreenshotOptions {Path=Path.Combine(output,name+".browser.png"),FullPage=true});}
             var observed=await session.Page.EvaluateAsync<JsonElement>("""

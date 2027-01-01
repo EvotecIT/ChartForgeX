@@ -73,9 +73,9 @@ public sealed class TopologyNestedHeaderSurfaceTests {
     [InlineData(false)]
     [InlineData(true)]
     public void UnauthoredSingleLineGroupsRetainTheirIncumbentCoordinatesAndThemeInk(bool dark) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 300, 16)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 300, 16)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddGroup("plain", "Plain", 32, 40, 300, 180, subtitle: "Description");
+            .Group("plain", "Plain", 32, 40, 300, 180, n => n.Subtitle("Description"));
         var prepared = chart.Prepare(Options()); var captions = Captions(prepared);
         Assert.Equal(2, captions.Length);
         Assert.Equal(chart.Theme.Resolve(chart.ThemeMode).Foreground, captions[0].Color);
@@ -138,13 +138,13 @@ public sealed class TopologyNestedHeaderSurfaceTests {
     }
 
     internal static TopologyChart Fixture(bool dark, bool translucent) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(660, 530, 16)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(660, 530, 16)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddGroup("domain", "Domain", 24, 30, 600, 440)
-            .AddGroup("orders", "Order\nrecords", 60, 125, 500, 320, subtitle: "All facts\nretained")
-            .AddNode("member", "Member", 100, 136, TopologyNodeKind.Generic, groupId: "orders", width: 80, height: 40)
-            .AddNode("outside", "Outside", 570, 490, width: 40, height: 20)
-            .AddEdge("relation", "member", "outside", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Group("domain", "Domain", 24, 30, 600, 440)
+            .Group("orders", "Order\nrecords", 60, 125, 500, 320, n => n.Subtitle("All facts\nretained"))
+            .Node("member", "Member", 100, 136, n => n.Kind(TopologyNodeKind.Generic).GroupId("orders").Width(80).Height(40))
+            .Node("outside", "Outside", 570, 490, n => n.Width(40).Height(20))
+            .Edge("relation", "member", "outside", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         chart.Groups[0].BackgroundColor = (translucent ? ChartColor.FromHex("#DCFCE7C0") : ChartColor.FromHex("#DCFCE7")); chart.Groups[0].LabelColor = ChartColor.FromHex("#14532D");
         chart.Groups[1].ParentGroupId = "domain";
         return chart;

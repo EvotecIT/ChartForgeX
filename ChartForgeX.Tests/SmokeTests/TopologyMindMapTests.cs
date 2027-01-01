@@ -46,13 +46,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutBreaksReachableCycles() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("direct-mindmap-cycle")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddNode("root", "Root", 0, 0, TopologyNodeKind.Hub, width: 220, height: 88, iconId: "cloud:cloud")
-            .AddNode("child", "Child", 0, 0, TopologyNodeKind.Application, width: 180, height: 64, iconId: "common:application")
-            .AddEdge("root-child", "root", "child")
-            .AddEdge("child-root", "child", "root")
+            .Node("root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(220).Height(88).IconId("cloud:cloud"))
+            .Node("child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(180).Height(64).IconId("common:application"))
+            .Edge("root-child", "root", "child")
+            .Edge("child-root", "child", "root")
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         var svg = chart.ToSvg(new TopologyRenderOptions().MindMapStyle().RequireResolvedIcons());
@@ -60,7 +60,7 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapRejectsExplicitLevelParentCycles() {
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddMindMap(new[] {
+        AssertThrows<ArgumentException>(() => new TopologyChart().MindMap(new[] {
             new TopologyHierarchyItem("root", "Root"),
             new TopologyHierarchyItem("cycle-a", "Cycle A", "cycle-b") { Level = 1 },
             new TopologyHierarchyItem("cycle-b", "Cycle B", "cycle-a") { Level = 2 }
@@ -68,11 +68,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutUsesMetadataParentRoot() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("metadata-parent-root")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddNode("a-child", "Child", 0, 0, TopologyNodeKind.Application, width: 160, height: 56)
-            .AddNode("z-root", "Root", 0, 0, TopologyNodeKind.Hub, width: 220, height: 88)
+            .Node("a-child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(160).Height(56))
+            .Node("z-root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(220).Height(88))
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         Node(chart, "a-child").Metadata["mindmap.parentId"] = "z-root";
@@ -85,10 +85,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapPreservesCurvedRouting() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("curved-mindmap")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("root", "Root"),
                 new TopologyHierarchyItem("child", "Child", "root")
             }, new TopologyMindMapOptions { EdgeRouting = TopologyEdgeRouting.Curved });
@@ -98,10 +98,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapMarksOnlyParentlessRoot() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("explicit-level-root")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("z-root", "Root"),
                 new TopologyHierarchyItem("a-child", "Child", "z-root") { Level = 0 }
             });
@@ -114,15 +114,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutPlacesDetachedTrees() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("direct-mindmap-forest")
             .Viewport(new TopologyViewport(760, 420, 24))
-            .AddNode("a-root", "Primary", 0, 0, TopologyNodeKind.Hub, width: 180, height: 72)
-            .AddNode("a-child", "Primary Child", 0, 0, TopologyNodeKind.Application, width: 150, height: 52)
-            .AddNode("z-root", "Detached", 0, 0, TopologyNodeKind.Service, width: 170, height: 58)
-            .AddNode("z-child", "Detached Child", 0, 0, TopologyNodeKind.Queue, width: 150, height: 52)
-            .AddEdge("a-root-child", "a-root", "a-child")
-            .AddEdge("z-root-child", "z-root", "z-child")
+            .Node("a-root", "Primary", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(180).Height(72))
+            .Node("a-child", "Primary Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(150).Height(52))
+            .Node("z-root", "Detached", 0, 0, n => n.Kind(TopologyNodeKind.Service).Width(170).Height(58))
+            .Node("z-child", "Detached Child", 0, 0, n => n.Kind(TopologyNodeKind.Queue).Width(150).Height(52))
+            .Edge("a-root-child", "a-root", "a-child")
+            .Edge("z-root-child", "z-root", "z-child")
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions().MindMapStyle());
@@ -135,16 +135,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutPlacesDetachedCycles() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("direct-mindmap-detached-cycle")
             .Viewport(new TopologyViewport(760, 420, 24))
-            .AddNode("root", "Root", 0, 0, TopologyNodeKind.Hub, width: 180, height: 72)
-            .AddNode("child", "Child", 0, 0, TopologyNodeKind.Application, width: 150, height: 52)
-            .AddNode("cycle-a", "Cycle A", 0, 0, TopologyNodeKind.Service, width: 150, height: 52)
-            .AddNode("cycle-b", "Cycle B", 0, 0, TopologyNodeKind.Queue, width: 150, height: 52)
-            .AddEdge("root-child", "root", "child")
-            .AddEdge("cycle-a-b", "cycle-a", "cycle-b")
-            .AddEdge("cycle-b-a", "cycle-b", "cycle-a")
+            .Node("root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(180).Height(72))
+            .Node("child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(150).Height(52))
+            .Node("cycle-a", "Cycle A", 0, 0, n => n.Kind(TopologyNodeKind.Service).Width(150).Height(52))
+            .Node("cycle-b", "Cycle B", 0, 0, n => n.Kind(TopologyNodeKind.Queue).Width(150).Height(52))
+            .Edge("root-child", "root", "child")
+            .Edge("cycle-a-b", "cycle-a", "cycle-b")
+            .Edge("cycle-b-a", "cycle-b", "cycle-a")
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions().MindMapStyle());
@@ -155,12 +155,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutFallsBackFromStaleParentMetadata() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("stale-parent-metadata")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddNode("root", "Root", 0, 0, TopologyNodeKind.Hub, width: 220, height: 88)
-            .AddNode("child", "Child", 0, 0, TopologyNodeKind.Application, width: 160, height: 56)
-            .AddEdge("root-child", "root", "child")
+            .Node("root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(220).Height(88))
+            .Node("child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(160).Height(56))
+            .Edge("root-child", "root", "child")
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         Node(chart, "child").Metadata["mindmap.parentId"] = "missing-parent";
@@ -173,12 +173,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutKeepsMetadataRootWithCrossLinks() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("metadata-root-cross-link")
             .Viewport(new TopologyViewport(640, 360, 24))
-            .AddNode("a-child", "Child", 0, 0, TopologyNodeKind.Application, width: 160, height: 56)
-            .AddNode("z-root", "Root", 0, 0, TopologyNodeKind.Hub, width: 220, height: 88)
-            .AddEdge("child-root-cross-link", "a-child", "z-root")
+            .Node("a-child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(160).Height(56))
+            .Node("z-root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(220).Height(88))
+            .Edge("child-root-cross-link", "a-child", "z-root")
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         Node(chart, "a-child").Metadata["mindmap.parentId"] = "z-root";
@@ -191,12 +191,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapDirectLayoutPrefersMetadataRootBeforeDetachedNodes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("metadata-root-before-detached")
             .Viewport(new TopologyViewport(760, 420, 24))
-            .AddNode("a-detached", "Detached", 0, 0, TopologyNodeKind.Service, width: 150, height: 52)
-            .AddNode("b-child", "Child", 0, 0, TopologyNodeKind.Application, width: 150, height: 52)
-            .AddNode("z-root", "Root", 0, 0, TopologyNodeKind.Cloud, width: 220, height: 88)
+            .Node("a-detached", "Detached", 0, 0, n => n.Kind(TopologyNodeKind.Service).Width(150).Height(52))
+            .Node("b-child", "Child", 0, 0, n => n.Kind(TopologyNodeKind.Application).Width(150).Height(52))
+            .Node("z-root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Cloud).Width(220).Height(88))
             .LayoutMode(TopologyLayoutMode.MindMap);
 
         Node(chart, "b-child").Metadata["mindmap.parentId"] = "z-root";
@@ -209,10 +209,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapBuilderPreservesValidatedHierarchyMetadata() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("validated-mindmap-metadata")
             .Viewport(new TopologyViewport(720, 420, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("z-root", "Root"),
                 new TopologyHierarchyItem("b-parent", "Other Parent", "z-root"),
                 new TopologyHierarchyItem("a-child", "Child", "z-root") { Level = 2 }
@@ -232,10 +232,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapBuilderStylesParentlessRootAsRoot() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("positive-level-root")
             .Viewport(new TopologyViewport(720, 420, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("root", "Root") { Level = 2 },
                 new TopologyHierarchyItem("child", "Child", "root") { Level = 3 }
             }, new TopologyMindMapOptions {
@@ -254,11 +254,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapCenterBannerClampsNarrowViewportWidth() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("narrow-banner")
             .Title("Narrow")
             .Viewport(new TopologyViewport(120, 180, 80))
-            .AddNode("root", "Root", 0, 0, TopologyNodeKind.Hub, width: 64, height: 42);
+            .Node("root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(64).Height(42));
 
         var options = new TopologyRenderOptions { HeaderStyle = TopologyHeaderStyle.CenterBanner, IncludeLegend = false };
         var svg = chart.ToSvg(options);
@@ -268,16 +268,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapInfersReverseSameBranchPortsFromPositions() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("reverse-branch-link")
             .Viewport(new TopologyViewport(760, 420, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("root", "Root"),
                 new TopologyHierarchyItem("parent", "Parent", "root").Metadata("mindmap.side", "left"),
                 new TopologyHierarchyItem("child", "Child", "parent")
             });
 
-        chart.AddEdge("child-parent-back", "child", "parent");
+        chart.Edge("child-parent-back", "child", "parent");
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions().MindMapStyle());
         var parent = Node(prepared, "parent");
@@ -288,17 +288,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMindMapRequiresOneRoot() {
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddMindMap(new[] {
+        AssertThrows<ArgumentException>(() => new TopologyChart().MindMap(new[] {
             new TopologyHierarchyItem("one", "One"),
             new TopologyHierarchyItem("two", "Two")
         }), "Mind-map builder should reject multiple root nodes because centered mind maps need one root.");
     }
 
     private static void TopologyRequiredIconsRejectMissingMindMapIcons() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("strict-mindmap-icons")
             .Viewport(new TopologyViewport(720, 420, 24))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("root", "Root") { IconId = "cloud:cloud" },
                 new TopologyHierarchyItem("missing", "Missing Icon", "root") { IconId = "microsoft-entra:not-real" }
             });
@@ -314,11 +314,11 @@ internal static partial class SmokeTests {
     }
 
     private static TopologyChart BuildMindMapFixture() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("entra-mind-map")
             .Title("Microsoft Entra Mind Map")
             .Viewport(new TopologyViewport(980, 560, 28))
-            .AddMindMap(new[] {
+            .MindMap(new[] {
                 new TopologyHierarchyItem("entra", "Microsoft Entra") { IconId = "cloud:cloud", Kind = TopologyNodeKind.Cloud, Status = TopologyHealthStatus.Healthy, Color = ChartColor.FromHex("#34489A") },
                 new TopologyHierarchyItem("users", "Users", "entra") { IconId = "people:person", Kind = TopologyNodeKind.Person, Status = TopologyHealthStatus.Healthy }.Metadata("mindmap.side", "right").Metadata("mindmap.order", "10"),
                 new TopologyHierarchyItem("groups", "Groups", "entra") { IconId = "people:team", Kind = TopologyNodeKind.Team, Status = TopologyHealthStatus.Healthy }.Metadata("mindmap.side", "right").Metadata("mindmap.order", "20"),

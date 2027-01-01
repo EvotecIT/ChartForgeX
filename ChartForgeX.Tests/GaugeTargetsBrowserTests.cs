@@ -25,14 +25,14 @@ public sealed class GaugeTargetsBrowserTests {
         var reading = new ChartGaugeValue(81.75, targets: new[] { new ChartGaugeTarget(72.5, "Minimum <safe>"), new ChartGaugeTarget(91.25) });
         var series = ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness", reading)
             .ObservationId(0, new ChartObservationId("reading"));
-        var chart = Chart.Create().Size(customFormatter ? 340 : 640, 360).Legend(false)
+        var chart = new Chart().Size(customFormatter ? 340 : 640, 360).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(customFormatter ? ThemeMode.Dark : ThemeMode.Light)
-            .Title("Measured readiness").AddSeries(series).Gauge(options => options.Form = form);
+            .Title("Measured readiness").Series(series).Gauge(options => options.Form = form);
         if (customFormatter) chart.FormatValuesBy(value => "Reading " + value.ToString("0.00", culture));
         else chart.ValueFormat(ChartValueFormat.Number("0.00", culture));
         if (customFormatter) chart.Labels(labels => labels.Target = "Objectif");
         var expected = customFormatter ? new[] { "Reading 72,50", "Reading 91,25" } : new[] { "72,50", "91,25" };
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.PinOnSelect = false;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation;

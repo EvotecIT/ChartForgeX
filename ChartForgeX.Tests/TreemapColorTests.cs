@@ -14,7 +14,7 @@ public sealed class TreemapColorTests {
     private static readonly ChartColor Red = ChartColor.FromRgb(255, 0, 0);
     private static readonly ChartColor Blue = ChartColor.FromRgb(0, 0, 255);
     private static readonly ChartColor Missing = ChartColor.FromRgb(13, 47, 81);
-    private static Chart Colored(double multiplier = 1, bool reverseColors = false) => Chart.Create().DataLabels(false).AddTreemap("Sizes", new[] {
+    private static Chart Colored(double multiplier = 1, bool reverseColors = false) => new Chart().DataLabels(false).Treemap("Sizes", new[] {
         new ChartHierarchyItem("a", "A", value: 9 * multiplier, colorValue: reverseColors ? 20 : 10),
         new ChartHierarchyItem("b", "B", value: 1 * multiplier, colorValue: reverseColors ? 10 : 20),
         new ChartHierarchyItem("missing", "Missing", value: 2 * multiplier)
@@ -42,7 +42,7 @@ public sealed class TreemapColorTests {
     [InlineData(false)]
     [InlineData(true)]
     public void GroupsWithoutColorValuesAreContainersWhileAnUncoloredLeafIsMissingData(bool uncoloredLeaf) {
-        var chart = Chart.Create().Size(720, 460).AddTreemap("Work", new[] {
+        var chart = new Chart().Size(720, 460).Treemap("Work", new[] {
             new ChartHierarchyItem("south", "South"), new ChartHierarchyItem("north", "North"),
             new ChartHierarchyItem("support", "Support", "south", 22, 6), new ChartHierarchyItem("field", "Field", "south", 15, -4),
             new ChartHierarchyItem("platform", "Platform", "north", 18, uncoloredLeaf ? null : 2)
@@ -55,7 +55,7 @@ public sealed class TreemapColorTests {
 
     [Fact]
     public void ADivergingMidpointCaptionSitsUnderItsValueBetweenTheEndCaptions() {
-        var chart = Chart.Create().Size(800, 440).AddTreemap("Work", new[] {
+        var chart = new Chart().Size(800, 440).Treemap("Work", new[] {
             new ChartHierarchyItem("a", "A", value: 6, colorValue: -10), new ChartHierarchyItem("b", "B", value: 4, colorValue: 15)
         }).Treemap(options => options.ColorScale = ChartColorScale.Diverging(Red, ChartColor.White, Blue, 0)
             .WithLabels("Decrease", "No change", "Increase"));
@@ -102,7 +102,7 @@ public sealed class TreemapColorTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void NodeStateWithoutColorScaleUsesSharedPaintAndExplicitOverrides(ThemeMode mode) {
-        var chart = Chart.Create().DataLabels(false).AddTreemap("States", new[] {
+        var chart = new Chart().DataLabels(false).Treemap("States", new[] {
             new ChartHierarchyItem("a", "Same", value: 9), new ChartHierarchyItem("b", "Same", value: 1)
         });
         chart.Series[0].StateRole = ChartSeriesState.Warning;
@@ -128,7 +128,7 @@ public sealed class TreemapColorTests {
             ChartColorScale.Sequential(Red, Blue).WithValueRange(0, 100).WithNoDataColor(Missing),
             ChartColorScale.Discrete(new[] { new ChartColorBand(50, Red, "Lower"), new ChartColorBand(null, Blue, "Upper") }).WithNoDataColor(Missing)
         }) {
-            var chart = Chart.Create().DataLabels(false).AddTreemap("Colors", new[] {
+            var chart = new Chart().DataLabels(false).Treemap("Colors", new[] {
                 new ChartHierarchyItem("low", "Low", value: 9, colorValue: 0), new ChartHierarchyItem("high", "High", value: 1, colorValue: 100), new ChartHierarchyItem("missing", "Missing", value: 2)
             }).Treemap(options => { options.Gap = 0; options.ColorScale = scale; });
             var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(720, 460)), themeMode: mode, frame: new VisualFrame(showLegend: true)));
@@ -153,7 +153,7 @@ public sealed class TreemapColorTests {
 
     [Fact]
     public void BoundaryEqualitySelectsNextBandAndPointPaintOverridesRemainExplicit() {
-        var chart = Chart.Create().DataLabels(false).AddTreemap("Bands", new[] {
+        var chart = new Chart().DataLabels(false).Treemap("Bands", new[] {
             new ChartHierarchyItem("before", "Before", value: 4, colorValue: 49), new ChartHierarchyItem("boundary", "Boundary", value: 2, colorValue: 50), new ChartHierarchyItem("override", "Override", value: 3, colorValue: 100)
         }).Treemap(options => options.ColorScale = ChartColorScale.Discrete(new[] { new ChartColorBand(50, Red, "Low"), new ChartColorBand(null, Blue, "High") }));
         chart.Series[0].PointColor(2, Missing); chart.Series[0].PointFillPattern(2, ChartFillPattern.Crosshatch);
@@ -165,7 +165,7 @@ public sealed class TreemapColorTests {
 
     [Fact]
     public void AllMissingColorsDoNotInventAnObservedZeroDomain() {
-        var chart = Chart.Create().DataLabels(false).AddTreemap("Unknown", new[] { new ChartHierarchyItem("a", "A", value: 2) })
+        var chart = new Chart().DataLabels(false).Treemap("Unknown", new[] { new ChartHierarchyItem("a", "A", value: 2) })
             .Treemap(options => options.ColorScale = ChartColorScale.Sequential(Red, Blue).WithNoDataColor(Missing));
         var prepared = Prepare(chart, true); var xml = XDocument.Parse(prepared.ToSvg()); var node = Assert.Single(Targets(prepared));
         Assert.Equal(Missing.ToCss(), (string?)OwnMark(node).Attribute("fill")); Assert.Null(node.Attribute("data-cfx-color-value"));
@@ -177,7 +177,7 @@ public sealed class TreemapColorTests {
 
     [Fact]
     public void DefaultColorDomainIncludesAuthoredGroupColorWithoutAggregatingChildColors() {
-        var chart = Chart.Create().AddTreemap("Color", new[] {
+        var chart = new Chart().Treemap("Color", new[] {
             new ChartHierarchyItem("group", "Group", colorValue: -10), new ChartHierarchyItem("one", "One", "group", 100, 5), new ChartHierarchyItem("two", "Two", "group", 300, 15)
         });
         var prepared = Prepare(chart, true); var xml = XDocument.Parse(prepared.ToSvg());
@@ -189,7 +189,7 @@ public sealed class TreemapColorTests {
 
     [Fact]
     public void LeafLegendAndSpacingOptionsUseCurrentItemFacts() {
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).AddTreemap("Leaves", new[] {
+        var chart = new Chart().Legend(l => l.ShowPoints()).Treemap("Leaves", new[] {
             new ChartHierarchyItem("group", "Group"), new ChartHierarchyItem("first", "Support", "group", 1), new ChartHierarchyItem("second", "Support", "group", 2)
         });
         chart.Series[0].PointColor(1, Red); chart.Series[0].PointColor(2, Blue);

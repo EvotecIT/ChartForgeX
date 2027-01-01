@@ -13,17 +13,17 @@ public sealed class FlowArtifactLayoutTests {
     [InlineData(FlowArtifactDirection.TopToBottom)]
     [InlineData(FlowArtifactDirection.BottomToTop)]
     public void OrderedFlowLanesStayDisjointAndContainTheirStepsWithDirectionalBranchRoutes(FlowArtifactDirection direction) {
-        var flow = FlowArtifact.Create("lane-flow").Width(900).Height(600).Padding(24).Title("Assessment workflow")
-            .AddLane("service", "Service").AddLane("review", "Review")
-            .AddStep("z-start", "Request received", FlowArtifactStepKind.Start, "service")
-            .AddStep("y-check", "Automatic checks pass?", FlowArtifactStepKind.Decision, "service")
-            .AddStep("x-review", "Review observations", FlowArtifactStepKind.Process, "review")
-            .AddStep("a-end", "Assessment complete", FlowArtifactStepKind.End, "service")
-            .AddConnector("z-start", "y-check", "Evaluate")
-            .AddConnector("y-check", "x-review", "Review required")
-            .AddConnector("y-check", "a-end", "Passed")
-            .AddConnector("x-review", "a-end", "Accepted")
-            .AddConnector("x-review", "y-check", "Retry", FlowArtifactConnectorKind.Retry);
+        var flow = new FlowArtifact("lane-flow").Width(900).Height(600).Padding(24).Title("Assessment workflow")
+            .Lane("service", "Service").Lane("review", "Review")
+            .Step("z-start", "Request received", FlowArtifactStepKind.Start, "service")
+            .Step("y-check", "Automatic checks pass?", FlowArtifactStepKind.Decision, "service")
+            .Step("x-review", "Review observations", FlowArtifactStepKind.Process, "review")
+            .Step("a-end", "Assessment complete", FlowArtifactStepKind.End, "service")
+            .Connector("z-start", "y-check", "Evaluate")
+            .Connector("y-check", "x-review", "Review required")
+            .Connector("y-check", "a-end", "Passed")
+            .Connector("x-review", "a-end", "Accepted")
+            .Connector("x-review", "y-check", "Retry", FlowArtifactConnectorKind.Retry);
         flow.Direction = direction;
         flow.UpdateStep("x-review", step => { step.Width = 150; step.Metadata["source.fact"] = "Retain source"; });
         var before = flow.ToVisualArtifact().ToInterchangeJson();
@@ -58,12 +58,12 @@ public sealed class FlowArtifactLayoutTests {
 
     [Fact]
     public void FlowWithoutLanesStillUsesDeclaredStepOrderAndExplicitAlternativeModesRemainAvailable() {
-        var flow = FlowArtifact.Create("ordered-flow").Width(600).Height(260).Padding(24)
-            .AddStep("z-start", "Start", FlowArtifactStepKind.Start).AddStep("a-end", "End", FlowArtifactStepKind.End)
-            .AddConnector("z-start", "a-end");
+        var flow = new FlowArtifact("ordered-flow").Width(600).Height(260).Padding(24)
+            .Step("z-start", "Start", FlowArtifactStepKind.Start).Step("a-end", "End", FlowArtifactStepKind.End)
+            .Connector("z-start", "a-end");
         var prepared = flow.Prepare(VisualExportRequest.ForFlow(flow).Context);
         Assert.True(prepared.SemanticInterchange!.Nodes[0].X < prepared.SemanticInterchange.Nodes[1].X);
-        flow.AddLane("lane", "Lane"); flow.LayoutMode = FlowArtifactLayoutMode.Dense;
+        flow.Lane("lane", "Lane"); flow.LayoutMode = FlowArtifactLayoutMode.Dense;
         Assert.Equal(TopologyLayoutMode.DenseGrouped, flow.ToTopologyChart().LayoutMode);
         flow.LayoutMode = FlowArtifactLayoutMode.Force;
         Assert.Equal(TopologyLayoutMode.ForceDirected, flow.ToTopologyChart().LayoutMode);

@@ -15,11 +15,11 @@ public sealed class SpecialtyEmptyLifecycleTests {
     [InlineData(ChartSeriesKind.WordCloud, "specialty.no-data", "word-cloud-term")]
     public void EmptyFactoriesPrepareWithoutInventedObservationsThenRefillTheSameHandle(ChartSeriesKind kind, string diagnostic, string role) {
         var chart = kind switch {
-            ChartSeriesKind.ProgressRing => Chart.Create().AddProgressRing("Items", Array.Empty<ChartPoint>()),
-            ChartSeriesKind.LayeredRadial => Chart.Create().AddLayeredRadial("Items", Array.Empty<ChartRadialLayer>()),
-            ChartSeriesKind.ProgressBar => Chart.Create().AddProgressBars("Items", Array.Empty<ChartProgressItem>(), maximum: 200),
-            ChartSeriesKind.Pictorial => Chart.Create().AddPictorial("Items", Array.Empty<ChartPictorialItem>(), ChartPictorialShape.Star),
-            _ => Chart.Create().AddWordCloud("Items", Array.Empty<ChartWordCloudItem>())
+            ChartSeriesKind.ProgressRing => new Chart().ProgressRing("Items", Array.Empty<ChartPoint>()),
+            ChartSeriesKind.LayeredRadial => new Chart().LayeredRadial("Items", Array.Empty<ChartRadialLayer>()),
+            ChartSeriesKind.ProgressBar => new Chart().ProgressBars("Items", Array.Empty<ChartProgressItem>(), maximum: 200),
+            ChartSeriesKind.Pictorial => new Chart().Pictorial("Items", Array.Empty<ChartPictorialItem>(), ChartPictorialShape.Star),
+            _ => new Chart().WordCloud("Items", Array.Empty<ChartWordCloudItem>())
         };
         chart.Size(400, 300).ShowHeader(false).Legend(false);
         var series = Assert.Single(chart.Series); var id = series.Id;

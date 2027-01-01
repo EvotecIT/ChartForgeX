@@ -1,0 +1,1579 @@
+# Public API of ChartForgeX.Mermaid, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Mermaid.MermaidAgentflowDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidAgentflowDocument..ctor()
+ChartForgeX.Mermaid.MermaidAgentflowDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidAgentflowEdge> Edges { get; }
+ChartForgeX.Mermaid.MermaidAgentflowDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidAgentflowFlow> Flows { get; }
+ChartForgeX.Mermaid.MermaidAgentflowDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidAgentflowNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidAgentflowDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidAgentflowDocument.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidAgentflowEdge..ctor(System.String id, System.String sourceId, System.String targetId, ChartForgeX.Mermaid.MermaidAgentflowEdgeKind kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidAgentflowEdge.ChartForgeX.Mermaid.MermaidAgentflowEdgeKind Kind { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Mermaid.MermaidMetadataValue> Metadata { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.String SourceId { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.String TargetId { get; }
+ChartForgeX.Mermaid.MermaidAgentflowEdge.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowEdgeKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidAgentflowEdgeKind.const ChartForgeX.Mermaid.MermaidAgentflowEdgeKind Failure = 2
+ChartForgeX.Mermaid.MermaidAgentflowEdgeKind.const ChartForgeX.Mermaid.MermaidAgentflowEdgeKind Reference = 1
+ChartForgeX.Mermaid.MermaidAgentflowEdgeKind.const ChartForgeX.Mermaid.MermaidAgentflowEdgeKind Sequence = 0
+ChartForgeX.Mermaid.MermaidAgentflowFlow : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidAgentflowFlow..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.Boolean Collapsed { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Mermaid.MermaidMetadataValue> Metadata { get; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowFlow.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidAgentflowNode..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.Boolean IsConnector { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.Boolean IsGlobal { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Mermaid.MermaidMetadataValue> Metadata { get; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.String Shape { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowNode.System.String? ParentFlowId { get; set; }
+ChartForgeX.Mermaid.MermaidAgentflowRendering : static class
+ChartForgeX.Mermaid.MermaidAgentflowRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidAgentflowDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidAgentflowRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidAgentflowDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidAgentflowRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidAgentflowDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidAgentflowRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidAgentflowDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidArchitectureAlignment : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidArchitectureAlignment..ctor(ChartForgeX.Topology.TopologyAlignmentKind kind, System.Collections.Generic.IEnumerable<System.String> members, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidArchitectureAlignment.ChartForgeX.Topology.TopologyAlignmentKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureAlignment.System.Collections.Generic.List<System.String> Members { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidArchitectureDocument..ctor()
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidArchitectureAlignment> Alignments { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidArchitectureEdge> Edges { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidArchitectureGroup> Groups { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidArchitectureJunction> Junctions { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidArchitectureService> Services { get; }
+ChartForgeX.Mermaid.MermaidArchitectureDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidArchitectureEdge : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidArchitectureEdge..ctor(ChartForgeX.Mermaid.MermaidArchitectureEndpoint left, ChartForgeX.Mermaid.MermaidArchitectureEndpoint right, System.String edgeOperator, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidArchitectureEdge.ChartForgeX.Mermaid.MermaidArchitectureEndpoint Left { get; }
+ChartForgeX.Mermaid.MermaidArchitectureEdge.ChartForgeX.Mermaid.MermaidArchitectureEndpoint Right { get; }
+ChartForgeX.Mermaid.MermaidArchitectureEdge.System.String Operator { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureEdge.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureEndpoint : sealed class
+ChartForgeX.Mermaid.MermaidArchitectureEndpoint..ctor(System.String id)
+ChartForgeX.Mermaid.MermaidArchitectureEndpoint.System.Boolean GroupBoundary { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureEndpoint.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureEndpoint.System.String? Side { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureGroup : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidArchitectureGroup..ctor(System.String id, System.String title, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidArchitectureGroup.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureGroup.System.String Title { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureGroup.System.String? Icon { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureGroup.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureJunction : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidArchitectureJunction..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidArchitectureJunction.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureJunction.System.String? GroupId { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureRendering : static class
+ChartForgeX.Mermaid.MermaidArchitectureRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidArchitectureDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidArchitectureRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidArchitectureDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidArchitectureRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidArchitectureDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidArchitectureRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidArchitectureDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidArchitectureService : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidArchitectureService..ctor(System.String id, System.String title, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidArchitectureService.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureService.System.String Title { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureService.System.String? GroupId { get; set; }
+ChartForgeX.Mermaid.MermaidArchitectureService.System.String? Icon { get; set; }
+ChartForgeX.Mermaid.MermaidAstNode : abstract class
+ChartForgeX.Mermaid.MermaidAstNode.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidAstNode.protected .ctor(ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidBlockDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidBlockDocument..ctor()
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Boolean AutoColumns { get; set; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidBlockEdge> Edges { get; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidBlockItem> Items { get; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.Nullable<System.Int32> Columns { get; set; }
+ChartForgeX.Mermaid.MermaidBlockDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidBlockEdge : sealed class
+ChartForgeX.Mermaid.MermaidBlockEdge..ctor(System.String sourceId, System.String targetId, System.String label, System.Boolean directed, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidBlockEdge.ChartForgeX.Core.ChartStrokeStyle? Stroke { get; set; }
+ChartForgeX.Mermaid.MermaidBlockEdge.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidBlockEdge.System.Boolean Directed { get; }
+ChartForgeX.Mermaid.MermaidBlockEdge.System.Boolean Visible { get; set; }
+ChartForgeX.Mermaid.MermaidBlockEdge.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidBlockEdge.System.String SourceId { get; set; }
+ChartForgeX.Mermaid.MermaidBlockEdge.System.String TargetId { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem : sealed class
+ChartForgeX.Mermaid.MermaidBlockItem..ctor(System.String id, System.String label, System.Int32 columnSpan, ChartForgeX.VisualBlocks.BlockLayoutShape shape, System.Boolean isSpace, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidBlockItem.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.ChartForgeX.VisualBlocks.BlockLayoutArrowDirections ArrowDirections { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.ChartForgeX.VisualBlocks.BlockLayoutShape Shape { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Boolean AutoColumns { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Boolean IsComposite { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Boolean IsSpace { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Int32 ColumnSpan { get; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.Nullable<System.Int32> Columns { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidBlockItem.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidBlockRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidBlockRenderOptions.System.Boolean ShowEdges { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRenderOptions.System.Int32 Columns { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidBlockRendering : static class
+ChartForgeX.Mermaid.MermaidBlockRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidBlockDocument document, ChartForgeX.Mermaid.MermaidBlockRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidBlockRendering.static ChartForgeX.VisualBlocks.BlockLayoutBlock ToBlockLayoutBlock(ChartForgeX.Mermaid.MermaidBlockDocument document, ChartForgeX.Mermaid.MermaidBlockRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidBlockRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidBlockDocument document, ChartForgeX.Mermaid.MermaidBlockRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidBlockRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidBlockDocument document, ChartForgeX.Mermaid.MermaidBlockRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidC4Boundary : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidC4Boundary..ctor(System.String id, System.String label, System.String kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String Kind { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Description { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? LegendSprite { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? LegendText { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Link { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Shape { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Sprite { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Tags { get; set; }
+ChartForgeX.Mermaid.MermaidC4Boundary.System.String? Type { get; set; }
+ChartForgeX.Mermaid.MermaidC4Document : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidC4Document..ctor()
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidC4Boundary> Boundaries { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidC4Element> Elements { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidC4Relationship> Relationships { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidC4RelationshipStyle> RelationshipStyles { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> RetainedStatements { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ElementStyles { get; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Nullable<System.Int32> MaximumBoundariesPerRow { get; set; }
+ChartForgeX.Mermaid.MermaidC4Document.System.Nullable<System.Int32> MaximumShapesPerRow { get; set; }
+ChartForgeX.Mermaid.MermaidC4Document.System.String DiagramType { get; set; }
+ChartForgeX.Mermaid.MermaidC4Document.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidC4Document.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidC4Element..ctor(System.String alias, System.String label, System.String kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidC4Element.System.String Alias { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String Kind { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? BoundaryId { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Description { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? LegendSprite { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? LegendText { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Link { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Shape { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Sprite { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Tags { get; set; }
+ChartForgeX.Mermaid.MermaidC4Element.System.String? Technology { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidC4Relationship..ctor(System.String sourceAlias, System.String targetAlias, System.String kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String Kind { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String SourceAlias { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String TargetAlias { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String? AuthoredIndex { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String? Link { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String? Tags { get; set; }
+ChartForgeX.Mermaid.MermaidC4Relationship.System.String? Technology { get; set; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle..ctor(System.String sourceAlias, System.String targetAlias, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.Nullable<System.Double> OffsetX { get; set; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.Nullable<System.Double> OffsetY { get; set; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.String SourceAlias { get; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.String TargetAlias { get; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.String? LineColor { get; set; }
+ChartForgeX.Mermaid.MermaidC4RelationshipStyle.System.String? TextColor { get; set; }
+ChartForgeX.Mermaid.MermaidC4Rendering : static class
+ChartForgeX.Mermaid.MermaidC4Rendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidC4Document document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidC4Rendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidC4Document document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidC4Rendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidC4Document document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidC4Rendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidC4Document document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidClassDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidClassDocument..ctor()
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidClassNamespace> Namespaces { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidClassNode> Classes { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidClassRelationship> Relationships { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidClassStyleStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDiagramNote> Notes { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidClassDocument.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidClassMember : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidClassMember..ctor(System.String text, System.Boolean method, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidClassMember.System.Boolean IsAbstract { get; }
+ChartForgeX.Mermaid.MermaidClassMember.System.Boolean IsMethod { get; }
+ChartForgeX.Mermaid.MermaidClassMember.System.Boolean IsStatic { get; }
+ChartForgeX.Mermaid.MermaidClassMember.System.Nullable<System.Char> Visibility { get; }
+ChartForgeX.Mermaid.MermaidClassMember.System.String DisplayText { get; }
+ChartForgeX.Mermaid.MermaidClassMember.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidClassNamespace : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidClassNamespace..ctor(System.String id, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidClassNamespace.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidClassNamespace.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidClassNamespace.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidClassNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidClassNode..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidClassNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidClassNode.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidClassMember> Members { get; }
+ChartForgeX.Mermaid.MermaidClassNode.System.Collections.Generic.List<System.String> Annotations { get; }
+ChartForgeX.Mermaid.MermaidClassNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidClassNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidClassNode.System.String? Href { get; set; }
+ChartForgeX.Mermaid.MermaidClassNode.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidClassNode.System.String? Namespace { get; set; }
+ChartForgeX.Mermaid.MermaidClassNode.System.String? Tooltip { get; set; }
+ChartForgeX.Mermaid.MermaidClassRelationship : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidClassRelationship..ctor(System.String sourceId, System.String targetId, System.String connector, System.String? label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidClassRelationship.System.Boolean SourceIsInterface { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.Boolean TargetIsInterface { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String Connector { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String SourceId { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String TargetId { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String? Label { get; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String? SourceMultiplicity { get; set; }
+ChartForgeX.Mermaid.MermaidClassRelationship.System.String? TargetMultiplicity { get; set; }
+ChartForgeX.Mermaid.MermaidClassStyleStatement : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidClassStyleStatement..ctor(System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidClassStyleStatement.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidConfigurationSetting : sealed class
+ChartForgeX.Mermaid.MermaidConfigurationSetting.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidConfigurationSetting.System.Boolean IsString { get; }
+ChartForgeX.Mermaid.MermaidConfigurationSetting.System.String Path { get; }
+ChartForgeX.Mermaid.MermaidConfigurationSetting.System.String? Value { get; }
+ChartForgeX.Mermaid.MermaidCynefinDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidCynefinDocument..ctor()
+ChartForgeX.Mermaid.MermaidCynefinDocument.System.Collections.Generic.Dictionary<System.String, System.Collections.Generic.List<System.String>> Domains { get; }
+ChartForgeX.Mermaid.MermaidCynefinDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidFlowchartEdge> Transitions { get; }
+ChartForgeX.Mermaid.MermaidCynefinDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidCynefinRendering : static class
+ChartForgeX.Mermaid.MermaidCynefinRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidCynefinDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidCynefinRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidCynefinDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidDiagnostic : sealed class
+ChartForgeX.Mermaid.MermaidDiagnostic..ctor()
+ChartForgeX.Mermaid.MermaidDiagnostic.ChartForgeX.Diagnostics.VisualDiagnosticSeverity Severity { get; set; }
+ChartForgeX.Mermaid.MermaidDiagnostic.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; set; }
+ChartForgeX.Mermaid.MermaidDiagnostic.System.String Code { get; set; }
+ChartForgeX.Mermaid.MermaidDiagnostic.System.String Message { get; set; }
+ChartForgeX.Mermaid.MermaidDiagnosticCodes : static class
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String ApproximateMapping = "CFXM009"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String ConversionFailed = "CFXM004"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String DiagnosticOnlyDiagram = "CFXM002"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String InvalidConfiguration = "CFXM006"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String InvalidStatement = "CFXM008"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String RejectedWarning = "CFXM011"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String ResourceLimitExceeded = "CFXM010"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String UnknownDiagram = "CFXM001"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String UnsupportedConfiguration = "CFXM005"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String UnsupportedLayout = "CFXM003"
+ChartForgeX.Mermaid.MermaidDiagnosticCodes.const System.String UnsupportedStatement = "CFXM007"
+ChartForgeX.Mermaid.MermaidDiagramKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Agentflow = 32
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Architecture = 18
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Block = 16
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind C4 = 22
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Class = 3
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Cynefin = 31
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind EntityRelationship = 5
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind EventModeling = 26
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Flowchart = 1
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Gantt = 6
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind GitGraph = 9
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Ishikawa = 24
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Journey = 8
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Kanban = 19
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind MindMap = 10
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Packet = 17
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Pie = 7
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Quadrant = 13
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Radar = 20
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Railroad = 33
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Requirement = 12
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Sankey = 14
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Sequence = 2
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind State = 4
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Swimlane = 29
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Timeline = 11
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind TreeView = 27
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Treemap = 21
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Unknown = 0
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind UseCase = 30
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Venn = 23
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind Wardley = 25
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind XYChart = 15
+ChartForgeX.Mermaid.MermaidDiagramKind.const ChartForgeX.Mermaid.MermaidDiagramKind ZenUml = 28
+ChartForgeX.Mermaid.MermaidDiagramNote : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidDiagramNote..ctor(System.String text, System.String? nodeId, System.Boolean leftOfNode, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidDiagramNote..ctor(System.String text, System.String? nodeId, System.Boolean leftOfNode, ChartForgeX.Mermaid.MermaidSourceSpan span, System.String? id)
+ChartForgeX.Mermaid.MermaidDiagramNote.System.Boolean LeftOfNode { get; }
+ChartForgeX.Mermaid.MermaidDiagramNote.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidDiagramNote.System.String? Id { get; }
+ChartForgeX.Mermaid.MermaidDiagramNote.System.String? NodeId { get; }
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions : abstract class
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.ChartForgeX.Mermaid.MermaidDiagramRenderOptions Clone()
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.ChartForgeX.Mermaid.MermaidPresentationOptions? Presentation { get; set; }
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.System.String? Id { get; set; }
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.System.String? Subtitle { get; set; }
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidDiagramRenderOptions.protected .ctor()
+ChartForgeX.Mermaid.MermaidDirective : sealed class
+ChartForgeX.Mermaid.MermaidDirective..ctor(System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidDirective.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; set; }
+ChartForgeX.Mermaid.MermaidDirective.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidDocument : class
+ChartForgeX.Mermaid.MermaidDocument..ctor()
+ChartForgeX.Mermaid.MermaidDocument.ChartForgeX.Accessibility.VisualAccessibility Accessibility { get; }
+ChartForgeX.Mermaid.MermaidDocument.ChartForgeX.Mermaid.MermaidDiagramKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidDocument.ChartForgeX.Mermaid.MermaidSourceConfiguration Configuration { get; }
+ChartForgeX.Mermaid.MermaidDocument.ChartForgeX.Mermaid.MermaidSourceSpan HeaderSpan { get; set; }
+ChartForgeX.Mermaid.MermaidDocument.System.Boolean IsDiagnosticOnly { get; }
+ChartForgeX.Mermaid.MermaidDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDirective> Directives { get; }
+ChartForgeX.Mermaid.MermaidDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> RawStatements { get; }
+ChartForgeX.Mermaid.MermaidDocument.System.String Header { get; set; }
+ChartForgeX.Mermaid.MermaidDocument.System.String SourceText { get; set; }
+ChartForgeX.Mermaid.MermaidDocument.System.String? FrontMatter { get; set; }
+ChartForgeX.Mermaid.MermaidDocument.System.String? Theme { get; set; }
+ChartForgeX.Mermaid.MermaidEntityAttribute : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEntityAttribute..ctor(System.String type, System.String name, System.String? key, System.String? comment, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEntityAttribute.System.String Name { get; }
+ChartForgeX.Mermaid.MermaidEntityAttribute.System.String Type { get; }
+ChartForgeX.Mermaid.MermaidEntityAttribute.System.String? Comment { get; }
+ChartForgeX.Mermaid.MermaidEntityAttribute.System.String? Key { get; }
+ChartForgeX.Mermaid.MermaidEntityGroup : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEntityGroup..ctor(System.String id, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEntityGroup.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidEntityGroup.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidEntityGroup.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidEntityGroup.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidEntityGroup.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidEntityGroup.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidEntityNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEntityNode..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEntityNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidEntityNode.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEntityAttribute> Attributes { get; }
+ChartForgeX.Mermaid.MermaidEntityNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidEntityNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidEntityNode.System.String? GroupId { get; set; }
+ChartForgeX.Mermaid.MermaidEntityNode.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidEntityRelationship : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEntityRelationship..ctor(System.String sourceId, System.String targetId, System.String connector, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEntityRelationship.System.String Connector { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationship.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationship.System.String SourceId { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationship.System.String TargetId { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument..ctor()
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEntityGroup> Groups { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEntityNode> Entities { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEntityRelationship> Relationships { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidEntityRelationshipDocument.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingDataBlock : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEventModelingDataBlock..ctor(System.String id, System.String? dataType, System.String content, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEventModelingDataBlock.System.String Content { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDataBlock.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDataBlock.System.String? DataType { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidEventModelingDocument..ctor()
+ChartForgeX.Mermaid.MermaidEventModelingDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEventModelingDataBlock> DataBlocks { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEventModelingFrame> Frames { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidEventModelingRelation> Relations { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidEventModelingDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind Command = 3
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind Event = 5
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind Processor = 2
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind ReadModel = 4
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind Ui = 1
+ChartForgeX.Mermaid.MermaidEventModelingEntityKind.const ChartForgeX.Mermaid.MermaidEventModelingEntityKind Unknown = 0
+ChartForgeX.Mermaid.MermaidEventModelingFrame : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEventModelingFrame..ctor(System.String number, ChartForgeX.Mermaid.MermaidEventModelingEntityKind entityKind, System.String entityIdentifier, System.Boolean isReset, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEventModelingFrame.ChartForgeX.Mermaid.MermaidEventModelingEntityKind EntityKind { get; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.Boolean IsReset { get; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.Collections.Generic.List<System.String> ExplicitSources { get; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String EntityIdentifier { get; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String Number { get; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String? DataReference { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String? DataType { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String? InlineData { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingFrame.System.String? Namespace { get; set; }
+ChartForgeX.Mermaid.MermaidEventModelingRelation : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidEventModelingRelation..ctor(System.String sourceNumber, System.String targetNumber, System.Boolean isInferred, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidEventModelingRelation.System.Boolean IsInferred { get; }
+ChartForgeX.Mermaid.MermaidEventModelingRelation.System.String SourceNumber { get; }
+ChartForgeX.Mermaid.MermaidEventModelingRelation.System.String TargetNumber { get; }
+ChartForgeX.Mermaid.MermaidEventModelingRendering : static class
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidEventModelingDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static ChartForgeX.VisualArtifacts.TableArtifact ToDataTable(ChartForgeX.Mermaid.MermaidEventModelingDataBlock block)
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static ChartForgeX.VisualArtifacts.TableArtifact ToDataTable(ChartForgeX.Mermaid.MermaidEventModelingDocument document, System.String frameNumber)
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidEventModelingDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidEventModelingDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidEventModelingRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidEventModelingDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidFlowchartDirection : enum System.Int32
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection BottomToTop = 3
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection LeftToRight = 4
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection None = 0
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection RightToLeft = 5
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection TopDown = 2
+ChartForgeX.Mermaid.MermaidFlowchartDirection.const ChartForgeX.Mermaid.MermaidFlowchartDirection TopToBottom = 1
+ChartForgeX.Mermaid.MermaidFlowchartDocument : class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidFlowchartDocument..ctor()
+ChartForgeX.Mermaid.MermaidFlowchartDocument.ChartForgeX.Mermaid.MermaidFlowchartDirection Direction { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidFlowchartEdge> Edges { get; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidFlowchartLinkStyle> LinkStyles { get; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidFlowchartNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidFlowchartSubgraph> Subgraphs { get; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidFlowchartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidFlowchartEdge..ctor(System.String sourceId, System.String targetId, System.String edgeOperator, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Mermaid.MermaidSourceSpan> PropertySpans { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.Collections.Generic.Dictionary<System.String, System.String> Properties { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.Collections.Generic.Dictionary<System.String, System.String> PropertyTokens { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.String Operator { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.String SourceId { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.String TargetId { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.String? Id { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartEdge.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartLinkStyle : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidFlowchartLinkStyle..ctor(System.String selector, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidFlowchartLinkStyle.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidFlowchartLinkStyle.System.String Selector { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartLinkStyle.System.String? Interpolation { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidFlowchartNode..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidFlowchartNode.ChartForgeX.Mermaid.MermaidFlowchartNodeShape Shape { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.Collections.Generic.Dictionary<System.String, System.String> Properties { get; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.String? Href { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.String? SubgraphId { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.String? Text { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNode.System.String? Tooltip { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape : enum System.Int32
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Actor = 17
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Asymmetric = 8
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape BowTieRectangle = 49
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape BraceLeft = 33
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape BraceRight = 34
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Braces = 35
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Browser = 25
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Bucket = 23
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Circle = 6
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Cloud = 15
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Console = 24
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape CrossedCircle = 50
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape CurvedTrapezoid = 40
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Cylinder = 5
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape DataStore = 21
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Default = 0
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape DividedRectangle = 41
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Document = 37
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape DoubleCircle = 7
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Ellipse = 16
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape FilledCircle = 30
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Folder = 22
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape FramedCircle = 31
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape HalfRoundedRectangle = 38
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Hexagon = 10
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape HorizontalCylinder = 19
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Hourglass = 32
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape LightningBolt = 36
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape LinedCylinder = 39
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape LinedDocument = 18
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape LinedRectangle = 29
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape NotchedPentagon = 44
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape NotchedRectangle = 28
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Parallelogram = 11
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape ParallelogramAlt = 12
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Person = 26
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Rectangle = 1
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Rhombus = 9
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Rounded = 2
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape ScallopedBurst = 54
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape SlopedRectangle = 46
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape StackedDocument = 47
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape StackedRectangle = 48
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Stadium = 3
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Subroutine = 4
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape SynchronizationBar = 20
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape TaggedDocument = 51
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape TaggedRectangle = 52
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape TextBlock = 27
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Trapezoid = 13
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape TrapezoidAlt = 14
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape Triangle = 42
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape TriangleDown = 45
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape WavyRectangle = 53
+ChartForgeX.Mermaid.MermaidFlowchartNodeShape.const ChartForgeX.Mermaid.MermaidFlowchartNodeShape WindowPane = 43
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.ChartForgeX.Topology.TopologyIconCatalog? IconCatalog { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Boolean FitContent { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Boolean HasExplicitViewportSize { get; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Raster.RgbaImage>? ImageBindings { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double Height { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double MaximumFittedHeight { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double MaximumFittedWidth { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double MinimumFittedHeight { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double MinimumFittedWidth { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRenderOptions.System.Double Width { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartRendering : static class
+ChartForgeX.Mermaid.MermaidFlowchartRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidFlowchartDocument document, ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidFlowchartRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidFlowchartDocument document, ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidFlowchartRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidFlowchartDocument document, ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidFlowchartRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidFlowchartDocument document, ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph..ctor(System.String id, System.String title, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.ChartForgeX.Mermaid.MermaidFlowchartDirection Direction { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.Collections.Generic.Dictionary<System.String, System.String> Properties { get; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.Collections.Generic.List<System.String> NodeIds { get; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.String Title { get; set; }
+ChartForgeX.Mermaid.MermaidFlowchartSubgraph.System.String? ParentSubgraphId { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidGanttDocument..ctor()
+ChartForgeX.Mermaid.MermaidGanttDocument.System.Boolean CompactRows { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidGanttSection> Sections { get; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidGanttTask> Tasks { get; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.DayOfWeek Weekday { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.Nullable<System.DateTime> DateAnchor { get; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String DateFormat { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String Weekend { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? AxisFormat { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? Excludes { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? Includes { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? TickInterval { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidGanttDocument.System.String? TodayMarker { get; set; }
+ChartForgeX.Mermaid.MermaidGanttRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidGanttRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidGanttRenderOptions.ChartForgeX.Core.ChartStrokeStyle? TodayStyle { get; set; }
+ChartForgeX.Mermaid.MermaidGanttRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidGanttRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidGanttRenderOptions.System.Nullable<System.DateTime> Today { get; set; }
+ChartForgeX.Mermaid.MermaidGanttRendering : static class
+ChartForgeX.Mermaid.MermaidGanttRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidGanttDocument document, ChartForgeX.Mermaid.MermaidGanttRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGanttRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidGanttDocument document, ChartForgeX.Mermaid.MermaidGanttRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGanttRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidGanttDocument document, ChartForgeX.Mermaid.MermaidGanttRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGanttRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidGanttDocument document, ChartForgeX.Mermaid.MermaidGanttRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGanttSection : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidGanttSection..ctor(System.String name, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidGanttSection.System.String Name { get; }
+ChartForgeX.Mermaid.MermaidGanttTask : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidGanttTask..ctor(System.String title, System.String? id, System.String? section, System.DateTime start, System.DateTime end, System.Double progress, System.Boolean milestone, System.Collections.Generic.IReadOnlyList<System.String> tags, System.Collections.Generic.IReadOnlyList<System.String> dependencies, System.String rawMetadata, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidGanttTask.System.Boolean IsMilestone { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Boolean IsVerticalMarker { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Collections.Generic.List<System.String> DependencyIds { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Collections.Generic.List<System.String> Tags { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Collections.Generic.List<System.String> UntilTaskIds { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.DateTime End { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.DateTime RenderEnd { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.DateTime Start { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Double Progress { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.Int32 DependencyIndex { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.String RawMetadata { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.String Title { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.String? Id { get; }
+ChartForgeX.Mermaid.MermaidGanttTask.System.String? Section { get; }
+ChartForgeX.Mermaid.MermaidGitGraphBranch : sealed class
+ChartForgeX.Mermaid.MermaidGitGraphBranch..ctor(System.String name, System.Nullable<System.Int32> order, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidGitGraphBranch.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidGitGraphBranch.System.Nullable<System.Int32> Order { get; }
+ChartForgeX.Mermaid.MermaidGitGraphBranch.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit : sealed class
+ChartForgeX.Mermaid.MermaidGitGraphCommit..ctor(System.String id, System.String branchName, System.Collections.Generic.IEnumerable<System.String>? parentIds, ChartForgeX.VisualBlocks.GitGraphCommitType type, System.String label, System.String tag, System.String sourceCommitId, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidGitGraphCommit..ctor(System.String id, System.String branchName, System.Collections.Generic.IEnumerable<System.String>? parentIds, ChartForgeX.VisualBlocks.GitGraphCommitType type, System.String label, System.String tag, System.String sourceCommitId, ChartForgeX.Mermaid.MermaidSourceSpan span, System.String sourceParentCommitId)
+ChartForgeX.Mermaid.MermaidGitGraphCommit.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.ChartForgeX.VisualBlocks.GitGraphCommitType Type { get; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.Boolean ShowLabel { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.Collections.Generic.IReadOnlyList<System.String> ParentIds { get; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String BranchName { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String SourceCommitId { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String SourceParentCommitId { get; }
+ChartForgeX.Mermaid.MermaidGitGraphCommit.System.String Tag { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidGitGraphDocument..ctor()
+ChartForgeX.Mermaid.MermaidGitGraphDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidGitGraphBranch> Branches { get; }
+ChartForgeX.Mermaid.MermaidGitGraphDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidGitGraphCommit> Commits { get; }
+ChartForgeX.Mermaid.MermaidGitGraphDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> RetainedStatements { get; }
+ChartForgeX.Mermaid.MermaidGitGraphDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidGitGraphDocument.System.String Direction { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Nullable<ChartForgeX.VisualBlocks.GitGraphDirection> Direction { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Nullable<System.Boolean> ParallelCommits { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Nullable<System.Boolean> RotateCommitLabels { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Nullable<System.Boolean> ShowBranchLabels { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRenderOptions.System.Nullable<System.Boolean> ShowCommitLabels { get; set; }
+ChartForgeX.Mermaid.MermaidGitGraphRendering : static class
+ChartForgeX.Mermaid.MermaidGitGraphRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidGitGraphDocument document, ChartForgeX.Mermaid.MermaidGitGraphRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGitGraphRendering.static ChartForgeX.VisualBlocks.GitGraphBlock ToGitGraphBlock(ChartForgeX.Mermaid.MermaidGitGraphDocument document, ChartForgeX.Mermaid.MermaidGitGraphRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGitGraphRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidGitGraphDocument document, ChartForgeX.Mermaid.MermaidGitGraphRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidGitGraphRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidGitGraphDocument document, ChartForgeX.Mermaid.MermaidGitGraphRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidIshikawaDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidIshikawaDocument..ctor()
+ChartForgeX.Mermaid.MermaidIshikawaDocument.ChartForgeX.Mermaid.MermaidIshikawaNode? Root { get; set; }
+ChartForgeX.Mermaid.MermaidIshikawaDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidIshikawaNode : sealed class
+ChartForgeX.Mermaid.MermaidIshikawaNode..ctor(System.String text, System.Int32 level, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidIshikawaNode.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidIshikawaNode.System.Collections.Generic.IReadOnlyList<ChartForgeX.Mermaid.MermaidIshikawaNode> Children { get; }
+ChartForgeX.Mermaid.MermaidIshikawaNode.System.Int32 Level { get; }
+ChartForgeX.Mermaid.MermaidIshikawaNode.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidIshikawaRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidIshikawaRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidIshikawaRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidIshikawaRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidIshikawaRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidIshikawaRendering : static class
+ChartForgeX.Mermaid.MermaidIshikawaRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidIshikawaDocument document, ChartForgeX.Mermaid.MermaidIshikawaRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidIshikawaRendering.static ChartForgeX.VisualBlocks.FishboneDiagramBlock ToFishboneDiagramBlock(ChartForgeX.Mermaid.MermaidIshikawaDocument document, ChartForgeX.Mermaid.MermaidIshikawaRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidIshikawaRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidIshikawaDocument document, ChartForgeX.Mermaid.MermaidIshikawaRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidIshikawaRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidIshikawaDocument document, ChartForgeX.Mermaid.MermaidIshikawaRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidJourneyDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidJourneyDocument..ctor()
+ChartForgeX.Mermaid.MermaidJourneyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidJourneySection> Sections { get; }
+ChartForgeX.Mermaid.MermaidJourneyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidJourneyTask> Tasks { get; }
+ChartForgeX.Mermaid.MermaidJourneyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidJourneyDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidJourneyRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidJourneyRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyRendering : static class
+ChartForgeX.Mermaid.MermaidJourneyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidJourneyDocument document, ChartForgeX.Mermaid.MermaidJourneyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidJourneyRendering.static ChartForgeX.VisualBlocks.JourneyDiagramBlock ToJourneyDiagramBlock(ChartForgeX.Mermaid.MermaidJourneyDocument document, ChartForgeX.Mermaid.MermaidJourneyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidJourneyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidJourneyDocument document, ChartForgeX.Mermaid.MermaidJourneyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidJourneyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidJourneyDocument document, ChartForgeX.Mermaid.MermaidJourneyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidJourneySection : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidJourneySection..ctor(System.String name, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidJourneySection.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyTask : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidJourneyTask..ctor(System.String text, ChartForgeX.Mermaid.MermaidJourneySection? section, System.Double score, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidJourneyTask.ChartForgeX.Mermaid.MermaidJourneySection? Section { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyTask.System.Collections.Generic.List<System.String> Actors { get; }
+ChartForgeX.Mermaid.MermaidJourneyTask.System.Double Score { get; set; }
+ChartForgeX.Mermaid.MermaidJourneyTask.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanColumn : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidKanbanColumn..ctor(System.String id, System.String title, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidKanbanTask> Tasks { get; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String Title { get; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String? Assigned { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String? MetadataSource { get; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String? Priority { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanColumn.System.String? Ticket { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidKanbanDocument..ctor()
+ChartForgeX.Mermaid.MermaidKanbanDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidKanbanColumn> Columns { get; }
+ChartForgeX.Mermaid.MermaidKanbanTask : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidKanbanTask..ctor(System.String id, System.String title, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidKanbanTask.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String Title { get; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String? Assigned { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String? MetadataSource { get; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String? Priority { get; set; }
+ChartForgeX.Mermaid.MermaidKanbanTask.System.String? Ticket { get; set; }
+ChartForgeX.Mermaid.MermaidMetadataKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind Array = 1
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind Boolean = 4
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind Null = 5
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind Number = 3
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind Object = 0
+ChartForgeX.Mermaid.MermaidMetadataKind.const ChartForgeX.Mermaid.MermaidMetadataKind String = 2
+ChartForgeX.Mermaid.MermaidMetadataValue : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidMetadataValue.ChartForgeX.Mermaid.MermaidMetadataKind Kind { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.System.Collections.Generic.IReadOnlyDictionary<System.String, ChartForgeX.Mermaid.MermaidMetadataValue> Properties { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.System.Collections.Generic.IReadOnlyList<ChartForgeX.Mermaid.MermaidMetadataValue> Items { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.System.Nullable<System.Boolean> Boolean { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.System.Nullable<System.Double> Number { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.System.String? Text { get; }
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue FromArray(System.Collections.Generic.IEnumerable<ChartForgeX.Mermaid.MermaidMetadataValue> values, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue FromBoolean(System.Boolean value, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue FromNumber(System.Double value, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue FromObject(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<System.String, ChartForgeX.Mermaid.MermaidMetadataValue>> values, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue FromString(System.String value, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMetadataValue.static ChartForgeX.Mermaid.MermaidMetadataValue Null(ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMindMapColorMode : enum System.Int32
+ChartForgeX.Mermaid.MermaidMindMapColorMode.const ChartForgeX.Mermaid.MermaidMindMapColorMode Branch = 0
+ChartForgeX.Mermaid.MermaidMindMapColorMode.const ChartForgeX.Mermaid.MermaidMindMapColorMode Depth = 1
+ChartForgeX.Mermaid.MermaidMindMapDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidMindMapDocument..ctor()
+ChartForgeX.Mermaid.MermaidMindMapDocument.ChartForgeX.Mermaid.MermaidMindMapColorMode ColorBy { get; set; }
+ChartForgeX.Mermaid.MermaidMindMapDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidMindMapNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidMindMapNode..ctor(System.String id, System.String text, System.Int32 level, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidMindMapNode..ctor(System.String id, System.String text, System.Int32 level, ChartForgeX.Mermaid.MermaidSourceSpan span, System.String? sourceId)
+ChartForgeX.Mermaid.MermaidMindMapNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.Collections.Generic.List<System.String> Icons { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.Int32 Level { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.String? Shape { get; set; }
+ChartForgeX.Mermaid.MermaidMindMapNode.System.String? SourceId { get; }
+ChartForgeX.Mermaid.MermaidPacketDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidPacketDocument..ctor()
+ChartForgeX.Mermaid.MermaidPacketDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidPacketField> Fields { get; }
+ChartForgeX.Mermaid.MermaidPacketDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidPacketDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidPacketField : sealed class
+ChartForgeX.Mermaid.MermaidPacketField..ctor(System.Int32 startBit, System.Int32 endBit, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidPacketField.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidPacketField.System.Int32 BitLength { get; }
+ChartForgeX.Mermaid.MermaidPacketField.System.Int32 EndBit { get; }
+ChartForgeX.Mermaid.MermaidPacketField.System.Int32 StartBit { get; }
+ChartForgeX.Mermaid.MermaidPacketField.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidPacketRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<ChartForgeX.VisualBlocks.PacketBitOrder> BitOrder { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Boolean> ShowBitNumbers { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Double> BitWidth { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Double> FieldGap { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Double> RowGap { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Double> RowHeight { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Int32> BitsPerRow { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidPacketRendering : static class
+ChartForgeX.Mermaid.MermaidPacketRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidPacketDocument document, ChartForgeX.Mermaid.MermaidPacketRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPacketRendering.static ChartForgeX.VisualBlocks.PacketLayoutBlock ToPacketLayoutBlock(ChartForgeX.Mermaid.MermaidPacketDocument document, ChartForgeX.Mermaid.MermaidPacketRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPacketRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidPacketDocument document, ChartForgeX.Mermaid.MermaidPacketRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPacketRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidPacketDocument document, ChartForgeX.Mermaid.MermaidPacketRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidParseOptions : sealed class
+ChartForgeX.Mermaid.MermaidParseOptions..ctor()
+ChartForgeX.Mermaid.MermaidParseOptions.ChartForgeX.Mermaid.MermaidParseOptions Clone()
+ChartForgeX.Mermaid.MermaidParseOptions.ChartForgeX.Mermaid.MermaidResourceLimits ResourceLimits { get; set; }
+ChartForgeX.Mermaid.MermaidParseOptions.System.Nullable<System.DateTime> GanttDateAnchor { get; set; }
+ChartForgeX.Mermaid.MermaidParseResult<TDocument> : sealed class where TDocument : ChartForgeX.Mermaid.MermaidDocument
+ChartForgeX.Mermaid.MermaidParseResult<TDocument>..ctor()
+ChartForgeX.Mermaid.MermaidParseResult<TDocument>.System.Boolean HasErrors { get; }
+ChartForgeX.Mermaid.MermaidParseResult<TDocument>.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDiagnostic> Diagnostics { get; }
+ChartForgeX.Mermaid.MermaidParseResult<TDocument>.TDocument Document { get; set; }
+ChartForgeX.Mermaid.MermaidParser : sealed class
+ChartForgeX.Mermaid.MermaidParser..ctor()
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidAgentflowDocument> ParseAgentflow(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidArchitectureDocument> ParseArchitecture(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidBlockDocument> ParseBlock(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidC4Document> ParseC4(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidClassDocument> ParseClass(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidCynefinDocument> ParseCynefin(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidDocument> Parse(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidDocument> Parse(System.String source, ChartForgeX.Mermaid.MermaidParseOptions? options)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidDocument> Parse(System.String source, ChartForgeX.Mermaid.MermaidParseOptions? options, System.Threading.CancellationToken cancellationToken)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidEntityRelationshipDocument> ParseEntityRelationship(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidEventModelingDocument> ParseEventModeling(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidFlowchartDocument> ParseFlowchart(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidGanttDocument> ParseGantt(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidGanttDocument> ParseGantt(System.String source, ChartForgeX.Mermaid.MermaidParseOptions? options)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidGitGraphDocument> ParseGitGraph(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidIshikawaDocument> ParseIshikawa(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidJourneyDocument> ParseJourney(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidKanbanDocument> ParseKanban(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidMindMapDocument> ParseMindMap(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidPacketDocument> ParsePacket(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidPieDocument> ParsePie(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidQuadrantDocument> ParseQuadrant(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidRadarDocument> ParseRadar(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidRailroadDocument> ParseRailroad(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidRailroadDocument> ParseRailroad(System.String source, ChartForgeX.Mermaid.MermaidParseOptions? options, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidRequirementDocument> ParseRequirement(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidSankeyDocument> ParseSankey(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidSequenceDocument> ParseSequence(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidStateDocument> ParseState(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidTimelineDocument> ParseTimeline(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidTreeViewDocument> ParseTreeView(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidTreemapDocument> ParseTreemap(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidVennDocument> ParseVenn(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidWardleyDocument> ParseWardley(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidXYChartDocument> ParseXYChart(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidZenUmlDocument> ParseZenUml(System.String source)
+ChartForgeX.Mermaid.MermaidParser.ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidZenUmlDocument> ParseZenUml(System.String source, ChartForgeX.Mermaid.MermaidParseOptions? options, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Mermaid.MermaidPieDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidPieDocument..ctor()
+ChartForgeX.Mermaid.MermaidPieDocument.System.Boolean ShowData { get; set; }
+ChartForgeX.Mermaid.MermaidPieDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidPieSlice> Slices { get; }
+ChartForgeX.Mermaid.MermaidPieDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidPieDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidPieRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidPieRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidPieRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidPieRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidPieRenderOptions.System.String? SeriesName { get; set; }
+ChartForgeX.Mermaid.MermaidPieRendering : static class
+ChartForgeX.Mermaid.MermaidPieRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidPieDocument document, ChartForgeX.Mermaid.MermaidPieRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPieRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidPieDocument document, ChartForgeX.Mermaid.MermaidPieRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPieRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidPieDocument document, ChartForgeX.Mermaid.MermaidPieRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPieRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidPieDocument document, ChartForgeX.Mermaid.MermaidPieRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidPieSlice : sealed class
+ChartForgeX.Mermaid.MermaidPieSlice..ctor(System.String label, System.Double value, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidPieSlice.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; set; }
+ChartForgeX.Mermaid.MermaidPieSlice.System.Double Value { get; set; }
+ChartForgeX.Mermaid.MermaidPieSlice.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidPresentationOptions : sealed class
+ChartForgeX.Mermaid.MermaidPresentationOptions..ctor()
+ChartForgeX.Mermaid.MermaidPresentationOptions.ChartForgeX.Themes.VisualTheme? Theme { get; set; }
+ChartForgeX.Mermaid.MermaidPresentationOptions.System.Nullable<ChartForgeX.Mermaid.MermaidTopologySizing> TopologySizing { get; set; }
+ChartForgeX.Mermaid.MermaidPresentationOptions.System.Nullable<ChartForgeX.ThemeMode> ThemeMode { get; set; }
+ChartForgeX.Mermaid.MermaidPresentationOptions.System.Nullable<System.Double> FontSize { get; set; }
+ChartForgeX.Mermaid.MermaidPresentationOptions.System.String? FontFamily { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidQuadrantDocument..ctor()
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.Collections.Generic.Dictionary<System.Int32, System.String> QuadrantLabels { get; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidQuadrantPoint> Points { get; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.String? XAxisEnd { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.String? XAxisStart { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.String? YAxisEnd { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantDocument.System.String? YAxisStart { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantPoint : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidQuadrantPoint..ctor(System.String label, System.Double x, System.Double y, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidQuadrantPoint.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidQuadrantPoint.System.Double X { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantPoint.System.Double Y { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantPoint.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantPoint.System.String? ClassName { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.ChartForgeX.Core.ChartPlotRegionLabelPosition RegionLabelPosition { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.ChartForgeX.Core.ChartStrokeStyle? RegionBorder { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.System.Boolean ShowPivotAxes { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.System.Boolean ShowPivotRules { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRenderOptions.System.String SeriesName { get; set; }
+ChartForgeX.Mermaid.MermaidQuadrantRendering : static class
+ChartForgeX.Mermaid.MermaidQuadrantRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidQuadrantDocument document, ChartForgeX.Mermaid.MermaidQuadrantRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidQuadrantRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidQuadrantDocument document, ChartForgeX.Mermaid.MermaidQuadrantRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidQuadrantRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidQuadrantDocument document, ChartForgeX.Mermaid.MermaidQuadrantRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidQuadrantRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidQuadrantDocument document, ChartForgeX.Mermaid.MermaidQuadrantRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRadarAxis : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRadarAxis..ctor(System.String id, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRadarAxis.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidRadarAxis.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidRadarCurve : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRadarCurve..ctor(System.String id, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRadarCurve.System.Collections.Generic.Dictionary<System.String, System.Double> ValuesByAxisId { get; }
+ChartForgeX.Mermaid.MermaidRadarCurve.System.Collections.Generic.List<System.Double> OrderedValues { get; }
+ChartForgeX.Mermaid.MermaidRadarCurve.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidRadarCurve.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidRadarDocument..ctor()
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Boolean ShowLegend { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRadarAxis> Axes { get; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRadarCurve> Curves { get; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Nullable<System.Double> Maximum { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Nullable<System.Double> Minimum { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.Nullable<System.Double> Ticks { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.String? Graticule { get; set; }
+ChartForgeX.Mermaid.MermaidRadarDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidRadarRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<ChartForgeX.Primitives.ChartPadding> Padding { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<System.Double> AxisLabelFactor { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<System.Double> AxisScaleFactor { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<System.Double> CurveTension { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidRadarRendering : static class
+ChartForgeX.Mermaid.MermaidRadarRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidRadarDocument document, ChartForgeX.Mermaid.MermaidRadarRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRadarRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidRadarDocument document, ChartForgeX.Mermaid.MermaidRadarRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRadarRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidRadarDocument document, ChartForgeX.Mermaid.MermaidRadarRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRadarRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidRadarDocument document, ChartForgeX.Mermaid.MermaidRadarRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRailroadDialect : enum System.Int32
+ChartForgeX.Mermaid.MermaidRailroadDialect.const ChartForgeX.Mermaid.MermaidRailroadDialect Abnf = 2
+ChartForgeX.Mermaid.MermaidRailroadDialect.const ChartForgeX.Mermaid.MermaidRailroadDialect Ebnf = 1
+ChartForgeX.Mermaid.MermaidRailroadDialect.const ChartForgeX.Mermaid.MermaidRailroadDialect IntermediateRepresentation = 0
+ChartForgeX.Mermaid.MermaidRailroadDialect.const ChartForgeX.Mermaid.MermaidRailroadDialect Peg = 3
+ChartForgeX.Mermaid.MermaidRailroadDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidRailroadDocument..ctor()
+ChartForgeX.Mermaid.MermaidRailroadDocument.ChartForgeX.Mermaid.MermaidRailroadDialect Dialect { get; set; }
+ChartForgeX.Mermaid.MermaidRailroadDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRailroadRule> Rules { get; }
+ChartForgeX.Mermaid.MermaidRailroadDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidRailroadDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidRailroadExpression : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRailroadExpression..ctor(ChartForgeX.VisualBlocks.RailroadExpression expression, ChartForgeX.Mermaid.MermaidSourceSpan span, System.Collections.Generic.IEnumerable<ChartForgeX.Mermaid.MermaidRailroadExpression>? children = null)
+ChartForgeX.Mermaid.MermaidRailroadExpression.ChartForgeX.VisualBlocks.RailroadExpression Expression { get; }
+ChartForgeX.Mermaid.MermaidRailroadExpression.System.Collections.Generic.IReadOnlyList<ChartForgeX.Mermaid.MermaidRailroadExpression> Children { get; }
+ChartForgeX.Mermaid.MermaidRailroadRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidRailroadRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidRailroadRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidRailroadRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidRailroadRendering : static class
+ChartForgeX.Mermaid.MermaidRailroadRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidRailroadDocument document, ChartForgeX.Mermaid.MermaidRailroadRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRailroadRendering.static ChartForgeX.VisualBlocks.RailroadDiagramBlock ToRailroadDiagramBlock(ChartForgeX.Mermaid.MermaidRailroadDocument document, ChartForgeX.Mermaid.MermaidRailroadRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRailroadRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidRailroadDocument document, ChartForgeX.Mermaid.MermaidRailroadRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRailroadRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidRailroadDocument document, ChartForgeX.Mermaid.MermaidRailroadRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRailroadRule : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRailroadRule..ctor(System.String id, ChartForgeX.Mermaid.MermaidRailroadExpression definition, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRailroadRule.ChartForgeX.Mermaid.MermaidRailroadExpression Definition { get; }
+ChartForgeX.Mermaid.MermaidRailroadRule.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidRawStatement : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRawStatement..ctor(System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRawStatement.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions : sealed class
+ChartForgeX.Mermaid.MermaidRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidBlockRenderOptions? Block { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? Flowchart { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? Swimlane { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidFlowchartRenderOptions? UseCase { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidGanttRenderOptions? Gantt { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidGitGraphRenderOptions? GitGraph { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidIshikawaRenderOptions? Ishikawa { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidJourneyRenderOptions? Journey { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidPacketRenderOptions? Packet { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidParseOptions? ParseOptions { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidPieRenderOptions? Pie { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidPresentationOptions? Presentation { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidQuadrantRenderOptions? Quadrant { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidRadarRenderOptions? Radar { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidRailroadRenderOptions? Railroad { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidRenderOptions Clone()
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidSankeyRenderOptions? Sankey { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidSequenceRenderOptions? Sequence { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidSequenceRenderOptions? ZenUml { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTimelineRenderOptions? Timeline { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Agentflow { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Architecture { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? C4 { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Class { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Cynefin { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? EntityRelationship { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? EventModeling { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Kanban { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? MindMap { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? Requirement { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTopologyRenderOptions? State { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTreeViewRenderOptions? TreeView { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidTreemapRenderOptions? Treemap { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidVennRenderOptions? Venn { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidWardleyRenderOptions? Wardley { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidWarningPolicy WarningPolicy { get; set; }
+ChartForgeX.Mermaid.MermaidRenderOptions.ChartForgeX.Mermaid.MermaidXYChartRenderOptions? XYChart { get; set; }
+ChartForgeX.Mermaid.MermaidRenderResult : sealed class
+ChartForgeX.Mermaid.MermaidRenderResult..ctor()
+ChartForgeX.Mermaid.MermaidRenderResult.ChartForgeX.Mermaid.MermaidDocument? Document { get; }
+ChartForgeX.Mermaid.MermaidRenderResult.ChartForgeX.VisualArtifacts.VisualArtifact? Artifact { get; }
+ChartForgeX.Mermaid.MermaidRenderResult.System.Boolean HasErrors { get; }
+ChartForgeX.Mermaid.MermaidRenderResult.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDiagnostic> Diagnostics { get; }
+ChartForgeX.Mermaid.MermaidRenderer : static class
+ChartForgeX.Mermaid.MermaidRenderer.static ChartForgeX.Mermaid.MermaidRenderResult Render(System.String source, ChartForgeX.Mermaid.MermaidRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRenderer.static ChartForgeX.Mermaid.MermaidRenderResult Render(System.String source, ChartForgeX.Mermaid.MermaidRenderOptions? options, System.Threading.CancellationToken cancellationToken)
+ChartForgeX.Mermaid.MermaidRenderer.static ChartForgeX.Mermaid.MermaidRenderResult RenderParsed(ChartForgeX.Mermaid.MermaidParseResult<ChartForgeX.Mermaid.MermaidDocument> parsed, ChartForgeX.Mermaid.MermaidRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Mermaid.MermaidRenderer.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidDocument document, ChartForgeX.Mermaid.MermaidRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRenderer.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidDocument document, ChartForgeX.Mermaid.MermaidRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRenderer.static System.String ToSvg(ChartForgeX.Mermaid.MermaidDocument document, ChartForgeX.Mermaid.MermaidRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRequirementDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidRequirementDocument..ctor()
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRequirementElement> Elements { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRequirementNode> Requirements { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRequirementRelationship> Relationships { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidRequirementDocument.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementElement : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRequirementElement..ctor(System.String name, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRequirementElement.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidRequirementElement.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidRequirementElement.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementElement.System.String? DocumentReference { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementElement.System.String? ElementType { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRequirementNode..ctor(System.String name, System.String requirementType, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRequirementNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String RequirementType { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String? RequirementId { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String? Risk { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String? Text { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementNode.System.String? VerifyMethod { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementRelationship : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidRequirementRelationship..ctor(System.String sourceName, System.String targetName, System.String relationshipType, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidRequirementRelationship.System.String RelationshipType { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementRelationship.System.String SourceName { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementRelationship.System.String TargetName { get; set; }
+ChartForgeX.Mermaid.MermaidRequirementRendering : static class
+ChartForgeX.Mermaid.MermaidRequirementRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidRequirementDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRequirementRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidRequirementDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRequirementRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidRequirementDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidRequirementRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidRequirementDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidResourceLimitException : sealed class (System.InvalidOperationException)
+ChartForgeX.Mermaid.MermaidResourceLimitException..ctor(System.String limitName, System.Int64 limit, System.Int64 actual, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidResourceLimitException.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidResourceLimitException.System.Int64 Actual { get; }
+ChartForgeX.Mermaid.MermaidResourceLimitException.System.Int64 Limit { get; }
+ChartForgeX.Mermaid.MermaidResourceLimitException.System.String LimitName { get; }
+ChartForgeX.Mermaid.MermaidResourceLimits : sealed class
+ChartForgeX.Mermaid.MermaidResourceLimits..ctor()
+ChartForgeX.Mermaid.MermaidResourceLimits.ChartForgeX.Mermaid.MermaidResourceLimits Clone()
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumEdges { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumElements { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumLineCharacters { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumNestingDepth { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumSourceCharacters { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int32 MaximumSourceLines { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int64 MaximumOutputBytes { get; set; }
+ChartForgeX.Mermaid.MermaidResourceLimits.System.Int64 MaximumRasterPixels { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidSankeyDocument..ctor()
+ChartForgeX.Mermaid.MermaidSankeyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidSankeyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSankeyLink> Links { get; }
+ChartForgeX.Mermaid.MermaidSankeyLink : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSankeyLink..ctor(System.String source, System.String target, System.Double value, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSankeyLink.System.Double Value { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyLink.System.String Source { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyLink.System.String Target { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidSankeyRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidSankeyRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyRenderOptions.System.String? SeriesName { get; set; }
+ChartForgeX.Mermaid.MermaidSankeyRendering : static class
+ChartForgeX.Mermaid.MermaidSankeyRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidSankeyDocument document, ChartForgeX.Mermaid.MermaidSankeyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSankeyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidSankeyDocument document, ChartForgeX.Mermaid.MermaidSankeyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSankeyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidSankeyDocument document, ChartForgeX.Mermaid.MermaidSankeyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSankeyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidSankeyDocument document, ChartForgeX.Mermaid.MermaidSankeyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSequenceActivation : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceActivation..ctor(System.String participantId, System.Boolean active, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceActivation.System.Boolean Active { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceActivation.System.String ParticipantId { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceAutonumber : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceAutonumber..ctor(ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceAutonumber.System.Boolean Enabled { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceAutonumber.System.String? Increment { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceAutonumber.System.String? Start { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceBlock : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceBlock..ctor(ChartForgeX.Mermaid.MermaidSequenceBlockKind kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceBlock.ChartForgeX.Mermaid.MermaidSequenceBlockKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceBlock.System.Int32 Depth { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceBlock.System.Nullable<System.Boolean> Wrap { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceBlock.System.String? Text { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceBlockKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Alt = 1
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind And = 8
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Break = 6
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Critical = 4
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Else = 7
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind End = 10
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Loop = 0
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Opt = 2
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Option = 9
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Par = 3
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind ParOver = 11
+ChartForgeX.Mermaid.MermaidSequenceBlockKind.const ChartForgeX.Mermaid.MermaidSequenceBlockKind Rect = 5
+ChartForgeX.Mermaid.MermaidSequenceDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidSequenceDocument..ctor()
+ChartForgeX.Mermaid.MermaidSequenceDocument.ChartForgeX.Mermaid.MermaidSequenceAutonumber? Autonumber { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceActivation> Activations { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceAutonumber> AutonumberStatements { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceBlock> Blocks { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceLifetime> Lifetimes { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceLink> Links { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceMessage> Messages { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceNote> Notes { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceParticipant> Participants { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceParticipantBox> ParticipantBoxes { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidSequenceProperties> PropertyStatements { get; }
+ChartForgeX.Mermaid.MermaidSequenceDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceLifetime : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceLifetime..ctor(System.String participantId, System.Boolean creates, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceLifetime.System.Boolean Creates { get; }
+ChartForgeX.Mermaid.MermaidSequenceLifetime.System.Int32 MessageIndex { get; }
+ChartForgeX.Mermaid.MermaidSequenceLifetime.System.String ParticipantId { get; }
+ChartForgeX.Mermaid.MermaidSequenceLink : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceLink..ctor(System.String participantId, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceLink.System.String ParticipantId { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceLink.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceLink.System.String? RawJson { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceLink.System.String? Url { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceMessage..ctor(System.String sourceId, System.String targetId, System.String messageOperator, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.Boolean ActivatesTarget { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.Boolean Deactivates { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.Boolean IsCentralConnection { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.Nullable<System.Boolean> Wrap { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.String Operator { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.String SourceId { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.String TargetId { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceMessage.System.String? Text { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceNote : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceNote..ctor(System.String placement, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceNote.System.Collections.Generic.List<System.String> ParticipantIds { get; }
+ChartForgeX.Mermaid.MermaidSequenceNote.System.Nullable<System.Boolean> Wrap { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceNote.System.String Placement { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceNote.System.String? Text { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipant : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceParticipant..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceParticipant.ChartForgeX.VisualArtifacts.SequenceArtifactParticipantKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipant.System.Boolean IsImplicit { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipant.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipant.System.String? Alias { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipant.System.String? Configuration { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox..ctor(ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox.System.Collections.Generic.List<System.String> ParticipantIds { get; }
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox.System.Nullable<ChartForgeX.Mermaid.MermaidSourceSpan> EndSpan { get; }
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox.System.String? Color { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceParticipantBox.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceProperties : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidSequenceProperties..ctor(System.String participantId, System.String rawJson, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidSequenceProperties.System.String ParticipantId { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceProperties.System.String RawJson { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidSequenceRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidSequenceRenderOptions.System.Double Height { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceRenderOptions.System.Double Width { get; set; }
+ChartForgeX.Mermaid.MermaidSequenceRendering : static class
+ChartForgeX.Mermaid.MermaidSequenceRendering.static ChartForgeX.VisualArtifacts.SequenceArtifact ToSequenceArtifact(ChartForgeX.Mermaid.MermaidSequenceDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSequenceRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidSequenceDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSequenceRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidSequenceDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSequenceRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidSequenceDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidSourceConfiguration : sealed class
+ChartForgeX.Mermaid.MermaidSourceConfiguration..ctor()
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.Collections.Generic.IReadOnlyList<ChartForgeX.Mermaid.MermaidConfigurationSetting> Settings { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.Nullable<System.Boolean> SequenceForceMenus { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.Nullable<System.Double> FontSize { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.String? FontFamily { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.String? Layout { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.String? Look { get; }
+ChartForgeX.Mermaid.MermaidSourceConfiguration.System.String? Theme { get; }
+ChartForgeX.Mermaid.MermaidSourceSpan : struct
+ChartForgeX.Mermaid.MermaidSourceSpan..ctor(System.Int32 line, System.Int32 column, System.Int32 length)
+ChartForgeX.Mermaid.MermaidSourceSpan.System.Int32 Column { get; }
+ChartForgeX.Mermaid.MermaidSourceSpan.System.Int32 Length { get; }
+ChartForgeX.Mermaid.MermaidSourceSpan.System.Int32 Line { get; }
+ChartForgeX.Mermaid.MermaidStateDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidStateDocument..ctor()
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDiagramNote> Notes { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStateNode> States { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStateRegion> Regions { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStateStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStateTransition> Transitions { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidStateDocument.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidStateNode..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidStateNode.System.Boolean IsComposite { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidStateNode.System.Collections.Generic.List<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String? Kind { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String? Label { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String? ParentId { get; set; }
+ChartForgeX.Mermaid.MermaidStateNode.System.String? RegionId { get; set; }
+ChartForgeX.Mermaid.MermaidStateRegion : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidStateRegion..ctor(System.String id, System.String compositeStateId, System.Int32 index, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidStateRegion.System.Int32 Index { get; }
+ChartForgeX.Mermaid.MermaidStateRegion.System.String CompositeStateId { get; }
+ChartForgeX.Mermaid.MermaidStateRegion.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidStateRegion.System.String? Direction { get; set; }
+ChartForgeX.Mermaid.MermaidStateStatement : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidStateStatement..ctor(System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidStateStatement.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidStateTransition : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidStateTransition..ctor(System.String sourceId, System.String targetId, System.String? label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidStateTransition.System.String SourceId { get; }
+ChartForgeX.Mermaid.MermaidStateTransition.System.String TargetId { get; }
+ChartForgeX.Mermaid.MermaidStateTransition.System.String? Label { get; }
+ChartForgeX.Mermaid.MermaidStyleDefinition : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidStyleDefinition..ctor(System.String name, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidStyleDefinition.System.Collections.Generic.Dictionary<System.String, System.String> Styles { get; }
+ChartForgeX.Mermaid.MermaidStyleDefinition.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidSwimlaneDocument : sealed class (ChartForgeX.Mermaid.MermaidFlowchartDocument)
+ChartForgeX.Mermaid.MermaidSwimlaneDocument..ctor()
+ChartForgeX.Mermaid.MermaidTimelineDirection : enum System.Int32
+ChartForgeX.Mermaid.MermaidTimelineDirection.const ChartForgeX.Mermaid.MermaidTimelineDirection LeftToRight = 0
+ChartForgeX.Mermaid.MermaidTimelineDirection.const ChartForgeX.Mermaid.MermaidTimelineDirection TopDown = 1
+ChartForgeX.Mermaid.MermaidTimelineDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidTimelineDocument..ctor()
+ChartForgeX.Mermaid.MermaidTimelineDocument.ChartForgeX.Mermaid.MermaidTimelineDirection Direction { get; set; }
+ChartForgeX.Mermaid.MermaidTimelineDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidTimelineDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTimelinePeriod> Periods { get; }
+ChartForgeX.Mermaid.MermaidTimelineDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTimelineSection> Sections { get; }
+ChartForgeX.Mermaid.MermaidTimelineDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidTimelineEvent : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidTimelineEvent..ctor(System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidTimelineEvent.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidTimelinePeriod : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidTimelinePeriod..ctor(System.String text, ChartForgeX.Mermaid.MermaidTimelineSection? section, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidTimelinePeriod.ChartForgeX.Mermaid.MermaidTimelineSection? Section { get; set; }
+ChartForgeX.Mermaid.MermaidTimelinePeriod.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTimelineEvent> Events { get; }
+ChartForgeX.Mermaid.MermaidTimelinePeriod.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidTimelineRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidTimelineRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidTimelineRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidTimelineRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidTimelineRendering : static class
+ChartForgeX.Mermaid.MermaidTimelineRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidTimelineDocument document, ChartForgeX.Mermaid.MermaidTimelineRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTimelineRendering.static ChartForgeX.VisualBlocks.TimelineDiagramBlock ToTimelineDiagramBlock(ChartForgeX.Mermaid.MermaidTimelineDocument document, ChartForgeX.Mermaid.MermaidTimelineRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTimelineRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidTimelineDocument document, ChartForgeX.Mermaid.MermaidTimelineRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTimelineRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidTimelineDocument document, ChartForgeX.Mermaid.MermaidTimelineRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTimelineSection : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidTimelineSection..ctor(System.String name, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidTimelineSection.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidTopologyRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidTopologyRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidTopologyRenderOptions.System.Double Height { get; set; }
+ChartForgeX.Mermaid.MermaidTopologyRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidTopologyRenderOptions.System.Double Width { get; set; }
+ChartForgeX.Mermaid.MermaidTopologyRendering : static class
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidClassDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidEntityRelationshipDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidKanbanDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidMindMapDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidStateDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.Topology.TopologyChart ToTopologyChart(ChartForgeX.Mermaid.MermaidTreeViewDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidClassDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidEntityRelationshipDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidKanbanDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidMindMapDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidStateDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidClassDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidEntityRelationshipDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidKanbanDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidMindMapDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidStateDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidClassDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidEntityRelationshipDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidKanbanDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidMindMapDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidStateDocument document, ChartForgeX.Mermaid.MermaidTopologyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTopologySizing : enum System.Int32
+ChartForgeX.Mermaid.MermaidTopologySizing.const ChartForgeX.Mermaid.MermaidTopologySizing FixedViewport = 1
+ChartForgeX.Mermaid.MermaidTopologySizing.const ChartForgeX.Mermaid.MermaidTopologySizing Natural = 0
+ChartForgeX.Mermaid.MermaidTreeViewDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidTreeViewDocument..ctor()
+ChartForgeX.Mermaid.MermaidTreeViewDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidTreeViewDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreeViewNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidTreeViewDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreeViewNode> Roots { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidTreeViewNode..ctor(System.String id, System.String label, System.Int32 indent, System.Int32 level, ChartForgeX.Mermaid.MermaidTreeViewNode? parent, ChartForgeX.Mermaid.MermaidSourceSpan span, System.String? description = null, System.Collections.Generic.IEnumerable<System.String>? classes = null, System.String? iconReference = null)
+ChartForgeX.Mermaid.MermaidTreeViewNode.ChartForgeX.Mermaid.MermaidTreeViewNode? Parent { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Boolean IsBranch { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Boolean IsDirectory { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Collections.Generic.IReadOnlyList<System.String> Classes { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreeViewNode> Children { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Int32 Indent { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.Int32 Level { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.String Description { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidTreeViewNode.System.String? IconReference { get; }
+ChartForgeX.Mermaid.MermaidTreeViewRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidTreeViewRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidTreeViewRenderOptions.System.Nullable<System.Boolean> ShowIcons { get; set; }
+ChartForgeX.Mermaid.MermaidTreeViewRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidTreeViewRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidTreeViewRendering : static class
+ChartForgeX.Mermaid.MermaidTreeViewRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidTreeViewDocument document, ChartForgeX.Mermaid.MermaidTreeViewRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreeViewRendering.static ChartForgeX.VisualBlocks.TreeViewBlock ToTreeViewBlock(ChartForgeX.Mermaid.MermaidTreeViewDocument document, ChartForgeX.Mermaid.MermaidTreeViewRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreeViewRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidTreeViewDocument document, ChartForgeX.Mermaid.MermaidTreeViewRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreeViewRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidTreeViewDocument document, ChartForgeX.Mermaid.MermaidTreeViewRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreemapDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidTreemapDocument..ctor()
+ChartForgeX.Mermaid.MermaidTreemapDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidTreemapDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidStyleDefinition> ClassDefinitions { get; }
+ChartForgeX.Mermaid.MermaidTreemapDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreemapNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidTreemapDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreemapNode> Roots { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidTreemapNode..ctor(System.String label, System.Nullable<System.Double> value, System.Int32 indent, ChartForgeX.Mermaid.MermaidTreemapNode? parent, System.String? className, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidTreemapNode.ChartForgeX.Mermaid.MermaidTreemapNode? Parent { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.Boolean IsLeaf { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidTreemapNode> Children { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.Int32 Indent { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.Nullable<System.Double> Value { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.String Path { get; }
+ChartForgeX.Mermaid.MermaidTreemapNode.System.String? ClassName { get; }
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions.ChartForgeX.Core.ChartValueFormat? ValueFormat { get; set; }
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions.System.Nullable<System.Boolean> ShowValues { get; set; }
+ChartForgeX.Mermaid.MermaidTreemapRenderOptions.System.String? SeriesName { get; set; }
+ChartForgeX.Mermaid.MermaidTreemapRendering : static class
+ChartForgeX.Mermaid.MermaidTreemapRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidTreemapDocument document, ChartForgeX.Mermaid.MermaidTreemapRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreemapRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidTreemapDocument document, ChartForgeX.Mermaid.MermaidTreemapRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreemapRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidTreemapDocument document, ChartForgeX.Mermaid.MermaidTreemapRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidTreemapRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidTreemapDocument document, ChartForgeX.Mermaid.MermaidTreemapRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidUseCaseDocument : sealed class (ChartForgeX.Mermaid.MermaidFlowchartDocument)
+ChartForgeX.Mermaid.MermaidUseCaseDocument..ctor()
+ChartForgeX.Mermaid.MermaidUseCaseDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidDiagramNote> Notes { get; }
+ChartForgeX.Mermaid.MermaidVennDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidVennDocument..ctor()
+ChartForgeX.Mermaid.MermaidVennDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidVennDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> StyleStatements { get; }
+ChartForgeX.Mermaid.MermaidVennDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidVennIntersection> Intersections { get; }
+ChartForgeX.Mermaid.MermaidVennDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidVennSet> Sets { get; }
+ChartForgeX.Mermaid.MermaidVennDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidVennTextNode> TextNodes { get; }
+ChartForgeX.Mermaid.MermaidVennDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection : sealed class
+ChartForgeX.Mermaid.MermaidVennIntersection..ctor(System.Collections.Generic.IEnumerable<System.String> setIds, System.String label, System.Double size, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidVennIntersection.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Collections.Generic.IReadOnlyList<System.String> SetIds { get; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Double Size { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Double StrokeWidth { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Nullable<ChartForgeX.Primitives.ChartColor> Fill { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Nullable<ChartForgeX.Primitives.ChartColor> Stroke { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Nullable<ChartForgeX.Primitives.ChartColor> TextColor { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.Nullable<System.Double> FillOpacity { get; set; }
+ChartForgeX.Mermaid.MermaidVennIntersection.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidVennRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidVennRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidVennRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidVennRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidVennRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidVennRendering : static class
+ChartForgeX.Mermaid.MermaidVennRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidVennDocument document, ChartForgeX.Mermaid.MermaidVennRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidVennRendering.static ChartForgeX.VisualBlocks.VennDiagramBlock ToVennDiagramBlock(ChartForgeX.Mermaid.MermaidVennDocument document, ChartForgeX.Mermaid.MermaidVennRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidVennRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidVennDocument document, ChartForgeX.Mermaid.MermaidVennRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidVennRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidVennDocument document, ChartForgeX.Mermaid.MermaidVennRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidVennSet : sealed class
+ChartForgeX.Mermaid.MermaidVennSet..ctor(System.String id, System.String label, System.Double size, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidVennSet.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Double Size { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Double StrokeWidth { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Nullable<ChartForgeX.Primitives.ChartColor> Fill { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Nullable<ChartForgeX.Primitives.ChartColor> Stroke { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Nullable<ChartForgeX.Primitives.ChartColor> TextColor { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.Nullable<System.Double> FillOpacity { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidVennSet.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidVennTextNode : sealed class
+ChartForgeX.Mermaid.MermaidVennTextNode..ctor(System.Collections.Generic.IEnumerable<System.String> setIds, System.String id, System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidVennTextNode.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidVennTextNode.System.Collections.Generic.IReadOnlyList<System.String> SetIds { get; }
+ChartForgeX.Mermaid.MermaidVennTextNode.System.Nullable<ChartForgeX.Primitives.ChartColor> TextColor { get; set; }
+ChartForgeX.Mermaid.MermaidVennTextNode.System.String Id { get; set; }
+ChartForgeX.Mermaid.MermaidVennTextNode.System.String Label { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotation : sealed class
+ChartForgeX.Mermaid.MermaidWardleyAnnotation..ctor(System.Int32 number, System.String text, System.Double visibility, System.Double evolution, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyAnnotation.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotation.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotation.System.Double Visibility { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotation.System.Int32 Number { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotation.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotationBox : sealed class
+ChartForgeX.Mermaid.MermaidWardleyAnnotationBox..ctor(System.Double visibility, System.Double evolution, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyAnnotationBox.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotationBox.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyAnnotationBox.System.Double Visibility { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidWardleyDocument..ctor()
+ChartForgeX.Mermaid.MermaidWardleyDocument.ChartForgeX.Mermaid.MermaidWardleyAnnotationBox? AnnotationsBox { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyAnnotation> Annotations { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyEvolution> Evolutions { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyLink> Links { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyMarker> Markers { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyNode> Nodes { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyNote> Notes { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidWardleyPipeline> Pipelines { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<System.Double> StageBoundaries { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Collections.Generic.List<System.String> Stages { get; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Nullable<System.Int32> CanvasHeight { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.Nullable<System.Int32> CanvasWidth { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyEvolution : sealed class
+ChartForgeX.Mermaid.MermaidWardleyEvolution..ctor(System.String nodeId, System.Double targetEvolution, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyEvolution.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyEvolution.System.Double TargetEvolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyEvolution.System.String NodeId { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink : sealed class
+ChartForgeX.Mermaid.MermaidWardleyLink..ctor(System.String from, System.String to, System.String label, System.Boolean dashed, ChartForgeX.Primitives.VisualLinkDirection flow, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyLink.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink.ChartForgeX.Primitives.VisualLinkDirection Flow { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink.System.Boolean Dashed { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink.System.String From { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidWardleyLink.System.String To { get; }
+ChartForgeX.Mermaid.MermaidWardleyMarker : sealed class
+ChartForgeX.Mermaid.MermaidWardleyMarker..ctor(System.String label, System.Double visibility, System.Double evolution, ChartForgeX.VisualBlocks.WardleyMapMarkerKind kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyMarker.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyMarker.ChartForgeX.VisualBlocks.WardleyMapMarkerKind Kind { get; }
+ChartForgeX.Mermaid.MermaidWardleyMarker.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyMarker.System.Double Visibility { get; }
+ChartForgeX.Mermaid.MermaidWardleyMarker.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode : sealed class
+ChartForgeX.Mermaid.MermaidWardleyNode..ctor(System.String id, System.Double visibility, System.Double evolution, ChartForgeX.VisualBlocks.WardleyMapNodeKind kind, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyNode.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode.ChartForgeX.VisualBlocks.WardleyMapNodeKind Kind { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.Boolean Inertia { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.Double Visibility { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.Nullable<System.Double> LabelOffsetX { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.Nullable<System.Double> LabelOffsetY { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidWardleyNode.System.String? Strategy { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyNote : sealed class
+ChartForgeX.Mermaid.MermaidWardleyNote..ctor(System.String text, System.Double visibility, System.Double evolution, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyNote.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyNote.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyNote.System.Double Visibility { get; }
+ChartForgeX.Mermaid.MermaidWardleyNote.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipeline : sealed class
+ChartForgeX.Mermaid.MermaidWardleyPipeline..ctor(System.String parentId, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyPipeline.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipeline.System.Collections.Generic.IReadOnlyList<ChartForgeX.Mermaid.MermaidWardleyPipelineComponent> Components { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipeline.System.String ParentId { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent : sealed class
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent..ctor(System.String label, System.Double evolution, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent.ChartForgeX.Mermaid.MermaidSourceSpan Span { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent.System.Double Evolution { get; }
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent.System.Nullable<System.Double> LabelOffsetX { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent.System.Nullable<System.Double> LabelOffsetY { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyPipelineComponent.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidWardleyRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidWardleyRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidWardleyRenderOptions.System.Double Padding { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Mermaid.MermaidWardleyRendering : static class
+ChartForgeX.Mermaid.MermaidWardleyRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidWardleyDocument document, ChartForgeX.Mermaid.MermaidWardleyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidWardleyRendering.static ChartForgeX.VisualBlocks.WardleyMapBlock ToWardleyMapBlock(ChartForgeX.Mermaid.MermaidWardleyDocument document, ChartForgeX.Mermaid.MermaidWardleyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidWardleyRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidWardleyDocument document, ChartForgeX.Mermaid.MermaidWardleyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidWardleyRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidWardleyDocument document, ChartForgeX.Mermaid.MermaidWardleyRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidWarningPolicy : enum System.Int32
+ChartForgeX.Mermaid.MermaidWarningPolicy.const ChartForgeX.Mermaid.MermaidWarningPolicy Allow = 0
+ChartForgeX.Mermaid.MermaidWarningPolicy.const ChartForgeX.Mermaid.MermaidWarningPolicy Reject = 1
+ChartForgeX.Mermaid.MermaidXYChartAxis : sealed class
+ChartForgeX.Mermaid.MermaidXYChartAxis..ctor()
+ChartForgeX.Mermaid.MermaidXYChartAxis.System.Boolean HasRange { get; }
+ChartForgeX.Mermaid.MermaidXYChartAxis.System.Collections.Generic.List<System.String> Labels { get; }
+ChartForgeX.Mermaid.MermaidXYChartAxis.System.Nullable<System.Double> Maximum { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartAxis.System.Nullable<System.Double> Minimum { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartAxis.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidXYChartDocument..ctor()
+ChartForgeX.Mermaid.MermaidXYChartDocument.ChartForgeX.Core.ChartOrientation Orientation { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartDocument.ChartForgeX.Mermaid.MermaidXYChartAxis XAxis { get; }
+ChartForgeX.Mermaid.MermaidXYChartDocument.ChartForgeX.Mermaid.MermaidXYChartAxis YAxis { get; }
+ChartForgeX.Mermaid.MermaidXYChartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidXYChartDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidXYChartSeries> Series { get; }
+ChartForgeX.Mermaid.MermaidXYChartDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartPointLabel : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidXYChartPointLabel..ctor(System.Int32 pointIndex, System.String text, System.String rawText, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidXYChartPointLabel.System.Int32 PointIndex { get; }
+ChartForgeX.Mermaid.MermaidXYChartPointLabel.System.String RawText { get; }
+ChartForgeX.Mermaid.MermaidXYChartPointLabel.System.String Text { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions : sealed class (ChartForgeX.Mermaid.MermaidDiagramRenderOptions)
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions..ctor()
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions.System.Nullable<System.Boolean> ShowDataLabels { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions.System.Nullable<System.Boolean> ShowLegend { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions.System.Nullable<System.Boolean> ShowTitle { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions.System.Nullable<System.Int32> Height { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRenderOptions.System.Nullable<System.Int32> Width { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartRendering : static class
+ChartForgeX.Mermaid.MermaidXYChartRendering.static ChartForgeX.Core.Chart ToChart(ChartForgeX.Mermaid.MermaidXYChartDocument document, ChartForgeX.Mermaid.MermaidXYChartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidXYChartRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidXYChartDocument document, ChartForgeX.Mermaid.MermaidXYChartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidXYChartRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidXYChartDocument document, ChartForgeX.Mermaid.MermaidXYChartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidXYChartRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidXYChartDocument document, ChartForgeX.Mermaid.MermaidXYChartRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidXYChartSeries : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidXYChartSeries..ctor(ChartForgeX.Mermaid.MermaidXYChartSeriesKind kind, System.String name, System.Collections.Generic.IEnumerable<System.Double> values, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidXYChartSeries.ChartForgeX.Mermaid.MermaidXYChartSeriesKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartSeries.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidXYChartPointLabel> PointLabels { get; }
+ChartForgeX.Mermaid.MermaidXYChartSeries.System.Collections.Generic.List<System.Double> Values { get; }
+ChartForgeX.Mermaid.MermaidXYChartSeries.System.String Name { get; set; }
+ChartForgeX.Mermaid.MermaidXYChartSeriesKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidXYChartSeriesKind.const ChartForgeX.Mermaid.MermaidXYChartSeriesKind Bar = 0
+ChartForgeX.Mermaid.MermaidXYChartSeriesKind.const ChartForgeX.Mermaid.MermaidXYChartSeriesKind Line = 1
+ChartForgeX.Mermaid.MermaidZenUmlBranch : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidZenUmlBranch..ctor(System.String kind, System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidZenUmlBranch.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidZenUmlBranch.System.String Kind { get; }
+ChartForgeX.Mermaid.MermaidZenUmlBranch.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidZenUmlDocument : sealed class (ChartForgeX.Mermaid.MermaidDocument)
+ChartForgeX.Mermaid.MermaidZenUmlDocument..ctor()
+ChartForgeX.Mermaid.MermaidZenUmlDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlParticipant> Participants { get; }
+ChartForgeX.Mermaid.MermaidZenUmlDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlParticipantGroup> ParticipantGroups { get; }
+ChartForgeX.Mermaid.MermaidZenUmlDocument.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlStatement> Statements { get; }
+ChartForgeX.Mermaid.MermaidZenUmlDocument.System.String? StarterId { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlDocument.System.String? Title { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipant : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidZenUmlParticipant..ctor(System.String id, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidZenUmlParticipant.ChartForgeX.VisualArtifacts.SequenceArtifactParticipantKind Kind { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipant.System.Boolean IsImplicit { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipant.System.Collections.Generic.Dictionary<System.String, System.String> Attributes { get; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipant.System.String Id { get; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipant.System.String? Alias { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipantGroup : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidZenUmlParticipantGroup..ctor(System.String label, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidZenUmlParticipantGroup.System.Collections.Generic.List<System.String> ParticipantIds { get; }
+ChartForgeX.Mermaid.MermaidZenUmlParticipantGroup.System.String Label { get; }
+ChartForgeX.Mermaid.MermaidZenUmlRendering : static class
+ChartForgeX.Mermaid.MermaidZenUmlRendering.static ChartForgeX.VisualArtifacts.SequenceArtifact ToSequenceArtifact(ChartForgeX.Mermaid.MermaidZenUmlDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidZenUmlRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Mermaid.MermaidZenUmlDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidZenUmlRendering.static System.Byte[] ToPng(ChartForgeX.Mermaid.MermaidZenUmlDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidZenUmlRendering.static System.String ToSvg(ChartForgeX.Mermaid.MermaidZenUmlDocument document, ChartForgeX.Mermaid.MermaidSequenceRenderOptions? options = null)
+ChartForgeX.Mermaid.MermaidZenUmlStatement : sealed class (ChartForgeX.Mermaid.MermaidAstNode)
+ChartForgeX.Mermaid.MermaidZenUmlStatement..ctor(ChartForgeX.Mermaid.MermaidZenUmlStatementKind kind, System.String text, ChartForgeX.Mermaid.MermaidSourceSpan span)
+ChartForgeX.Mermaid.MermaidZenUmlStatement.ChartForgeX.Mermaid.MermaidZenUmlStatementKind Kind { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.Boolean HasBody { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidRawStatement> Comments { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlBranch> Branches { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.Collections.Generic.List<ChartForgeX.Mermaid.MermaidZenUmlStatement> Children { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.Collections.Generic.List<System.String> ReferenceParticipantIds { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.String Text { get; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.String? Assignment { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.String? CallerId { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.String? Keyword { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlStatement.System.String? TargetId { get; set; }
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind : enum System.Int32
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Async = 1
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Call = 0
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Conditional = 4
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Create = 3
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Critical = 8
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Divider = 12
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Loop = 5
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Optional = 6
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Parallel = 7
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Reference = 11
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Return = 2
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Section = 9
+ChartForgeX.Mermaid.MermaidZenUmlStatementKind.const ChartForgeX.Mermaid.MermaidZenUmlStatementKind Try = 10

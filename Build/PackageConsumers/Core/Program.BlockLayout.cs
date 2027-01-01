@@ -8,10 +8,10 @@ using ChartForgeX.VisualBlocks;
 
 internal static partial class Program {
     private static void NativeBlockHierarchyContracts() {
-        var block = BlockLayoutBlock.Create().Size(700, 460).Columns(3)
-            .AddComposite("outer", "Outer", 2, 2).AddItem("a", "A", "outer", shape: BlockLayoutShape.Hexagon)
-            .AddComposite("inner", "Inner", parentId: "outer", columns: 1).AddItem("b", "B", "inner", shape: BlockLayoutShape.Stadium)
-            .AddItem("outside", "Outside", shape: BlockLayoutShape.Diamond).AddEdge("b", "outside", "Across");
+        var block = new BlockLayoutBlock().Size(700, 460).Columns(3)
+            .Composite("outer", "Outer", 2, 2).Item("a", "A", "outer", shape: BlockLayoutShape.Hexagon)
+            .Composite("inner", "Inner", parentId: "outer", columns: 1).Item("b", "B", "inner", shape: BlockLayoutShape.Stadium)
+            .Item("outside", "Outside", shape: BlockLayoutShape.Diamond).Edge("b", "outside", "Across");
         block.Items[1].Fill = ChartColor.FromHex("#cceeff"); block.Items[1].Stroke = new ChartStrokeStyle(width: 2);
         var detached = block.Items[1].Clone(); detached.Metadata["consumer"] = "detached";
         PackageAssertions.Require(!block.Items[1].Metadata.ContainsKey("consumer"), "Packed block item cloning retained mutable metadata aliases.");

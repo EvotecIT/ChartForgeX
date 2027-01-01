@@ -11,7 +11,7 @@ public sealed partial class Chart {
     /// <param name="color">An optional series color; point colors can override it.</param>
     /// <returns>The current chart.</returns>
     /// <remarks>Height encoding is the default. Zero values retain source facts without receiving positive geometry.</remarks>
-    public Chart AddPyramid(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart Pyramid(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
         if (name == null) throw new ArgumentNullException(nameof(name));
         var values = ChartGuards.Points(points, nameof(points));
         ChartPyramidWeights.Total(values);

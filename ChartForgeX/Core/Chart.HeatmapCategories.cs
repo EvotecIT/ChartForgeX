@@ -16,7 +16,7 @@ public sealed partial class Chart {
     /// header row; a row without a group after a grouped one is set apart by a small gap.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapCategoryRow(string name, IEnumerable<ChartHeatmapCell?> cells, string? group = null, ChartSeriesId? id = null) {
+    public Chart HeatmapCategoryRow(string name, IEnumerable<ChartHeatmapCell?> cells, string? group = null, ChartSeriesId? id = null) {
         AppendSeries(id.HasValue ? ChartSeries.CreateHeatmapCategoryRow(id.Value, name, cells, group)
             : ChartSeries.CreateHeatmapCategoryRow(name, cells, group));
         return this;
@@ -28,16 +28,16 @@ public sealed partial class Chart {
     /// <param name="group">Optional group the row is listed under.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapCategoryRow(string name, IEnumerable<ChartHeatmapCell> cells, string? group = null, ChartSeriesId? id = null) {
+    public Chart HeatmapCategoryRow(string name, IEnumerable<ChartHeatmapCell> cells, string? group = null, ChartSeriesId? id = null) {
         if (cells == null) throw new ArgumentNullException(nameof(cells));
         var nullable = new List<ChartHeatmapCell?>();
         foreach (var cell in cells) nullable.Add(cell);
-        return AddHeatmapCategoryRow(name, nullable, group, id);
+        return HeatmapCategoryRow(name, nullable, group, id);
     }
 
     /// <summary>Adds a categorical heatmap row from cells in column order; null cells are masked.</summary>
     /// <param name="name">The row name.</param>
     /// <param name="cells">The row cells in column order.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHeatmapCategoryRow(string name, params ChartHeatmapCell?[] cells) => AddHeatmapCategoryRow(name, (IEnumerable<ChartHeatmapCell?>)cells);
+    public Chart HeatmapCategoryRow(string name, params ChartHeatmapCell?[] cells) => HeatmapCategoryRow(name, (IEnumerable<ChartHeatmapCell?>)cells);
 }

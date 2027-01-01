@@ -17,7 +17,7 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     [BrowserFact]
     public async Task BrushLassoAndCompareContainObservationsWithoutBackgroundRegions() {
         if (!Enabled) return;
-        var html = PassiveChart().ToInteractiveHtmlPage(options => {
+        var html = PassiveChart().ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Brush;
         });
         await using var session = await OpenAsync(html, 720, 560);
@@ -56,8 +56,8 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     [BrowserFact]
     public async Task HostStateAndSynchronizedHoverKeepPassiveFactsOutOfSelectionAndEmphasis() {
         if (!Enabled) return;
-        var html = new[] { PassiveChart().AddHorizontalLine(9, Guidance), PassiveChart().AddHorizontalLine(9, Guidance) }
-            .ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { PassiveChart().HorizontalLine(9, Guidance), PassiveChart().HorizontalLine(9, Guidance) }
+            .ToInteractiveHtmlDashboard(options => {
                 options.Columns = 1;
                 options.Interaction.Features = ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts;
                 options.Interaction.GroupName = "passive-guidance";
@@ -106,7 +106,7 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     [InlineData(true)]
     public async Task PassiveFillAndCaptionPaintAllowNearbyObservationAndCrosshair(bool nearest) {
         if (!Enabled) return;
-        var html = PassiveChart().ToInteractiveHtmlPage(options => {
+        var html = PassiveChart().ToInteractiveHtml(options => {
             options.Tooltip.Range = nearest ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.WithinDistance(120);
         });
         await using var session = await OpenAsync(html, 720, 560);
@@ -155,10 +155,10 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     }
 
     private static Chart PassiveChart() {
-        var chart = Chart.Create().Size(600, 360).Legend(false).Title("Passive planning guidance")
+        var chart = new Chart().Size(600, 360).Legend(false).Title("Passive planning guidance")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(5, 6), new ChartPoint(8, 8) }))
-            .AddPlotRegion(new(ChartColor.FromHex("#5c9e75"), label: Guidance, opacity: .2));
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed", new[] { new ChartPoint(5, 6), new ChartPoint(8, 8) }))
+            .PlotRegion(new(ChartColor.FromHex("#5c9e75"), label: Guidance, opacity: .2));
         return chart;
     }
 

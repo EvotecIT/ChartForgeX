@@ -32,7 +32,7 @@ public static class FinancialLayersRecipe {
             prices.FinancialValues.Select((value, index) => new ChartPoint(value.X, 104 + index * 1.8)))
             .Color(ChartColor.FromHex("#E2A336"));
         reference.Markers(options => { options.Enabled = true; options.Radius = 2.5; });
-        return Chart.Create().Size(variant == "compact" ? 390 : 800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        return new Chart().Size(variant == "compact" ? 390 : 800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("Prices across trading sessions").Subtitle("Candles, reference close and expected range")
             .Legend().DataLabels(false).YAxis(y => y.Title("Price").Bounds(98, 120))
             .ValueFormat(ChartValueFormat.Number("0.0", CultureInfo.InvariantCulture))
@@ -40,6 +40,6 @@ public static class FinancialLayersRecipe {
             .XAxis(axis => axis.TimeSessions(new ChartTimeSessionDomain(new[] {
                 new ChartTimeSession(friday, friday.AddHours(8)), new ChartTimeSession(monday, monday.AddHours(8))
             })))
-            .AddSeries(expected).AddSeries(prices).AddSeries(reference);
+            .Series(expected).Series(prices).Series(reference);
     }
 }

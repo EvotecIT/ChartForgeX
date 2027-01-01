@@ -99,7 +99,7 @@ public sealed class VisualCanvasKeyValueBlockLayer : VisualCanvasLayer {
     public bool ValueEmphasized { get; set; }
 
     /// <summary>Measures the block height using the current text and wrapping settings and the default theme font family.</summary>
-    public double MeasureHeight() => VisualCanvasKeyValueBlockLayout.Build(this, VisualCanvas.Create(1, 1).ResolveStyle()).Height;
+    public double MeasureHeight() => VisualCanvasKeyValueBlockLayout.Build(this, new VisualCanvas(1, 1).ResolveStyle()).Height;
 
     /// <summary>Measures the block height with the font family the block draws with on a canvas using <paramref name="theme"/>.</summary>
     public double MeasureHeight(ChartForgeX.Themes.VisualTheme theme, ChartForgeX.ThemeMode mode = ChartForgeX.ThemeMode.Light, VisualCanvasStyleOptions? style = null) {

@@ -14,8 +14,8 @@ public sealed class GallerySvgReadabilityTests {
         var output = Path.Combine(Path.GetTempPath(), "ChartForgeX-svg-readability-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
-            var chart = Chart.Create().Size(320, 180)
-                .AddLine("Values", Enumerable.Range(1, 3).Select(i => new ChartForgeX.Primitives.ChartPoint(i, i)));
+            var chart = new Chart().Size(320, 180)
+                .Line("Values", Enumerable.Range(1, 3).Select(i => new ChartForgeX.Primitives.ChartPoint(i, i)));
             const string svg = """
                 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180">
                   <g data-cfx-role="topology">
@@ -40,7 +40,7 @@ public sealed class GallerySvgReadabilityTests {
                 </svg>
                 """;
             File.WriteAllText(Path.Combine(output, "chart.svg"), svg);
-            File.WriteAllText(Path.Combine(output, "chart.html"), chart.ToHtmlPage());
+            File.WriteAllText(Path.Combine(output, "chart.html"), chart.ToHtml());
             File.WriteAllBytes(Path.Combine(output, "chart.png"), chart.ToPng());
             GalleryWriter.Write(output);
             using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "svg-png-comparison.json")));
@@ -79,7 +79,7 @@ public sealed class GallerySvgReadabilityTests {
                 actor.Descendants().First(element => element.Attribute("stroke-width") != null).SetAttributeValue("stroke-width", ".5");
             }
             File.WriteAllText(Path.Combine(output, "sequence.svg"), svg.ToString(SaveOptions.DisableFormatting));
-            File.WriteAllText(Path.Combine(output, "sequence.html"), artifact.ToHtmlPage());
+            File.WriteAllText(Path.Combine(output, "sequence.html"), artifact.ToHtml());
             File.WriteAllBytes(Path.Combine(output, "sequence.png"), artifact.ToPng());
             GalleryWriter.Write(output);
             using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(output, "svg-png-comparison.json")));

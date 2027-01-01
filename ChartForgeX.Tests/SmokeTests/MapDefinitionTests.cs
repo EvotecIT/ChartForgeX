@@ -10,11 +10,11 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void RegionMapRendersReusableMapDefinition() {
         var definition = ChartMapCatalog.Get("us-states");
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(760, 420)
             .Title("Revenue by region")
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Revenue", definition, new[] {
+            .RegionMap("Revenue", definition, new[] {
                 new ChartRegionMapItem("California", 95, ChartColor.FromHex("#2563EB")),
                 new ChartRegionMapItem("NY", 82),
                 new ChartRegionMapItem("TX", 74),
@@ -22,16 +22,16 @@ internal static partial class SmokeTests {
             });
 
         AssertMapCatalogSources(PreparedFamily(chart), "region-map", 4, 47, 95);
-        AssertThrows<ArgumentNullException>(() => Chart.Create().AddRegionMap("Bad", null!, new[] { new ChartRegionMapItem("CA", 1) }), "Region maps should reject missing definitions.");
-        AssertThrows<ArgumentException>(() => Chart.Create().AddRegionMap("Bad", definition, new[] { new ChartRegionMapItem("ZZ", 1) }), "Region maps should reject regions outside the map definition.");
+        AssertThrows<ArgumentNullException>(() => new Chart().RegionMap("Bad", null!, new[] { new ChartRegionMapItem("CA", 1) }), "Region maps should reject missing definitions.");
+        AssertThrows<ArgumentException>(() => new Chart().RegionMap("Bad", definition, new[] { new ChartRegionMapItem("ZZ", 1) }), "Region maps should reject regions outside the map definition.");
     }
 
     private static void TileMapRendersReusableTileMapDefinition() {
         var definition = ChartTileMapCatalog.Get("us-states");
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(760, 420)
             .Title("Revenue by tile region")
-            .AddTileMap("Revenue", definition, new[] {
+            .TileMap("Revenue", definition, new[] {
                 new ChartRegionMapItem("CA", 95, ChartColor.FromHex("#2563EB")),
                 new ChartRegionMapItem("NY", 82),
                 new ChartRegionMapItem("TX", 74),
@@ -41,8 +41,8 @@ internal static partial class SmokeTests {
             });
 
         AssertMapCatalogSources(PreparedFamily(chart), "tile-map", 5, 46, 100);
-        AssertThrows<ArgumentNullException>(() => Chart.Create().AddTileMap("Bad", null!, new[] { new ChartRegionMapItem("CA", 1) }), "Tile maps should reject missing definitions.");
-        AssertThrows<ArgumentException>(() => Chart.Create().AddTileMap("Bad", definition, new[] { new ChartRegionMapItem("ZZ", 1) }), "Tile maps should reject regions outside the tile-map definition.");
+        AssertThrows<ArgumentNullException>(() => new Chart().TileMap("Bad", null!, new[] { new ChartRegionMapItem("CA", 1) }), "Tile maps should reject missing definitions.");
+        AssertThrows<ArgumentException>(() => new Chart().TileMap("Bad", definition, new[] { new ChartRegionMapItem("ZZ", 1) }), "Tile maps should reject regions outside the tile-map definition.");
     }
 
     private static void MapColorScaleRendersCustomChoroplethColors() {
@@ -58,14 +58,14 @@ internal static partial class SmokeTests {
             new ChartRegionMapItem("TX", 100)
         };
 
-        var region = Chart.Create()
+        var region = new Chart()
             .Size(760, 420)
             .Map(m => m.ShowLabels(false).ColorScale(scale))
-            .AddRegionMap("Change", ChartMapCatalog.Get("us-states"), regions);
-        var tile = Chart.Create()
+            .RegionMap("Change", ChartMapCatalog.Get("us-states"), regions);
+        var tile = new Chart()
             .Size(760, 420)
             .Map(m => m.ColorScale(scale))
-            .AddTileMap("Change", ChartTileMapCatalog.Get("us-states"), regions);
+            .TileMap("Change", ChartTileMapCatalog.Get("us-states"), regions);
 
         foreach (var chart in new[] { region, tile }) {
             var prepared = PreparedFamily(chart);
@@ -95,10 +95,10 @@ internal static partial class SmokeTests {
             .Diverging(ChartColor.FromHex("#F97316"), ChartColor.FromHex("#FFF7ED"), ChartColor.FromHex("#065F46"), 5)
             .WithValueRange(0, 10);
 
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 260)
             .Map(m => m.ShowLabels(false))
-            .AddRegionHeatmap("Births", definition, new[] {
+            .RegionHeatmap("Births", definition, new[] {
                 new ChartRegionMapItem("A", 0),
                 new ChartRegionMapItem("B", 2.5),
                 new ChartRegionMapItem("C", 7.5),
@@ -131,25 +131,25 @@ internal static partial class SmokeTests {
         var contextDefinition = new ChartMapDefinition("context", "Context", new ChartRect(-12, -72, 47, 38), new[] {
             new ChartMapRegion("BG", "Background", "M-12 -72L35 -72L35 -34L-12 -34Z")
         });
-        var region = Chart.Create()
+        var region = new Chart()
             .Size(760, 420)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false).ShowLabels(false).RegionStrokeColor(ChartColor.FromRgba(255, 255, 255, 160)).RegionStrokeWidth(0.42).ScaleLegendPosition(ChartMapScaleLegendPosition.Right))
             .RegionMapCoordinateBounds(-12, 35, 34, 72)
-            .AddMapBaseLayer(contextDefinition, ChartColor.FromHex("#E5E7EB"), ChartColor.FromHex("#D4D4D8"), 0.8)
-            .AddRegionHeatmap("Births", reportDefinition, new[] {
+            .MapBaseLayer(contextDefinition, ChartColor.FromHex("#E5E7EB"), ChartColor.FromHex("#D4D4D8"), 0.8)
+            .RegionHeatmap("Births", reportDefinition, new[] {
                 new ChartRegionMapItem("A", 0),
                 new ChartRegionMapItem("B", 50),
                 new ChartRegionMapItem("C", 100)
             }, scale)
-            .AddMapBoundaryLayer(contextDefinition, ChartColor.FromHex("#111827"), 1.4);
-        var tile = Chart.Create()
+            .MapBoundaryLayer(contextDefinition, ChartColor.FromHex("#111827"), 1.4);
+        var tile = new Chart()
             .Size(760, 420)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false).ScaleLegendPosition(ChartMapScaleLegendPosition.Right))
-            .AddTileHeatmap("Births", ChartTileMapCatalog.Get("us-states"), new[] {
+            .TileHeatmap("Births", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 0),
                 new ChartRegionMapItem("NY", 50),
                 new ChartRegionMapItem("TX", 100)
@@ -172,10 +172,10 @@ internal static partial class SmokeTests {
         Assert(!tileSvg.Contains("data-cfx-role=\"tile-map-surface\"", StringComparison.Ordinal), "Report-style tile maps should be able to suppress the map surface.");
         Assert(region.ToPng().Length > 64, "Report-style region heatmaps should render PNG output.");
         Assert(tile.ToPng().Length > 64, "Report-style tile heatmaps should render PNG output.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Map(m => m.RegionBounds(new ChartRect(double.NaN, 0, 10, 10))), "Region map bounds should reject non-finite left values.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Map(m => m.RegionBounds(new ChartRect(0, 0, double.PositiveInfinity, 10))), "Region map bounds should reject non-finite dimensions.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().RegionMapCoordinateBounds(35, -12, 34, 72), "Region map coordinate bounds should reject inverted longitudes.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().RegionMapCoordinateBounds(-12, 35, 72, 34), "Region map coordinate bounds should reject inverted latitudes.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Map(m => m.RegionBounds(new ChartRect(double.NaN, 0, 10, 10))), "Region map bounds should reject non-finite left values.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Map(m => m.RegionBounds(new ChartRect(0, 0, double.PositiveInfinity, 10))), "Region map bounds should reject non-finite dimensions.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().RegionMapCoordinateBounds(35, -12, 34, 72), "Region map coordinate bounds should reject inverted longitudes.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().RegionMapCoordinateBounds(-12, 35, 72, 34), "Region map coordinate bounds should reject inverted latitudes.");
     }
 
     private static void GeoJsonMapDefinitionsImportPolygonFeaturesForRegionHeatmaps() {
@@ -214,10 +214,10 @@ internal static partial class SmokeTests {
         Assert(definition.Bounds.Width > 0 && definition.Bounds.Height > 0, "GeoJSON map definitions should derive valid path bounds.");
 
         var scale = ChartColorScale.Sequential(ChartColor.FromHex("#F97316"), ChartColor.FromHex("#065F46")).WithValueRange(0, 10);
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(420, 260)
             .Map(m => m.ShowLabels(false))
-            .AddRegionHeatmap("Births", definition, new[] {
+            .RegionHeatmap("Births", definition, new[] {
                 new ChartRegionMapItem("PL911", 0),
                 new ChartRegionMapItem("DE300", 10)
             }, scale)
@@ -368,14 +368,14 @@ internal static partial class SmokeTests {
             new ChartRegionMapItem("Washington D.C.", 12)
         };
 
-        var tileSvg = Chart.Create()
+        var tileSvg = new Chart()
             .Size(760, 420)
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), regions)
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), regions)
             .ToSvg();
-        var regionSvg = Chart.Create()
+        var regionSvg = new Chart()
             .Size(760, 420)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), regions)
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), regions)
             .ToSvg();
 
         foreach (var svg in new[] { tileSvg, regionSvg }) {
@@ -397,10 +397,10 @@ internal static partial class SmokeTests {
             new ChartMapRegion("de-BE", "Berlin", "M0 0L5 0L5 10L0 10Z"),
             new ChartMapRegion("pl-MZ", "Mazowieckie", "M5 0L10 0L10 10L5 10Z")
         });
-        var mapSvg = Chart.Create()
+        var mapSvg = new Chart()
             .Size(360, 220)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Regions", mapDefinition, new[] {
+            .RegionMap("Regions", mapDefinition, new[] {
                 new ChartRegionMapItem("de-BE", 10),
                 new ChartRegionMapItem("pl-MZ", 20)
             })
@@ -410,10 +410,10 @@ internal static partial class SmokeTests {
             new ChartTileMapRegion("tenant-A", "Tenant A", 0, 0),
             new ChartTileMapRegion("tenant-b", "Tenant b", 1, 0)
         });
-        var tileSvg = Chart.Create()
+        var tileSvg = new Chart()
             .Size(360, 220)
             .Map(m => m.ShowLabels(false))
-            .AddTileMap("Tenants", tileDefinition, new[] {
+            .TileMap("Tenants", tileDefinition, new[] {
                 new ChartRegionMapItem("tenant-A", 10),
                 new ChartRegionMapItem("tenant-b", 20)
             })
@@ -440,10 +440,10 @@ internal static partial class SmokeTests {
             new ChartMapRegion("A", "Alpha", "M0,0 10,0 10,10 0,10Z"),
             new ChartMapRegion("B", "Beta", "M1e0-1L3,1L3,3L1,3z m.5,.5 l1,0 0,1 -1,0 z")
         });
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 240)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Custom", definition, new[] {
+            .RegionMap("Custom", definition, new[] {
                 new ChartRegionMapItem("A", 10),
                 new ChartRegionMapItem("B", 20)
             });
@@ -459,11 +459,11 @@ internal static partial class SmokeTests {
             new ChartMapRegion("A", "Alpha", "M0,0 10,0 10,10 0,10Z M2,2 8,2 8,8 2,8Z"),
             new ChartMapRegion("B", "Beta", "M11,0 12,0 12,1 11,1Z")
         });
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(240, 190)
             .Map(m => m.ShowLabels(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
-            .AddRegionMap("Holes", definition, new[] {
+            .RegionMap("Holes", definition, new[] {
                 new ChartRegionMapItem("A", 100, ChartColor.FromHex("#DC2626")),
                 new ChartRegionMapItem("B", 0)
             });
@@ -508,10 +508,10 @@ internal static partial class SmokeTests {
             new ChartMapRegion("B", "Beta", "M35 35 h30 v18 t-30 0 z"),
             new ChartMapRegion("C", "Gamma", "M25 82 A18 12 20 0 1 75 82 A18 12 20 0 1 25 82 Z")
         });
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 300)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Commands", definition, new[] {
+            .RegionMap("Commands", definition, new[] {
                 new ChartRegionMapItem("A", 10),
                 new ChartRegionMapItem("B", 20),
                 new ChartRegionMapItem("C", 30)
@@ -527,11 +527,11 @@ internal static partial class SmokeTests {
         var definition = new ChartMapDefinition("normalized", "Normalized", new ChartRect(0, 0, 1, 0.5), new[] {
             new ChartMapRegion("A", "Alpha", "M0,0 1,0 1,.5 0,.5Z")
         });
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 300)
             .Map(m => m.ShowLabels(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
-            .AddRegionMap("Normalized", definition, new[] {
+            .RegionMap("Normalized", definition, new[] {
                 new ChartRegionMapItem("A", 10)
             });
 
@@ -543,10 +543,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TileMapLabelsCanBeHiddenForCompactCards() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 220)
             .Map(m => m.ShowLabels(false))
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("NY", 82)
             });
@@ -558,11 +558,11 @@ internal static partial class SmokeTests {
     }
 
     private static void RegionMapScaleLegendCanBeHiddenForCompactCards() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 260)
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("NY", 82)
             });
@@ -574,9 +574,9 @@ internal static partial class SmokeTests {
     }
 
     private static void RegionMapLabelsOnlyRenderWhenRegionsHaveRoom() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(760, 420)
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("DC", 42)
             });
@@ -590,10 +590,10 @@ internal static partial class SmokeTests {
     }
 
     private static void TileMapScaleLegendCanBeHiddenForCompactCards() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(360, 220)
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("NY", 82)
             });
@@ -606,12 +606,12 @@ internal static partial class SmokeTests {
 
     private static void MapScaleLegendSeparatesNoDataFromLowValues() {
         var completeRegions = AllCatalogRegions();
-        var region = Chart.Create()
+        var region = new Chart()
             .Size(760, 420)
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), completeRegions);
-        var tile = Chart.Create()
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), completeRegions);
+        var tile = new Chart()
             .Size(760, 420)
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), completeRegions);
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), completeRegions);
 
         var regionSvg = region.ToSvg();
         var tileSvg = tile.ToSvg();
@@ -628,17 +628,17 @@ internal static partial class SmokeTests {
     }
 
     private static void MapNoDataScaleStaysInsideCompactCards() {
-        var region = Chart.Create()
+        var region = new Chart()
             .Size(300, 210)
             .Map(m => m.ShowLabels(false))
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("NY", 82)
             });
-        var tile = Chart.Create()
+        var tile = new Chart()
             .Size(300, 210)
             .Map(m => m.ShowLabels(false))
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), new[] {
                 new ChartRegionMapItem("CA", 95),
                 new ChartRegionMapItem("NY", 82)
             });

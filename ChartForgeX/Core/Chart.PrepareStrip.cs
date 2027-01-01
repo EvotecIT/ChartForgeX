@@ -21,6 +21,7 @@ public sealed partial class Chart {
             new VisualFrame(title: "", subtitle: "", showLegend: false, transparentBackground: true), context.Font);
         var view = (Chart)MemberwiseClone();
         view.Options = Options.PresentationView(stripContext);
+        view._annotationsView = PresentationAnnotations();
         view.Options.XAxis = scale.Axis;
         view.Options.ShowAxes = false;
         view.Options.ShowGrid = false;

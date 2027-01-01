@@ -42,9 +42,9 @@ public sealed class MixedScheduleDepthTests {
     [InlineData(ChartSeriesKind.Gantt, ChartSeriesKind.GanttLane)]
     [InlineData(ChartSeriesKind.StateTimeline, ChartSeriesKind.GanttLane)]
     public void EveryScheduleKindPairUsesTheSameRealRowOwner(ChartSeriesKind first, ChartSeriesKind second) {
-        var chart = Chart.Create().Size(700, 460).ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 10))
+        var chart = new Chart().Size(700, 460).ShowHeader(false).Legend(false).XAxis(x => x.Bounds(0, 10))
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
-        chart.AddSeries(Source(first, "first")).AddSeries(Source(second, "second"));
+        chart.Series(Source(first, "first")).Series(Source(second, "second"));
         var prepared = ScheduleReversalDepthTests.Prepare(chart); Assert.Equal(2, prepared.Scene.Regions.Count(region => region.Role == "schedule-lane"));
         Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), group => group.Role == "schedule-composition");
         Assert.Equal(2, chart.Series.Count); Assert.All(chart.Series, series => Assert.Equal(1, series.ObservationCount)); Assert.NotEmpty(prepared.ToPng());
@@ -84,8 +84,8 @@ public sealed class MixedScheduleDepthTests {
     [Fact]
     public void RepeatedLocalHourAndRawExclusiveStateEndRemainDatesRatherThanFictionalLaneCoordinates() {
         var start = new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc); var end = start.AddHours(1);
-        var chart = Chart.Create().Size(800, 480).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw")).Bounds(start.ToOADate(), end.AddHours(1).ToOADate()))
-            .AddTimelineItem("Window", start, end.AddHours(1)).AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, end, "up") });
+        var chart = new Chart().Size(800, 480).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw")).Bounds(start.ToOADate(), end.AddHours(1).ToOADate()))
+            .TimelineItem("Window", start, end.AddHours(1)).StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, end, "up") });
         chart.Options.XAxis.Reversed = chart.Options.YAxis.Reversed = true;
         var prepared = ScheduleReversalDepthTests.Prepare(chart); var xml = XDocument.Parse(prepared.ToSvg());
         var source = xml.Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "state-timeline-segment");
@@ -97,25 +97,25 @@ public sealed class MixedScheduleDepthTests {
     [Fact]
     public void CompressedSessionsRetainTheirExistingClearUnsupportedScheduleBoundary() {
         var day = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc).ToOADate();
-        var chart = Chart.Create().XAxis(x => x.Bounds(day, day + 4)).AddTimelineItem("First session", day, day + 1)
-            .AddStateTimelineLane("Last session", new[] { new ChartStateTimelineSegment(day + 3, day + 4, "up") });
+        var chart = new Chart().XAxis(x => x.Bounds(day, day + 4)).TimelineItem("First session", day, day + 1)
+            .StateTimelineLane("Last session", new[] { new ChartStateTimelineSegment(day + 3, day + 4, "up") });
         chart.Options.XAxis.TimeSessions(new ChartTimeSessionDomain(new[] { new ChartTimeSession(day, day + 1), new ChartTimeSession(day + 3, day + 4) }));
         Assert.Contains("Time session compression", Assert.Throws<NotSupportedException>(() => ScheduleReversalDepthTests.Prepare(chart)).Message);
         Assert.Equal(day, chart.Series[0].Points[0].X); Assert.Equal(day + 4, chart.Series[1].StateTimelineSegments[0].End);
     }
 
     internal static Chart Fixture(int width, bool dark, bool reversed) {
-        var chart = Chart.Create().Size(width, 640).ShowHeader(false).Legend(false).DataLabels(false).XAxis(x => x.Bounds(0, 10))
+        var chart = new Chart().Size(width, 640).ShowHeader(false).Legend(false).DataLabels(false).XAxis(x => x.Bounds(0, 10))
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("range"), "Preparation window", ChartSeriesKind.Timeline, new[] { new ChartPoint(1, 9) }));
-        var first = ChartSeries.CreateGanttTask(new ChartSeriesId("task"), "Implement", 2, 4, .5); chart.AddSeries(first);
-        chart.AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("states"), "Service", new[] {
+        chart.Series(new ChartSeries(new ChartSeriesId("range"), "Preparation window", ChartSeriesKind.Timeline, new[] { new ChartPoint(1, 9) }));
+        var first = ChartSeries.CreateGanttTask(new ChartSeriesId("task"), "Implement", 2, 4, .5); chart.Series(first);
+        chart.Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("states"), "Service", new[] {
             new ChartStateTimelineSegment(1, 3, "up"), new ChartStateTimelineSegment(3, 5, "up") }, summary: "Ready", group: "Resources"));
-        chart.AddSeries(ChartSeries.CreateGanttLane(new ChartSeriesId("incidents"), "Incidents", new[] {
+        chart.Series(ChartSeries.CreateGanttLane(new ChartSeriesId("incidents"), "Incidents", new[] {
             new ChartGanttLaneItem(2, 6, "up", "Review"), new ChartGanttLaneItem(3, null, "up", "Ongoing") }, group: "Resources", summary: "2 items"));
-        var next = ChartSeries.CreateGanttTask(new ChartSeriesId("next"), "Release", 7, 9); chart.AddSeries(next).AddGanttDependency(first, next);
-        chart.AddSeries(ChartSeries.CreateGanttMarker(new ChartSeriesId("marker"), "Checkpoint", 8)); chart.Gantt(g => g.Today(9));
+        var next = ChartSeries.CreateGanttTask(new ChartSeriesId("next"), "Release", 7, 9); chart.Series(next).GanttDependency(first, next);
+        chart.Series(ChartSeries.CreateGanttMarker(new ChartSeriesId("marker"), "Checkpoint", 8)); chart.Gantt(g => g.Today(9));
         chart.Options.XAxis.Reversed = chart.Options.YAxis.Reversed = reversed;
         foreach (var source in chart.Series) if (source.ObservationCount > 0) source.ObservationId(0, new ChartObservationId(source.Id.Value + "-first"));
         return chart;

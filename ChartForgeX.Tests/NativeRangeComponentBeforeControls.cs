@@ -36,11 +36,11 @@ public sealed class NativeRangeComponentBeforeControls {
         Assert.Equal("bubble-components", NativeRawValueSourceMotionTests.Metadata(from).GetProperty("nativeValueSource").GetProperty("kind").GetString());
     }
     internal static Chart Model(double lower, double upper, bool area, bool labels, int width = 760, bool dark = false) {
-        var chart = Chart.Create().Title("Native interval components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
+        var chart = new Chart().Title("Native interval components").Size(width, 420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(true).DataLabels(labels);
         foreach (var key in new[] { "delivery", "comparison" }) {
             var values = new[] { new ChartRangeBand(.5, key == "delivery" ? lower : 35, key == "delivery" ? upper : 70), new ChartRangeBand(1.5, 25, 55), new ChartRangeBand(3, 30, 65, true) };
             var series = area ? ChartSeries.CreateRangeArea(new ChartSeriesId(key), key, values) : ChartSeries.CreateRangeBand(new ChartSeriesId(key), key, values);
-            series.ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later"), new ChartObservationId("disconnected") }); chart.AddSeries(series);
+            series.ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later"), new ChartObservationId("disconnected") }); chart.Series(series);
         }
         chart.XAxis(axis => { axis.Min = 0; axis.Max = 4; }); chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; }); return chart;
     }

@@ -20,9 +20,9 @@ public sealed class RemainingCaptionOrdinaryControls {
         PreparedVisual visual;
         double? sourcePadding = null;
         if (family == "native") {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, 620)).Theme(NativeTheme()).ThemeMode(mode)
-                .AddAutoGroup("scope", "Review scope").AddAutoNode("a", "Review", groupId: "scope")
-                .AddAutoNode("b", "Ready", groupId: "scope").AddEdge("link", "a", "b", "Accept work");
+            var chart = new TopologyChart().Viewport(new TopologyViewport(width, 620)).Theme(NativeTheme()).ThemeMode(mode)
+                .Group("scope", "Review scope").Node("a", "Review", n => n.GroupId("scope"))
+                .Node("b", "Ready", n => n.GroupId("scope")).Edge("link", "a", "b", "Accept work");
             visual = chart.Prepare().Visual;
         } else {
             var source = family switch {

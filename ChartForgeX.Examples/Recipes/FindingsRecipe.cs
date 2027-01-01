@@ -29,6 +29,6 @@ public static class FindingsRecipe {
                 : colors.Palette.Take(3).ToArray();
             for (var index = 0; index < findings.Points.Count; index++) findings.PointColor(index, selected[index % selected.Length]);
         }
-        return Chart.Create().XLabels(Enumerable.Range(0, count).Select(Name).ToArray()).AddSeries(findings);
+        return new Chart().XLabels(Enumerable.Range(0, count).Select(Name).ToArray()).Series(findings);
     }
 }

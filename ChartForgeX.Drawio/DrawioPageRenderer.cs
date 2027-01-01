@@ -55,7 +55,7 @@ internal sealed partial class DrawioPageRenderer {
                 continue;
             }
             if (!layer.IsVisible) {
-                Report("HiddenLayer", "A hidden draw.io layer was excluded from the visible diagram.", layer.Id, VisualDiagnosticSeverity.Information);
+                Report("HiddenLayer", "A hidden draw.io layer was excluded from the visible diagram.", layer.Id, VisualDiagnosticSeverity.Info);
                 continue;
             }
             foreach (var cell in _children[layer.Id]) Place(cell, null, null, layer);
@@ -96,7 +96,7 @@ internal sealed partial class DrawioPageRenderer {
             || !(topology.Height > 0) || topology.Height > MaximumOutputDimension)
             throw RenderLimit("The projected draw.io page exceeds the static output size limit.");
         if (nativeOptions.FitContentToViewport) Report("OutputFitted", "The page was uniformly fitted to the static output size limit.",
-            severity: VisualDiagnosticSeverity.Information);
+            severity: VisualDiagnosticSeverity.Info);
 
         ReportRoundedConnectors(topology);
         var artifact = topology.ToArtifact();

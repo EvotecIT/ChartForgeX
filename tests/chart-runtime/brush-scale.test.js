@@ -101,6 +101,16 @@ for (const horizontal of [false, true]) {
   });
 }
 
+for (const [threshold, values] of [[1e200, [1, 2]], [1e-200, [1e200, 2e200]], [5e-324, [1, 2]], [1, [1e-20, 2e-20]]]) {
+  test(`symmetric logarithm keeps values apart and reversible at threshold ${threshold}`, () => {
+    const axis = {minimum:values[0], maximum:values[1], scale:'symmetriclogarithmic', logarithmBase:10, threshold, reversed:false};
+    [axis.transformedMinimum, axis.transformedMaximum] = values.map(value => transformedAxisValue(axis, value));
+    assert.ok(Number.isFinite(axis.transformedMaximum) && axis.transformedMaximum > axis.transformedMinimum);
+    const middle = values[0] * 1.5, restored = projectedAxisValue(axis, projectedAxisRatio(axis, middle));
+    assert.ok(Math.abs(restored / middle - 1) < 1e-9, `${restored} from ${middle}`);
+  });
+}
+
 test('linear brush captions and filtering ranges use enclosing ticks even for an interior singleton gesture', () => {
   const axis = {minimum:10, maximum:100, transformedMinimum:10, transformedMaximum:100,
     scale:'linear', threshold:1, reversed:false, displayTicks:[{value:10, text:'10'}, {value:100, text:'100'}]};

@@ -21,7 +21,7 @@ public sealed partial class Chart {
     /// Anonymous guides need no generated ID. Coordinate-system compatibility is checked during preparation,
     /// after chart authoring is complete. Like other authoring methods, access must be serialized by the caller.
     /// </remarks>
-    public Chart AddAnnotation(ChartAnnotation annotation) {
+    public Chart Annotation(ChartAnnotation annotation) {
         ValidateAnnotationMembership(annotation);
         _annotations.Add(annotation);
         return this;

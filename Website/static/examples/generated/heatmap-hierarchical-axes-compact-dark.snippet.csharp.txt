@@ -20,14 +20,14 @@ var outputTheme = VisualTheme.Graphite();
 
 var theme = VisualTheme.Graphite();
 var colors = theme.Resolve(mode);
-var chart = Chart.Create().Size(390, 560).Theme(theme).ThemeMode(mode)
+var chart = new Chart().Size(390, 560).Theme(theme).ThemeMode(mode)
     .Title("Service measurements by region and work window")
     .XAxis(x => x.Title("Work window")).YAxis(y => y.Title("Source row slots")).DataLabels(false)
     .Heatmap(h => h.CellGap(3));
-chart.AddHeatmapRow("West service", new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId("west"))
-    .AddHeatmapRow("Unknown service", new double?[] { null, null, null, null }, id: new ChartSeriesId("unknown"))
-    .AddHeatmapRow("East service", new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId("east"))
-    .AddHeatmapRow("Return service", new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId("return"));
+chart.HeatmapRow("West service", new double?[] { 0, null, 12, 24 }, id: new ChartSeriesId("west"))
+    .HeatmapRow("Unknown service", new double?[] { null, null, null, null }, id: new ChartSeriesId("unknown"))
+    .HeatmapRow("East service", new double?[] { 20, 10, 0, 5 }, id: new ChartSeriesId("east"))
+    .HeatmapRow("Return service", new double?[] { null, 2, 3, 4 }, id: new ChartSeriesId("return"));
 foreach (var row in chart.Series) row.ObservationIds(row.Points.Select(point => new ChartObservationId("column-" + point.X.ToString("0", CultureInfo.InvariantCulture))));
 chart.Heatmap(h => h.ColorScale(ChartColorScale.Sequential(colors.Surface, colors.Accent).WithValueRange(0, 24)));
 chart.XLabels(new[] {
@@ -48,5 +48,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

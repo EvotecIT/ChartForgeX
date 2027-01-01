@@ -15,7 +15,7 @@ public sealed class TopologyRankCrossingOptimizationBrowserTests {
         var chart=Assert.IsType<TopologyChart>(rendered.Artifact!.Model).Id("rank-crossing-optimized");TopologyRankOptimizationCausalTests.SetMinima(chart);var prepared=chart.Prepare();
         Assert.Equal(0,TopologyRankOptimizationCausalTests.Crossings(prepared.ToInterchangeEnvelope()));var artifact=chart.ToVisualArtifact();
         MermaidNestedSwimlaneTests.Capture(artifact,"rank-crossing-browser-"+width+"-"+dark);
-        await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,950);
+        await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,950);
         Assert.Equal(5,await session.Page.Locator("[data-cfx-role='topology-node']").CountAsync());Assert.Equal(2,await session.Page.Locator("[data-cfx-role='topology-edge']").CountAsync());
         Assert.Equal(0,await session.Page.Locator("svg script,svg image,svg foreignObject").CountAsync());
         var output=Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");if(!string.IsNullOrWhiteSpace(output)){Directory.CreateDirectory(output);await session.Page.ScreenshotAsync(new PageScreenshotOptions {Path=Path.Combine(output,"rank-crossing-"+width+"-"+dark+".browser.png"),FullPage=true});}

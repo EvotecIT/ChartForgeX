@@ -85,10 +85,10 @@ public sealed partial class ExplorerLocalizationBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static TopologyChart TopologyFixture() => TopologyChart.Create().Id("translated-topology").Viewport(new TopologyViewport(720, 360))
+    private static TopologyChart TopologyFixture() => new TopologyChart().Id("translated-topology").Viewport(new TopologyViewport(720, 360))
         .Title("Authored topology").LayoutMode(TopologyLayoutMode.RelationshipRadial).Accessibility(options => options.Language = "pl-PL")
-        .AddNode("source-a", "Authored source {count}", 70, 130, status: TopologyHealthStatus.Healthy)
-        .AddNode("source-b", "Authored destination", 450, 130)
-        .AddEdge("link", "source-a", "source-b", "Authored relationship")
-        .AddScenario("route", "Authored route", route => route.AddNodeStep("source-a").AddNodeStep("source-b"));
+        .Node("source-a", "Authored source {count}", 70, 130, n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("source-b", "Authored destination", 450, 130)
+        .Edge("link", "source-a", "source-b", "Authored relationship")
+        .Scenario("route", "Authored route", route => route.NodeStep("source-a").NodeStep("source-b"));
 }

@@ -10,7 +10,7 @@ public sealed class CartesianGuideRoleTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ExplicitAxisAndGridColorsKeepTheirIndependentRoles(bool horizontal) {
-        var chart = Chart.Create().Size(480, 320).ShowHeader(false).Legend(false);
+        var chart = new Chart().Size(480, 320).ShowHeader(false).Legend(false);
         chart.Theme(builder => {
             builder.Light.Axis = ChartColor.FromHex("#A02030");
             builder.Light.Grid = ChartColor.FromHex("#2040A0");
@@ -18,8 +18,8 @@ public sealed class CartesianGuideRoleTests {
         });
         chart.Options.GridLineStyle = new ChartGridLineStyle { ShowVerticalLines = true, HorizontalOpacity = 1, VerticalOpacity = 1 };
         var points = new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) };
-        if (horizontal) chart.AddHorizontalBar("Values", points);
-        else chart.AddLine("Values", points);
+        if (horizontal) chart.HorizontalBar("Values", points);
+        else chart.Line("Values", points);
         var document = XDocument.Parse(chart.ToSvg());
         var axes = document.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") is "axis-x" or "axis-y").ToArray();
         var grid = document.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") is "grid-x" or "grid-y").ToArray();

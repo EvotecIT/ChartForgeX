@@ -44,7 +44,7 @@ public sealed class NativeRadialBandBeforeControls {
             .ObservationIds(values.Select((_, index) => new ChartObservationId(index == 0 ? "primary" : "part-" + index)));
         if (automatic) chart.RadialBandAllocation(new ChartRadialBandAllocation(.12, .06));
         else { chart.Series[0].RadialBand(new ChartRadialBand(.12, .49)); outside.RadialBand(new ChartRadialBand(.55, 1)); }
-        chart.AddSeries(outside); return chart;
+        chart.Series(outside); return chart;
     }
     internal static ChartVisibilityView View(params ChartVisibilityTarget[] targets) => new(targets, ChartVisibilityLayout.Reflow);
 }

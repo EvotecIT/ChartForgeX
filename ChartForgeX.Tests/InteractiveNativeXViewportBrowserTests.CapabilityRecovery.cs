@@ -195,9 +195,9 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
             var reference = new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.StepLine,
                 new[] { new ChartPoint(0, 30), new ChartPoint(12, 30) });
             if (secondary) reference.SecondaryAxis();
-            var chart = Chart.Create().Size(800, 440).FontFamily(BrowserProofFonts.Family).Title(Id)
+            var chart = new Chart().Size(800, 440).FontFamily(BrowserProofFonts.Family).Title(Id)
                 .XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(_logarithmicY ? 1 : 0, _logarithmicY ? 1000 : 100).Scale(_logarithmicY ? ChartScaleKind.Logarithmic : ChartScaleKind.Linear))
-                .AddSeries(primary).AddSeries(reference);
+                .Series(primary).Series(reference);
             if (secondary) chart.SecondaryYAxis(s => s.Bounds(0, 100));
             return chart;
         }

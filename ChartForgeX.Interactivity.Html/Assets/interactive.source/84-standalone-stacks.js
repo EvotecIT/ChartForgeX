@@ -8,9 +8,9 @@
     svg?.querySelectorAll('[data-cfx-point][data-cfx-stack-end]').forEach(node => {
       if (metadata.series?.[Number(node.dataset.cfxSeries)]?.kind !== 'stackedarea' || node.closest('[data-cfx-role="legend-item"]')) return;
       const key = node.dataset.cfxAxis + '|' + node.dataset.cfxStackGroup, series = (sets.get(key) || sets.set(key, new Map()).get(key));
-      (series.get(node.dataset.cfxSeries) || series.set(node.dataset.cfxSeries, []).get(node.dataset.cfxSeries)).push(Number(node.dataset.cfxX));
+      (series.get(node.dataset.cfxSeries) || series.set(node.dataset.cfxSeries, []).get(node.dataset.cfxSeries)).push(stackPosition(node.dataset));
     });
-    return [...sets.values()].every(series => new Set([...series.values()].map(values => values.sort((a, b) => a - b).join())).size === 1);
+    return [...sets.values()].every(series => new Set([...series.values()].map(values => values.sort().join())).size === 1);
   };
   const standaloneStackFacts = ['cfxBase', 'cfxStackEnd', 'cfxRenderedY', 'cfxStackTotal', 'cfxStackSourceTotal'];
   const captureStandaloneStacks = view => {
@@ -20,10 +20,10 @@
       const kind = view.source.series[point.series]?.kind, target = data.cfxNormalizedTo === undefined ? null : Number(data.cfxNormalizedTo);
       const sourceTotal = Number(data.cfxStackSourceTotal), rendered = Number(data.cfxRenderedY);
       const member = { point, node: point.node, series: point.series, kind, axis: point.axis, source: point.y, target, group: data.cfxStackGroup,
-        raw: target !== null && sourceTotal ? rendered * Math.abs(sourceTotal) / target : rendered, base: Number(data.cfxBase), end: Number(data.cfxStackEnd),
+        raw: target === null ? rendered : point.y, base: Number(data.cfxBase), end: Number(data.cfxStackEnd),
         facts: standaloneStackFacts.map(key => data[key]), now: null };
       member.category = standaloneCoordinate(view.source.dataProjection[view.categoryAxis], point.x, plot, view.horizontal);
-      const column = [kind, point.axis, member.group, data.cfxX].join('|');
+      const column = [kind, point.axis, member.group, stackPosition(data)].join('|');
       member.key = column; member.below = point.y < 0;
       (columns.get(column) || columns.set(column, { members: [] }).get(column)).members.push(member);
       member.column = columns.get(column); members.push(member); byNode.set(point.node, member); point.stack = member;
@@ -38,7 +38,7 @@
       rows.forEach((row, index) => { sign = Math.sign(row.source) || sign; before[index] = sign; });
       sign = 0; for (let index = rows.length; index--;) { sign = Math.sign(rows[index].source) || sign; after[index] = sign; }
       rows.forEach((row, index) => { row.below = before[index] <= 0 && after[index] <= 0 && before[index] + after[index] < 0; });
-      rows.sort((a, b) => a.category - b.category);
+      rows.sort((a, b) => a.category - b.category); rows.forEach(row => { row.area = rows; });
     });
     for (const member of members) {
       const key = member.key + '|' + member.below;
@@ -52,10 +52,12 @@
       else if (area) entry.stack = { area };
     }
     // A stack's rounded silhouette clips each of its segments; it follows the stack's own ends.
+    const drawn = new Set(view.geometry.map(entry => entry.node));
     for (const member of members) member.node.querySelectorAll('[clip-path]').forEach(node => {
       const id = node.getAttribute('clip-path').match(/#([^)]+)/)?.[1], clip = id && view.svg.getElementById?.(id);
       clip?.querySelectorAll('path,rect,polygon').forEach(shape => {
-        if (view.geometry.some(entry => entry.node === shape)) return;
+        if (drawn.has(shape)) return;
+        drawn.add(shape);
         view.geometry.push({ node: shape, attrs: Object.fromEntries(Array.from(shape.attributes).map(attr => [attr.name, attr.value])),
           visibility: standaloneStyle(shape, 'visibility'), marker: null, axis: view.horizontal ? 'y' : member.axis, xAxis: view.horizontal ? member.axis : 'x',
           stack: { column: member.column, member } });
@@ -76,7 +78,7 @@
       if (member) entry.stack = { member, area: member.kind === 'stackedarea' ? series.get(member.series) : null };
       else if (point?.dataset.cfxRole === 'stack-total') entry.total = columns.get(['bar', 'horizontalbar'].map(kind =>
         [kind, (point.dataset.cfxAxis === 'secondary' ? view.horizontal ? 'secondaryX' : 'secondaryY' : view.horizontal ? 'x' : 'y'),
-          point.dataset.cfxStackGroup, point.dataset.cfxX].join('|')).find(key => columns.has(key)));
+          point.dataset.cfxStackGroup, stackPosition(point.dataset)].join('|')).find(key => columns.has(key)));
     }
     return stacks;
   };
@@ -122,8 +124,12 @@
     // neighbours at one X); curve controls between observations interpolate their neighbours' shifts.
     const pair = rows => (at, level) => {
       const edge = row => Math.min(Math.abs(level - position(row, row.base)), Math.abs(level - position(row, row.end)));
-      let next = rows.findIndex(row => row.category >= at - .01); if (next < 0) next = rows.length - 1;
-      const same = rows.filter(row => Math.abs(row.category - at) <= .01);
+      // Rows are sorted by category, and a long area has as many vertices as rows.
+      let next = 0, end = rows.length;
+      while (next < end) { const middle = (next + end) >> 1; if (rows[middle].category >= at - .01) end = middle; else next = middle + 1; }
+      if (next === rows.length) next--;
+      const same = [];
+      for (let index = next; index < rows.length && Math.abs(rows[index].category - at) <= .01; index++) same.push(rows[index]);
       const near = [...same, rows[next - 1], rows[next + same.length]].filter(Boolean).find(row => edge(row) <= .5);
       const move = row => position(row, shift(row, value(row, level)));
       if (near || same.length || !next || rows[next].category < at) return [at, move(near || same[0] || rows[next])];
@@ -170,7 +176,7 @@
       entry.current = { x, y };
     }
     for (const member of view.stacks.members) {
-      const point = member.point, area = member.kind === 'stackedarea' && view.stacks.members.filter(row => row.series === member.series).sort((a, b) => a.category - b.category);
+      const point = member.point, area = member.area;
       point.stackRegion = active && point.region ? Object.freeze({ ...point.region, ...project(point.region, map(member)) }) : null;
       point.stackInteriors = active && point.interiors && area ? point.interiors.map(([x, y, radius]) => [...pair(area)(x, y), radius]) : null;
     }

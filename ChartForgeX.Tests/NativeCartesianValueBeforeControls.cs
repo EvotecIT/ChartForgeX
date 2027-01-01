@@ -52,7 +52,7 @@ public sealed class NativeCartesianValueBeforeControls {
         var points = new[] { new ChartPoint(first, scale == "log-negative" ? -30 : 30), new ChartPoint(first + 1, value), new ChartPoint(first + 2, scale == "log-negative" ? -60 : 60) };
         var series = bar ? ChartSeries.CreateBar(new ChartSeriesId("delivery"), "Delivery", points) : ChartSeries.CreateLine(new ChartSeriesId("delivery"), "Delivery", points);
         series.ObservationId(0, new ChartObservationId("earlier")).ObservationId(1, new ChartObservationId("current")).ObservationId(2, new ChartObservationId("later"));
-        var chart = Chart.Create().Size(760, 400).Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).AddSeries(series);
+        var chart = new Chart().Size(760, 400).Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).Series(series);
         chart.XAxis(axis => { axis.Min = first - .5; axis.Max = first + 2.5; if (scale == "elapsed-time") axis.Scale = ChartScaleKind.Time; });
         chart.YAxis(axis => {
             if (scale.StartsWith("log-", StringComparison.Ordinal)) { axis.LogarithmicDomain = scale == "log-negative" ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive; axis.Scale = ChartScaleKind.Logarithmic; }

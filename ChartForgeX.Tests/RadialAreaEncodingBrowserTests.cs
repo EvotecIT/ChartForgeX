@@ -64,12 +64,12 @@ public sealed class RadialAreaEncodingBrowserTests {
         var peer = new ChartSeries(new ChartSeriesId("follow-up"), "Follow-up", ChartSeriesKind.RadialColumn,
             new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(4, 80) });
         if (reordered) { series.StackGroup("requests"); peer.StackGroup("requests"); }
-        var chart = Chart.Create().Size(width, 560).FontFamily(BrowserProofFonts.Family)
+        var chart = new Chart().Size(width, 560).FontFamily(BrowserProofFonts.Family)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Requests by intake channel").XLabels("North", "South", "East", "West").YAxis(y => y.Bounds(0, 140))
             .Legend().DataLabels(false).RadialGeometry(new(-90, 270, .15, .18, .1, valueEncoding: ChartRadialValueEncoding.Area));
         chart.Options.YAxis.TickCount = 4; chart.Options.YAxis.Reversed = reordered; chart.Options.XAxis.Reversed = reordered;
-        return reordered ? chart.AddSeries(peer).AddSeries(series) : chart.AddSeries(series).AddSeries(peer);
+        return reordered ? chart.Series(peer).Series(series) : chart.Series(series).Series(peer);
     }
 
     private static async Task Capture(IPage page, PreparedVisual prepared, int width, bool dark, string phase) {

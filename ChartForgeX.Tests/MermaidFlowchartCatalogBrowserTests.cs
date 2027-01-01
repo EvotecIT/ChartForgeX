@@ -16,7 +16,7 @@ public sealed class MermaidFlowchartCatalogBrowserTests {
             var source=MermaidFlowchartCatalogCausalTests.Fixture(suffix);
             if(dark)source="%%{init: {'theme':'dark'}}%%\n"+source;
             var rendered=MermaidRenderer.Render(source);Assert.Empty(rendered.Diagnostics);var artifact=rendered.Artifact!;
-            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,850);
+            await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,850);
             var observed=await session.Page.EvaluateAsync<string>("""
                 () => {
                     const svg=document.querySelector('svg'),frame=svg.getBoundingClientRect(),clipped=[],lost=[],hidden=[];

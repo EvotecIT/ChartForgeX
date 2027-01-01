@@ -14,7 +14,7 @@ public sealed class WardleyOverlayTests {
     [Theory]
     [InlineData("build")] [InlineData("buy")] [InlineData("outsource")] [InlineData("market")]
     public void SourcingStrategiesHaveDistinctNativeMarksAndInertiaClearsTheirOuterFootprint(string strategy) {
-        var map = WardleyMapBlock.Create().Size(600, 400); var node = map.AddNode("api", "API", .6, .4); node.Strategy = strategy; node.Inertia = true;
+        var map = new WardleyMapBlock().Size(600, 400); var node = map.Node("api", "API", .6, .4); node.Strategy = strategy; node.Inertia = true;
         var svg = map.ToSvg(); var png = map.ToPng(); Capture(map, "wardley-strategy-" + strategy); var xml = XDocument.Parse(svg);
         Assert.Single(Roles(xml, "wardley-sourcing-" + strategy));
         Assert.Equal(strategy == "market" ? 3 : 0, Roles(xml, "wardley-market-member").Length);
@@ -27,9 +27,9 @@ public sealed class WardleyOverlayTests {
 
     [Fact]
     public void AnnotationBoxKeepsEveryRecordAndStableNumericOrderWithoutTinyFontOrClippedText() {
-        var map = WardleyMapBlock.Create().Size(640, 480).AnnotationsBox(0, 1);
-        map.AddNode("api", "API", .8, .2);
-        map.AddAnnotation(7, "Second authored fact", .8, .6); map.AddAnnotation(2, "First authored fact", .6, .3); map.AddAnnotation(7, "Third authored fact", .7, .7);
+        var map = new WardleyMapBlock().Size(640, 480).AnnotationsBox(0, 1);
+        map.Node("api", "API", .8, .2);
+        map.Annotation(7, "Second authored fact", .8, .6); map.Annotation(2, "First authored fact", .6, .3); map.Annotation(7, "Third authored fact", .7, .7);
         var svg = map.ToSvg(); var png = map.ToPng(); Capture(map, "wardley-box-order"); var xml = XDocument.Parse(svg);
         var legend = Assert.Single(Roles(xml, "wardley-annotation-box")); var rect = legend.Elements().Single(e => e.Name.LocalName == "rect");
         var plot = Assert.Single(Roles(xml, "wardley-plot")); var entries = Roles(xml, "wardley-annotation-legend-entry");
@@ -45,20 +45,20 @@ public sealed class WardleyOverlayTests {
 
     [Fact]
     public void AnnotationOverflowFailsExplicitlyAndClearingOptionsRestoresOrdinaryBytes() {
-        var map = WardleyMapBlock.Create().Size(500, 320); map.AddNode("api", "API", .8, .2); map.AddAnnotation(1, "Ordinary note", .5, .5);
+        var map = new WardleyMapBlock().Size(500, 320); map.Node("api", "API", .8, .2); map.Annotation(1, "Ordinary note", .5, .5);
         var svg = map.ToSvg(); var png = map.ToPng();
         map.Style(new WardleyMapStyle(annotationFill: ChartColor.Parse("#D1FAE5"))).AnnotationsBox(.2, .2);
         Assert.NotEqual(svg, map.ToSvg()); map.AnnotationsBox((WardleyMapAnnotationBox?)null).Style((WardleyMapStyle?)null);
         Assert.Equal(svg, map.ToSvg()); Assert.Equal(png, map.ToPng());
-        for (var index = 0; index < 50; index++) map.AddAnnotation(index + 2, "A complete retained annotation requires space", .5, .5);
+        for (var index = 0; index < 50; index++) map.Annotation(index + 2, "A complete retained annotation requires space", .5, .5);
         map.AnnotationsBox(.2, .2); Assert.Contains("increase", Assert.Throws<InvalidOperationException>(() => map.ToSvg()).Message, StringComparison.Ordinal);
         Assert.Equal(51, map.Annotations.Count);
     }
 
     [Fact]
     public void PipelineOutlineUsesExistingImmutableStrokeAndOffsetsWithoutChangingLegacyDashes() {
-        var map = WardleyMapBlock.Create().Size(640, 480); map.AddNode("parent", "Parent", .7, .4);
-        var pipeline = map.AddPipeline("parent"); pipeline.AddComponent("First", .2); pipeline.AddComponent("Second", .6);
+        var map = new WardleyMapBlock().Size(640, 480); map.Node("parent", "Parent", .7, .4);
+        var pipeline = map.Pipeline("parent"); pipeline.Component("First", .2); pipeline.Component("Second", .6);
         var old = map.ToSvg(); Assert.Equal("4 4", (string?)Assert.Single(Roles(XDocument.Parse(old), "wardley-pipeline")).Attribute("stroke-dasharray"));
         var dash = new[] { 6d, 2d }; pipeline.Outline = new ChartStrokeStyle(ChartColor.Parse("#7C3AED"), 2, dash: dash); dash[0] = 99;
         pipeline.ShowEvolutionLinks = true; var second = XDocument.Parse(map.ToSvg());
@@ -70,13 +70,13 @@ public sealed class WardleyOverlayTests {
     [InlineData(double.NaN)] [InlineData(double.PositiveInfinity)] [InlineData(-.1)] [InlineData(1.1)]
     public void InvalidAnnotationOriginsAndEndpointCoordinatesAreRejectedBeforeDrawing(double value) {
         Assert.Throws<ArgumentOutOfRangeException>(() => new WardleyMapAnnotationBox(value, .5));
-        var map = WardleyMapBlock.Create(); map.AddNode("api", "API", .5, .5); map.AddPipeline("api").AddComponent("child", "Child", value);
+        var map = new WardleyMapBlock(); map.Node("api", "API", .5, .5); map.Pipeline("api").Component("child", "Child", value);
         Assert.Throws<InvalidOperationException>(() => map.ToSvg());
     }
 
     [Fact]
     public void StageBoundaryInputDetachesAtomicallyAndSourceLabelsUseAuthoredDomains() {
-        var map = WardleyMapBlock.Create().Size(900, 600); map.AddNode("api", "API", .5, .5);
+        var map = new WardleyMapBlock().Size(900, 600); map.Node("api", "API", .5, .5);
         map.Stages(new[] { "Genesis / Concept", "Product" }); var edges = new[] { .3, 1d }; map.StageBoundaries(edges); edges[0] = .8;
         var xml = XDocument.Parse(map.ToSvg()); var plot = Assert.Single(Roles(xml, "wardley-plot")); var boundary = Assert.Single(Roles(xml, "wardley-stage-boundary"));
         Assert.Equal(Math.Round(N(plot, "x") + N(plot, "width") * .3, 3), N(boundary, "x1"));
@@ -90,6 +90,6 @@ public sealed class WardleyOverlayTests {
     internal static void Capture(WardleyMapBlock map, string name) {
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is not { Length: > 0 } output) return;
         Directory.CreateDirectory(output); File.WriteAllText(Path.Combine(output, name + ".svg"), map.ToSvg());
-        File.WriteAllBytes(Path.Combine(output, name + ".png"), map.ToPng()); File.WriteAllText(Path.Combine(output, name + ".html"), map.ToHtmlPage());
+        File.WriteAllBytes(Path.Combine(output, name + ".png"), map.ToPng()); File.WriteAllText(Path.Combine(output, name + ".html"), map.ToHtml());
     }
 }

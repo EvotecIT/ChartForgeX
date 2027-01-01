@@ -41,12 +41,12 @@ public sealed class TopologyForcedColorsTests {
         Assert.DoesNotContain(styles, style => style.Contains("forced-color-adjust", StringComparison.Ordinal));
     }
 
-    private static TopologyChart Diagram() => TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(720, 420))
-        .AddAutoGroup("waw", "Warsaw", TopologyHealthStatus.Warning)
-        .AddAutoNode("dc1", "DC01", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, groupId: "waw")
-        .AddAutoNode("dc2", "DC02", TopologyNodeKind.Server, TopologyHealthStatus.Critical, groupId: "waw")
-        .AddAutoNode("dc3", "DC03", TopologyNodeKind.Server, TopologyHealthStatus.Warning)
-        .AddEdge("a", "dc1", "dc2", status: TopologyHealthStatus.Critical, direction: VisualLinkDirection.Forward)
-        .AddEdge("b", "dc2", "dc3", status: TopologyHealthStatus.Warning, direction: VisualLinkDirection.Bidirectional)
-        .Legend(TopologyLegend.Create("Health").AddStatus("Healthy", TopologyHealthStatus.Healthy).AddStatus("Critical", TopologyHealthStatus.Critical));
+    private static TopologyChart Diagram() => new TopologyChart().Id("sites").Viewport(new TopologyViewport(720, 420))
+        .Group("waw", "Warsaw", n => n.Status(TopologyHealthStatus.Warning))
+        .Node("dc1", "DC01", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("waw"))
+        .Node("dc2", "DC02", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).GroupId("waw"))
+        .Node("dc3", "DC03", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning))
+        .Edge("a", "dc1", "dc2", n => n.Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward))
+        .Edge("b", "dc2", "dc3", n => n.Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional))
+        .Legend(new TopologyLegend("Health").Status("Healthy", TopologyHealthStatus.Healthy).Status("Critical", TopologyHealthStatus.Critical));
 }

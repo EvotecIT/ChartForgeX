@@ -71,7 +71,7 @@ public sealed class DrawioLimitTests {
         var result = page.Render();
 
         var fitted = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "OutputFitted");
-        Assert.Equal(VisualDiagnosticSeverity.Information, fitted.Severity);
+        Assert.Equal(VisualDiagnosticSeverity.Info, fitted.Severity);
         Assert.InRange(result.Topology.Width, 1, 4096);
         var nodes = result.Topology.ToInterchangeEnvelope().Nodes;
         var wide = nodes.Single(node => node.Id == "wide");

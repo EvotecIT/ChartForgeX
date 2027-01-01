@@ -32,7 +32,7 @@ internal sealed class TopologyHierarchyPreparation {
         var children = hierarchy.ToDictionary(node => node.Id, _ => new List<string>(), StringComparer.Ordinal);
         foreach (var node in hierarchy) {
             var parent = node.Metadata.TryGetValue("hierarchy.parentId", out var value) && !string.IsNullOrWhiteSpace(value) ? value : null;
-            // AddHierarchy may already have excluded ancestor context. The retained source starts at that boundary;
+            // Hierarchy may already have excluded ancestor context. The retained source starts at that boundary;
             // keep its raw parent fact while treating an absent ancestor as outside this captured projection.
             if (parent != null && !hierarchyIds.Contains(parent)) parent = null;
             parents.Add(node.Id, parent); if (parent != null) children[parent].Add(node.Id);

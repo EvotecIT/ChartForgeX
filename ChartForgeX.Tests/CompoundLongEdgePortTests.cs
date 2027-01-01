@@ -75,12 +75,12 @@ public sealed class CompoundLongEdgePortTests {
     [InlineData(TopologyLayoutDirection.TopToBottom, true)]
     [InlineData(TopologyLayoutDirection.BottomToTop, true)]
     public void PackedLongEdgeKeepsOrthogonalEndLegsAndASeparateTargetPort(TopologyLayoutDirection direction, bool shaped = false) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 800)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 800)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("one", "One", groupId: "a").AddAutoNode("middle", "Middle", groupId: "a")
-            .AddAutoNode("last", "Last", groupId: "a").AddAutoNode("other", "Other", groupId: "b")
-            .AddEdge("first", "one", "middle").AddEdge("second", "middle", "last").AddEdge("skip", "one", "last", "Bypass");
+            .Group("a", "A").Group("b", "B")
+            .Node("one", "One", n => n.GroupId("a")).Node("middle", "Middle", n => n.GroupId("a"))
+            .Node("last", "Last", n => n.GroupId("a")).Node("other", "Other", n => n.GroupId("b"))
+            .Edge("first", "one", "middle").Edge("second", "middle", "last").Edge("skip", "one", "last", "Bypass");
         if (shaped) foreach (var node in chart.Nodes) { node.Shape = TopologyNodeShape.Rectangle; node.ShowStatusBadge = false; }
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var nodes = prepared.Nodes.ToDictionary(node => node.Id);

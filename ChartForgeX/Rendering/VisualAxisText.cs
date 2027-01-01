@@ -66,19 +66,19 @@ internal static class VisualAxisText {
     }
 
     /// <summary>Keeps a bounded named-category gutter useful when even a balanced line is too wide.</summary>
-    internal static string FitWrappedCategory(VisualSceneBuilder builder, string text, TextStyle style, double width, out bool shortened) {
-        var measured = builder.MeasureText(text, style);
+    internal static string FitWrappedCategory(Func<string, TextMetrics> measure, string text, TextStyle style, double width, out bool shortened) {
+        var measured = measure(text);
         if (Fits(measured, width)) {
             shortened = false;
             return text;
         }
         var lines = ChartLabelWrapping.BalancedTwoLine(text, style.EffectiveFontSize, width,
-            (value, _) => builder.MeasureText(value, style).Width);
+            (value, _) => measure(value).Width);
         // A wrapped line that reserved this column must fit it again under the same containment rule; the
         // column is the line's width plus padding minus padding, which can come back a few ulps short.
         var displayed = lines.Select(line => LabelPlacementService.Contains(new ChartRect(0, 0, width, measured.Height),
-                new ChartRect(0, 0, builder.MeasureText(line, style).Width, measured.Height)) ? line
-            : ChartTextFitting.FitEnd(line, width, value => builder.MeasureText(value, style).Width, "…", ChartTextFitting.MinimumEllipsizedTextElements)).ToArray();
+                new ChartRect(0, 0, measure(line).Width, measured.Height)) ? line
+            : ChartTextFitting.FitEnd(line, width, value => measure(value).Width, "…", ChartTextFitting.MinimumEllipsizedTextElements)).ToArray();
         shortened = lines.Where((line, index) => line != displayed[index]).Any();
         // A line too narrow for the shortened-text minimum hides the whole caption rather than half of it.
         return displayed.Any(line => line.Length == 0) ? string.Empty : string.Join("\n", displayed);

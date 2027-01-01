@@ -49,16 +49,16 @@ public sealed class StandaloneHtmlSurfaceBrowserTests {
     }
 
     private static string Page(string producer, VisualTheme theme, ThemeMode mode) {
-        var chart = Chart.Create().Size(640, 360).Title("Observed work")
+        var chart = new Chart().Size(640, 360).Title("Observed work")
             .Theme(theme).ThemeMode(mode).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Completed", new[] { new ChartPoint(1, 18), new ChartPoint(2, 32), new ChartPoint(3, 27) });
-        var card = MetricCard.Create().Size(640, 360).Theme(theme).ThemeMode(mode)
+            .Line("Completed", new[] { new ChartPoint(1, 18), new ChartPoint(2, 32), new ChartPoint(3, 27) });
+        var card = new MetricCard().Size(640, 360).Theme(theme).ThemeMode(mode)
             .Metric("Readiness", "74%").Tone(Tone.Success).Caption("Completed checks");
         return producer switch {
-            "chart" => chart.ToHtmlPage(),
-            "chart-grid" => ChartGrid.Create().Theme(theme).ThemeMode(mode).Columns(1).Add(chart).ToHtmlPage(),
-            "metric-card" => card.ToHtmlPage(),
-            "visual-grid" => VisualGrid.Create().Theme(theme).ThemeMode(mode).Columns(1).Add(card).ToHtmlPage(),
+            "chart" => chart.ToHtml(),
+            "chart-grid" => new ChartGrid().Theme(theme).ThemeMode(mode).Columns(1).Add(chart).ToHtml(),
+            "metric-card" => card.ToHtml(),
+            "visual-grid" => new VisualGrid().Theme(theme).ThemeMode(mode).Columns(1).Add(card).ToHtml(),
             _ => throw new ArgumentOutOfRangeException(nameof(producer), producer, "Unknown standalone producer.")
         };
     }

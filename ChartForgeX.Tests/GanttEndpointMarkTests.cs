@@ -76,9 +76,9 @@ public sealed class GanttEndpointMarkTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LaneEndpointChevronsAndOutlinedStrokesReserveOnlyAutomaticSides(bool explicitBounds) {
-        var chart = Chart.Create().Size(360, 320).Legend(false).GanttLaneNow(Finish)
+        var chart = new Chart().Size(360, 320).Legend(false).GanttLaneNow(Finish)
             .StateCategories(new ChartStateCategory("up", "Available", MilestoneColor, ChartStatePattern.Outlined))
-            .AddGanttLane("Service", new[] { new ChartGanttLaneItem(Start, Start.AddDays(3), "up"), new ChartGanttLaneItem(Start.AddDays(3), null, "up") });
+            .GanttLane("Service", new[] { new ChartGanttLaneItem(Start, Start.AddDays(3), "up"), new ChartGanttLaneItem(Start.AddDays(3), null, "up") });
         if (explicitBounds) chart.XAxis(axis => axis.Bounds(Start.ToOADate(), Finish.ToOADate()));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var plot = prepared.Regions.Single(region => region.Role == "schedule-plot").Bounds;
@@ -102,8 +102,8 @@ public sealed class GanttEndpointMarkTests {
 
     [Fact]
     public void AutomaticMaximumKeepsTheSupportedInstantTaskPixelFloor() {
-        var chart = Chart.Create().Size(360, 320).Legend(false)
-            .AddGanttTask("Work", Start, Finish.AddDays(-1)).AddGanttTask("Instant", Finish, Finish);
+        var chart = new Chart().Size(360, 320).Legend(false)
+            .GanttTask("Work", Start, Finish.AddDays(-1)).GanttTask("Instant", Finish, Finish);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var plot = ClipBounds(XDocument.Parse(prepared.ToSvg()), "gantt-task-shape");
         var instant = prepared.Regions.Single(region => region.Id == "series-1-point-0");
@@ -114,16 +114,16 @@ public sealed class GanttEndpointMarkTests {
     }
 
     private static Chart Milestones(int width, bool dark) {
-        var chart = Chart.Create().Size(width, 360)
+        var chart = new Chart().Size(width, 360)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Legend(false)
         .GridLineStyle(style => style.ShowVerticalLines = true)
-        .AddGanttTask("Work", Start, Finish, .5)
-        .AddGanttMilestone("Start", Start, color: MilestoneColor).AddGanttMilestone("Delivery", Finish, color: MilestoneColor)
+        .GanttTask("Work", Start, Finish, .5)
+        .GanttMilestone("Start", Start, color: MilestoneColor).GanttMilestone("Delivery", Finish, color: MilestoneColor)
         .XAxis(axis => {
             axis.Labels.Add(new ChartAxisLabel(Start, "Start")); axis.Labels.Add(new ChartAxisLabel(Finish, "Delivery"));
             axis.LabelDensity = ChartLabelDensity.All;
         });
-        return chart.AddGanttDependency(chart.Series[0], chart.Series[2]);
+        return chart.GanttDependency(chart.Series[0], chart.Series[2]);
     }
 
     private static XElement[] Role(XDocument document, string role) => document.Descendants()

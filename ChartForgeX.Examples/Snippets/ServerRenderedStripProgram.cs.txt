@@ -18,7 +18,7 @@ var prepared = chart.PrepareStrip(context, scale);
 var axis = scale.PrepareAxis(new VisualRenderContext(new VisualLayoutOptions(new VisualSize({{WIDTH}}, 32), 0), theme, mode, frame, font));
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("support-row", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("support-row", VisualArtifactKind.Chart).ToHtml());
 File.WriteAllText("axis.svg", axis.ToSvg());
 
 // Insert these SVG strings inline in the same HTML row grid. The page supplies its own font properties.

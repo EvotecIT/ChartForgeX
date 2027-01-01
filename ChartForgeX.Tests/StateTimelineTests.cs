@@ -49,7 +49,7 @@ public sealed class StateTimelineTests {
     public void ToSvg_ContiguousBucketsInSameState_DrawAsOneRun() {
         var buckets = Enumerable.Range(0, 4).Select(index => new ChartStateTimelineSegment(Day.AddHours(index), Day.AddHours(index + 1), "up")).ToList();
         buckets.Add(new ChartStateTimelineSegment(Day.AddHours(4), Day.AddHours(5), "up", "patched"));
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 240).StateCategories(new ChartStateCategory("up", "Up", Up)).AddStateTimelineLane("DC01", buckets);
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(640, 240).StateCategories(new ChartStateCategory("up", "Up", Up)).StateTimelineLane("DC01", buckets);
         var segments = ByRole(XDocument.Parse(chart.ToSvg()), "state-timeline-segment");
         Assert.Equal(2, segments.Length);
         Assert.Equal(new[] { "0", "4" }, segments.Select(segment => (string)segment.Attribute("data-cfx-point")!).ToArray());
@@ -80,7 +80,7 @@ public sealed class StateTimelineTests {
 
     [Fact]
     public void ToSvg_UnregisteredState_UsesMutedColourAndRawKey() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 240).AddStateTimelineLane("DC01", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(2), "pending") });
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(640, 240).StateTimelineLane("DC01", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(2), "pending") });
         var segment = ByRole(XDocument.Parse(chart.ToSvg()), "state-timeline-segment").Single();
         Assert.Equal(chart.Options.Theme.Resolve(chart.Options.ThemeMode).Muted.ToCss(), (string)segment.RenderedAttribute("fill")!);
         Assert.Equal("DC01 · pending", (string)segment.Attribute("data-cfx-label")!);
@@ -99,16 +99,16 @@ public sealed class StateTimelineTests {
     public void ValidationRejectsInvalidSegmentsAndStatesAndRendersEmptyLanesAsNoData() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartStateTimelineSegment(Day, Day, "up"));
         Assert.Throws<ArgumentException>(() => new ChartStateTimelineSegment(Day, Day.AddHours(1), " "));
-        Assert.Throws<ArgumentException>(() => Chart.Create().Theme(VisualTheme.Graphite()).StateCategories(new ChartStateCategory("up", "Up", Up), new ChartStateCategory("up", "Again", Down)));
-        Assert.Throws<ArgumentException>(() => Chart.Create().Theme(VisualTheme.Graphite()).AddStateTimelineLane("DC01", new[] { default(ChartStateTimelineSegment) }));
-        var empty = Chart.Create().Theme(VisualTheme.Graphite()).AddStateTimelineLane("DC01", Array.Empty<ChartStateTimelineSegment>());
+        Assert.Throws<ArgumentException>(() => new Chart().Theme(VisualTheme.Graphite()).StateCategories(new ChartStateCategory("up", "Up", Up), new ChartStateCategory("up", "Again", Down)));
+        Assert.Throws<ArgumentException>(() => new Chart().Theme(VisualTheme.Graphite()).StateTimelineLane("DC01", new[] { default(ChartStateTimelineSegment) }));
+        var empty = new Chart().Theme(VisualTheme.Graphite()).StateTimelineLane("DC01", Array.Empty<ChartStateTimelineSegment>());
         Assert.Empty(ByRole(XDocument.Parse(empty.ToSvg()), "state-timeline-segment"));
         Assert.True(empty.ToPng().Length > 64);
     }
 
     [Fact]
     public void ToSvg_ExplicitAxisBounds_ClipSegmentsAndKeepEmptyLanes() {
-        var chart = CreateChart().AddStateTimelineLane("DC04", Array.Empty<ChartStateTimelineSegment>());
+        var chart = CreateChart().StateTimelineLane("DC04", Array.Empty<ChartStateTimelineSegment>());
         chart.Options.XAxis.Bounds(Day.AddHours(7).ToOADate(), Day.AddHours(20).ToOADate());
         var svg = XDocument.Parse(chart.ToSvg());
         var lanes = Lanes(chart); var track = lanes[0].Bounds;
@@ -131,8 +131,8 @@ public sealed class StateTimelineTests {
 
     [Fact]
     public void Render_ManyLanes_KeepsBandsInsideTheirSlots() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(480, 240);
-        for (var lane = 0; lane < 80; lane++) chart.AddStateTimelineLane("L" + lane.ToString(CultureInfo.InvariantCulture), new[] { new ChartStateTimelineSegment(Day, Day.AddHours(1), "up") });
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(480, 240);
+        for (var lane = 0; lane < 80; lane++) chart.StateTimelineLane("L" + lane.ToString(CultureInfo.InvariantCulture), new[] { new ChartStateTimelineSegment(Day, Day.AddHours(1), "up") });
         var tracks = Lanes(chart);
         Assert.Equal(80, tracks.Length);
         for (var i = 1; i < tracks.Length; i++) Assert.True(tracks[i].Bounds.Top >= tracks[i - 1].Bounds.Bottom);
@@ -194,9 +194,9 @@ public sealed class StateTimelineTests {
     public void Render_SubSecondTicks_RemainDistinctAndExactLabelsWin()
     {
         var end = Day.AddMilliseconds(80);
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 300).XAxis(x => x.TimeScale())
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(720, 300).XAxis(x => x.TimeScale())
             .StateCategories(new ChartStateCategory("up", "Up", Up))
-            .AddStateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, end, "up") });
+            .StateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, end, "up") });
         var model = ChartStateTimelineModel.Build(chart);
         var labels = Texts(XDocument.Parse(chart.ToSvg()), "schedule-tick-label");
         Assert.True(labels.Length > 1);
@@ -269,9 +269,9 @@ public sealed class StateTimelineTests {
     [Fact]
     public void Render_SubSecondSegment_MetadataRetainsEndpointsAndDuration() {
         var end = Day.AddMilliseconds(80);
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 300).XAxis(x => x.TimeScale())
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(720, 300).XAxis(x => x.TimeScale())
             .StateCategories(new ChartStateCategory("up", "Up", Up))
-            .AddStateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, end, "up") });
+            .StateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, end, "up") });
         var segment = ByRole(XDocument.Parse(chart.ToSvg()), "state-timeline-segment").Single();
         Assert.NotEqual((string?)segment.Attribute("data-cfx-start"), (string?)segment.Attribute("data-cfx-end"));
         Assert.Equal("80ms", (string?)segment.Attribute("data-cfx-meta-duration"));
@@ -292,8 +292,8 @@ public sealed class StateTimelineTests {
 
     [Fact]
     public void Render_DefaultDateTimeLane_UsesDistinctCalendarLabelsWithoutMutatingAxis() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 300)
-            .AddStateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(720, 300)
+            .StateTimelineLane("DC", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
         var labels = Texts(XDocument.Parse(chart.ToSvg()), "schedule-tick-label");
         Assert.True(labels.Length > 1);
         Assert.Equal(labels.Length, labels.Distinct().Count());
@@ -316,9 +316,9 @@ public sealed class StateTimelineTests {
 
     [Fact]
     public void Render_DefaultDateTimeLane_KeepsCenteredCaptionsOnTheirOwnTicksInsideTheViewport() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 300)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(720, 300)
             .GridLineStyle(style => style.ShowVerticalLines = true)
-            .AddStateTimelineLane("Default DateTime lane", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
+            .StateTimelineLane("Default DateTime lane", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
         var svg = XDocument.Parse(chart.ToSvg());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var grid = prepared.Scene.Nodes.OfType<VisualSceneLine>().Where(line => line.Role == "schedule-grid").OrderBy(line => line.Start.X).ToArray();
@@ -337,8 +337,8 @@ public sealed class StateTimelineTests {
     [InlineData(720, 400)]
     public void Render_ManyStateCategories_BudgetsLegendAndKeepsVisibleLane(int width, int height) {
         var states = Enumerable.Range(0, 40).Select(i => new ChartStateCategory("s" + i, "Long category " + i, Up)).ToArray();
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(width, height).StateCategories(states)
-            .AddStateTimelineLane("Lane", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "s0") });
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(width, height).StateCategories(states)
+            .StateTimelineLane("Lane", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "s0") });
         var svg = XDocument.Parse(chart.ToSvg());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var overflow = prepared.Regions.Single(region => region.Id == "legend-overflow");
@@ -450,21 +450,21 @@ public sealed class StateTimelineTests {
 
     private static Chart CreateChart() {
         // Tall enough for three readable lanes below the legend and summary header, with space for the axis and its title.
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 360).XAxis(x => x.TimeScale(showTimeZone: true))
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(720, 360).XAxis(x => x.TimeScale(showTimeZone: true))
             .StateCategories(
                 new ChartStateCategory("up", "Up", Up),
                 new ChartStateCategory("down", "Down", Down),
                 new ChartStateCategory("notObservable", "Not observable", Neutral, ChartStatePattern.Hatched))
-            .AddStateTimelineLane("DC01", new[] {
+            .StateTimelineLane("DC01", new[] {
                 new ChartStateTimelineSegment(Day, Day.AddHours(6), "up"),
                 new ChartStateTimelineSegment(Day.AddHours(6), Day.AddHours(9), "down", "LDAP bind failed"),
                 new ChartStateTimelineSegment(Day.AddHours(9), Day.AddHours(24), "up")
             }, summary: "87.5%")
-            .AddStateTimelineLane("DC02", new[] {
+            .StateTimelineLane("DC02", new[] {
                 new ChartStateTimelineSegment(Day, Day.AddHours(6), "up"),
                 new ChartStateTimelineSegment(Day.AddHours(12), Day.AddHours(24), "notObservable")
             }, summary: "100%")
-            .AddStateTimelineLane("DC03", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(24), "up") });
+            .StateTimelineLane("DC03", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(24), "up") });
         chart.Options.StateTimeline.SummaryHeader = "Available";
         return chart;
     }

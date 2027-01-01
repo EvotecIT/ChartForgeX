@@ -42,12 +42,12 @@ public sealed class CartesianTinySegmentTests {
     }
 
     private static Chart Tiny(bool horizontal, int value) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(220, 140).Padding(12, 12, 12, 12)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(220, 140).Padding(12, 12, 12, 12)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).ShowCard(false)
             .Bars(b => b.Style(ChartBarStyle.SegmentedCapsule));
         chart.Options.ShowPlotBackground = false;
-        if (horizontal) chart.XAxis(x => x.Bounds(-100000, 100000)).AddHorizontalBar("Tiny", new[] { new ChartPoint(1, value) }, ChartColor.FromHex("#2563EB"));
-        else chart.YAxis(y => y.Bounds(-100000, 100000)).AddBar("Tiny", new[] { new ChartPoint(1, value) }, ChartColor.FromHex("#2563EB"));
+        if (horizontal) chart.XAxis(x => x.Bounds(-100000, 100000)).HorizontalBar("Tiny", new[] { new ChartPoint(1, value) }, ChartColor.FromHex("#2563EB"));
+        else chart.YAxis(y => y.Bounds(-100000, 100000)).Bar("Tiny", new[] { new ChartPoint(1, value) }, ChartColor.FromHex("#2563EB"));
         return chart;
     }
 

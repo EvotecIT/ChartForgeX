@@ -29,7 +29,7 @@ public sealed class CompactSvgExportTests {
         Assert.Equal((string?)full.Attribute("role"), (string?)compact.Attribute("role"));
         Assert.Equal((string?)full.Attribute("aria-label"), (string?)compact.Attribute("aria-label"));
         Assert.Equal(full.Elements(Svg + "desc").Select(node => node.Value), compact.Elements(Svg + "desc").Select(node => node.Value));
-        Assert.Equal(full.Elements(Svg + "style").Select(node => node.Value), compact.Elements(Svg + "style").Select(node => node.Value));
+        Assert.Equal(full.Elements(Svg + "style").Select(node => node.Value).Where(css => !css.StartsWith("@media (forced-colors:", StringComparison.Ordinal)), compact.Elements(Svg + "style").Select(node => node.Value));
         Assert.Equal(CompactWidthSetTests.Links(full), CompactWidthSetTests.Links(compact));
         Assert.Equal(CompactWidthSetTests.Titles(CompactWidthSetTests.Painted(full)), CompactWidthSetTests.Titles(CompactWidthSetTests.Painted(compact)));
         Assert.Empty(CompactWidthSetTests.Names(full).Except(CompactWidthSetTests.Names(compact)));
@@ -131,8 +131,8 @@ public sealed class CompactSvgExportTests {
         const string href = "/view?q=a&value=b";
         const string variable = "--mark-accent";
         var paint = ChartColor.FromHex("#2468AC").WithCssVariable(variable);
-        var chart = Chart.Create().Title(caption).Size(600, 260).XLabels("a", "b", "c");
-        chart.AddBar("Values", Enumerable.Range(1, 3).Select(index => new ChartPoint(index, index + 1)
+        var chart = new Chart().Title(caption).Size(600, 260).XLabels("a", "b", "c");
+        chart.Bar("Values", Enumerable.Range(1, 3).Select(index => new ChartPoint(index, index + 1)
             .WithMarkOptions(new ChartMarkOptions(href: href, tooltip: caption, accessibleLabel: caption,
                 cssClass: authoredClasses ? "mark-" + index : null, dataAttributes: new Dictionary<string, string> { ["data-host"] = caption }))), paint);
         var full = XElement.Parse(chart.ToSvg("paint"));
@@ -180,7 +180,7 @@ public sealed class CompactSvgExportTests {
             new ChartMapRegion("A", "Alpha", "M0,0 10,0 10,10 0,10Z M2,2 8,2 8,8 2,8Z"),
             new ChartMapRegion("B", "Beta", "M11,0 12,0 12,1 11,1Z")
         });
-        var chart = Chart.Create().Size(320, 240).AddRegionMap("Holes", map, new[] {
+        var chart = new Chart().Size(320, 240).RegionMap("Holes", map, new[] {
             new ChartRegionMapItem("A", 100), new ChartRegionMapItem("B", 0)
         });
         chart.Series[0].PointFillPattern(0, ChartFillPattern.DiagonalForward);
@@ -207,7 +207,7 @@ public sealed class CompactSvgExportTests {
     public void LabelsThatWouldReachTheirClipOrTheNextNameKeepTheirPreparedWidth() {
         var chart = CompactWidthSetTests.Line(12);
         foreach (var name in new[] { "corp-dc002.corp.example network time offset", "corp-dc003.corp.example network time offset" })
-            chart.AddLine(name, chart.Series[0].Points.Select(point => new ChartPoint(point.X, point.Y + 1)).ToArray());
+            chart.Line(name, chart.Series[0].Points.Select(point => new ChartPoint(point.X, point.Y + 1)).ToArray());
         var labels = XElement.Parse(Compact(chart, "legend")).Descendants(Svg + "text").Where(text => text.Value.StartsWith("corp-dc", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, labels.Length);
         Assert.All(labels, AssertReadableFittedLabel);
@@ -224,8 +224,8 @@ public sealed class CompactSvgExportTests {
     [Fact]
     public void PieLegendFitsTheLabelBeforeTheRawValueAndPercentage() {
         const string name = "WWWWWWWWWWWW";
-        var chart = Chart.Create().Size(600, 460).XLabels(name, "B", "C")
-            .AddPie("Counts", new[] { new ChartPoint(1, 70000), new ChartPoint(2, 20000), new ChartPoint(3, 10000) });
+        var chart = new Chart().Size(600, 460).XLabels(name, "B", "C")
+            .Pie("Counts", new[] { new ChartPoint(1, 70000), new ChartPoint(2, 20000), new ChartPoint(3, 10000) });
         var ordinary = XElement.Parse(chart.ToSvg("pie"));
         var ordinaryLabel = Assert.Single(ordinary.Descendants(Svg + "text"), node =>
             node.Value == name && (string?)node.Parent?.Attribute("data-cfx-role") == "legend-label");

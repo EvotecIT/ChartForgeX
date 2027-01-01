@@ -30,7 +30,7 @@ public static class ChartBenchmarkCases {
 
     private static Chart Report(int width, int height) {
         var tokens = VisualDesignTokens.GraphiteLight();
-        return Chart.Create().Size(width, height).Theme(new VisualTheme(tokens, VisualDesignTokens.GraphiteDark()))
+        return new Chart().Size(width, height).Theme(new VisualTheme(tokens, VisualDesignTokens.GraphiteDark()))
             .SvgColorVariables(tokens.ToSvgColorVariables(path => "--bench-" + path.Replace('.', '-')));
     }
 
@@ -61,7 +61,7 @@ public static class ChartBenchmarkCases {
                 if (at >= Start.AddDays(7)) break;
             }
 
-            chart.AddStateTimelineLane("Site " + lane.ToString("00", System.Globalization.CultureInfo.InvariantCulture), segments, grouped ? groups[lane * groups.Length / lanes] : null, (90 + random.NextDouble() * 10).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%");
+            chart.StateTimelineLane("Site " + lane.ToString("00", System.Globalization.CultureInfo.InvariantCulture), segments, grouped ? groups[lane * groups.Length / lanes] : null, (90 + random.NextDouble() * 10).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%");
         }
 
         return chart;
@@ -77,7 +77,7 @@ public static class ChartBenchmarkCases {
             p95[i] = new ChartPoint(x, 24 + Math.Cos(i * 0.21) * 6);
         }
 
-        return chart.AddLine("Median", median).AddLine("95th percentile", p95);
+        return chart.Line("Median", median).Line("95th percentile", p95);
     }
 
     private static Chart LinkedHeatmap() {
@@ -87,7 +87,7 @@ public static class ChartBenchmarkCases {
         for (int row = 0; row < 12; row++) {
             var cells = Enumerable.Range(0, 30).Select(day => new ChartHeatmapCell(
                 (day + row) % 7 == 0 ? "down" : "up", tooltip: $"Day {day + 1}", href: $"#check-{row}-{day}"));
-            chart.AddHeatmapCategoryRow($"Service {row + 1}", cells);
+            chart.HeatmapCategoryRow($"Service {row + 1}", cells);
         }
         return chart;
     }
@@ -95,18 +95,18 @@ public static class ChartBenchmarkCases {
     private static Chart Calendar() {
         var items = new List<ChartCalendarHeatmapItem>();
         for (var day = 0; day < 14; day++) items.Add(new ChartCalendarHeatmapItem(Start.AddDays(day), (day * 7) % 11));
-        return Report(1100, 260).AddCalendarHeatmap("Changes", items);
+        return Report(1100, 260).CalendarHeatmap("Changes", items);
     }
 
     private static Chart Cartesian() => Report(800, 440).Title("Checks over the reporting period").Legend()
         .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        .AddLine("Observed", Values(20, 23, 26, 29, 32, 35, 38))
-        .AddArea("Expected", Values(34, 38, 42, 46, 50, 54, 35))
-        .AddBar("Capacity", Values(48, 53, 58, 63, 68, 50, 55));
+        .Line("Observed", Values(20, 23, 26, 29, 32, 35, 38))
+        .Area("Expected", Values(34, 38, 42, 46, 50, 54, 35))
+        .Bar("Capacity", Values(48, 53, 58, 63, 68, 50, 55));
 
     private static Chart Donut() => Report(800, 440).Title("Findings by category").Legend()
         .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-        .AddDonut("Findings", Values(20, 23, 26, 29, 32, 35, 38));
+        .Donut("Findings", Values(20, 23, 26, 29, 32, 35, 38));
 
     private static ChartPoint[] Values(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
 }

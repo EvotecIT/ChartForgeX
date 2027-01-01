@@ -9,25 +9,25 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void TopologyIconCatalogsResolveBuiltinAndVendorIcons() {
         var vendorPack = new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "1.0")
-            .AddIcon("backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server, "VBR", ChartColor.FromHex("#00B336"), "Backup")
-            .AddIcon("repository", "Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Backup");
-        var catalog = TopologyIconCatalog.Default().AddPack(vendorPack);
+            .Icon("backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server, "VBR", ChartColor.FromHex("#00B336"), "Backup")
+            .Icon("repository", "Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Backup");
+        var catalog = TopologyIconCatalog.Default().Pack(vendorPack);
         var unqualifiedSubnet = catalog.Resolve("subnet");
         Assert(unqualifiedSubnet?.QualifiedId == "network:subnet", "Unqualified subnet should keep resolving to the generic network icon.");
         Assert(catalog.Resolve("microsoft-ad:ad-subnet") != null, "AD subnet should stay available through its qualified icon id.");
         Assert(catalog.Search(new TopologyIconCatalogQuery { SearchText = "subnet" }).Any(icon => icon.QualifiedId == "microsoft-ad:ad-subnet"), "AD subnet should remain discoverable by subnet search.");
 
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("icon-pack-demo")
             .Viewport(new TopologyViewport(520, 280, 24))
             .Legend((TopologyLegend?)null)
-            .AddGroup("directory", "Directory", 24, 70, 250, 150, TopologyHealthStatus.Healthy, iconId: "microsoft-ad:site")
+            .Group("directory", "Directory", 24, 70, 250, 150, n => n.Status(TopologyHealthStatus.Healthy).IconId("microsoft-ad:site"))
             .GroupIcon("directory", "microsoft-ad:site", catalog)
-            .AddIconNode("dc1", "DC1", "microsoft-ad:domain-controller", 58, 120, TopologyHealthStatus.Healthy, "directory", catalog: catalog)
-            .AddIconNode("switch1", "Core Switch", "network:switch", 178, 120, TopologyHealthStatus.Warning, "directory", catalog: catalog)
-            .AddIconNode("backup1", "VBR01", "veeam:backup-server", 360, 120, TopologyHealthStatus.Healthy, groupId: null, catalog: catalog)
-            .AddEdge("dc-switch", "dc1", "switch1", "LDAP", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy)
-            .AddEdge("switch-backup", "switch1", "backup1", "backup", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning, VisualLinkDirection.Forward);
+            .Node("dc1", "DC1", 58, 120, n => n.Icon("microsoft-ad:domain-controller", catalog).Status(TopologyHealthStatus.Healthy).GroupId("directory"))
+            .Node("switch1", "Core Switch", 178, 120, n => n.Icon("network:switch", catalog).Status(TopologyHealthStatus.Warning).GroupId("directory"))
+            .Node("backup1", "VBR01", 360, 120, n => n.Icon("veeam:backup-server", catalog).Status(TopologyHealthStatus.Healthy))
+            .Edge("dc-switch", "dc1", "switch1", "LDAP", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy))
+            .Edge("switch-backup", "switch1", "backup1", "backup", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, IconCatalog = catalog, Html = { Interactions = true } };
         var svg = chart.ToSvg(options);
@@ -38,7 +38,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-group-icon-id=\"microsoft-ad:site\"", StringComparison.Ordinal), "Topology SVG should expose group icon ids.");
         Assert(svg.Contains("data-node-kind=\"Server\"", StringComparison.Ordinal), "Icon nodes should inherit their generic node kind from the icon definition.");
 
-        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(options));
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtml(options));
         Assert(html.Contains("iconId: attr(element, 'data-node-icon-id')", StringComparison.Ordinal), "Topology HTML selection payloads should include node icon ids.");
         Assert(html.Contains("iconShape: attr(element, 'data-group-icon-shape')", StringComparison.Ordinal), "Topology HTML selection payloads should include group icon shapes.");
         Assert(chart.ToPng(options).Length > 64, "Topology PNG should render built-in and vendor icon nodes.");
@@ -46,9 +46,9 @@ internal static partial class SmokeTests {
 
     private static void TopologyIconCatalogsRenderPaletteCharts() {
         var vendorPack = new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
-            .AddIcon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
-            .AddIcon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network");
-        var catalog = TopologyIconCatalog.Default().AddPack(vendorPack);
+            .Icon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
+            .Icon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network");
+        var catalog = TopologyIconCatalog.Default().Pack(vendorPack);
 
         var palette = catalog.ToPaletteChart(new TopologyIconPaletteOptions {
             Id = "picker",
@@ -76,22 +76,22 @@ internal static partial class SmokeTests {
         Assert(!svg.Contains(">DOM<", StringComparison.Ordinal), "Domain icons should use renderer-owned glyphs instead of fallback text.");
         Assert(!svg.Contains(">FSW<", StringComparison.Ordinal), "Vendor switch icons should use renderer-owned switch glyphs instead of fallback text.");
 
-        var html = CompactAssetSources.Expand(palette.ToInteractiveHtmlPage(options));
+        var html = CompactAssetSources.Expand(palette.ToInteractiveHtml(options));
         Assert(html.Contains("iconId: attr(element, 'data-node-icon-id')", StringComparison.Ordinal), "Interactive palette HTML should expose selected icon ids.");
         Assert(palette.ToPng(options).Length > 64, "Palette charts should render to PNG.");
     }
 
     private static void TopologyIconArtworkRendersVendorSvgAssets() {
         var pack = new TopologyIconPack("azure-example", "Azure Example Icons", vendor: "Microsoft", version: "sample")
-            .AddTags("azure", "cloud", "vendor", "sample")
-            .AddIcon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
+            .Tags("azure", "cloud", "vendor", "sample")
+            .Icon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
                 Symbol = "ADF",
                 Color = ChartColor.FromHex("#0078D4"),
                 Category = "Azure",
                 DisplayMode = TopologyNodeDisplayMode.Tile,
                 Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"7\" y=\"10\" width=\"13\" height=\"28\" rx=\"2\" fill=\"#0078D4\"/><rect x=\"28\" y=\"6\" width=\"13\" height=\"32\" rx=\"2\" fill=\"#50E6FF\"/><path d=\"M20 17 H28 M20 31 H28\" stroke=\"#243A5E\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"13.5\" cy=\"17\" r=\"2.6\" fill=\"#FFFFFF\"/><circle cx=\"34.5\" cy=\"17\" r=\"2.6\" fill=\"#FFFFFF\"/><circle cx=\"34.5\" cy=\"29\" r=\"2.6\" fill=\"#FFFFFF\"/>", "0 0 48 48")
-            }.AddTags("data-factory", "pipeline", "azure"));
-        var catalog = TopologyIconCatalog.Default().AddPack(pack);
+            }.Tags("data-factory", "pipeline", "azure"));
+        var catalog = TopologyIconCatalog.Default().Pack(pack);
 
         var palette = catalog.ToPaletteChart(new TopologyIconPaletteOptions {
             Id = "azure-example-palette",
@@ -106,7 +106,7 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("href=\"data:image/png;base64,", StringComparison.Ordinal), "SVG should embed the detached vendor artwork shared with native PNG output.");
         Assert(!svg.Contains(">ADF<", StringComparison.Ordinal), "Artwork-backed icons should not fall back to compact text symbols in SVG.");
 
-        var html = CompactAssetSources.Expand(palette.ToInteractiveHtmlPage(renderOptions));
+        var html = CompactAssetSources.Expand(palette.ToInteractiveHtml(renderOptions));
         Assert(html.Contains("iconArtwork: attr(element, 'data-node-icon-artwork')", StringComparison.Ordinal), "Interactive palette payloads should include artwork type metadata.");
 
         var json = pack.ToJsonManifest();
@@ -119,7 +119,7 @@ internal static partial class SmokeTests {
         Assert(imported.Validate().IsValid, "Safe artwork should pass pack validation.");
 
         var unsafePack = new TopologyIconPack("unsafe", "Unsafe", vendor: "Acme")
-            .AddIcon(new TopologyIconDefinition("unsafe", "script", "Script", TopologyNodeKind.Application) {
+            .Icon(new TopologyIconDefinition("unsafe", "script", "Script", TopologyNodeKind.Application) {
                 Artwork = TopologyIconArtwork.InlineSvg("<script>alert(1)</script>")
         });
         Assert(!unsafePack.Validate().IsValid, "Unsafe inline SVG artwork should be rejected by pack validation.");
@@ -127,15 +127,15 @@ internal static partial class SmokeTests {
 
     private static void TopologyIconStencilBrowserRendersSearchablePicker() {
         var pack = new TopologyIconPack("azure-example", "Azure Example Icons", vendor: "Microsoft", version: "sample")
-            .AddTags("azure", "cloud", "vendor", "sample")
-            .AddIcon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
+            .Tags("azure", "cloud", "vendor", "sample")
+            .Icon(new TopologyIconDefinition("azure-example", "data-factory", "Data Factory", TopologyNodeKind.Process, TopologyIconShape.Application) {
                 Symbol = "ADF",
                 Color = ChartColor.FromHex("#0078D4"),
                 Category = "Azure",
                 DisplayMode = TopologyNodeDisplayMode.Tile,
                 Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"7\" y=\"10\" width=\"13\" height=\"28\" rx=\"2\" fill=\"#0078D4\"/>", "0 0 48 48")
-            }.AddTags("data-factory", "pipeline"));
-        var catalog = TopologyIconCatalog.Default().AddPack(pack);
+            }.Tags("data-factory", "pipeline"));
+        var catalog = TopologyIconCatalog.Default().Pack(pack);
 
         var html = catalog.ToStencilBrowserHtmlPage(new TopologyIconStencilBrowserOptions {
             Id = "stencil-browser-test",
@@ -238,7 +238,7 @@ internal static partial class SmokeTests {
             var sidecarArtwork = TopologyIconArtwork.SvgFile("svg\\data-factory.svg", svgViewBox: "0 0 96 96", previewPath: "previews/data-factory.png");
             sidecarArtwork.PreserveAspectRatio = "none";
             new TopologyIconPack("sidecar", "Sidecar", vendor: "Acme")
-                .AddIcon(new TopologyIconDefinition("sidecar", "data-factory", "Data Factory", TopologyNodeKind.Application) {
+                .Icon(new TopologyIconDefinition("sidecar", "data-factory", "Data Factory", TopologyNodeKind.Application) {
                     Artwork = sidecarArtwork
                 })
                 .SaveJsonManifest(Path.Combine(sidecarDirectory, "manifest.json"));
@@ -255,7 +255,7 @@ internal static partial class SmokeTests {
             var loadedSidecarFromReader = TopologyIconPackJson.LoadJsonManifest(sidecarReader, sidecarDirectory);
             Assert(loadedSidecarFromReader.Icons[0].Artwork != null && loadedSidecarFromReader.Icons[0].Artwork!.HasSvgBody, "TextReader sidecar loading should resolve artwork when a manifest directory is supplied.");
 
-            var browser = new TopologyIconCatalog().AddPack(result.Pack).ToStencilBrowserHtmlPage(new TopologyIconStencilBrowserOptions {
+            var browser = new TopologyIconCatalog().Pack(result.Pack).ToStencilBrowserHtmlPage(new TopologyIconStencilBrowserOptions {
                 IncludeBuiltInPacks = false
             });
             Assert(browser.Contains("data-cfx-icon-detail=\"source\"", StringComparison.Ordinal), "Stencil browser inspectors should include source provenance rows.");
@@ -299,7 +299,7 @@ internal static partial class SmokeTests {
             Assert(File.Exists(Path.Combine(packRoot, "_reports", "refresh-report.json")), "Curated icon packs should include a refresh report: " + packId + ".");
             Assert(pack.Icons.All(icon => icon.Artwork != null && icon.Artwork.HasSvgBody && icon.Artwork.HasSvgPath && icon.Artwork.HasPreviewPath), "Curated icon packs should load SVG bodies while preserving sidecar paths: " + packId + ".");
             Assert(pack.Icons.All(icon => File.Exists(Path.Combine(packRoot, icon.Artwork!.PreviewPath!.Replace('/', Path.DirectorySeparatorChar)))), "Curated icon preview paths should resolve beside the manifest: " + packId + ".");
-            catalog.AddPack(pack);
+            catalog.Pack(pack);
         }
 
         Assert(catalog.Resolve("chartforgex-ad-network-premium:bridgehead") != null, "Curated AD pack should include bridgehead artwork.");
@@ -351,9 +351,9 @@ internal static partial class SmokeTests {
 
     private static void TopologyIconCatalogsSearchAndFilterPaletteCharts() {
         var vendorPack = new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
-            .AddIcon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
-            .AddIcon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network");
-        var catalog = TopologyIconCatalog.Default().AddPack(vendorPack);
+            .Icon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
+            .Icon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network");
+        var catalog = TopologyIconCatalog.Default().Pack(vendorPack);
 
         var switches = catalog.Search(new TopologyIconCatalogQuery { SearchText = "switch" });
         Assert(switches.Any(item => item.QualifiedId == "network:switch"), "Catalog search should return built-in switch icons.");
@@ -383,18 +383,18 @@ internal static partial class SmokeTests {
     private static void TopologyIconCatalogsExposePickerFacetsAndMetadata() {
         var vendorPack = new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
             .Metadata("website", "https://www.veeam.com")
-            .AddTags("backup", "vendor")
-            .AddIcon(new TopologyIconDefinition("veeam", "proxy", "Backup Proxy", TopologyNodeKind.Server, TopologyIconShape.Server) {
+            .Tags("backup", "vendor")
+            .Icon(new TopologyIconDefinition("veeam", "proxy", "Backup Proxy", TopologyNodeKind.Server, TopologyIconShape.Server) {
                 Symbol = "PRX",
                 Color = ChartColor.FromHex("#00B336"),
                 Category = "Backup"
-            }.Metadata("product", "Backup and Replication").AddTags("proxy", "worker"))
-            .AddIcon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
+            }.Metadata("product", "Backup and Replication").Tags("proxy", "worker"))
+            .Icon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
                 Symbol = "REPO",
                 Color = ChartColor.FromHex("#007A5A"),
                 Category = "Storage"
-            }.Metadata("product", "Backup and Replication").AddTags("repository", "repo"));
-        var catalog = TopologyIconCatalog.Default().AddPack(vendorPack);
+            }.Metadata("product", "Backup and Replication").Tags("repository", "repo"));
+        var catalog = TopologyIconCatalog.Default().Pack(vendorPack);
 
         Assert(catalog.GetPackIds().Contains("veeam"), "Catalog facet helpers should include vendor pack ids.");
         Assert(catalog.GetVendors().Contains("Veeam"), "Catalog facet helpers should include vendor names.");
@@ -429,19 +429,19 @@ internal static partial class SmokeTests {
         var sourcePack = new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
             .Metadata("website", "https://www.veeam.com")
             .Metadata("source", "vendor-manifest")
-            .AddTags("backup", "vendor", "repository")
-            .AddIcon(new TopologyIconDefinition("veeam", "backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server) {
+            .Tags("backup", "vendor", "repository")
+            .Icon(new TopologyIconDefinition("veeam", "backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server) {
                 Symbol = "VBR",
                 Color = ChartColor.FromHex("#00B336"),
                 Category = "Backup",
                 DisplayMode = TopologyNodeDisplayMode.Tile
-            }.Metadata("product", "Backup and Replication").AddTags("vbr", "backup-server"))
-            .AddIcon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
+            }.Metadata("product", "Backup and Replication").Tags("vbr", "backup-server"))
+            .Icon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
                 Symbol = "REPO",
                 Color = ChartColor.FromHex("#007A5A"),
                 Category = "Storage",
                 DisplayMode = TopologyNodeDisplayMode.Tile
-            }.Metadata("product", "Backup and Replication").AddTags("repo", "object-storage"));
+            }.Metadata("product", "Backup and Replication").Tags("repo", "object-storage"));
 
         var json = sourcePack.ToJsonManifest();
         Assert(json.Contains("\"schema\": \"chartforgex.topology.iconPack\"", StringComparison.Ordinal), "Icon pack manifests should include a stable schema id.");
@@ -456,7 +456,7 @@ internal static partial class SmokeTests {
         Assert(imported.Icons.Count == 2, "Imported icon packs should preserve all icons.");
         Assert(imported.Icons.Any(icon => icon.QualifiedId == "veeam:repository" && icon.DisplayMode == TopologyNodeDisplayMode.Tile && icon.Tags.Contains("object-storage")), "Imported icon metadata and tags should stay attached to the icon.");
 
-        var catalog = TopologyIconCatalog.Default().AddJsonPack(json);
+        var catalog = TopologyIconCatalog.Default().JsonPack(json);
         Assert(catalog.Resolve("veeam:backup-server") != null, "Catalogs should resolve icon packs imported from JSON manifests.");
         Assert(catalog.Search(new TopologyIconCatalogQuery { SearchText = "object-storage" }).Any(item => item.QualifiedId == "veeam:repository"), "Catalog search should include tags from imported manifests.");
         Assert(catalog.Search(new TopologyIconCatalogQuery { SearchText = "vendor-manifest" }).Any(item => item.PackId == "veeam"), "Catalog search should include pack metadata from imported manifests.");
@@ -484,19 +484,19 @@ internal static partial class SmokeTests {
     private static void TopologyIconPackManifestsLoadFromFilesAndStreams() {
         var sourcePack = new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
             .Metadata("website", "https://www.fortinet.com")
-            .AddTags("network", "security", "vendor")
-            .AddIcon(new TopologyIconDefinition("fortinet", "firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall) {
+            .Tags("network", "security", "vendor")
+            .Icon(new TopologyIconDefinition("fortinet", "firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall) {
                 Symbol = "FG",
                 Color = ChartColor.FromHex("#DA291C"),
                 Category = "Security",
                 DisplayMode = TopologyNodeDisplayMode.Tile
-            }.AddTags("fortigate", "firewall"))
-            .AddIcon(new TopologyIconDefinition("fortinet", "switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch) {
+            }.Tags("fortigate", "firewall"))
+            .Icon(new TopologyIconDefinition("fortinet", "switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch) {
                 Symbol = "FSW",
                 Color = ChartColor.FromHex("#DA291C"),
                 Category = "Network",
                 DisplayMode = TopologyNodeDisplayMode.Tile
-            }.AddTags("fortiswitch", "switch"));
+            }.Tags("fortiswitch", "switch"));
 
         using var writer = new StringWriter();
         sourcePack.WriteJsonManifest(writer, indented: false);
@@ -516,7 +516,7 @@ internal static partial class SmokeTests {
             Assert(loadedPack.Metadata.TryGetValue("manifest.path", out var sourcePath) && Path.GetFullPath(path).Equals(sourcePath, StringComparison.OrdinalIgnoreCase), "File manifest loading should expose the manifest source path.");
             Assert(!loadedPack.ToJsonManifest().Contains("manifest.path", StringComparison.Ordinal), "Manifest export should not persist runtime source-path metadata.");
 
-            var catalog = TopologyIconCatalog.Default().AddJsonPackFile(path);
+            var catalog = TopologyIconCatalog.Default().JsonPackFile(path);
             Assert(catalog.Resolve("fortinet:firewall") != null, "Catalogs should add icon packs from manifest files.");
             Assert(catalog.Search(new TopologyIconCatalogQuery { SearchText = "fortigate" }).Any(item => item.QualifiedId == "fortinet:firewall"), "Catalog search should index tags loaded from manifest files.");
         } finally {
@@ -533,13 +533,13 @@ internal static partial class SmokeTests {
         Directory.CreateDirectory(childDirectory);
         try {
             new TopologyIconPack("acme-backup", "Acme Backup", vendor: "Acme", version: "1")
-                .AddTags("backup", "vendor")
-                .AddIcon("repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Backup")
+                .Tags("backup", "vendor")
+                .Icon("repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Backup")
                 .SaveJsonManifest(Path.Combine(directory, "02-acme-backup.json"));
 
             new TopologyIconPack("acme-network", "Acme Network", vendor: "Acme", version: "1")
-                .AddTags("network", "vendor")
-                .AddIcon("firewall", "Security Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FW", ChartColor.FromHex("#DA291C"), "Security")
+                .Tags("network", "vendor")
+                .Icon("firewall", "Security Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FW", ChartColor.FromHex("#DA291C"), "Security")
                 .SaveJsonManifest(Path.Combine(childDirectory, "01-acme-network.json"));
 
             var topOnly = TopologyIconPackJson.LoadJsonManifestsFromDirectory(directory);
@@ -549,7 +549,7 @@ internal static partial class SmokeTests {
             Assert(allPacks.Count == 2, "Recursive directory manifest loading should include child vendor folders.");
             Assert(allPacks[0].Id == "acme-backup", "Directory manifest loading should use deterministic path order.");
 
-            var catalog = TopologyIconCatalog.Default().AddJsonPacksFromDirectory(directory, recursive: true);
+            var catalog = TopologyIconCatalog.Default().JsonPacksFromDirectory(directory, recursive: true);
             Assert(catalog.Resolve("acme-network:firewall") != null, "Catalogs should add all icon packs from manifest directories.");
             Assert(catalog.GetVendors().Contains("Acme"), "Directory-loaded packs should participate in catalog facets.");
         } finally {
@@ -565,8 +565,8 @@ internal static partial class SmokeTests {
         Directory.CreateDirectory(directory);
         try {
             new TopologyIconPack("valid-pack", "Valid Pack", vendor: "Acme", version: "1")
-                .AddTags("valid", "vendor")
-                .AddIcon("server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server, "SRV", ChartColor.FromHex("#2563EB"), "Compute")
+                .Tags("valid", "vendor")
+                .Icon("server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server, "SRV", ChartColor.FromHex("#2563EB"), "Compute")
                 .SaveJsonManifest(Path.Combine(directory, "01-valid.json"));
             File.WriteAllText(Path.Combine(directory, "02-broken.json"), "{\"schema\":\"chartforgex.topology.iconPack\",\"id\":\"broken\",\"label\":\"Broken\",\"icons\":[{\"id\":\"bad\",\"label\":\"Bad\",\"nodeKind\":\"NoSuchKind\"}]}");
 
@@ -581,7 +581,7 @@ internal static partial class SmokeTests {
             Assert(results[1].Exception is ArgumentException, "Manifest load reports should retain the original exception for diagnostics.");
 
             var catalog = TopologyIconCatalog.Default();
-            foreach (var result in results.Where(result => result.Succeeded)) catalog.AddPack(result.Pack!);
+            foreach (var result in results.Where(result => result.Succeeded)) catalog.Pack(result.Pack!);
             Assert(catalog.Resolve("valid-pack:server") != null, "Hosts should be able to add successful packs from a mixed load report.");
             Assert(catalog.Resolve("broken:bad") == null, "Failed pack manifests should not be added by load-report consumers.");
         } finally {
@@ -594,11 +594,11 @@ internal static partial class SmokeTests {
         Directory.CreateDirectory(directory);
         try {
             new TopologyIconPack("acme-apps", "Acme Apps", vendor: "Acme", version: "1")
-                .AddTags("application", "vendor")
-                .AddIcon("portal", "Portal", TopologyNodeKind.Application, TopologyIconShape.Application, "APP", ChartColor.FromHex("#7C3AED"), "Application")
+                .Tags("application", "vendor")
+                .Icon("portal", "Portal", TopologyNodeKind.Application, TopologyIconShape.Application, "APP", ChartColor.FromHex("#7C3AED"), "Application")
                 .SaveJsonManifest(Path.Combine(directory, "01-acme-apps.json"));
             new TopologyIconPack("common", "Duplicate Common", vendor: "Acme", version: "1")
-                .AddIcon("duplicate", "Duplicate", TopologyNodeKind.Server, TopologyIconShape.Server, "DUP", ChartColor.FromHex("#2563EB"), "Compute")
+                .Icon("duplicate", "Duplicate", TopologyNodeKind.Server, TopologyIconShape.Server, "DUP", ChartColor.FromHex("#2563EB"), "Compute")
                 .SaveJsonManifest(Path.Combine(directory, "02-duplicate-common.json"));
             File.WriteAllText(Path.Combine(directory, "03-broken.json"), "{\"schema\":\"chartforgex.topology.iconPack\",\"id\":\"broken\",\"label\":\"Broken\",\"icons\":[{\"id\":\"bad\",\"label\":\"Bad\",\"nodeKind\":\"NoSuchKind\"}]}");
 
@@ -625,10 +625,10 @@ internal static partial class SmokeTests {
         Directory.CreateDirectory(directory);
         try {
             new TopologyIconPack("common", "Custom Common", vendor: "Acme", version: "1")
-                .AddIcon("custom-server", "Custom Server", TopologyNodeKind.Server, TopologyIconShape.Server, "CSR", ChartColor.FromHex("#2563EB"), "Compute")
+                .Icon("custom-server", "Custom Server", TopologyNodeKind.Server, TopologyIconShape.Server, "CSR", ChartColor.FromHex("#2563EB"), "Compute")
                 .SaveJsonManifest(Path.Combine(directory, "01-custom-common.json"));
             new TopologyIconPack("acme-network", "Acme Network", vendor: "Acme", version: "1")
-                .AddIcon("router", "Router", TopologyNodeKind.Gateway, TopologyIconShape.Router, "RTR", ChartColor.FromHex("#2563EB"), "Network")
+                .Icon("router", "Router", TopologyNodeKind.Gateway, TopologyIconShape.Router, "RTR", ChartColor.FromHex("#2563EB"), "Network")
                 .SaveJsonManifest(Path.Combine(directory, "02-acme-network.json"));
 
             var skip = TopologyIconPackJson.LoadJsonCatalogFromDirectory(directory, new TopologyIconCatalogLoadOptions {
@@ -659,12 +659,12 @@ internal static partial class SmokeTests {
         var directory = Path.Combine(Path.GetTempPath(), "chartforgex-topology-icon-catalog-export-" + Guid.NewGuid().ToString("N"));
         try {
             var catalog = TopologyIconCatalog.Default()
-                .AddPack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
-                    .AddTags("backup", "vendor")
-                    .AddIcon("repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Storage"))
-                .AddPack(new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
-                    .AddTags("security", "vendor")
-                    .AddIcon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security"));
+                .Pack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
+                    .Tags("backup", "vendor")
+                    .Icon("repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage, "REPO", ChartColor.FromHex("#007A5A"), "Storage"))
+                .Pack(new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
+                    .Tags("security", "vendor")
+                    .Icon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security"));
 
             var exported = catalog.SaveJsonManifestsToDirectory(directory);
             Assert(exported.Count == 2, "Catalog export should default to custom/vendor packs only.");
@@ -700,9 +700,9 @@ internal static partial class SmokeTests {
 
     private static void TopologyIconPackValidationReportsAuthoringIssues() {
         var pack = new TopologyIconPack("acme", "Acme")
-            .AddTags("network", "vendor");
+            .Tags("network", "vendor");
         pack.Tags.Add("network");
-        pack.AddIcon(new TopologyIconDefinition("acme", "server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server) {
+        pack.Icon(new TopologyIconDefinition("acme", "server", "Server", TopologyNodeKind.Server, TopologyIconShape.Server) {
             Symbol = "SERVER-LONG",
             Category = "Compute"
         });
@@ -710,7 +710,7 @@ internal static partial class SmokeTests {
             Color = ChartColor.FromHex("#007A5A"),
             Category = "Storage"
         };
-        pack.AddIcon(duplicate);
+        pack.Icon(duplicate);
         duplicate.Id = "server";
         duplicate.PackId = "other";
 
@@ -723,8 +723,8 @@ internal static partial class SmokeTests {
         Assert(result.Warnings.Any(issue => issue.Message.Contains("Tag", StringComparison.Ordinal)), "Pack validation should warn about duplicate tags.");
 
         var catalog = new TopologyIconCatalog()
-            .AddPack(new TopologyIconPack("one", "One").AddIcon("server", "Server", TopologyNodeKind.Server))
-            .AddPack(new TopologyIconPack("two", "Two").AddIcon("storage", "Storage", TopologyNodeKind.Storage));
+            .Pack(new TopologyIconPack("one", "One").Icon("server", "Server", TopologyNodeKind.Server))
+            .Pack(new TopologyIconPack("two", "Two").Icon("storage", "Storage", TopologyNodeKind.Storage));
         catalog.Packs[1].Id = "one";
         var catalogResult = catalog.Validate();
         Assert(!catalogResult.IsValid, "Catalog validation should report duplicate pack ids even after pack mutation.");
@@ -734,25 +734,25 @@ internal static partial class SmokeTests {
 
     private static void TopologyIconCatalogSummariesGroupPickerFolders() {
         var catalog = TopologyIconCatalog.Default()
-            .AddPack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
-                .AddTags("backup", "vendor")
-                .AddIcon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
+            .Pack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam", version: "13")
+                .Tags("backup", "vendor")
+                .Icon(new TopologyIconDefinition("veeam", "repository", "Backup Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
                     Symbol = "REPO",
                     Color = ChartColor.FromHex("#007A5A"),
                     Category = "Storage"
-                }.AddTags("repo", "repository"))
-                .AddIcon(new TopologyIconDefinition("veeam", "proxy", "Backup Proxy", TopologyNodeKind.Server, TopologyIconShape.Server) {
+                }.Tags("repo", "repository"))
+                .Icon(new TopologyIconDefinition("veeam", "proxy", "Backup Proxy", TopologyNodeKind.Server, TopologyIconShape.Server) {
                     Symbol = "PRX",
                     Color = ChartColor.FromHex("#00B336"),
                     Category = "Backup"
-                }.AddTags("proxy")))
-            .AddPack(new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
-                .AddTags("network", "security", "vendor")
-                .AddIcon(new TopologyIconDefinition("fortinet", "firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall) {
+                }.Tags("proxy")))
+            .Pack(new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet", version: "2026.1")
+                .Tags("network", "security", "vendor")
+                .Icon(new TopologyIconDefinition("fortinet", "firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall) {
                     Symbol = "FG",
                     Color = ChartColor.FromHex("#DA291C"),
                     Category = "Security"
-                }.AddTags("firewall", "fortigate")));
+                }.Tags("firewall", "fortigate")));
 
         var packSummaries = catalog.GetPackSummaries();
         var veeam = packSummaries.First(summary => summary.PackId == "veeam");

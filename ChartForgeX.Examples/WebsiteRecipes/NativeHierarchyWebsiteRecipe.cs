@@ -53,7 +53,7 @@ public static class NativeHierarchyWebsiteRecipe {
         treemap.PointColors.AddRange(source.PointColors);
         treemap.PointFillPatterns.AddRange(source.PointFillPatterns);
         foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);
-        return Chart.Create().Size(800, 505).DataLabels().AddSeries(treemap)
+        return new Chart().Size(800, 505).DataLabels().Series(treemap)
             .ValueFormat(sunburst.Options.ValueFormat);
     }
 

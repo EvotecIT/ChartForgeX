@@ -19,7 +19,7 @@ public sealed partial class MermaidArchitectureNativeDepthTests {
     }
 
     private static async Task ObserveBrowserAsync(VisualArtifact artifact, bool dark, int width, string surface) {
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 800);
         var name = "architecture-boundaries-" + surface + "-" + width + (dark ? "-dark" : "-light");
         Capture(artifact, name);

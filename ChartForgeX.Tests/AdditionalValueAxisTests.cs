@@ -46,10 +46,10 @@ public sealed class AdditionalValueAxisTests {
     [Fact]
     public void ACompactChartOmitsAnAdditionalColumnWithoutRoomInsteadOfOverlapping() {
         var (chart, _) = Climate(300);
-        var pressure = chart.AddValueAxis(ChartAxisPlacement.End, "Pressure (Pa)",
+        var pressure = chart.ValueAxis(ChartAxisPlacement.End, "Pressure (Pa)",
             axis => axis.Bounds(0, 12000).LabelBy(value => value.ToString("N0", CultureInfo.InvariantCulture) + " Pa")
                 .Grid(grid => grid.ShowLines(true)));
-        chart.AddLine("Pressure", new[] { new ChartPoint(0, 9000), new ChartPoint(1, 11000) });
+        chart.Line("Pressure", new[] { new ChartPoint(0, 9000), new ChartPoint(1, 11000) });
         chart.Series[3].ValueAxis(pressure);
         var prepared = Prepare(chart);
 
@@ -75,12 +75,12 @@ public sealed class AdditionalValueAxisTests {
     }
 
     private static (Chart Chart, ChartAdditionalValueAxis Humidity) Climate(int width) {
-        var chart = Chart.Create().Size(width, 360).Legend(false).YAxis(y => y.Title("Load (kW)")).SecondaryYAxis(s => s.Title("Supply air (°C)"))
-            .AddArea("Load", new[] { new ChartPoint(0, 250), new ChartPoint(1, 380) })
-            .AddLine("Supply air", new[] { new ChartPoint(0, 19.5), new ChartPoint(1, 24) });
+        var chart = new Chart().Size(width, 360).Legend(false).YAxis(y => y.Title("Load (kW)")).SecondaryYAxis(s => s.Title("Supply air (°C)"))
+            .Area("Load", new[] { new ChartPoint(0, 250), new ChartPoint(1, 380) })
+            .Line("Supply air", new[] { new ChartPoint(0, 19.5), new ChartPoint(1, 24) });
         chart.Series[1].SecondaryAxis();
-        var humidity = chart.AddValueAxis(ChartAxisPlacement.End, "Humidity (%)", axis => axis.Bounds(30, 70).TickStep(10));
-        chart.AddLine("Humidity", new[] { new ChartPoint(0, 70), new ChartPoint(1, 30) });
+        var humidity = chart.ValueAxis(ChartAxisPlacement.End, "Humidity (%)", axis => axis.Bounds(30, 70).TickStep(10));
+        chart.Line("Humidity", new[] { new ChartPoint(0, 70), new ChartPoint(1, 30) });
         chart.Series[2].ValueAxis(humidity);
         return (chart, humidity);
     }

@@ -213,9 +213,9 @@ public sealed class MermaidJourneyTimelineNativeTests {
 
     [Fact]
     public void NativeDiagramModelsRejectUnknownSectionsAndImpossibleJourneyScoresBeforePaint() {
-        Assert.Throws<InvalidOperationException>(() => JourneyDiagramBlock.Create().AddTask("task", "Task", 6).ToSvg());
-        Assert.Throws<InvalidOperationException>(() => JourneyDiagramBlock.Create().AddTask("task", "Task", 3, sectionId: "missing").ToPng());
-        Assert.Throws<InvalidOperationException>(() => TimelineDiagramBlock.Create().AddPeriod("period", "Period", new[] { "Event" }, "missing").ToSvg());
+        Assert.Throws<InvalidOperationException>(() => new JourneyDiagramBlock().Task("task", "Task", 6).ToSvg());
+        Assert.Throws<InvalidOperationException>(() => new JourneyDiagramBlock().Task("task", "Task", 3, sectionId: "missing").ToPng());
+        Assert.Throws<InvalidOperationException>(() => new TimelineDiagramBlock().Period("period", "Period", new[] { "Event" }, "missing").ToSvg());
     }
 
     private static XElement[] Roles(XDocument xml, string role) => xml.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == role).ToArray();

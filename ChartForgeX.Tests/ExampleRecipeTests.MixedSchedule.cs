@@ -16,7 +16,7 @@ public sealed partial class ExampleRecipeTests {
     [MemberData(nameof(MixedScheduleSelections))]
     public void ScheduleDownloadContainsOnlyTheCompletePublicTypedFactory(string variant, ThemeMode mode) {
         var recipe = ExampleRecipes.Named("mixed-schedule"); var source = Source(recipe, variant);
-        foreach (var contract in new[] { "ChartSeriesKind.Timeline", "CreateGanttTask", "CreateStateTimelineLane", "CreateGanttLane", "AddGanttDependency" }) Assert.Contains(contract, source);
+        foreach (var contract in new[] { "ChartSeriesKind.Timeline", "CreateGanttTask", "CreateStateTimelineLane", "CreateGanttLane", ".GanttDependency(" }) Assert.Contains(contract, source);
         Assert.DoesNotContain("{{", source); Assert.DoesNotContain("ChartForgeX.Examples", source);
         var chart = Assert.IsType<Chart>(recipe.Create(variant, mode)); Assert.Equal(4, chart.Series.Select(series => series.Kind).Distinct().Count());
         Assert.Equal(6, chart.Series.Count); Assert.Single(chart.GanttDependencies);

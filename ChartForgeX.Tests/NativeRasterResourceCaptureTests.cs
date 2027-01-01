@@ -111,7 +111,7 @@ public sealed class NativeRasterResourceCaptureTests {
     private static TopologyIconArtwork Header(int width, int height, string comment) => TopologyIconArtwork.Image(
         "data:image/x-portable-pixmap;base64," + Convert.ToBase64String(Encoding.ASCII.GetBytes("P6\n# " + comment + "\n" + width + " " + height + "\n255\n")));
     private static TopologyChart Chart(params TopologyIconArtwork[] images) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(400, 180, 8)).Legend((TopologyLegend?)null); chart.LayoutMode = TopologyLayoutMode.Manual;
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(400, 180, 8)).Legend((TopologyLegend?)null); chart.LayoutMode = TopologyLayoutMode.Manual;
         for (var index = 0; index < images.Length; index++) chart.Nodes.Add(new TopologyNode { Id = "image-" + index, Label = "Image", X = 16 + index * 80, Y = 30,
             Width = 60, Height = 40, DisplayMode = TopologyNodeDisplayMode.Artwork, Artwork = images[index], ShowLabel = false, ShowStatusBadge = false, PreserveDisplayModeSize = true });
         return chart;

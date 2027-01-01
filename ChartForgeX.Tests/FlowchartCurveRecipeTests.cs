@@ -17,7 +17,7 @@ public sealed class FlowchartCurveRecipeTests {
         var artifact = FlowchartCurveRecipe.Create(family, variant, mode, BrowserProofFonts.Family);
         var program = ExampleRecipeSource.EmitFlowchartCurves(family, variant, mode);
         var svg = artifact.ToSvg(); var png = artifact.ToPng(); var json = artifact.ToInterchangeJson();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is { Length: > 0 } output) {
             Directory.CreateDirectory(output); var path = Path.Combine(output, "curve-program-" + family + "-" + variant + (dark ? "-dark" : "-light"));
             File.WriteAllText(path + ".Program.cs", program); File.WriteAllText(path + ".expected.svg", svg); File.WriteAllBytes(path + ".expected.png", png);

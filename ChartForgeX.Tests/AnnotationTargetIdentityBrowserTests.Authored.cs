@@ -21,7 +21,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
             AuthoredOptions(options);
             options.Interaction.Features |= ChartInteractionFeatures.CompareMarkers;
         }
-        var html = AuthoredModel(dark).ToInteractiveHtmlPage(CompareOptions);
+        var html = AuthoredModel(dark).ToInteractiveHtml(CompareOptions);
         await using var session = await OpenAsync(html, dark ? 390 : 900, 800);
         var page = session.Page;
         await Bind(page);
@@ -89,7 +89,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
         await CaptureAuthored(session, "authored-annotation-retained-" + dark, html);
 
         var missing = AuthoredModel(dark, reversed: true, warningId: "replacement")
-            .AddHorizontalLine(8, original.GetProperty("targetId").GetString()!).ToInteractiveHtmlFragmentWithoutAssets(CompareOptions);
+            .HorizontalLine(8, original.GetProperty("targetId").GetString()!).ToInteractiveHtmlFragmentWithoutAssets(CompareOptions);
         await page.EvaluateAsync("fragment=>annotationController.update(fragment)", missing);
         Assert.Empty(await page.EvaluateAsync<string[]>("()=>annotationController.getSelection().map(t=>t.annotationId)"));
         Assert.Equal(0, await page.Locator("[data-cfx-role=annotation].cfx-highlighted").CountAsync());
@@ -150,19 +150,19 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     private static Chart AuthoredModel(bool dark, bool reversed = false, string warningId = "warning") {
         var chart = Model(dark);
         chart.ClearAnnotations();
-        chart.AddVerticalLine(5, "Limit");
-        if (reversed) chart.AddHorizontalLine(new ChartAnnotationId("critical"), 7, "Limit");
-        chart.AddHorizontalLine(new ChartAnnotationId(warningId), reversed ? 6 : 3, reversed ? "Localized limit" : "Limit");
-        if (!reversed) chart.AddHorizontalLine(new ChartAnnotationId("critical"), 7, "Limit");
-        return chart.AddHorizontalBand(new ChartAnnotationId("annotation-0"), 4, 5, "Range");
+        chart.VerticalLine(5, "Limit");
+        if (reversed) chart.HorizontalLine(new ChartAnnotationId("critical"), 7, "Limit");
+        chart.HorizontalLine(new ChartAnnotationId(warningId), reversed ? 6 : 3, reversed ? "Localized limit" : "Limit");
+        if (!reversed) chart.HorizontalLine(new ChartAnnotationId("critical"), 7, "Limit");
+        return chart.HorizontalBand(new ChartAnnotationId("annotation-0"), 4, 5, "Range");
     }
 
     private static void AuthoredOptions(HtmlChartInteractionOptions options) {
         Options(options);
         options.Interaction.ChartId = "authored-thresholds";
         options.Interaction.Features |= ChartInteractionFeatures.StateBookmarks;
-        options.Interaction.AddScenario("authored-warning", "Warning limit", route => route.AddAnnotationStep(new ChartAnnotationId("warning")));
-        options.Interaction.AddScenario("authored-band", "Threshold range", route => route.AddAnnotationStep(new ChartAnnotationId("annotation-0")));
+        options.Interaction.Scenario("authored-warning", "Warning limit", route => route.AnnotationStep(new ChartAnnotationId("warning")));
+        options.Interaction.Scenario("authored-band", "Threshold range", route => route.AnnotationStep(new ChartAnnotationId("annotation-0")));
     }
 
     private static async Task AuthoredExports(IPage page, bool dark) {

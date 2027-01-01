@@ -7,7 +7,7 @@ namespace ChartForgeX.Terminal;
 internal sealed class TerminalStoryAnimatedRasterRenderer {
     public byte[] Render(TerminalStory story, TerminalStoryAnimationOptions? options, AnimatedRasterFormat format) {
         if (story == null) throw new ArgumentNullException(nameof(story));
-        var animation = options ?? TerminalStoryAnimationOptions.Create();
+        var animation = options ?? new TerminalStoryAnimationOptions();
         var fonts = TerminalTabRasterFonts.Resolve(story);
         var layout = PngTerminalStoryRenderer.BuildLayout(story, fonts);
         var delayCentiseconds = QuantizedDelayCentiseconds(animation.FramesPerSecond);

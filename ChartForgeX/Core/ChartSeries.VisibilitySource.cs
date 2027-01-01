@@ -88,9 +88,8 @@ public sealed partial class ChartSeries {
         model.PointDataLabelStyles.AddRange(RemapObservationOverrides(pointStyles, selected));
         if (ChartSeriesKindTraits.IsPieLikeKind(source.Kind)) {
             // Filtering retains source ranks; a complete value replay ranks its new readings just like ordinary rendering.
-            model.CategoryPaletteOrdinals = values == null
-                ? selected.Select(index => ChartSeriesColours.CategoryRank(source.Points, index)).ToArray()
-                : Enumerable.Range(0, numeric.Count).Select(index => ChartSeriesColours.CategoryRank(numeric, index)).ToArray();
+            var ranks = ChartCategoryPalette.Ranks(values == null ? source.Points : numeric);
+            model.CategoryPaletteOrdinals = values == null ? selected.Select(index => ranks[index]).ToArray() : ranks;
             model.PointSliceOffsets.AddRange(RemapObservationOverrides(source.SliceOffsets, selected));
             model._pointSliceRadiusRatios.AddRange(RemapObservationOverrides(source.SliceRadiusRatios, selected));
         }

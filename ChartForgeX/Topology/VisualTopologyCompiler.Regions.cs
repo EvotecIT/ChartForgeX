@@ -79,7 +79,7 @@ internal sealed partial class VisualTopologyCompiler {
         var semantics = SemanticSnapshot(accessibility);
         if (flow != null) semantics = VisualArtifactInterchangeMapping.FromPreparedFlow(flow, semantics);
         return new PreparedVisual(_builder.Build(), accessibility, semanticInterchange: semantics,
-            svgOptions: new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(_options.IdScope), _options.SvgColorVariables, responsive: _options.UseResponsiveSvg));
+            svgOptions: new VisualSvgOptions(VisualSvgOptions.NamespaceFromExternalId(_options.IdScope), _options.SvgColorVariables, responsive: _options.ResponsiveSvg));
     }
     private void InitializeRegionFacts() {
         _nodesById = _chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);

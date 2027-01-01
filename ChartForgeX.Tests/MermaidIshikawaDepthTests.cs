@@ -43,7 +43,7 @@ public sealed class MermaidIshikawaDepthTests {
         Assert.True(Pixels(image, ChartColor.Parse("#7C3AED")) > 8, "The authored source rail color must reach native PNG pixels.");
         var saved = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson()); Assert.Equal(block.Options.Size.Width, saved.Width); Assert.Equal("29", saved.Extensions["mermaid.nodes"]);
         Assert.Empty(saved.Nodes); // Fishbone JSON retains the common envelope, not a fabricated typed topology.
-        Assert.DoesNotContain("<script", artifact.ToHtmlPage(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", artifact.ToHtml(), StringComparison.OrdinalIgnoreCase);
         FishboneNaturalLayoutTests.Capture(block, "ishikawa-source-" + width + (dark ? "-dark" : "-light"));
     }
 
@@ -57,7 +57,7 @@ public sealed class MermaidIshikawaDepthTests {
     public void OmittedFamilySettingsPreserveTheIncumbentFittingSceneExactly() {
         const string source = "ishikawa-beta\nAPI\n  People\n    Data\n  Process\n    Review";
         var document = new MermaidParser().ParseIshikawa(source).Document!; var actual = document.ToFishboneDiagramBlock(new MermaidIshikawaRenderOptions { Title = "", Width = 900, Height = 520 });
-        var expected = FishboneDiagramBlock.Create("API").Size(900, 520).Padding(30).TransparentBackground(); expected.Options.Accessibility.Name = "Mermaid Ishikawa"; expected.Options.Theme = actual.Options.Theme; expected.AddCause("People").AddChild("Data"); expected.AddCause("Process").AddChild("Review");
+        var expected = new FishboneDiagramBlock("API").Size(900, 520).Padding(30).TransparentBackground(); expected.Options.Accessibility.Name = "Mermaid Ishikawa"; expected.Options.Theme = actual.Options.Theme; expected.Cause("People").Child("Data"); expected.Cause("Process").Child("Review");
         Assert.False(actual.UsesNaturalLayout); Assert.Equal(expected.ToSvg(), actual.ToSvg()); Assert.Equal(expected.ToPng(), actual.ToPng());
     }
 
@@ -86,7 +86,7 @@ public sealed class MermaidIshikawaDepthTests {
         var source = Fixture(); var first = MermaidRenderer.Render(source).Artifact!;
         var second = MermaidRenderer.Render(source.Replace("useMaxWidth: false", "useMaxWidth: true", StringComparison.Ordinal)).Artifact!;
         Assert.Equal(first.ToSvg(), second.ToSvg()); Assert.Equal(first.ToPng(), second.ToPng());
-        Assert.Equal(VisualArtifactHtmlSizing.FitToWidth, second.HtmlSizing); Assert.Contains("data-cfx-html-sizing=\"preserve-size\"", first.ToHtmlPage());
+        Assert.Equal(VisualArtifactHtmlSizing.FitToWidth, second.HtmlSizing); Assert.Contains("data-cfx-html-sizing=\"preserve-size\"", first.ToHtml());
         var limits = new MermaidResourceLimits { MaximumRasterPixels = 1 };
         var bounded = MermaidRenderer.Render(source, new MermaidRenderOptions { ParseOptions = new MermaidParseOptions { ResourceLimits = limits } }); Assert.False(bounded.HasErrors);
         limits.MaximumRasterPixels = int.MaxValue; Assert.Equal(nameof(limits.MaximumRasterPixels), Assert.Throws<MermaidResourceLimitException>(() => bounded.Artifact!.ToPng()).LimitName);

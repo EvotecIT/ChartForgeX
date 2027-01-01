@@ -18,11 +18,11 @@ public sealed class MermaidRadarFractionalGuidesTests {
     [InlineData(true, .5)]
     [InlineData(true, 2.5)]
     public void HiddenFractionalGuidesPreserveTheDataPlot(bool polar, double count) {
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
             .YAxis(y => y.Bounds(0, 100));
         var values = new[] { new ChartPoint(1, 17), new ChartPoint(2, 31), new ChartPoint(3, 73) };
-        if (polar) chart.AddPolar("Signal", values);
-        else chart.AddRadarLine("Signal", values);
+        if (polar) chart.Polar("Signal", values);
+        else chart.RadarLine("Signal", values);
         chart.Options.ShowGrid = false;
         chart.Options.ShowAxes = false;
         var original = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -95,9 +95,9 @@ public sealed class MermaidRadarFractionalGuidesTests {
     [InlineData(ChartScaleKind.SymmetricLogarithmic, false)]
     [InlineData(ChartScaleKind.SymmetricLogarithmic, true)]
     public void NativeFractionalIntervalsPreserveTheScaleAndFitTheExtendedGuide(ChartScaleKind scale, bool reversed) {
-        var chart = Chart.Create().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(520, 380).ShowHeader(false).Legend(false).DataLabels(false)
             .YAxis(y => y.Bounds(10, 1000)).Polar(p => p.GridShape(ChartPolarGridShape.Circle))
-            .AddRadarLine("Signal", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
+            .RadarLine("Signal", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100), new ChartPoint(3, 1000) });
         chart.Options.YAxis.Scale = scale;
         chart.Options.YAxis.Reversed = reversed;
         chart.Options.TransparentBackground = true;

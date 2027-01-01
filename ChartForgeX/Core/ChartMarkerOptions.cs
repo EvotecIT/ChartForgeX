@@ -20,7 +20,7 @@ public sealed class ChartMarkerOptions {
         get => _shape;
         set {
             if (!Enum.IsDefined(typeof(ChartMarkerShape), value)) throw new ArgumentOutOfRangeException(nameof(value));
-            _shape = value; _hasShape = true; IsConfigured = true; HasNonRadiusConfiguration = true;
+            _shape = value; _hasShape = true;
         }
     }
 
@@ -30,20 +30,20 @@ public sealed class ChartMarkerOptions {
     /// </summary>
     public double? Radius {
         get => _radius;
-        set { NonNegative(value); _radius = value; IsConfigured = true; }
+        set { NonNegative(value); _radius = value; }
     }
 
     /// <summary>
     /// Gets or sets whether all markers are shown. Null preserves the family visibility policy;
     /// false hides glyphs while retaining source descriptions, lines and areas.
     /// </summary>
-    public bool? Enabled { get => _enabled; set { _enabled = value; IsConfigured = true; HasNonRadiusConfiguration = true; } }
+    public bool? Enabled { get => _enabled; set => _enabled = value; }
 
     /// <summary>Gets or sets the marker fill. Null preserves the family paint; explicit point colors take precedence.</summary>
-    public ChartColor? Fill { get => _fill; set { _fill = value; IsConfigured = true; HasNonRadiusConfiguration = true; } }
+    public ChartColor? Fill { get => _fill; set => _fill = value; }
 
     /// <summary>Gets or sets the marker outline color. Null preserves the family outline.</summary>
-    public ChartColor? Stroke { get => _stroke; set { _stroke = value; IsConfigured = true; HasNonRadiusConfiguration = true; } }
+    public ChartColor? Stroke { get => _stroke; set => _stroke = value; }
 
     /// <summary>
     /// Gets or sets the logical outline width, independently of the series line width. Null preserves the family default.
@@ -51,7 +51,7 @@ public sealed class ChartMarkerOptions {
     /// </summary>
     public double? StrokeWidth {
         get => _strokeWidth;
-        set { NonNegative(value); _strokeWidth = value; IsConfigured = true; HasNonRadiusConfiguration = true; }
+        set { NonNegative(value); _strokeWidth = value; }
     }
 
     /// <summary>Gets or sets an immutable unit path overriding <see cref="Shape"/>. Null restores the built-in shape.</summary>
@@ -59,25 +59,30 @@ public sealed class ChartMarkerOptions {
     /// normalizes actual even-odd fill area to its reference circle and can extend farther than that circle.</remarks>
     public ChartMarkerPath? CustomPath {
         get => _customPath;
-        set { _customPath = value; _hasCustomPath = true; IsConfigured = true; HasNonRadiusConfiguration = true; }
+        set { _customPath = value; _hasCustomPath = true; }
     }
 
     /// <summary>Gets or sets immutable outline overrides, including dashes. Its explicit color/width override
     /// <see cref="Stroke"/> and <see cref="StrokeWidth"/>; null preserves the existing outline policy.</summary>
     public ChartStrokeStyle? OutlineStroke {
         get => _outlineStroke;
-        set { _outlineStroke = value; IsConfigured = true; HasNonRadiusConfiguration = true; }
+        set => _outlineStroke = value;
     }
 
     /// <summary>Gets or sets the finite logical dash phase. It affects an authored dashed outline only.</summary>
     public double StrokeDashOffset {
         get => _strokeDashOffset;
-        set { ChartGuards.Finite(value, nameof(value)); _strokeDashOffset = value; _hasStrokeDashOffset = true; IsConfigured = true; HasNonRadiusConfiguration = true; }
+        set { ChartGuards.Finite(value, nameof(value)); _strokeDashOffset = value; _hasStrokeDashOffset = true; }
     }
 
-    internal bool IsConfigured { get; private set; }
+    internal bool IsConfigured => _radius.HasValue || HasNonRadiusConfiguration;
+    /// <summary>Whether these settings change the ones they overlay, which a null path does by restoring the built-in shape.</summary>
+    internal bool Overrides => IsConfigured || _hasCustomPath;
     internal bool HasShape => _hasShape;
-    internal bool HasNonRadiusConfiguration { get; private set; }
+    internal bool HasStrokeDashOffset => _hasStrokeDashOffset;
+    /// <summary>Whether a setting other than the radius has a value. Null restores a default, so it asks for nothing.</summary>
+    internal bool HasNonRadiusConfiguration => _hasShape || _enabled.HasValue || _fill.HasValue || _stroke.HasValue || _strokeWidth.HasValue
+        || _customPath != null || _outlineStroke != null || _hasStrokeDashOffset;
 
     /// <summary>Copies fields directly so configuration tracking remains unchanged.</summary>
     internal ChartMarkerOptions Clone() => (ChartMarkerOptions)MemberwiseClone();
@@ -93,7 +98,6 @@ public sealed class ChartMarkerOptions {
         copy._strokeWidth = overrides._strokeWidth ?? _strokeWidth; copy._outlineStroke = overrides._outlineStroke ?? _outlineStroke;
         copy._hasShape |= overrides._hasShape; copy._hasCustomPath |= overrides._hasCustomPath;
         copy._hasStrokeDashOffset |= overrides._hasStrokeDashOffset;
-        copy.IsConfigured |= overrides.IsConfigured; copy.HasNonRadiusConfiguration |= overrides.HasNonRadiusConfiguration;
         return copy;
     }
 

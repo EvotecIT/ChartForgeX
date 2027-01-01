@@ -1,5 +1,9 @@
   // Draws a state as native drawings do: its fill, then its hatch lines or dashed outline.
+  // In forced colours each state has a texture of its own instead.
   function statePainter(document, svg, states) {
+    const forced = forcedInk(document, svg);
+    if (forced) return (parent, state, x, y, width, height, rx) =>
+      element(document, "rect", { x, y, width, height, rx, fill: forced.fill(states.indexOf(state)), stroke: "CanvasText" }, parent);
     const prefix = "cfx-r" + (++sequence) + "-";
     const defs = element(document, "defs", {}, svg);
     states.forEach((state, index) => {
@@ -71,7 +75,7 @@
     const cellHeight = Math.max(0, (plot.height - headers * header - gap * (rows - 1)) / rows);
     const radius = Math.min(data.radius, Math.min(cellWidth, cellHeight) * (data.authoredRadius ? .5 : .2));
     const stride = Math.max(1, Math.ceil(12 * 1.2 / Math.max(.01, cellHeight + gap)));
-    const paint = statePainter(document, svg, data.states);
+    const paint = statePainter(document, svg, data.states), forced = forcedColors(document)?.matches;
     const marks = [];
     let y = plot.y;
     data.rows.forEach((row, rowIndex) => {
@@ -100,7 +104,8 @@
         const shown = row.texts[column];
         if (shown && cellWidth >= 12 && cellHeight >= 9)
           element(document, "text", { x: x + cellWidth / 2, y: y + cellHeight / 2 + Math.min(11, cellHeight * .7) * .35, "text-anchor": "middle",
-            "font-size": Math.min(11, cellHeight * .7), fill: "currentColor", "pointer-events": "none" }, node, clipped(shown, cellWidth));
+            "font-size": Math.min(11, cellHeight * .7), fill: "currentColor", "pointer-events": "none",
+            ...(forced && forcedCaption) }, node, clipped(shown, cellWidth));
         if (href) marks.push({ node, row: rowIndex, column, detail: Object.freeze({ seriesId: row.id, categoryId: String(column), value: state.id }) });
       }
       y += cellHeight + gap;

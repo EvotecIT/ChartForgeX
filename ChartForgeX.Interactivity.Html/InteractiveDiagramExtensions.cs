@@ -12,7 +12,7 @@ public static class InteractiveDiagramExtensions {
     /// <param name="flow">The flow to render.</param>
     /// <param name="context">Optional size, theme and frame; omitted uses the flow's own export request.</param>
     /// <param name="configure">Optional name, id scope, title, card, localization and content security policy settings.</param>
-    public static string ToInteractiveHtmlPage(this FlowArtifact flow, VisualRenderContext? context = null,
+    public static string ToInteractiveHtml(this FlowArtifact flow, VisualRenderContext? context = null,
         Action<HtmlInteractiveDiagramOptions>? configure = null) => Renderer(configure).Render(flow, context, page: true);
 
     /// <summary>Renders a self-contained interactive flow fragment with its style and runtime inlined.</summary>
@@ -27,7 +27,7 @@ public static class InteractiveDiagramExtensions {
     /// <param name="sequence">The sequence to render.</param>
     /// <param name="context">Optional size, theme and frame; omitted uses the sequence's natural size and theme.</param>
     /// <param name="configure">Optional name, id scope, title, card, localization and content security policy settings.</param>
-    public static string ToInteractiveHtmlPage(this SequenceArtifact sequence, VisualRenderContext? context = null,
+    public static string ToInteractiveHtml(this SequenceArtifact sequence, VisualRenderContext? context = null,
         Action<HtmlInteractiveDiagramOptions>? configure = null) => Renderer(configure).Render(sequence, context, page: true);
 
     /// <summary>Renders a self-contained interactive sequence fragment with its style and runtime inlined.</summary>

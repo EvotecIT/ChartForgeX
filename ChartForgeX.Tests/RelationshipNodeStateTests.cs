@@ -16,10 +16,10 @@ public sealed class RelationshipNodeStateTests {
     public void SharedNodeStatePaintUsesAuthoredIdsAndExplicitColorsTakePrecedence(ChartSeriesKind kind, string groupRole, string markRole) {
         var nodes = new[] { new ChartNode("root", "Support"), new ChartNode("leaf", "Support") };
         var chart = kind switch {
-            ChartSeriesKind.Tree => Chart.Create().AddTree("State", nodes, new[] { new ChartTreeLink("root", "leaf", 3) }),
-            ChartSeriesKind.Sunburst => Chart.Create().AddSunburst("State", new[] { new ChartHierarchyItem("root", "Support"), new ChartHierarchyItem("leaf", "Support", "root", 3) }),
-            ChartSeriesKind.Sankey => Chart.Create().AddSankey("State", nodes, new[] { new ChartFlowLink("flow", "root", "leaf", 3) }),
-            _ => Chart.Create().AddChord("State", nodes, new[] { new ChartFlowLink("flow", "root", "leaf", 3) })
+            ChartSeriesKind.Tree => new Chart().Tree("State", nodes, new[] { new ChartTreeLink("root", "leaf", 3) }),
+            ChartSeriesKind.Sunburst => new Chart().Sunburst("State", new[] { new ChartHierarchyItem("root", "Support"), new ChartHierarchyItem("leaf", "Support", "root", 3) }),
+            ChartSeriesKind.Sankey => new Chart().Sankey("State", nodes, new[] { new ChartFlowLink("flow", "root", "leaf", 3) }),
+            _ => new Chart().Chord("State", nodes, new[] { new ChartFlowLink("flow", "root", "leaf", 3) })
         };
         chart.Series[0].NodeState("leaf", ChartSeriesState.Warning);
         var context = PreparedChordTests.Context();
@@ -34,7 +34,7 @@ public sealed class RelationshipNodeStateTests {
     }
     [Fact]
     public void SunburstRootNoneOverrideKeepsSeriesPaintProvenanceInHostVariables() {
-        var chart = Chart.Create().AddSunburst("State", new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("leaf", "Leaf", "root", 3) });
+        var chart = new Chart().Sunburst("State", new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("leaf", "Leaf", "root", 3) });
         chart.Series[0].StateRole = ChartSeriesState.Warning;
         chart.Series[0].NodeState("root", ChartSeriesState.None);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(720, 460)));

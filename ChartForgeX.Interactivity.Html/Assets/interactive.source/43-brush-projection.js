@@ -113,15 +113,6 @@
     brush.style.width = Math.abs(point.x - drag.left) + 'px';
     brush.style.height = (plot ? plot.height : Math.abs(point.y - drag.top)) + 'px';
   };
-  // Mirrors ChartScaleTransform: adding one would lose a very small ratio, and the curve is a straight line there.
-  const symmetricCoordinate = (axis, value) => {
-    const ratio = Math.abs(value) / axis.threshold;
-    return Math.sign(value) * (ratio < 1e-8 ? (ratio - ratio * ratio / 2) / Math.log(axis.logarithmBase ?? 10) : axisLogarithm(axis, 1 + ratio));
-  };
-  const symmetricValue = (axis, value) => {
-    const base = axis.logarithmBase ?? 10, exponent = Math.abs(value) * Math.log(base);
-    return Math.sign(value) * axis.threshold * (exponent < 1e-8 ? exponent + exponent * exponent / 2 : Math.pow(base, Math.abs(value)) - 1);
-  };
   const projectedAxisValue = (axis, ratio, bound) => {
     if (axis.reversed) ratio = 1 - ratio;
     const span = axis.transformedMaximum - axis.transformedMinimum;
@@ -132,17 +123,30 @@
       if (opened.end !== undefined) return clamp(opened.end, axis.minimum, axis.maximum);
       value = opened.value;
     }
-    const base = axis.logarithmBase ?? 10;
-    const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : axis.scale === 'logarithmic'
-      ? axis.logarithmicDomain === 'negative' ? -Math.pow(base, -value) : Math.pow(base, value)
-      : axis.scale === 'symmetriclogarithmic' ? symmetricValue(axis, value) : value;
+    const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : unscaledAxisValue(axis, value);
     return clamp(raw, axis.minimum, axis.maximum);
   };
   const axisLogarithm = (axis, value) => (axis.logarithmBase ?? 10) === 10 ? Math.log10(value) : Math.log(value) / Math.log(axis.logarithmBase);
+  // ChartScaleTransform: log(1 + magnitude / threshold) and its inverse for magnitudes far below or above the threshold.
+  const symmetricLogarithm = (axis, magnitude) => {
+    const ratio = magnitude / axis.threshold;
+    return ratio === Infinity ? axisLogarithm(axis, magnitude) - axisLogarithm(axis, axis.threshold)
+      : ratio >= 1 ? axisLogarithm(axis, 1 + ratio) : Math.log1p(ratio) / Math.log(axis.logarithmBase ?? 10);
+  };
+  const symmetricPower = (axis, coordinate) => {
+    const base = axis.logarithmBase ?? 10, exponent = coordinate * Math.log(base);
+    if (exponent < .5) return axis.threshold * Math.expm1(exponent);
+    const ratio = Math.pow(base, coordinate) - 1;
+    return ratio === Infinity ? Math.pow(base, coordinate + axisLogarithm(axis, axis.threshold)) : axis.threshold * ratio;
+  };
   const transformedAxisValue = (axis, value) => axis.axisBreaks ? closedAxisValue(axis.axisBreaks, scaledAxisValue(axis, value)) : scaledAxisValue(axis, value);
   const scaledAxisValue = (axis, value) => axis.timeSpacing ? transformedSpacingValue(axis.timeSpacing, value) : axis.timeSessions ? transformedSessionValue(axis.timeSessions, value)
     : axis.scale === 'logarithmic' ? axis.logarithmicDomain === 'negative' ? -axisLogarithm(axis, -value) : axisLogarithm(axis, value)
-    : axis.scale === 'symmetriclogarithmic' ? symmetricCoordinate(axis, value) : value;
+    : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * symmetricLogarithm(axis, Math.abs(value)) : value;
+  // The numeric inverse of scaledAxisValue.
+  const unscaledAxisValue = (axis, value) => axis.scale === 'logarithmic'
+    ? axis.logarithmicDomain === 'negative' ? -Math.pow(axis.logarithmBase ?? 10, -value) : Math.pow(axis.logarithmBase ?? 10, value)
+    : axis.scale === 'symmetriclogarithmic' && value !== 0 ? Math.sign(value) * symmetricPower(axis, Math.abs(value)) : value;
   const enclosingAxisTicks = (axis, values) => {
     const ticks = [...(axis.displayTicks || []), ...(axis.displayBounds || [])]
       .filter(tick => tick.value >= axis.minimum && tick.value <= axis.maximum);

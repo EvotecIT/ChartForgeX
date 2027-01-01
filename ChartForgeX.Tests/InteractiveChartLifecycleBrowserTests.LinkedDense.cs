@@ -13,9 +13,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task DenseLassoPublishesOneCompleteSelectionWithoutRebuildingTheSceneOrThousandsOfReadouts() {
         if (!Enabled) return;
         var points = Enumerable.Range(0, 5000).Select(index => new ChartPoint(index % 100 + 1, index / 100 + 1));
-        var chart = Chart.Create().Size(800, 500).XAxis(x => x.Bounds(0, 101)).YAxis(y => y.Bounds(0, 51))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("dense"), "Readings", points));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(800, 500).XAxis(x => x.Bounds(0, 101)).YAxis(y => y.Bounds(0, 51))
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("dense"), "Readings", points));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush); options.Tooltip.PinOnSelect = false;
         }), 860, 680);
         var page = session.Page;
@@ -61,11 +61,11 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var observations = Enumerable.Range(0, 5000).Select(index => (point: new ChartPoint(index % 100 + 1, index / 100 + 1), id: new ChartObservationId("dense-" + index))).ToArray();
         Chart Create(bool reverse) {
             var ordered = reverse ? observations.AsEnumerable().Reverse().ToArray() : observations;
-            return Chart.Create().Size(800, 500).XAxis(x => x.Bounds(0, 101)).YAxis(y => y.Bounds(0, 51)).Legend(false)
-                .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("dense"), "Readings", ordered.Select(item => item.point))
+            return new Chart().Size(800, 500).XAxis(x => x.Bounds(0, 101)).YAxis(y => y.Bounds(0, 51)).Legend(false)
+                .Series(ChartSeries.CreateScatter(new ChartSeriesId("dense"), "Readings", ordered.Select(item => item.point))
                     .ObservationIds(ordered.Select(item => item.id)));
         }
-        var html = new[] { Create(false), Create(true) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { Create(false), Create(true) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.GroupName = "dense-scoped-selection";
             options.Interaction.Features = ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation

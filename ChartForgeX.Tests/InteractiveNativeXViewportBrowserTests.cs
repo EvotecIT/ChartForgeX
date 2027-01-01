@@ -126,10 +126,10 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
     [InlineData(true, 380, ChartSeriesKind.StepLine)]
     public async Task NativeWindowWithoutObservationsKeepsCrossingPaintWithoutInventingTargets(bool dark, int width, ChartSeriesKind kind) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(800, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("A native window between observations").Subtitle("The connected path crosses this window; source observations remain outside")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(new ChartSeries(new ChartSeriesId("crossing"), "Crossing", kind, new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
+            .Series(new ChartSeries(new ChartSeriesId("crossing"), "Crossing", kind, new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) })
                 .ObservationId(0, new ChartObservationId("outside-left")).ObservationId(1, new ChartObservationId("outside-right")));
         chart.Series[0].Markers.Enabled = false;
         var renderer = new HtmlInteractiveChartRenderer();
@@ -198,7 +198,7 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
         internal string BookmarkReplacement(string capability) {
             var chart = Chart();
             if (capability is "xy-missing-projections" or "legacy-unsupported" or "legacy-empty") {
-                chart = ChartForgeX.Core.Chart.Create().Size(_width, 440).AddSeries(new ChartSeries(new ChartSeriesId("samples"), "Measurements",
+                chart = new ChartForgeX.Core.Chart().Size(_width, 440).Series(new ChartSeries(new ChartSeriesId("samples"), "Measurements",
                     capability == "legacy-empty" ? ChartSeriesKind.Line : ChartSeriesKind.Pie,
                     capability == "legacy-empty" ? Array.Empty<ChartPoint>() : new[] { new ChartPoint(0, 3), new ChartPoint(12, 8) }));
             }
@@ -222,8 +222,8 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
                 }
             }
             if (_adaptive) options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
-            if (_scenarios) options.Interaction.AddScenario("review", "Review measurements",
-                scenario => scenario.AddSeriesStep(new ChartSeriesId("samples"), "Measurements"));
+            if (_scenarios) options.Interaction.Scenario("review", "Review measurements",
+                scenario => scenario.SeriesStep(new ChartSeriesId("samples"), "Measurements"));
             if (_group != null) {
                 options.Interaction.GroupName = _group;
                 options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
@@ -276,10 +276,10 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
             for (var index = 0; index < 13; index++) series.ObservationId(index, new ChartObservationId("sample-" + index));
             if (_kind is not (ChartSeriesKind.Candlestick or ChartSeriesKind.Ohlc))
                 series.Markers(markers => { markers.Enabled = true; if (_kind != ChartSeriesKind.Bubble) markers.Radius = _automaticBounds ? 18 : 4; });
-            var chart = ChartForgeX.Core.Chart.Create().Size(_width, 440).Theme(VisualTheme.Graphite()).ThemeMode(_dark ? ThemeMode.Dark : ThemeMode.Light)
+            var chart = new ChartForgeX.Core.Chart().Size(_width, 440).Theme(VisualTheme.Graphite()).ThemeMode(_dark ? ThemeMode.Dark : ThemeMode.Light)
                 .Title("Inspect a native X window").Subtitle("Native ticks and fixed Y bounds follow the committed window")
-                .Legend().AddSeries(series)
-                .AddSeries(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.StepLine, new[] { new ChartPoint(Origin, 30), new ChartPoint(Maximum, 30) }));
+                .Legend().Series(series)
+                .Series(new ChartSeries(new ChartSeriesId("reference"), "Reference", ChartSeriesKind.StepLine, new[] { new ChartPoint(Origin, 30), new ChartPoint(Maximum, 30) }));
             if (!_automaticBounds) chart.XAxis(x => x.Bounds(Origin, Maximum)).YAxis(y => y.Bounds(_yScale == ChartScaleKind.Logarithmic ? 1 : 0, _yScale == ChartScaleKind.Logarithmic ? 1000 : 100));
             chart.YAxis(y => y.Scale(_yScale)); chart.Options.YAxis.Reversed = _yReversed;
             if (_time) chart.XAxis(x => x.Scale(ChartScaleKind.Time));
@@ -287,8 +287,8 @@ public sealed partial class InteractiveNativeXViewportBrowserTests {
                 chart.XAxis(axis => axis.TimeSessions(new ChartTimeSessionDomain(new[] {
                     new ChartTimeSession(Origin, Coordinate(6)), new ChartTimeSession(Coordinate(7), Maximum)
                 })));
-                chart.AddSeries(new ChartSeries(new ChartSeriesId("companion"), "Companion", ChartSeriesKind.Line, points.Select(point => new ChartPoint(point.X, point.Y / 2))));
-                chart.AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("envelope"), "Envelope", points.Select(point => new ChartRangeBand(point.X, point.Y / 2 - 6, point.Y / 2 + 6))));
+                chart.Series(new ChartSeries(new ChartSeriesId("companion"), "Companion", ChartSeriesKind.Line, points.Select(point => new ChartPoint(point.X, point.Y / 2))));
+                chart.Series(ChartSeries.CreateRangeArea(new ChartSeriesId("envelope"), "Envelope", points.Select(point => new ChartRangeBand(point.X, point.Y / 2 - 6, point.Y / 2 + 6))));
             }
             chart.Options.XAxis.Reversed = _reversed;
             _configureChart?.Invoke(chart);

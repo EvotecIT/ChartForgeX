@@ -30,7 +30,7 @@ internal static class ReportingExamples {
         var counts = new[] { 3, 0, 5, 2, 7, 0, 0, 1, 4, 0, 9, 2, 0, 0 };
         var start = new DateTime(2026, 9, 7);
         var items = counts.Select((count, day) => new ChartCalendarHeatmapItem(start.AddDays(day), count)).ToArray();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Konfigurationsänderungen pro Tag")
             .Subtitle("Letzte zwei Wochen; Tage ohne Änderungen bleiben neutral")
             .Theme(VisualTheme.Graphite())
@@ -52,11 +52,11 @@ internal static class ReportingExamples {
                     _ => null
                 };
             })
-            .AddCalendarHeatmap("Änderungen", items, ChartColor.FromHex("#2a78d6"));
+            .CalendarHeatmap("Änderungen", items, ChartColor.FromHex("#2a78d6"));
 
-        chart.SaveSvg(Path.Combine(output, "reporting-change-calendar.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-change-calendar.html"));
-        chart.SavePng(Path.Combine(output, "reporting-change-calendar.png"));
+        chart.Save(Path.Combine(output, "reporting-change-calendar.svg"));
+        chart.Save(Path.Combine(output, "reporting-change-calendar.html"));
+        chart.Save(Path.Combine(output, "reporting-change-calendar.png"));
     }
 
     private static void WriteHourWeekday(string output, ChartRasterScale pngOutputScale) {
@@ -74,18 +74,18 @@ internal static class ReportingExamples {
             }
         }
 
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Sign-in failures by hour and weekday")
             .Subtitle("Four weeks of events; darker cells had more failures")
             .Theme(VisualTheme.Graphite())
             .Size(800, 298)
             .Raster(p => p.OutputScale((int)pngOutputScale))
             .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Hidden))
-            .AddHourWeekdayHeatmap(events, color: ChartColor.FromHex("#2a78d6"));
+            .HourWeekdayHeatmap(events, color: ChartColor.FromHex("#2a78d6"));
 
-        chart.SaveSvg(Path.Combine(output, "reporting-hour-weekday.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-hour-weekday.html"));
-        chart.SavePng(Path.Combine(output, "reporting-hour-weekday.png"));
+        chart.Save(Path.Combine(output, "reporting-hour-weekday.svg"));
+        chart.Save(Path.Combine(output, "reporting-hour-weekday.html"));
+        chart.Save(Path.Combine(output, "reporting-hour-weekday.png"));
     }
 
     private static void WriteIncidentLanes(string output, ChartRasterScale pngOutputScale) {
@@ -93,7 +93,7 @@ internal static class ReportingExamples {
         var start = WindowStart;
         ChartGanttLaneItem Incident(double fromHours, double? toHours, string severity, string label, string? detail = null) =>
             new(start.AddHours(fromHours), toHours.HasValue ? start.AddHours(toHours.Value) : null, severity, label, detail);
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Incidents by service")
             .Subtitle("Last 48 hours; overlapping incidents stack within a lane and open incidents run to now")
             .Theme(VisualTheme.Graphite())
@@ -103,16 +103,16 @@ internal static class ReportingExamples {
             .GanttLaneNow(start.AddHours(44))
             .StateCategories(new VisualStatusTokens().SeverityCategories());
         chart.Options.StateTimeline.SummaryHeader = "Incidents";
-        chart.AddGanttLane("LDAP", new[] { Incident(2, 5.5, "high", "Bind latency", "p95 above 250 ms"), Incident(20, 21, "low", "Slow search") }, "Warsaw", "2")
-            .AddGanttLane("Replication", new[] { Incident(8, 30, "critical", "USN rollback suspected"), Incident(12, 16, "medium", "Queue backlog"), Incident(26, null, "medium", "Link flapping") }, "Warsaw", "3")
-            .AddGanttLane("DNS", Array.Empty<ChartGanttLaneItem>(), "Warsaw", "0")
-            .AddGanttLane("Kerberos", new[] { Incident(33, 36, "high", "KDC errors") }, "Frankfurt", "1")
-            .AddGanttLane("Time sync", new[] { Incident(1, 3, "info", "Drift 2 s"), Incident(40, null, "low", "Drift 4 s") }, "Frankfurt", "2")
-            .AddGanttLane("Certificates", new[] { Incident(14, 38, "medium", "Template expiring") }, "London", "1");
+        chart.GanttLane("LDAP", new[] { Incident(2, 5.5, "high", "Bind latency", "p95 above 250 ms"), Incident(20, 21, "low", "Slow search") }, "Warsaw", "2")
+            .GanttLane("Replication", new[] { Incident(8, 30, "critical", "USN rollback suspected"), Incident(12, 16, "medium", "Queue backlog"), Incident(26, null, "medium", "Link flapping") }, "Warsaw", "3")
+            .GanttLane("DNS", Array.Empty<ChartGanttLaneItem>(), "Warsaw", "0")
+            .GanttLane("Kerberos", new[] { Incident(33, 36, "high", "KDC errors") }, "Frankfurt", "1")
+            .GanttLane("Time sync", new[] { Incident(1, 3, "info", "Drift 2 s"), Incident(40, null, "low", "Drift 4 s") }, "Frankfurt", "2")
+            .GanttLane("Certificates", new[] { Incident(14, 38, "medium", "Template expiring") }, "London", "1");
 
-        chart.SaveSvg(Path.Combine(output, "reporting-incident-lanes.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-incident-lanes.html"));
-        chart.SavePng(Path.Combine(output, "reporting-incident-lanes.png"));
+        chart.Save(Path.Combine(output, "reporting-incident-lanes.svg"));
+        chart.Save(Path.Combine(output, "reporting-incident-lanes.html"));
+        chart.Save(Path.Combine(output, "reporting-incident-lanes.png"));
     }
 
     private static void WriteChangeHistory(string output, ChartRasterScale pngOutputScale) {
@@ -122,7 +122,7 @@ internal static class ReportingExamples {
         ChartGanttLaneItem Change(double hours, string label, string detail) => ChartGanttLaneItem.At(start.AddHours(hours), "change", label, detail);
         ChartGanttLaneItem Incident(double from, double? to, string severity, string label) =>
             new(start.AddHours(from), to.HasValue ? start.AddHours(to.Value) : null, severity, label);
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Changes and incidents")
             .Subtitle("Diamonds are changes; bars are incidents, and open incidents run to now")
             .Theme(VisualTheme.Graphite())
@@ -132,21 +132,21 @@ internal static class ReportingExamples {
             .GanttLaneNow(start.AddHours(44))
             .StateCategories(new ChartStateCategory("critical", "Critical", tokens.Critical.Fill), new ChartStateCategory("medium", "Medium", tokens.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory("change", "Change", ChartColor.FromHex("#4263EB")))
-            .AddLaneGroup("eu", "Europe").AddLaneGroup("eu/dc", "Domain controllers", "eu").AddLaneGroup("eu/mail", "Mail", "eu").AddLaneGroup("us", "United States")
-            .AddGanttLane("DC1", new[] { Change(4, "Firmware", "Firmware 2.1"), Incident(9, 20, "critical", "Replication failed"), Change(21, "Rollback", "Firmware 2.0") }, "eu/dc")
-            .AddGanttLane("DC2", new[] { Change(24, "Patch", "Monthly update") }, "eu/dc")
-            .AddGanttLane("EX1", new[] { Change(28, "Connector", "New send connector"), Incident(31, null, "medium", "Queue growing") }, "eu/mail")
-            .AddGanttLane("DC3", new[] { Incident(12, 15, "medium", "Slow search"), Change(36, "Memory", "64 GB added") }, "us");
+            .LaneGroup("eu", "Europe").LaneGroup("eu/dc", "Domain controllers", "eu").LaneGroup("eu/mail", "Mail", "eu").LaneGroup("us", "United States")
+            .GanttLane("DC1", new[] { Change(4, "Firmware", "Firmware 2.1"), Incident(9, 20, "critical", "Replication failed"), Change(21, "Rollback", "Firmware 2.0") }, "eu/dc")
+            .GanttLane("DC2", new[] { Change(24, "Patch", "Monthly update") }, "eu/dc")
+            .GanttLane("EX1", new[] { Change(28, "Connector", "New send connector"), Incident(31, null, "medium", "Queue growing") }, "eu/mail")
+            .GanttLane("DC3", new[] { Incident(12, 15, "medium", "Slow search"), Change(36, "Memory", "64 GB added") }, "us");
 
-        chart.SaveSvg(Path.Combine(output, "reporting-change-history.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-change-history.html"));
-        chart.SavePng(Path.Combine(output, "reporting-change-history.png"));
+        chart.Save(Path.Combine(output, "reporting-change-history.svg"));
+        chart.Save(Path.Combine(output, "reporting-change-history.html"));
+        chart.Save(Path.Combine(output, "reporting-change-history.png"));
     }
 
     private static void WriteStatusMatrix(string output, ChartRasterScale pngOutputScale) {
         // Graphite palette v1 (light): a failed check is coloured by its severity. The three neutral outcomes differ by
         // pattern, not colour: not evaluated is hatched, could not evaluate is outlined. Passed is quiet so findings stand out.
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Directory health by domain controller")
             .Subtitle("Worst finding per check, grouped by site; select a cell to open its evidence")
             .Theme(VisualTheme.Graphite())
@@ -174,13 +174,13 @@ internal static class ReportingExamples {
                 cells[column] = new ChartHeatmapCell(state, findings, state == "couldNotEvaluate" ? "The collector timed out" : null, "#" + names[row].ToLowerInvariant() + "-check-" + (column + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
-            chart.AddHeatmapCategoryRow(names[row], cells, sites[row]);
+            chart.HeatmapCategoryRow(names[row], cells, sites[row]);
         }
 
-        chart.SaveSvg(Path.Combine(output, "reporting-status-matrix.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-status-matrix.html"));
+        chart.Save(Path.Combine(output, "reporting-status-matrix.svg"));
+        chart.Save(Path.Combine(output, "reporting-status-matrix.html"));
         chart.SaveInteractiveHtml(Path.Combine(output, "reporting-status-matrix-interactive.html"));
-        chart.SavePng(Path.Combine(output, "reporting-status-matrix.png"));
+        chart.Save(Path.Combine(output, "reporting-status-matrix.png"));
     }
 
     private static void WriteStateTimeline(string output, ChartRasterScale pngOutputScale) {
@@ -194,7 +194,7 @@ internal static class ReportingExamples {
             new ChartStateCategory("notObservable", "Not observable", ChartColor.FromHex("#7c818a"), ChartStatePattern.Hatched),
             new ChartStateCategory("unknown", "Unknown", ChartColor.FromHex("#7c818a"), ChartStatePattern.Outlined)
         };
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Domain controller availability")
             .Subtitle("15-minute rollups over the last 24 hours, grouped by site; gaps mean no data was collected")
             .Theme(VisualTheme.Graphite())
@@ -220,12 +220,12 @@ internal static class ReportingExamples {
                 if (state == "up") up += 15;
             }
 
-            chart.AddStateTimelineLane(names[lane], segments, sites[lane], (up / observed).ToString("0.0%", System.Globalization.CultureInfo.InvariantCulture));
+            chart.StateTimelineLane(names[lane], segments, sites[lane], (up / observed).ToString("0.0%", System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        chart.SaveSvg(Path.Combine(output, "reporting-state-timeline.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-state-timeline.html"));
-        chart.SavePng(Path.Combine(output, "reporting-state-timeline.png"));
+        chart.Save(Path.Combine(output, "reporting-state-timeline.svg"));
+        chart.Save(Path.Combine(output, "reporting-state-timeline.html"));
+        chart.Save(Path.Combine(output, "reporting-state-timeline.png"));
         chart.SaveInteractiveHtml(Path.Combine(output, "reporting-state-timeline-interactive.html"), options => {
             options.PageTitle = "Domain controller availability";
             options.IdScope = "reporting-state-timeline-interactive";
@@ -246,26 +246,26 @@ internal static class ReportingExamples {
     private static void WriteTimeAxisRegressions(string output, ChartRasterScale pngOutputScale) {
         var start = WindowStart.ToOADate();
         var end = start + 200.0 / 86400000;
-        var fast = Chart.Create().Title("Sub-second time-axis fallback")
+        var fast = new Chart().Title("Sub-second time-axis fallback")
             .Subtitle("Fractional OLE Automation dates keep distinct values below one second")
             .Theme(VisualTheme.Graphite()).Size(800, 272).Raster(p => p.OutputScale((int)pngOutputScale))
             .XAxis(x => x.TimeScale().Title("Observed (OLE Automation days)")).YAxis(y => y.Title("Sample"))
-            .AddLine("Signal", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
+            .Line("Signal", new[] { new ChartPoint(start, 1), new ChartPoint(end, 2) });
         fast.Options.XAxis.Bounds(start, end);
-        fast.SaveSvg(Path.Combine(output, "reporting-time-axis-subsecond.svg"));
-        fast.SaveHtml(Path.Combine(output, "reporting-time-axis-subsecond.html"));
-        fast.SavePng(Path.Combine(output, "reporting-time-axis-subsecond.png"));
+        fast.Save(Path.Combine(output, "reporting-time-axis-subsecond.svg"));
+        fast.Save(Path.Combine(output, "reporting-time-axis-subsecond.html"));
+        fast.Save(Path.Combine(output, "reporting-time-axis-subsecond.png"));
 
         var zone = TimeZoneInfo.CreateCustomTimeZone("Example/Plus5", TimeSpan.FromHours(5), "UTC+05", "UTC+05");
-        var schedule = Chart.Create().Title("Classic wall-clock schedule")
+        var schedule = new Chart().Title("Classic wall-clock schedule")
             .Subtitle("Date inputs keep their fields; calendar ticks align to midnight in the UTC+05 display zone")
             .Theme(VisualTheme.Graphite()).Size(800, 272).Raster(p => p.OutputScale((int)pngOutputScale))
             .XAxis(x => x.Title("Window").TimeScale(timeZone: zone, showTimeZone: true, label: "UTC+05"))
             .TickCount(3)
-            .AddGanttTask("Maintenance", WindowStart.Date, WindowStart.Date.AddDays(2));
-        schedule.SaveSvg(Path.Combine(output, "reporting-classic-wall-clock.svg"));
-        schedule.SaveHtml(Path.Combine(output, "reporting-classic-wall-clock.html"));
-        schedule.SavePng(Path.Combine(output, "reporting-classic-wall-clock.png"));
+            .GanttTask("Maintenance", WindowStart.Date, WindowStart.Date.AddDays(2));
+        schedule.Save(Path.Combine(output, "reporting-classic-wall-clock.svg"));
+        schedule.Save(Path.Combine(output, "reporting-classic-wall-clock.html"));
+        schedule.Save(Path.Combine(output, "reporting-classic-wall-clock.png"));
     }
 
     private static void WriteTimeAxis(string output, ChartRasterScale pngOutputScale) {
@@ -278,7 +278,7 @@ internal static class ReportingExamples {
         double P50(int index) => 18 + Math.Sin(index / 24d) * 3 + Math.Sin(index / 3.1) * 0.8;
         double P95(int index) => P50(index) + 14 + Math.Sin(index / 9d) * 4 + (index is > 300 and < 318 ? 38 : 0);
 
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("LDAP bind latency")
             .Subtitle("5-minute rollups; the collection outage stays empty instead of being bridged")
             .Theme(VisualTheme.Graphite())
@@ -287,12 +287,12 @@ internal static class ReportingExamples {
             .XAxis(x => x.Title("Observed"))
             .YAxis(y => y.Title("Latency (ms)"))
             .XAxis(x => x.TimeScale(showTimeZone: true))
-            .AddLine("p50", samples.Select(sample => Point(sample, P50(sample.Index))), ChartColor.FromHex("#2a78d6"))
-            .AddLine("p95", samples.Select(sample => Point(sample, P95(sample.Index))), ChartColor.FromHex("#0f9f8c"));
+            .Line("p50", samples.Select(sample => Point(sample, P50(sample.Index))), ChartColor.FromHex("#2a78d6"))
+            .Line("p95", samples.Select(sample => Point(sample, P95(sample.Index))), ChartColor.FromHex("#0f9f8c"));
         foreach (var series in chart.Series) series.StrokeWidth(2).Markers(markers => markers.Radius = 0);
 
-        chart.SaveSvg(Path.Combine(output, "reporting-time-axis-utc.svg"));
-        chart.SaveHtml(Path.Combine(output, "reporting-time-axis-utc.html"));
-        chart.SavePng(Path.Combine(output, "reporting-time-axis-utc.png"));
+        chart.Save(Path.Combine(output, "reporting-time-axis-utc.svg"));
+        chart.Save(Path.Combine(output, "reporting-time-axis-utc.html"));
+        chart.Save(Path.Combine(output, "reporting-time-axis-utc.png"));
     }
 }

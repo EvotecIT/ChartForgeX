@@ -5,7 +5,7 @@ namespace ChartForgeX.Diagnostics;
 /// </summary>
 public enum VisualDiagnosticSeverity {
     /// <summary>Informational note.</summary>
-    Information,
+    Info,
     /// <summary>Warning that does not block a usable result.</summary>
     Warning,
     /// <summary>Error that blocks a valid result.</summary>

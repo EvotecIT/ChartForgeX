@@ -65,8 +65,8 @@ public sealed class ChartLinkedValueEndpointContractsTests {
         var chart = CreateChart(family, horizontal: false, secondary: true);
         // Waterfall is an exclusive family; a supported primary reference still
         // makes its screen-space Y ambiguous beside secondary observations.
-        if (family == "waterfall") chart.AddHorizontalLine(1, "Primary reference");
-        else chart.AddLine("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        if (family == "waterfall") chart.HorizontalLine(1, "Primary reference");
+        else chart.Line("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var prepared = chart.Prepare(new VisualRenderContext());
         var projection = Assert.IsType<ChartDataProjection>(prepared.Scene.DataProjection);
         Assert.Null(projection.Y);
@@ -83,13 +83,13 @@ public sealed class ChartLinkedValueEndpointContractsTests {
 
     // Reused by actual browser acceptance: a category formatter cannot consume a value-domain endpoint.
     internal static Chart CreateChart(string family, bool horizontal, bool secondary, Action<double>? onValueFormat = null) {
-        var chart = Chart.Create().Size(800, 400).Title("Value endpoint formatting").DataLabels(false);
-        if (family == "rangebar") chart.AddRangeBar("Intervals", new[] { new ChartInterval(0, 10.25, 24.75), new ChartInterval(1, 12.5, 30.25) })
+        var chart = new Chart().Size(800, 400).Title("Value endpoint formatting").DataLabels(false);
+        if (family == "rangebar") chart.RangeBar("Intervals", new[] { new ChartInterval(0, 10.25, 24.75), new ChartInterval(1, 12.5, 30.25) })
             .RangeBar(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
-        else if (family == "waterfall") chart.AddWaterfall("Net change", new[] {
+        else if (family == "waterfall") chart.Waterfall("Net change", new[] {
             ChartWaterfallItem.OpeningBalance(0, 10.25), ChartWaterfallItem.Delta(1, 14.5) })
             .Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
-        else if (family == "dumbbell") chart.AddDumbbell("Comparison", new[] { new ChartDumbbell(0, 10.25, 24.75), new ChartDumbbell(1, 12.5, 30.25) });
+        else if (family == "dumbbell") chart.Dumbbell("Comparison", new[] { new ChartDumbbell(0, 10.25, 24.75), new ChartDumbbell(1, 12.5, 30.25) });
         else throw new ArgumentOutOfRangeException(nameof(family));
         if (secondary) chart.Series[0].SecondaryAxis();
         chart.Series[0].ObservationIds(new[] { new ChartObservationId("value-first"), new ChartObservationId("value-second") });

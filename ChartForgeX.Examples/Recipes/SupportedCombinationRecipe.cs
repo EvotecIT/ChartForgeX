@@ -29,10 +29,10 @@ public static class SupportedCombinationRecipe {
             if (radial) reference.Radar(options => options.Form = ChartLineAreaForm.Line);
         }
         reference.ObservationIds(Ids("north-central", "north-remote", "south-central", "south-remote"));
-        var chart = Chart.Create().Size(800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("Orders by location").Subtitle("Source identities survive updates; an absent order count stays absent")
             .Legend().DataLabels(false)
-            .AddSeries(observed).AddSeries(reference);
+            .Series(observed).Series(reference);
         if (horizontal) {
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
             chart.XAxis(x => x.Title("Orders")).YAxis(y => y.Title("Location"));

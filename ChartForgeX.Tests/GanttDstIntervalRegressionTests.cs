@@ -47,7 +47,7 @@ public sealed class GanttDstIntervalRegressionTests {
     public async Task ClearingSourceOrImplicitFormattingRestoresNativeLabels(bool authored) {
         const string source = "gantt\ndateFormat YYYY-MM-DD HH:mm\ntickInterval 1hour\n";
         var document = new MermaidParser().ParseGantt(source + (authored ? "axisFormat Source%H\n" : "") + "Window :2026-01-01 00:00, 6h").Document!;
-        var native = Chart.Create().Size(900, 360).AddGanttTask("Window", new DateTime(2026, 1, 1), new DateTime(2026, 1, 1, 6, 0, 0))
+        var native = new Chart().Size(900, 360).GanttTask("Window", new DateTime(2026, 1, 1), new DateTime(2026, 1, 1, 6, 0, 0))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Hour)));
         Chart? last = null;
         for (var route = 0; route < 4; route++) {

@@ -73,10 +73,10 @@ public sealed class MixedRadialPartialSweepTests {
             categories.Select(point => new ChartPoint(point.X, 100))).SecondaryAxis()
             .Radar(options => { options.Form = ChartLineAreaForm.Area; options.CurveTension = .2; options.FillOpacity = .4; });
         for (var index = 0; index < categories.Length; index++) reference.ObservationId(index, new ChartObservationId("reference-" + index));
-        var chart = Chart.Create().Size(width, 420).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
+        var chart = new Chart().Size(width, 420).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
             .YAxis(y => y.Bounds(0, 1000)).SecondaryYAxis(s => s.Bounds(0, 100)).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .RadialGeometry(new ChartRadialGeometryOptions(-90, -90 + sweep, innerRadiusRatio: .2))
-            .AddRadialColumn("Observed", categories).AddSeries(reference);
+            .RadialColumn("Observed", categories).Series(reference);
         chart.Options.TransparentBackground = true; chart.Options.ShowPlotBackground = false; chart.Options.ShowCard = false; return chart;
     }
     internal static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

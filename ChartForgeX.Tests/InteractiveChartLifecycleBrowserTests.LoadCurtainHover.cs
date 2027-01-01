@@ -19,9 +19,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
               Element.prototype.animate = function (...args) { const motion = animate.apply(this, args);
                 if (this.dataset?.cfxMotionCurtain !== undefined) { motion.pause(); window.curtainMotion = motion; } return motion; }; }
             """);
-        var chart = Chart.Create().Size(1200, 600).Legend(false)
-            .AddLine("Signal", Enumerable.Range(0, 2000).Select(index => new ChartPoint(index, Math.Sin(index / 60.0) * 40 + 100)));
-        await page.SetContentAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Enable(ChartInteractionFeatures.Tooltips)), new() { Timeout = 60000 });
+        var chart = new Chart().Size(1200, 600).Legend(false)
+            .Line("Signal", Enumerable.Range(0, 2000).Select(index => new ChartPoint(index, Math.Sin(index / 60.0) * 40 + 100)));
+        await page.SetContentAsync(chart.ToInteractiveHtml(options => options.Interaction.Enable(ChartInteractionFeatures.Tooltips)), new() { Timeout = 60000 });
         await page.WaitForSelectorAsync(Root + "[data-cfx-runtime-bound=\"true\"]", new() { Timeout = 60000 });
         Assert.Equal("paused", await page.EvaluateAsync<string>("() => window.curtainMotion?.playState ?? 'none'"));
 
@@ -42,11 +42,11 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task NearestHoverFollowsBarGrowthWhileTheLoadCurtainIsStillPresent() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 500).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(800, 500).ShowHeader(false).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100))
-            .AddBar("Capacity", Enumerable.Range(1, 9).Select(x => new ChartPoint(x, 90)))
-            .AddScatter("Comparison", new[] { new ChartPoint(5, 35), new ChartPoint(6, 35) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Bar("Capacity", Enumerable.Range(1, 9).Select(x => new ChartPoint(x, 90)))
+            .Scatter("Comparison", new[] { new ChartPoint(5, 35), new ChartPoint(6, 35) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Range = HtmlChartTooltipRange.Nearest;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;

@@ -25,9 +25,9 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
         void Configure(HtmlChartInteractionOptions options) {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan | ChartInteractionFeatures.Scenarios);
-            options.Interaction.AddScenario("route", "Selected route", scenario => scenario
+            options.Interaction.Scenario("route", "Selected route", scenario => scenario
                 .Color(dark ? "#22C55E" : "#F97316").Description("Review the measured series.").PlaybackDelayMilliseconds(60000).LoopPlayback(false).AutoPlay(false)
-                .AddSeriesStep("series-0", "First measurement").AddSeriesStep("series-1", "Second measurement"));
+                .SeriesStep("series-0", "First measurement").SeriesStep("series-1", "Second measurement"));
             options.Localization.Direction = dark ? HtmlChartTextDirection.RightToLeft : HtmlChartTextDirection.LeftToRight;
             options.Localization[HtmlChartText.LegendMore] = "Dalsze klucze ({count})";
             options.Localization[HtmlChartText.LegendPrevious] = "Poprzednie klucze";
@@ -36,7 +36,7 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
         }
         var chart = DenseSeries(dark, longLabel: true);
         var staticSvg = chart.ToSvg();
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), width, 900);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), width, 900);
         var page = session.Page;
         Assert.Equal(13, await page.Locator(Omitted).CountAsync());
         Assert.Equal(0, await page.Locator(Omitted + "[tabindex]," + Omitted + "[data-cfx-target-kind]," + Omitted + " [data-cfx-browser-hit-area]").CountAsync());
@@ -132,8 +132,8 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
         var series = ChartSeries.CreateBar(new ChartSeriesId("measurements"), "Measurements",
             Enumerable.Range(0, 1000).Select(index => new ChartPoint(index, index % 11)));
         for (var index = 0; index < 1000; index++) series.ObservationId(index, new ChartObservationId("item-" + index));
-        var chart = Chart.Create().Size(680, 380).Legend().Legend(l => l.ShowPoints().Position(ChartLegendPosition.Right).MaxRows(1)).AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit), 390, 900);
+        var chart = new Chart().Size(680, 380).Legend().Legend(l => l.ShowPoints().Position(ChartLegendPosition.Right).MaxRows(1)).Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit), 390, 900);
         var page = session.Page;
         await page.Locator(Panel + " summary").ClickAsync();
         var report = await page.EvaluateAsync<JsonElement>("""
@@ -160,12 +160,12 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
     }
 
     private static Chart DenseSeries(bool dark, int count = 13, bool reverse = false, bool longLabel = false) {
-        var chart = Chart.Create().Size(680, 380).Title("Service observations").Legend()
+        var chart = new Chart().Size(680, 380).Title("Service observations").Legend()
             .Legend(l => l.Position(ChartLegendPosition.Right).MaxRows(1))
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         var indices = Enumerable.Range(0, count);
         if (reverse) indices = indices.Reverse();
-        foreach (var index in indices) chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("series-" + index),
+        foreach (var index in indices) chart.Series(ChartSeries.CreateLine(new ChartSeriesId("series-" + index),
             "Service " + (index + 1).ToString("00") + (longLabel && index == 0 ? " · " + new string('W', 80) + " · Complete native caption" : ""), new[] { new ChartPoint(0, index + 2), new ChartPoint(1, index + 4) }));
         return chart;
     }

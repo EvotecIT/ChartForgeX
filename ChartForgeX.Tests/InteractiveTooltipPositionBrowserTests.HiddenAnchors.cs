@@ -132,10 +132,10 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [InlineData(HtmlChartTooltipAnchor.Chart, true)]
     public async Task PinnedKeyboardOnlyFactKeepsReadoutAvailabilityWhilePointerMoves(HtmlChartTooltipAnchor anchor, bool precision) {
         if (!Enabled) return;
-        var chart = NumericRadialSeriesTests.Add(Chart.Create().Size(600, 440).ShowHeader(false)
+        var chart = NumericRadialSeriesTests.Add(new Chart().Size(600, 440).ShowHeader(false)
             .Legend(false).Axes(false).ShowGrid(false).DataLabels(false).Theme(VisualTheme.Graphite()), false, "Observed",
             new ChartPoint(1, precision ? 1 : 0), new ChartPoint(2, 100000000));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.Position.Anchor = anchor;

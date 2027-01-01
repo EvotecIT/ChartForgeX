@@ -108,14 +108,14 @@ public sealed class CartesianMarkerBoundsTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, bool secondary, int width, int height, bool negativeMinimum = false) {
-        var chart = Chart.Create().Size(width, height).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(width, height).ShowHeader(false).Legend(false).DataLabels(false)
             .Lines(l => l.MarkerMode(ChartLineMarkerMode.All));
         var points = new[] { new ChartPoint(1, negativeMinimum ? -20 : 20), new ChartPoint(3, 35), new ChartPoint(5, 45) };
         if (kind == ChartSeriesKind.Bubble)
-            chart.AddBubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 35, 10), new ChartBubble(5, 45, 40) });
+            chart.Bubble("Samples", new[] { new ChartBubble(1, 20, 2), new ChartBubble(3, 35, 10), new ChartBubble(5, 45, 40) });
         else {
-            if (kind == ChartSeriesKind.Scatter) chart.AddScatter("Samples", points);
-            else chart.AddLine("Samples", points);
+            if (kind == ChartSeriesKind.Scatter) chart.Scatter("Samples", points);
+            else chart.Line("Samples", points);
             chart.Series[0].Markers(markers => markers.Radius = 12);
         }
         if (secondary) chart.Series[0].SecondaryAxis();

@@ -13,8 +13,8 @@ public sealed class ChartCartesianViewportTests {
     [InlineData(ChartScaleKind.Logarithmic, true, 1, 1000, 10, 100)]
     [InlineData(ChartScaleKind.SymmetricLogarithmic, false, -100, 100, -20, 40)]
     public void ExplicitPrimaryYUsesTheNativeScaleAndDetachedInverse(ChartScaleKind scale, bool reversed, double fullMinimum, double fullMaximum, double minimum, double maximum) {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 10)).YAxis(yAxis => yAxis.Bounds(fullMinimum, fullMaximum).Scale(scale))
-            .AddLine("Source", new[] { new ChartPoint(0, fullMinimum), new ChartPoint(5, minimum), new ChartPoint(10, fullMaximum) });
+        var chart = new Chart().XAxis(x => x.Bounds(0, 10)).YAxis(yAxis => yAxis.Bounds(fullMinimum, fullMaximum).Scale(scale))
+            .Line("Source", new[] { new ChartPoint(0, fullMinimum), new ChartPoint(5, minimum), new ChartPoint(10, fullMaximum) });
         chart.Options.YAxis.Reversed = reversed;
         var context = VisualExportRequest.ForChart(chart).Context;
         var full = chart.Prepare(context);
@@ -35,10 +35,10 @@ public sealed class ChartCartesianViewportTests {
 
     [Fact]
     public void CartesianWindowsRetainTupleCrossingsSourceFactsAndSingleAxisPolicy() {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).AddSeries(ChartSeries.CreateCandlestick(new ChartSeriesId("prices"), "Prices",
+        var chart = new Chart().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).Series(ChartSeries.CreateCandlestick(new ChartSeriesId("prices"), "Prices",
             new[] { new ChartCandlestick(0, 80, 95, 70, 90), new ChartCandlestick(5, 80, 95, 20, 90), new ChartCandlestick(10, 10, 20, 5, 15) }));
-        chart.AddNote(new ChartPoint(5, 50), "Review", id: new ChartAnnotationId("review"))
-            .AddLineSegment(new ChartPoint(0, 0), new ChartPoint(10, 100), "Target");
+        chart.Note(new ChartPoint(5, 50), "Review", id: new ChartAnnotationId("review"))
+            .LineSegment(new ChartPoint(0, 0), new ChartPoint(10, 100), "Target");
         var context = VisualExportRequest.ForChart(chart).Context;
         var prepared = chart.Prepare(context, new ChartCartesianViewport(new ChartAxisWindow(2, 8), new ChartAxisWindow(30, 60)));
         var anchor = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "annotation-anchor");
@@ -60,8 +60,8 @@ public sealed class ChartCartesianViewportTests {
 
     [Fact]
     public void LogarithmicConfinementPreservesTransformedSpanAndRejectsInvalidSourceWindows() {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(1, 1000).Scale(ChartScaleKind.Logarithmic))
-            .AddLine("Positive", new[] { new ChartPoint(0, 1), new ChartPoint(10, 1000) });
+        var chart = new Chart().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(1, 1000).Scale(ChartScaleKind.Logarithmic))
+            .Line("Positive", new[] { new ChartPoint(0, 1), new ChartPoint(10, 1000) });
         var projection = chart.Prepare(VisualExportRequest.ForChart(chart).Context).YProjection!;
         var confined = projection.ConstrainViewport(new ChartAxisWindow(100, 10000))!;
         Assert.Equal(10, confined.Minimum, 8); Assert.Equal(1000, confined.Maximum, 8);

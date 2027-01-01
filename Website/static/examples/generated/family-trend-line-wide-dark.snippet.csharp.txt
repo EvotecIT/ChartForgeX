@@ -24,7 +24,7 @@ var requests = new[] { 1180d, 1242, 1214, 1302, 1287, 1356, 1341, 1408, 1397, 14
 var points = requests.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
 var observations = ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Weekly requests", points);
 var trend = ChartSeries.CreateTrendLine(new ChartSeriesId("least-squares-trend"), "Least-squares trend", points);
-var chart = Chart.Create().XLabels(weeks).YAxis(y => y.Title("Requests")).AddSeries(observations).AddSeries(trend);
+var chart = new Chart().XLabels(weeks).YAxis(y => y.Title("Requests")).Series(observations).Series(trend);
 
 #region Output
 var context = new VisualRenderContext(
@@ -33,5 +33,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

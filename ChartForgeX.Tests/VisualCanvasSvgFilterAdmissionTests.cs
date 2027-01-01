@@ -13,8 +13,8 @@ public sealed class VisualCanvasSvgFilterAdmissionTests {
         var image = new RgbaImage(2, 2, new byte[] {
             17, 34, 51, 255, 17, 34, 51, 255, 17, 34, 51, 255, 17, 34, 51, 255
         });
-        var xml = XDocument.Parse(VisualCanvas.Create(80, 60)
-            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).AddImage(image, 0, 0, 80, 60).ToSvg());
+        var xml = XDocument.Parse(new VisualCanvas(80, 60)
+            .BackdropStyle(VisualCanvasBackdropStyle.Transparent).Image(image, 0, 0, 80, 60).ToSvg());
         Assert.Single(xml.Descendants(), node => node.Name.LocalName == "image");
         Assert.DoesNotContain(xml.Descendants(), node => node.Name.LocalName is "filter" or "script" or "foreignObject");
         Assert.Empty(xml.Descendants().Attributes("filter"));
@@ -28,9 +28,9 @@ public sealed class VisualCanvasSvgFilterAdmissionTests {
     [InlineData(true, VisualCanvasInfoTileSurfaceStyle.Outline)]
     [InlineData(true, VisualCanvasInfoTileSurfaceStyle.Raised)]
     public void NativeEffectLayersKeepOnlyTheirReferencedDefinitions(bool badge, VisualCanvasInfoTileSurfaceStyle tileStyle) {
-        var canvas = VisualCanvas.Create(400, 240).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(12, 12, 220, 120, "", "Capacity", "42", surfaceStyle: tileStyle);
-        if (badge) canvas.AddHeroBadge(260, 20, 100, 70, "OK");
+        var canvas = new VisualCanvas(400, 240).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .InfoTile(12, 12, 220, 120, "", "Capacity", "42", surfaceStyle: tileStyle);
+        if (badge) canvas.HeroBadge(260, 20, 100, 70, "OK");
         var xml = XDocument.Parse(canvas.ToSvg());
         var ids = xml.Descendants().Where(node => node.Name.LocalName == "filter")
             .Select(node => node.Attribute("id")!.Value).ToArray();

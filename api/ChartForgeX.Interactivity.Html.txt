@@ -1,0 +1,1122 @@
+# Public API of ChartForgeX.Interactivity.Html, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Interactivity.Html.ChartAnnotationScenarioExtensions : static class
+ChartForgeX.Interactivity.Html.ChartAnnotationScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario AnnotationStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, ChartForgeX.Core.ChartAnnotationId annotationId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.Html.ChartSeriesScenarioExtensions : static class
+ChartForgeX.Interactivity.Html.ChartSeriesScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario SeriesStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, ChartForgeX.Core.ChartSeriesId seriesId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.Html.GraphExplorerExtensions : static class
+ChartForgeX.Interactivity.Html.GraphExplorerExtensions.static System.String ToGraphExplorerHtml(ChartForgeX.Interactivity.GraphScene scene, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configure = null)
+ChartForgeX.Interactivity.Html.GraphExplorerExtensions.static System.String ToGraphExplorerHtmlFragment(ChartForgeX.Interactivity.GraphScene scene, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configure = null)
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions : sealed class
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions..ctor()
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions.ChartForgeX.Interactivity.GraphSceneStageOptions Stages { get; }
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions.ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat Formats { get; set; }
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions.ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions Render { get; }
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptionsFluent : static class
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions Formats(ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions graphSceneStageImageOptions, ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat value)
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions Render(ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions graphSceneStageImageOptions, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions> configure)
+ChartForgeX.Interactivity.Html.GraphSceneStageImageOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions Stages(ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions graphSceneStageImageOptions, System.Action<ChartForgeX.Interactivity.GraphSceneStageOptions> configure)
+ChartForgeX.Interactivity.Html.GraphSceneStageImageResult : sealed class
+ChartForgeX.Interactivity.Html.GraphSceneStageImageResult.ChartForgeX.Interactivity.GraphSceneStage Stage { get; }
+ChartForgeX.Interactivity.Html.GraphSceneStageImageResult.System.String? PngPath { get; }
+ChartForgeX.Interactivity.Html.GraphSceneStageImageResult.System.String? SvgPath { get; }
+ChartForgeX.Interactivity.Html.GraphSceneStaticExtensions : static class
+ChartForgeX.Interactivity.Html.GraphSceneStaticExtensions.static System.Byte[] ToPng(ChartForgeX.Interactivity.GraphScene scene, ChartForgeX.Interactivity.GraphSceneStage? stage = null, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions>? configure = null)
+ChartForgeX.Interactivity.Html.GraphSceneStaticExtensions.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.GraphSceneStageImageResult> SaveGraphStageImages(ChartForgeX.Interactivity.GraphScene scene, System.String outputDirectory, System.String fileNamePrefix, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStageImageOptions>? configure = null)
+ChartForgeX.Interactivity.Html.GraphSceneStaticExtensions.static System.String ToSvg(ChartForgeX.Interactivity.GraphScene scene, ChartForgeX.Interactivity.GraphSceneStage? stage = null, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions>? configure = null)
+ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat : enum System.Int32
+ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat.const ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat Both = 3
+ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat.const ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat None = 0
+ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat.const ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat Png = 2
+ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat.const ChartForgeX.Interactivity.Html.GraphSceneStaticImageFormat Svg = 1
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions : sealed class
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions..ctor()
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions.System.Int32 Height { get; set; }
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions.System.Int32 MaximumNodeLabels { get; set; }
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions.System.Int32 Width { get; set; }
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptionsFluent : static class
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions Height(ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions graphSceneStaticRenderOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions MaximumNodeLabels(ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions graphSceneStaticRenderOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions ThemeMode(ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions graphSceneStaticRenderOptions, ChartForgeX.ThemeMode value)
+ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptionsFluent.static ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions Width(ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions graphSceneStaticRenderOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlAssetFile : sealed class
+ChartForgeX.Interactivity.Html.HtmlAssetFile.System.Byte[] GetBytes()
+ChartForgeX.Interactivity.Html.HtmlAssetFile.System.String Content { get; }
+ChartForgeX.Interactivity.Html.HtmlAssetFile.System.String ContentType { get; }
+ChartForgeX.Interactivity.Html.HtmlAssetFile.System.String FileName { get; }
+ChartForgeX.Interactivity.Html.HtmlAssetFile.System.String Integrity { get; }
+ChartForgeX.Interactivity.Html.HtmlAssetReferences : sealed class
+ChartForgeX.Interactivity.Html.HtmlAssetReferences..ctor(System.String basePath)
+ChartForgeX.Interactivity.Html.HtmlAssetReferences.System.Boolean IncludeIntegrity { get; set; }
+ChartForgeX.Interactivity.Html.HtmlAssetReferences.System.String BasePath { get; }
+ChartForgeX.Interactivity.Html.HtmlAssetReferencesFluent : static class
+ChartForgeX.Interactivity.Html.HtmlAssetReferencesFluent.static ChartForgeX.Interactivity.Html.HtmlAssetReferences IncludeIntegrity(ChartForgeX.Interactivity.Html.HtmlAssetReferences htmlAssetReferences, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile : sealed class
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile.System.Byte[] GetBytes()
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile.System.Int32 Length { get; }
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile.System.String ContentType { get; }
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile.System.String FileName { get; }
+ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile.System.String Integrity { get; }
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions.System.Int32 Breakpoint { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions.System.Int32 NarrowWidth { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions.System.Nullable<System.Int32> NarrowHeight { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions Breakpoint(ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions htmlChartAdaptiveLayoutOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions NarrowHeight(ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions htmlChartAdaptiveLayoutOptions, System.Nullable<System.Int32> value)
+ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions NarrowWidth(ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions htmlChartAdaptiveLayoutOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit.const ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit Day = 0
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit.const ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit Month = 2
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit.const ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit Quarter = 3
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit.const ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit Week = 1
+ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit.const ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit Year = 4
+ChartForgeX.Interactivity.Html.HtmlChartCompareTray : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartCompareTray.const ChartForgeX.Interactivity.Html.HtmlChartCompareTray Collapse = 1
+ChartForgeX.Interactivity.Html.HtmlChartCompareTray.const ChartForgeX.Interactivity.Html.HtmlChartCompareTray ReserveSpace = 0
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem..ctor(System.String id, System.String label)
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem.System.Boolean Disabled { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem.System.String Id { get; }
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem.System.String Label { get; }
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItemFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartContextMenuItemFluent.static ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem Disabled(ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem htmlChartContextMenuItem, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle.const ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle Dashed = 1
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle.const ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle Dotted = 2
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle.const ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle Solid = 0
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions.System.Boolean ShowLabel { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions.System.Nullable<ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle> LineStyle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> Stroke { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions.System.Nullable<System.Double> StrokeWidth { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions LineStyle(ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions htmlChartCrosshairOptions, System.Nullable<ChartForgeX.Interactivity.Html.HtmlChartCrosshairLineStyle> value)
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions ShowLabel(ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions htmlChartCrosshairOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions Stroke(ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions htmlChartCrosshairOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions StrokeWidth(ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions htmlChartCrosshairOptions, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets : static class
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile HoverScriptFile { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile HoverStyleSheetFile { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile ReaderScriptFile { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Files(System.Boolean hover = True)
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.String HoverScript { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.String HoverStyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.String InlineMarkup(System.String? nonce = null, System.Boolean hover = True)
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.String ReaderScript { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDataAssets.static System.String ReferenceMarkup(ChartForgeX.Interactivity.Html.HtmlAssetReferences assets, System.String? nonce = null, System.Boolean hover = True)
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions.ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions Add(System.String category, ChartForgeX.Core.Chart child, System.String? label = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions.ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions OnDemand(System.String category, System.String? label = null)
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget> Targets { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions.System.String? RootLabel { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions RootLabel(ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions htmlChartDrilldownOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget.ChartForgeX.Core.Chart? Child { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget.System.Boolean OnDemand { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget.System.String Category { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget.System.String Id { get; }
+ChartForgeX.Interactivity.Html.HtmlChartDrilldownTarget.System.String Label { get; }
+ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment.const ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment Center = 0
+ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment.const ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment End = 2
+ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment.const ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment Start = 1
+ChartForgeX.Interactivity.Html.HtmlChartHighlightMode : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartHighlightMode.const ChartForgeX.Interactivity.Html.HtmlChartHighlightMode Default = 0
+ChartForgeX.Interactivity.Html.HtmlChartHighlightMode.const ChartForgeX.Interactivity.Html.HtmlChartHighlightMode RootBranch = 1
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightMode Mode { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle HighlightedBranch { get; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle HighlightedItem { get; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle UnhighlightedBranch { get; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle UnhighlightedItem { get; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions.System.Boolean DimOthersWhileSelected { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions DimOthersWhileSelected(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions HighlightedBranch(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle> configure)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions HighlightedItem(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle> configure)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions Mode(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, ChartForgeX.Interactivity.Html.HtmlChartHighlightMode value)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions UnhighlightedBranch(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle> configure)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions UnhighlightedItem(ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions htmlChartHighlightOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle> configure)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle.System.Nullable<ChartForgeX.Primitives.ChartColor> Stroke { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle.System.Nullable<System.Double> Opacity { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle.System.Nullable<System.Double> StrokeWidth { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyleFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyleFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle Opacity(ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle htmlChartHighlightStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyleFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle Stroke(ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle htmlChartHighlightStyle, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Interactivity.Html.HtmlChartHighlightStyleFluent.static ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle StrokeWidth(ChartForgeX.Interactivity.Html.HtmlChartHighlightStyle htmlChartHighlightStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.ChartInteractionOptions Interaction { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlAssetReferences? ExternalAssets { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions Adaptive { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartCompareTray CompareTray { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions Crosshair { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions Drilldown { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment FrameAlignment { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions Highlight { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartLocalization Localization { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartMotionOptions Motion { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions ProgressEditing { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout ResponsiveLayout { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartRuntime Runtime { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions ScheduleEditing { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartTextPresentation TextPresentation { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout Toolbar { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Tooltip { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartWheelZoom WheelZoom { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions XNavigation { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.Boolean CaptureNativeValueSource { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.Boolean IncludeContextMenu { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.Boolean IncludeResetButton { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.Collections.Generic.IList<ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem> ContextMenuItems { get; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? HostFontHashes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.String? IdScope { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.String? PageTitle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.String? PdfBoldFontUrl { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions.System.String? PdfFontUrl { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Adaptive(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions CaptureNativeValueSource(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions CompareTray(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartCompareTray value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ContextMenuItem(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem item)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ContextMenuItems(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.Html.HtmlChartContextMenuItem> items)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Crosshair(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Drilldown(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartDrilldownOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlAssetReferences? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlAssetReferences> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions FrameAlignment(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartFrameAlignment value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Highlight(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions HostFontHashes(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions IdScope(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions IncludeContextMenu(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions IncludeResetButton(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Interaction(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.ChartInteractionOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Localization(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Motion(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartMotionOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Nonce(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions PageTitle(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions PdfBoldFontUrl(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions PdfFontUrl(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ProgressEditing(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ResponsiveLayout(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Runtime(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartRuntime value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions ScheduleEditing(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions TextPresentation(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartTextPresentation value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Toolbar(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions Tooltip(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions WheelZoom(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, ChartForgeX.Interactivity.Html.HtmlChartWheelZoom value)
+ChartForgeX.Interactivity.Html.HtmlChartInteractionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions XNavigation(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions htmlChartInteractionOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartLocalization : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartLocalization..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartLocalization.ChartForgeX.Interactivity.Html.HtmlChartTextDirection Direction { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartLocalization.System.String Item[ChartForgeX.Interactivity.Html.HtmlChartText message] { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartLocalization.System.String? Language { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartLocalizationFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartLocalizationFluent.static ChartForgeX.Interactivity.Html.HtmlChartLocalization Direction(ChartForgeX.Interactivity.Html.HtmlChartLocalization htmlChartLocalization, ChartForgeX.Interactivity.Html.HtmlChartTextDirection value)
+ChartForgeX.Interactivity.Html.HtmlChartLocalizationFluent.static ChartForgeX.Interactivity.Html.HtmlChartLocalization Language(ChartForgeX.Interactivity.Html.HtmlChartLocalization htmlChartLocalization, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptions.System.Int32 DurationMilliseconds { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartMotionOptions DurationMilliseconds(ChartForgeX.Interactivity.Html.HtmlChartMotionOptions htmlChartMotionOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlChartMotionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartMotionOptions Enabled(ChartForgeX.Interactivity.Html.HtmlChartMotionOptions htmlChartMotionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions.System.Double StepRatio { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions Enabled(ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions htmlChartProgressEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions StepRatio(ChartForgeX.Interactivity.Html.HtmlChartProgressEditingOptions htmlChartProgressEditingOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout.const ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout Adaptive = 2
+ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout.const ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout Fit = 0
+ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout.const ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout Readable = 1
+ChartForgeX.Interactivity.Html.HtmlChartRuntime : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartRuntime.const ChartForgeX.Interactivity.Html.HtmlChartRuntime Full = 0
+ChartForgeX.Interactivity.Html.HtmlChartRuntime.const ChartForgeX.Interactivity.Html.HtmlChartRuntime Standalone = 1
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets Targets { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean AllowAdd { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean AllowDelete { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean AllowMove { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean AllowRegroup { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean AllowResize { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Double NewItemMinutes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.Double SnapMinutes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions.System.String? NewItemCategory { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions AllowAdd(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions AllowDelete(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions AllowMove(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions AllowRegroup(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions AllowResize(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions Enabled(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions NewItemCategory(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions NewItemMinutes(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions SnapMinutes(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions Targets(ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingOptions htmlChartScheduleEditingOptions, ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets value)
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets.const ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets All = 7
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets.const ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets GanttLanes = 1
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets.const ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets GanttTasks = 2
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets.const ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets None = 0
+ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets.const ChartForgeX.Interactivity.Html.HtmlChartScheduleEditingTargets StateTimelines = 4
+ChartForgeX.Interactivity.Html.HtmlChartSection : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartSection.ChartForgeX.Rendering.PreparedVisual PreparedVisual { get; }
+ChartForgeX.Interactivity.Html.HtmlChartSection.ChartForgeX.Rendering.PreparedVisual? NarrowPreparedVisual { get; }
+ChartForgeX.Interactivity.Html.HtmlChartSection.System.String Html { get; }
+ChartForgeX.Interactivity.Html.HtmlChartSection.System.String? AutoThemeStyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlChartText : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText All = 14
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AllDataVisible = 16
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationApply = 285
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationCancel = 286
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationCaption = 284
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationChannel = 281
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationChoose = 278
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationClose = 289
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationDelete = 283
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationDisconnected = 296
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationDraft = 295
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationEdit = 282
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationEditor = 277
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationEnd = 291
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationFailed = 294
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationLine = 280
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationNote = 279
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationOffset = 292
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationRedo = 288
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationStart = 290
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationUndo = 287
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText AnnotationUpdating = 293
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText BrushRegion = 4
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ChartControls = 0
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ChartScenarios = 13
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Clear = 10
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ClearStep = 27
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Compare = 9
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText CompareNext = 33
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ComparePrevious = 32
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText CompareRange = 34
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText CopyScenarioLink = 29
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramHint = 312
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramIncoming = 314
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramMessage = 316
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramOutgoing = 315
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramParticipantMessages = 317
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramPlayback = 311
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DiagramRoute = 313
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DownloadPdf = 335
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DownloadPng = 6
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DownloadSvg = 5
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DownloadXlsx = 334
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownAvailable = 329
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownFailed = 333
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownLoading = 332
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownNavigation = 328
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownOpened = 330
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText DrilldownReturned = 331
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerEdge = 188
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerEvidence = 323
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerFocus = 184
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerGroup = 189
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerId = 193
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerKind = 186
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerLabel = 190
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerNoItemSelected = 192
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerNode = 187
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerOverview = 183
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerRelatedEdges = 195
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerRelatedNodes = 194
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerSelection = 191
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerStatus = 185
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ExplorerValues = 324
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAcceleratedName = 131
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAdaptiveTimestep = 122
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAddEdge = 96
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAddNode = 94
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAllKind = 61
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAllStatus = 59
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAppearance = 45
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphApplyEdge = 106
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphApplyNode = 105
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAvoidOverlap = 117
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAxisX = 103
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphAxisY = 104
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBack = 51
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBadge = 144
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBoxSelect = 69
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBundleBoth = 155
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBundleCount = 159
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBundleFrom = 156
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBundleTo = 157
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphBundleUndirected = 158
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCannotDelete = 176
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCanvas = 133
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCentralGravity = 113
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphChangeRejected = 180
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphChangeTheme = 49
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphClearNeighborhood = 149
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphClearSelection = 64
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCloseEditor = 92
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphClusters = 63
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCollapseClusters = 148
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCommands = 54
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphCurrentItem = 137
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphDamping = 116
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphDefaultTitle = 136
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphDeleteMany = 178
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphDeleteOne = 177
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphDeleteSelected = 98
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEdgeId = 100
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEdit = 71
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEditActions = 93
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEditEdge = 97
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEditNode = 95
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEditor = 90
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEditorHint = 91
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEndpoints = 132
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExpandClusters = 147
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExplore = 62
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExport = 81
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExportFormat = 83
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExportGraph = 82
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExportJson = 89
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExportPng = 88
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphExportSvg = 87
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphEyebrow = 43
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFilterKind = 60
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFilterStatus = 58
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFindAndAppearanceControls = 44
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFindAndFilter = 55
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFit = 66
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFitToView = 67
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphFocusNeighborhood = 150
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphGravityConstant = 110
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphHierarchy = 248
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphInstructions = 130
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphInteractiveName = 129
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphItem = 135
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphItemsHighlighted = 142
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphItemsSelected = 141
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphIterations = 121
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphJsonData = 86
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphLayoutProgress = 327
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphManipulationCapability = 267
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphManipulationClusters = 268
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphManipulationDisabled = 269
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphMatches = 146
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphMaximumVelocity = 119
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphMinimumVelocity = 118
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphNeighborhoodNavigation = 50
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphNeighborhoodSummary = 161
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphNextNeighbors = 53
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphNodeDistance = 111
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphNodeId = 99
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphObjects = 251
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphOneMatch = 145
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphOneObject = 250
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphOpenEditor = 72
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchClusterIds = 256
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchClusterNode = 259
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchClusterParent = 258
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchConflictingClusters = 263
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchEdgeEndpoint = 266
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchEdgeIds = 264
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchEdgeWidth = 265
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchMultipleClusters = 262
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchNodeCluster = 257
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchNodeIds = 260
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchNodeParent = 261
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPatchParentCycle = 255
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPausePhysics = 164
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysics = 79
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsIdle = 171
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsLab = 107
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsMain = 174
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsPaused = 169
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsReady = 167
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsRunning = 168
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsStabilized = 170
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsStatus = 166
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsStopped = 172
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPhysicsWorker = 173
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPngImage = 85
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPreviousNeighbors = 52
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPriorityOverview = 154
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPriorityRoutes = 160
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphPublishPositions = 78
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphRedo = 75
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphRedoChange = 76
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphReducedView = 163
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphReducedViewShort = 162
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphReheat = 123
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphRemovedFromSelection = 140
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphRepulsionStrength = 112
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphReset = 124
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSave = 77
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSearch = 56
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSearchPlaceholder = 57
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelect = 68
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectEdgeToEdit = 182
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectFirst = 175
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectNodeToEdit = 181
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectedCount = 143
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectedMany = 139
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSelectedOne = 138
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSolver = 108
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSolverBarnesHut = 125
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSolverForceAtlas2 = 126
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSolverHierarchicalRepulsion = 128
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSolverRepulsion = 127
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSourceNode = 101
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSpringLength = 114
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSpringStrength = 115
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphStabilize = 80
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphStartPhysics = 165
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphSvgDocument = 84
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphTargetNode = 102
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeDark = 48
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeDarkLowercase = 254
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeEnabled = 153
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeInstruction = 151
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeLight = 47
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeLightLowercase = 253
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeSystem = 46
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeSystemLowercase = 252
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphThemeTooltip = 152
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphTheta = 109
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphTimestep = 120
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphToggleBoxSelection = 70
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphUndo = 73
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphUndoChange = 74
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphUpOneLevel = 249
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphUpdated = 179
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphView = 65
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText GraphWebGlCanvas = 134
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyCollapse = 303
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyDisconnected = 302
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyExpand = 304
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyFailed = 301
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyHome = 299
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyNavigation = 297
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyUp = 298
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HierarchyUpdating = 300
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText HighlightCleared = 12
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Highlighted = 11
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Legend = 340
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendIsolate = 41
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendIsolateButton = 42
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendLatest = 351
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendLatestAt = 352
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendMore = 36
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendMute = 40
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendNext = 38
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendPoints = 353
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendPrevious = 37
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendRange = 39
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText LegendTotal = 350
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Link = 28
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Next = 25
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText NextStep = 26
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PanChart = 3
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Pause = 22
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PauseScenario = 24
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PdfFontRequired = 336
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PdfFontUnavailable = 337
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Pinned = 31
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Play = 21
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PlayScenario = 23
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Previous = 19
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText PreviousStep = 20
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportDetailPageLink = 236
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportDetailPages = 234
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportDiagram = 233
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportEyebrow = 223
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportFindObject = 230
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportFindPlaceholder = 231
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportFitPage = 229
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportMatches = 246
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportNextDetailPages = 240
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportNextRelationships = 241
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportNoScript = 232
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportOneMatch = 245
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportOtherRelationships = 235
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportOverviewStatus = 243
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPage = 227
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPageNumber = 228
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPageStatus = 244
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPageSuffix = 237
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPages = 225
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPrevious = 226
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPreviousDetailPages = 238
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportPreviousRelationships = 239
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportRange = 242
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportRefineSearch = 247
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ReportSummary = 224
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ResetView = 7
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ResetZoom = 8
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ScenarioFailure = 310
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ScenarioMessage = 308
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ScenarioRequest = 307
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ScenarioResponse = 309
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ScenarioTimelineStep = 30
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ShowAllScenarios = 15
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationAll = 344
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationEmpty = 349
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationFinished = 347
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationListen = 341
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationManySeries = 346
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationSeries = 343
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationStop = 342
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationStopped = 348
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText SonificationSummary = 345
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText StepProgress = 18
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Steps = 17
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyAllGroups = 215
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyAllKinds = 318
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyAllRoutesVisible = 218
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyCollapseGroup = 325
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyControls = 196
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyCopyRouteLink = 220
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyCritical = 207
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyDiagram = 305
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyDisabled = 209
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyEdges = 210
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyExpandGroup = 326
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyExportPng = 201
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyExportSvg = 200
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFind = 204
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFindNodes = 322
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFindNodesPlaceholder = 321
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFindNone = 320
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFindPlaceholder = 203
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFindSummary = 319
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyFit = 197
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyForceControls = 202
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyGraphReady = 214
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyGroups = 212
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyHealthy = 205
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyLabels = 211
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyOpenFullscreen = 199
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyPlayRoute = 219
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyQuietPan = 213
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyResetViewport = 198
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyScenarios = 216
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyShowAll = 217
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyTimelineStep = 221
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyUnknown = 208
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyVisibleSummary = 222
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText TopologyWarning = 206
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText Value = 35
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText WheelZoomHint = 338
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText WheelZoomHintApple = 339
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XFullRange = 271
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XNavigation = 270
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XRangeEnd = 273
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XRangeFailed = 276
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XRangeStart = 272
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XRangeUpdating = 275
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText XWindowPosition = 274
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ZoomIn = 1
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ZoomOut = 2
+ChartForgeX.Interactivity.Html.HtmlChartText.const ChartForgeX.Interactivity.Html.HtmlChartText ZoomUnavailable = 306
+ChartForgeX.Interactivity.Html.HtmlChartTextDirection : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartTextDirection.const ChartForgeX.Interactivity.Html.HtmlChartTextDirection Automatic = 0
+ChartForgeX.Interactivity.Html.HtmlChartTextDirection.const ChartForgeX.Interactivity.Html.HtmlChartTextDirection LeftToRight = 1
+ChartForgeX.Interactivity.Html.HtmlChartTextDirection.const ChartForgeX.Interactivity.Html.HtmlChartTextDirection RightToLeft = 2
+ChartForgeX.Interactivity.Html.HtmlChartTextPresentation : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartTextPresentation.const ChartForgeX.Interactivity.Html.HtmlChartTextPresentation Automatic = 0
+ChartForgeX.Interactivity.Html.HtmlChartTextPresentation.const ChartForgeX.Interactivity.Html.HtmlChartTextPresentation Browser = 2
+ChartForgeX.Interactivity.Html.HtmlChartTextPresentation.const ChartForgeX.Interactivity.Html.HtmlChartTextPresentation NativeContours = 1
+ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout.const ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout Band = 1
+ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout.const ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout Compact = 0
+ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor.const ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor Chart = 2
+ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor.const ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor Node = 1
+ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor.const ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor Pointer = 0
+ChartForgeX.Interactivity.Html.HtmlChartTooltipMode : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartTooltipMode.const ChartForgeX.Interactivity.Html.HtmlChartTooltipMode Auto = 2
+ChartForgeX.Interactivity.Html.HtmlChartTooltipMode.const ChartForgeX.Interactivity.Html.HtmlChartTooltipMode SharedX = 1
+ChartForgeX.Interactivity.Html.HtmlChartTooltipMode.const ChartForgeX.Interactivity.Html.HtmlChartTooltipMode Single = 0
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipMode Mode { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions Position { get; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipRange Range { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.System.Boolean PinOnSelect { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.System.Int32 DelayMilliseconds { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions.System.String? Template { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions DelayMilliseconds(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Mode(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, ChartForgeX.Interactivity.Html.HtmlChartTooltipMode value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions PinOnSelect(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Position(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Range(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, ChartForgeX.Interactivity.Html.HtmlChartTooltipRange value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Template(ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions htmlChartTooltipOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement Bottom = 4
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement BottomLeft = 5
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement BottomRight = 3
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement Left = 6
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement Right = 2
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement Top = 0
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement TopLeft = 7
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement.const ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement TopRight = 1
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor Anchor { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement> Placements { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions.System.Double Gap { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions.System.Double OffsetX { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions.System.Double OffsetY { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions Anchor(ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions htmlChartTooltipPositionOptions, ChartForgeX.Interactivity.Html.HtmlChartTooltipAnchor value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions Gap(ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions htmlChartTooltipPositionOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions OffsetX(ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions htmlChartTooltipPositionOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions OffsetY(ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions htmlChartTooltipPositionOptions, System.Double value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions Placements(ChartForgeX.Interactivity.Html.HtmlChartTooltipPositionOptions htmlChartTooltipPositionOptions, System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlChartTooltipPlacement> value)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange : struct (System.IEquatable<ChartForgeX.Interactivity.Html.HtmlChartTooltipRange>)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.System.Boolean Equals(ChartForgeX.Interactivity.Html.HtmlChartTooltipRange other)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static ChartForgeX.Interactivity.Html.HtmlChartTooltipRange Auto { get; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static ChartForgeX.Interactivity.Html.HtmlChartTooltipRange Exact { get; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static ChartForgeX.Interactivity.Html.HtmlChartTooltipRange Nearest { get; }
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static ChartForgeX.Interactivity.Html.HtmlChartTooltipRange WithinDistance(System.Double cssPixels)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static System.Boolean op_Equality(ChartForgeX.Interactivity.Html.HtmlChartTooltipRange left, ChartForgeX.Interactivity.Html.HtmlChartTooltipRange right)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.static System.Boolean op_Inequality(ChartForgeX.Interactivity.Html.HtmlChartTooltipRange left, ChartForgeX.Interactivity.Html.HtmlChartTooltipRange right)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Interactivity.Html.HtmlChartTooltipRange.virtual System.Int32 GetHashCode()
+ChartForgeX.Interactivity.Html.HtmlChartWheelZoom : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartWheelZoom.const ChartForgeX.Interactivity.Html.HtmlChartWheelZoom Always = 0
+ChartForgeX.Interactivity.Html.HtmlChartWheelZoom.const ChartForgeX.Interactivity.Html.HtmlChartWheelZoom WithModifier = 1
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic.ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue Issue { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic.System.String Message { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic.System.String? SeriesName { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic.virtual System.String ToString()
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue AdditionalValueAxes = 2
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue AxisBreaks = 9
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue NoCartesianProjection = 0
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue SecondaryCategoryAxis = 3
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue StaticTicks = 4
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue UnalignedStackedArea = 6
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue UnsupportedNumericXFormatter = 8
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue UnsupportedSeriesKind = 1
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue UnsupportedSourceOverlays = 7
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue.const ChartForgeX.Interactivity.Html.HtmlChartXNavigationIssue UnsupportedTimeAxis = 5
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions.System.Boolean IncludeNavigator { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions.System.Boolean IncludeScrollbar { get; set; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions.System.Collections.Generic.IList<ChartForgeX.Interactivity.Html.HtmlChartXRangePreset> RangePresets { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions Enabled(ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions htmlChartXNavigationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions IncludeNavigator(ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions htmlChartXNavigationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions IncludeScrollbar(ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions htmlChartXNavigationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions RangePreset(ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions htmlChartXNavigationOptions, ChartForgeX.Interactivity.Html.HtmlChartXRangePreset item)
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions RangePresets(ChartForgeX.Interactivity.Html.HtmlChartXNavigationOptions htmlChartXNavigationOptions, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.Html.HtmlChartXRangePreset> items)
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationSupport : static class
+ChartForgeX.Interactivity.Html.HtmlChartXNavigationSupport.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlChartXNavigationDiagnostic> DiagnoseStandalone(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset : sealed class
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset..ctor(System.String label, System.Double span)
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.System.Double Span { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.System.Int32 Count { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.System.Nullable<ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit> Unit { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.System.String Label { get; }
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.static ChartForgeX.Interactivity.Html.HtmlChartXRangePreset FromDuration(System.String label, System.TimeSpan duration)
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.static ChartForgeX.Interactivity.Html.HtmlChartXRangePreset Last(System.String label, ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit unit, System.Int32 count = 1)
+ChartForgeX.Interactivity.Html.HtmlChartXRangePreset.static ChartForgeX.Interactivity.Html.HtmlChartXRangePreset ToDate(System.String label, ChartForgeX.Interactivity.Html.HtmlChartCalendarUnit unit)
+ChartForgeX.Interactivity.Html.HtmlDataChartAssets : static class
+ChartForgeX.Interactivity.Html.HtmlDataChartAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile ScriptFile { get; }
+ChartForgeX.Interactivity.Html.HtmlDataChartAssets.static System.String Script { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets : static class
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile ScriptFile { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile StyleSheetFile { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Files()
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.String InlineMarkup(System.String? nonce = null)
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.String Module(System.String name)
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.String ReferenceMarkup(ChartForgeX.Interactivity.Html.HtmlAssetReferences assets, System.String? nonce = null)
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.String Script { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceAssets.static System.String StyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceDocument : sealed class
+ChartForgeX.Interactivity.Html.HtmlEnhanceDocument..ctor(System.String? nonce = null, ChartForgeX.Interactivity.Html.HtmlAssetReferences? assets = null)
+ChartForgeX.Interactivity.Html.HtmlEnhanceDocument.System.Boolean Written { get; }
+ChartForgeX.Interactivity.Html.HtmlEnhanceDocument.System.String Assets()
+ChartForgeX.Interactivity.Html.HtmlExternalAssets : static class
+ChartForgeX.Interactivity.Html.HtmlExternalAssets.const System.String StyleSheetAttribute = "data-cfx-external-styles"
+ChartForgeX.Interactivity.Html.HtmlExternalAssets.static ChartForgeX.Interactivity.Html.HtmlExternalPage Split(System.String html, ChartForgeX.Interactivity.Html.HtmlAssetReferences assets)
+ChartForgeX.Interactivity.Html.HtmlExternalPage : sealed class
+ChartForgeX.Interactivity.Html.HtmlExternalPage.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Files { get; }
+ChartForgeX.Interactivity.Html.HtmlExternalPage.System.String Html { get; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.ChartForgeX.Interactivity.Html.HtmlAssetReferences? ExternalAssets { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.ChartForgeX.Interactivity.Html.HtmlChartLocalization Localization { get; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread PhysicsThread { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend RenderBackend { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean AllowCanvasFallback { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean FillAvailableHeight { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeClusterControls { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeFilters { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeHeader { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeLayoutProgress { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeManipulationControls { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludePhysicsConfigurator { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludePhysicsControls { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeSearch { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeThemeToggle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean IncludeViewportControls { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean PersistInteractionState { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Boolean PersistThemePreference { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? HostFontHashes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Int32 LayoutProgressMinimumNodes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.Int32 TooltipDelayMilliseconds { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.String? IdScope { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.String? InteractionStateStorageKey { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions.System.String? PageTitle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions AllowCanvasFallback(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, ChartForgeX.Interactivity.Html.HtmlAssetReferences? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlAssetReferences> configure)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions FillAvailableHeight(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions HostFontHashes(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IdScope(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeClusterControls(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeFilters(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeHeader(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeLayoutProgress(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeManipulationControls(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludePhysicsConfigurator(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludePhysicsControls(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeSearch(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeThemeToggle(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions IncludeViewportControls(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions InteractionStateStorageKey(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions LayoutProgressMinimumNodes(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions Localization(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configure)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions Nonce(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions PageTitle(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions PersistInteractionState(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions PersistThemePreference(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions PhysicsThread(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions RenderBackend(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions ThemeMode(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, ChartForgeX.ThemeMode value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions TooltipDelayMilliseconds(ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions htmlGraphExplorerOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.System.Byte[] RenderStaticPng(ChartForgeX.Interactivity.GraphScene scene, ChartForgeX.Interactivity.GraphSceneStage? stage = null, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.System.String RenderFragment(ChartForgeX.Interactivity.GraphScene scene, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.System.String RenderPage(ChartForgeX.Interactivity.GraphScene scene, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.System.String RenderStaticSvg(ChartForgeX.Interactivity.GraphScene scene, ChartForgeX.Interactivity.GraphSceneStage? stage = null, System.Action<ChartForgeX.Interactivity.Html.GraphSceneStaticRenderOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.static System.String Script { get; }
+ChartForgeX.Interactivity.Html.HtmlGraphExplorerRenderer.static System.String StyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread.const ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread Automatic = 0
+ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread.const ChartForgeX.Interactivity.Html.HtmlGraphPhysicsThread Main = 1
+ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend.const ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend Canvas = 1
+ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend.const ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend Svg = 0
+ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend.const ChartForgeX.Interactivity.Html.HtmlGraphRenderBackend WebGl = 2
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles : static class
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile ChartFrameAlignmentStyle { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile ChartScript { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile ChartScriptFor(ChartForgeX.Interactivity.Html.HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features, System.Boolean adaptive = False)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile ChartStyle { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile GraphExplorerPhysicsWorker { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile GraphExplorerScript { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile GraphExplorerStyle { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile NativeTextScript { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static ChartForgeX.Interactivity.Html.HtmlAssetFile TopologyScript(ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> ChartFeatureScripts { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Charts()
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Charts(ChartForgeX.Core.Chart chart, ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions options)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Charts(ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions options)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Charts(ChartForgeX.Interactivity.Html.HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features, System.Boolean adaptive = False)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Charts(ChartForgeX.Interactivity.Html.HtmlChartRuntime runtime, ChartForgeX.Interactivity.ChartInteractionFeatures features, System.Boolean adaptive, System.Boolean drilldown)
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> GraphExplorer()
+ChartForgeX.Interactivity.Html.HtmlInteractiveAssetFiles.static System.Collections.Generic.IReadOnlyList<System.String> WriteTo(System.String directory, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.Html.HtmlAssetFile> files)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.ChartForgeX.Interactivity.Html.HtmlChartSection PrepareHierarchySection(ChartForgeX.Core.Chart chart, ChartForgeX.Core.ChartHierarchyView? view = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.ChartForgeX.Interactivity.Html.HtmlChartSection PreparePolarSection(ChartForgeX.Core.Chart chart, ChartForgeX.Core.ChartPolarViewport? viewport = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.ChartForgeX.Interactivity.Html.HtmlChartSection PrepareSection(ChartForgeX.Core.Chart chart, ChartForgeX.Core.ChartCartesianViewport? viewport = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.ChartForgeX.Interactivity.Html.HtmlChartSection PrepareVisibilitySection(ChartForgeX.Core.Chart chart, ChartForgeX.Core.ChartVisibilityView? visibility = null, ChartForgeX.Core.ChartCartesianViewport? viewport = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String PrepareNativeTransitionJson(ChartForgeX.Interactivity.Html.HtmlChartSection final, ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions options, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String PrepareNativeTransitionJson(ChartForgeX.Interactivity.Html.HtmlChartSection from, ChartForgeX.Interactivity.Html.HtmlChartSection to, ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions options, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String PrepareValueTransitionJson(ChartForgeX.Interactivity.Html.HtmlChartSection from, ChartForgeX.Interactivity.Html.HtmlChartSection to, System.Int32 frameCount = 12, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderFragment(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderFragment(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderFragmentWithoutAssets(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderFragmentWithoutAssets(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderPage(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.System.String RenderPage(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.static System.String FeatureScript { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.static System.String Script { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.static System.String StyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveChartRenderer.static System.String? AutoThemeStyleSheet(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.ChartInteractionOptions Interaction { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlAssetReferences? ExternalAssets { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions Adaptive { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions Crosshair { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions Highlight { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartLocalization Localization { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartMotionOptions Motion { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout ResponsiveLayout { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartRuntime Runtime { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout Toolbar { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions Tooltip { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.Boolean IncludeResetButton { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.Boolean SharedLegend { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? HostFontHashes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.Int32 Columns { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.String? IdScope { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions.System.String? PageTitle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Adaptive(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartAdaptiveLayoutOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Columns(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Crosshair(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartCrosshairOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, ChartForgeX.Interactivity.Html.HtmlAssetReferences? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions ExternalAssets(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlAssetReferences> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Highlight(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartHighlightOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions HostFontHashes(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions IdScope(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions IncludeResetButton(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Interaction(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.ChartInteractionOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Localization(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Motion(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartMotionOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Nonce(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions PageTitle(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions ResponsiveLayout(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, ChartForgeX.Interactivity.Html.HtmlChartResponsiveLayout value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Runtime(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, ChartForgeX.Interactivity.Html.HtmlChartRuntime value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions SharedLegend(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Toolbar(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, ChartForgeX.Interactivity.Html.HtmlChartToolbarLayout value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions Tooltip(ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions htmlInteractiveDashboardOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartTooltipOptions> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardRenderer.System.String RenderPage(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardRenderer.System.String RenderPage(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions>? configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.ChartForgeX.Interactivity.Html.HtmlChartLocalization Localization { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.ChartForgeX.Interactivity.Html.HtmlChartTextPresentation TextPresentation { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.Boolean ShowCard { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.Boolean ShowTitle { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? HostFontHashes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.String? AccessibleName { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.String? IdScope { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions AccessibleName(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions HostFontHashes(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions IdScope(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions Localization(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configure)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions Nonce(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.String? value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions ShowCard(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions ShowTitle(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions TextPresentation(ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions htmlInteractiveDiagramOptions, ChartForgeX.Interactivity.Html.HtmlChartTextPresentation value)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.ChartForgeX.Interactivity.Html.HtmlChartLocalization Localization { get; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.ChartForgeX.Interactivity.Html.HtmlChartSection PrepareHierarchySection(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyHierarchyView? view = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.ChartForgeX.Interactivity.Html.HtmlChartTextPresentation TextPresentation { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? HostFontHashes { get; set; }
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderFragment(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderFragmentWithoutAssets(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderPage(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderPage(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options, ChartForgeX.Interactivity.Html.HtmlAssetReferences? externalAssets)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderPresentationFragment(ChartForgeX.Topology.TopologyChart chart, System.Func<ChartForgeX.Topology.PreparedTopology, System.String> renderSvg, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderPresentationFragmentWithoutAssets(ChartForgeX.Topology.TopologyChart chart, System.Func<ChartForgeX.Topology.PreparedTopology, System.String> renderSvg, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.System.String RenderPresentationPage(ChartForgeX.Topology.TopologyChart chart, System.Func<ChartForgeX.Topology.PreparedTopology, System.String> renderSvg, ChartForgeX.Topology.TopologyRenderOptions? options = null, ChartForgeX.Interactivity.Html.HtmlAssetReferences? externalAssets = null)
+ChartForgeX.Interactivity.Html.HtmlInteractiveTopologyRenderer.static System.String Script(ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.HtmlMotionPlayerRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlMotionPlayerRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlMotionPlayerRenderer.System.String RenderPage(System.String animatedSvg, System.String title = "Story player")
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect : enum System.Int32
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect InitialFade = 4
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect InitialValues = 1
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect LegendVisibility = 3
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect SourceReflow = 5
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect ValueFlash = 2
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect Values = 0
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect.const ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect ValuesAndVisibility = 6
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions..ctor(ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect effect = Values, System.Int32 frameCount = 12, System.Nullable<ChartForgeX.Primitives.ChartColor> flashColor = null)
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions.ChartForgeX.Interactivity.Html.HtmlNativeTransitionEffect Effect { get; }
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions.System.Int32 FrameCount { get; }
+ChartForgeX.Interactivity.Html.HtmlNativeTransitionOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> FlashColor { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets : static class
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile ChartForgeXAdapter { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile Core { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static ChartForgeX.Interactivity.Html.HtmlAssetFile Loader { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile PdfFontBold { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile PdfFontRegular { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> Files()
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlAssetFile> OnDemandFiles()
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlBinaryAssetFile> PdfFonts()
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static System.String License { get; }
+ChartForgeX.Interactivity.Html.HtmlOfficeImoAssets.static System.String PdfFontLicense { get; }
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer : sealed class
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer..ctor()
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.System.Boolean IncludeSeriesData { get; set; }
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.System.String RenderFragment(ChartForgeX.Core.Chart chart, System.Int32 minimumWidth = 480, System.Int32 maximumWidth = 1600, System.Nullable<System.Int32> height = null, System.String? idScope = null, System.Boolean compressLayouts = False, System.Nullable<System.Int32> printWidth = null)
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.System.String RenderFragmentWithoutAssets(ChartForgeX.Core.Chart chart, System.Int32 minimumWidth = 480, System.Int32 maximumWidth = 1600, System.Nullable<System.Int32> height = null, System.String? idScope = null, System.Boolean compressLayouts = False, System.Nullable<System.Int32> printWidth = null)
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.static System.String Script { get; }
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.static System.String StyleSheet { get; }
+ChartForgeX.Interactivity.Html.HtmlResponsiveChartRenderer.static System.String? AutoThemeStyleSheet(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem : sealed class
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.Double Start { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.Nullable<System.Double> End { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.Nullable<System.Int32> Source { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.String Category { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.String? Detail { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.String? Label { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditItem.System.String? SourceLane { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditLane : sealed class
+ChartForgeX.Interactivity.Html.HtmlScheduleEditLane.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlScheduleEditItem> Items { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditLane.System.String Id { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState : sealed class
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.ChartForgeX.Core.Chart ApplyTo(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.System.Boolean Matches(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.Html.HtmlScheduleEditLane> Lanes { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.System.String ToJson()
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.System.String? Version { get; }
+ChartForgeX.Interactivity.Html.HtmlScheduleEditState.static ChartForgeX.Interactivity.Html.HtmlScheduleEditState Parse(System.String json)
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigation : static class
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigation.static System.String ToNavigationHtmlPage(ChartForgeX.VisualArtifacts.SequenceArtifact sequence, ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions? options = null, ChartForgeX.Rendering.VisualRenderContext? context = null)
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions : sealed class
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions..ctor()
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions.System.Boolean InitiallyExpanded { get; set; }
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptionsFluent : static class
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions InitiallyExpanded(ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions htmlSequenceNavigationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptionsFluent.static ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions Nonce(ChartForgeX.Interactivity.Html.HtmlSequenceNavigationOptions htmlSequenceNavigationOptions, System.String? value)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions : static class
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtml(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtml(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlDashboard(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlDashboard(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlFragmentWithoutAssets(ChartForgeX.Core.Chart chart)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.String ToInteractiveHtmlFragmentWithoutAssets(ChartForgeX.Core.Chart chart, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.Void SaveInteractiveHtml(ChartForgeX.Core.Chart chart, System.String path)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.Void SaveInteractiveHtml(ChartForgeX.Core.Chart chart, System.String path, System.Action<ChartForgeX.Interactivity.Html.HtmlChartInteractionOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.Void SaveInteractiveHtmlDashboard(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts, System.String path)
+ChartForgeX.Interactivity.Html.InteractiveChartExtensions.static System.Void SaveInteractiveHtmlDashboard(System.Collections.Generic.IEnumerable<ChartForgeX.Core.Chart> charts, System.String path, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDashboardOptions>? configure)
+ChartForgeX.Interactivity.Html.InteractiveDiagramExtensions : static class
+ChartForgeX.Interactivity.Html.InteractiveDiagramExtensions.static System.String ToInteractiveHtml(ChartForgeX.VisualArtifacts.FlowArtifact flow, ChartForgeX.Rendering.VisualRenderContext? context = null, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions>? configure = null)
+ChartForgeX.Interactivity.Html.InteractiveDiagramExtensions.static System.String ToInteractiveHtml(ChartForgeX.VisualArtifacts.SequenceArtifact sequence, ChartForgeX.Rendering.VisualRenderContext? context = null, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions>? configure = null)
+ChartForgeX.Interactivity.Html.InteractiveDiagramExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.VisualArtifacts.FlowArtifact flow, ChartForgeX.Rendering.VisualRenderContext? context = null, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions>? configure = null)
+ChartForgeX.Interactivity.Html.InteractiveDiagramExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.VisualArtifacts.SequenceArtifact sequence, ChartForgeX.Rendering.VisualRenderContext? context = null, System.Action<ChartForgeX.Interactivity.Html.HtmlInteractiveDiagramOptions>? configure = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions : static class
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options, System.Func<ChartForgeX.Topology.PreparedTopology, System.String> svgPresentation)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options, System.Func<ChartForgeX.Topology.PreparedTopology, System.String>? svgPresentation = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization>? configureLocalization = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtmlFragment(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configureLocalization)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtmlFragmentWithoutAssets(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.String ToInteractiveHtmlFragmentWithoutAssets(ChartForgeX.Topology.TopologyChart chart, ChartForgeX.Topology.TopologyRenderOptions? options, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configureLocalization)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.Void SaveInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, System.String path, ChartForgeX.Topology.TopologyRenderOptions? options = null)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.Void SaveInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, System.String path, ChartForgeX.Topology.TopologyRenderOptions? options, System.Func<ChartForgeX.Topology.PreparedTopology, System.String> svgPresentation)
+ChartForgeX.Interactivity.Html.InteractiveTopologyExtensions.static System.Void SaveInteractiveHtml(ChartForgeX.Topology.TopologyChart chart, System.String path, ChartForgeX.Topology.TopologyRenderOptions? options, System.Func<ChartForgeX.Topology.PreparedTopology, System.String>? svgPresentation = null, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization>? configureLocalization = null)
+ChartForgeX.Interactivity.Html.TopologyGraphExplorerExtensions : static class
+ChartForgeX.Interactivity.Html.TopologyGraphExplorerExtensions.static ChartForgeX.Interactivity.GraphScene ToGraphScene(ChartForgeX.Topology.TopologyChart chart, System.Action<ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions>? configure = null)
+ChartForgeX.Interactivity.Html.TopologyGraphExplorerExtensions.static System.String ToGraphExplorerHtml(ChartForgeX.Topology.TopologyChart chart, System.Action<ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions>? configureScene = null, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configureHtml = null)
+ChartForgeX.Interactivity.Html.TopologyGraphExplorerExtensions.static System.String ToGraphExplorerHtmlFragment(ChartForgeX.Topology.TopologyChart chart, System.Action<ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions>? configureScene = null, System.Action<ChartForgeX.Interactivity.Html.HtmlGraphExplorerOptions>? configureHtml = null)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions : sealed class
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions..ctor()
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.ChartForgeX.Topology.TopologyAccentSource AccentSource { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.ChartForgeX.Topology.TopologyIconCatalog? IconCatalog { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean EnableManipulation { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean FixPreparedLayout { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean GroupsAsClusterIds { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean IncludeEdgeDetailInLabels { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean IncludeGroupsAsClusters { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean IncludeResolvedIconArtwork { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean PreserveHierarchyMetadata { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean PreserveManualCoordinates { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean PreserveNonZeroCoordinates { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean SeedPreparedLayout { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean StabilizePreparedLayoutOnLoad { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Boolean SuperTopologyDefaults { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Int32 CollapseGroupsOnLoadThreshold { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions.System.Int32 DenseEdgeLabelThreshold { get; set; }
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent : static class
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions AccentSource(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, ChartForgeX.Topology.TopologyAccentSource value)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions CollapseGroupsOnLoadThreshold(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions DenseEdgeLabelThreshold(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions EnableManipulation(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions FixPreparedLayout(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions GroupsAsClusterIds(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions IconCatalog(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, ChartForgeX.Topology.TopologyIconCatalog? value)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions IncludeEdgeDetailInLabels(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions IncludeGroupsAsClusters(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions IncludeResolvedIconArtwork(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions PreserveHierarchyMetadata(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions PreserveManualCoordinates(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions PreserveNonZeroCoordinates(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions SeedPreparedLayout(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions StabilizePreparedLayoutOnLoad(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyGraphSceneOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions SuperTopologyDefaults(ChartForgeX.Interactivity.Html.TopologyGraphSceneOptions topologyGraphSceneOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserExtensions : static class
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserExtensions.static System.String ToStencilBrowserHtmlPage(ChartForgeX.Topology.TopologyIconCatalog catalog, ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions? options = null)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions : sealed class
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions..ctor()
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Boolean IncludeBuiltInPacks { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Boolean IncludeCustomPacks { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Collections.Generic.List<System.String> Categories { get; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Collections.Generic.List<System.String> PackIds { get; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Collections.Generic.List<System.String> Tags { get; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Collections.Generic.List<System.String> Vendors { get; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Int32 ColumnsPerPack { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.Int32 PacksPerRow { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String Id { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String SearchPlaceholder { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String Title { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String? Nonce { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String? SearchText { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions.System.String? Subtitle { get; set; }
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent : static class
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Categories(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Collections.Generic.IEnumerable<System.String> items)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Category(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String item)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions ColumnsPerPack(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Id(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions IncludeBuiltInPacks(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions IncludeCustomPacks(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Nonce(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String? value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions PackId(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String item)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions PackIds(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Collections.Generic.IEnumerable<System.String> items)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions PacksPerRow(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Int32 value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions SearchPlaceholder(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions SearchText(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String? value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Subtitle(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String? value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Tag(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String item)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Tags(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Collections.Generic.IEnumerable<System.String> items)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Title(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String value)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Vendor(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.String item)
+ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptionsFluent.static ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions Vendors(ChartForgeX.Interactivity.Html.TopologyIconStencilBrowserOptions topologyIconStencilBrowserOptions, System.Collections.Generic.IEnumerable<System.String> items)
+ChartForgeX.Interactivity.Html.TopologyReportHtmlExtensions : static class
+ChartForgeX.Interactivity.Html.TopologyReportHtmlExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyReport report)
+ChartForgeX.Interactivity.Html.TopologyReportHtmlExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyReport report, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configureLocalization)
+ChartForgeX.Interactivity.Html.TopologyReportHtmlExtensions.static System.String ToInteractiveHtml(ChartForgeX.Topology.TopologyReport report, System.Action<ChartForgeX.Interactivity.Html.HtmlChartLocalization> configureLocalization, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String>? hostFontHashes)

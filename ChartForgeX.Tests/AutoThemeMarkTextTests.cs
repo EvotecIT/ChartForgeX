@@ -19,17 +19,17 @@ public sealed class AutoThemeMarkTextTests {
         ? VisualTheme.Graphite().WithPalette(ThemeMode.Light, ChartColor.FromRgba(0, 0, 0, 40)).WithPalette(ThemeMode.Dark, ChartColor.FromRgba(255, 255, 255, 40)) : VisualTheme.Graphite();
 
     private static Chart Draw(string family, ThemeMode mode) {
-        var chart = Chart.Create().Size(960, 640).Theme(Theme(family)).ThemeMode(mode).DataLabels();
+        var chart = new Chart().Size(960, 640).Theme(Theme(family)).ThemeMode(mode).DataLabels();
         var nodes = Enumerable.Range(0, 8).Select(index => new ChartHierarchyItem("n" + index, "N" + index, family == "sunburst" ? "root" : null, 10));
         switch (family) {
-            case "treemap": return chart.AddTreemap("Shares", nodes);
-            case "sunburst": return chart.AddSunburst("Shares", nodes.Prepend(new ChartHierarchyItem("root", "Root")));
-            case "tile-map": chart.AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), States); break;
-            case "region-map": chart.AddRegionMap("Users", ChartMapCatalog.Get("us-states"), States); break;
-            case "polar-area" or "tinted-polar-area" or "repeated-polar-area": return chart.AddPolarArea("Load", Parts);
-            case "pie" or "tinted-pie" or "repeated-pie": return chart.AddPie("Load", Parts);
-            case "translucent-pie": return chart.Pie(pie => pie.SliceOpacity = .35).AddPie("Load", Parts);
-            case "gantt": return chart.AddGanttTask("Design", 1, 5, 1).AddGanttTask("Build", 2, 6, .9);
+            case "treemap": return chart.Treemap("Shares", nodes);
+            case "sunburst": return chart.Sunburst("Shares", nodes.Prepend(new ChartHierarchyItem("root", "Root")));
+            case "tile-map": chart.TileMap("Users", ChartTileMapCatalog.Get("us-states"), States); break;
+            case "region-map": chart.RegionMap("Users", ChartMapCatalog.Get("us-states"), States); break;
+            case "polar-area" or "tinted-polar-area" or "repeated-polar-area": return chart.PolarArea("Load", Parts);
+            case "pie" or "tinted-pie" or "repeated-pie": return chart.Pie("Load", Parts);
+            case "translucent-pie": return chart.Pie(pie => pie.SliceOpacity = .35).Pie("Load", Parts);
+            case "gantt": return chart.GanttTask("Design", 1, 5, 1).GanttTask("Build", 2, 6, .9);
             default: throw new ArgumentOutOfRangeException(nameof(family));
         }
         chart.Options.Map.ShowLabels = true;

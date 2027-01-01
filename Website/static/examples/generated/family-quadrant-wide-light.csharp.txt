@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>A quadrant chart: proposed projects placed by effort and impact, with four labelled regions.</summary>
@@ -42,11 +42,11 @@ public static class QuadrantChartRecipe {
         for (var index = 0; index < count; index++) series.PointLabel(index, projects[index].Name);
         series.Markers(markers => { markers.Radius = 6; });
         var colors = VisualTheme.Graphite().Resolve(mode);
-        return Chart.Create().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Legend(false).DataLabels()
-            .XAxis(x => x.Title("Effort (person-months)")).YAxis(y => y.Title("Impact (score)")).AddSeries(series)
-            .AddPlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: "Quick wins", opacity: .14))
-            .AddPlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: "Major projects", opacity: .12))
-            .AddPlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: "Fill-ins", opacity: .12))
-            .AddPlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: "Thankless tasks", opacity: .1));
+        return new Chart().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Legend(false).DataLabels()
+            .XAxis(x => x.Title("Effort (person-months)")).YAxis(y => y.Title("Impact (score)")).Series(series)
+            .PlotRegion(new(colors.Status.Pass.Fill, xMaximum: 5, yMinimum: 5, label: "Quick wins", opacity: .14))
+            .PlotRegion(new(colors.Palette.First(), xMinimum: 5, yMinimum: 5, label: "Major projects", opacity: .12))
+            .PlotRegion(new(colors.Status.Medium.Fill, xMaximum: 5, yMaximum: 5, label: "Fill-ins", opacity: .12))
+            .PlotRegion(new(colors.Status.Critical.Fill, xMinimum: 5, yMaximum: 5, label: "Thankless tasks", opacity: .1));
     }
 }

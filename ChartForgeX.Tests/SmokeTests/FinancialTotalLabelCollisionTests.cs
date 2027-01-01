@@ -13,48 +13,48 @@ internal static partial class SmokeTests {
             .Select(value => new ChartCandlestick(value, 40 + value * 0.2, 50 + value * 0.2, 35 + value * 0.2, 45 + value * 0.2))
             .ToArray();
 
-        var candlestick = Chart.Create()
+        var candlestick = new Chart()
             .Size(300, 220)
             .DataLabels()
             .FormatValuesBy(CloseFormatter)
-            .AddCandlestick("Windows", candles);
+            .Candlestick("Windows", candles);
         AssertUsefulSubset(candlestick.ToSvg(), candles.Length, "Dense candlestick labels should avoid collisions.");
         Assert(candlestick.ToPng().Length > 64, "PNG candlestick label collision avoidance should render valid output.");
 
-        var ohlc = Chart.Create()
+        var ohlc = new Chart()
             .Size(300, 220)
             .DataLabels()
             .FormatValuesBy(CloseFormatter)
-            .AddOhlc("Windows", candles);
+            .Ohlc("Windows", candles);
         AssertUsefulSubset(ohlc.ToSvg(), candles.Length, "Dense OHLC labels should avoid collisions.");
         Assert(ohlc.ToPng().Length > 64, "PNG OHLC label collision avoidance should render valid output.");
 
         var deltas = Enumerable.Range(1, 16)
             .Select(value => new ChartPoint(value, value % 3 == 0 ? -3 : 5))
             .ToArray();
-        var waterfall = Chart.Create()
+        var waterfall = new Chart()
             .Size(300, 220)
             .DataLabels()
             .FormatValuesBy(value => "Delta " + value.ToString("0", CultureInfo.InvariantCulture))
-            .AddWaterfall("Delta", deltas);
+            .Waterfall("Delta", deltas);
         AssertUsefulSubset(waterfall.ToSvg(), deltas.Length + 1, "Dense waterfall labels should avoid collisions.");
         Assert(waterfall.ToPng().Length > 64, "PNG waterfall label collision avoidance should render valid output.");
 
-        var stacked = Chart.Create()
+        var stacked = new Chart()
             .Size(300, 220)
             .Bars(b => b.Stacked().ShowTotals())
             .FormatValuesBy(value => "Total " + value.ToString("0", CultureInfo.InvariantCulture))
-            .AddBar("Passed", Points(10, 12, 11, 13, 12, 11, 10, 12, 11, 13, 12, 11, 10, 12, 11, 13))
-            .AddBar("Warnings", Points(2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3));
+            .Bar("Passed", Points(10, 12, 11, 13, 12, 11, 10, 12, 11, 13, 12, 11, 10, 12, 11, 13))
+            .Bar("Warnings", Points(2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3));
         AssertUsefulStackTotalSubset(stacked.ToSvg(), 16, "Dense stacked total labels should avoid collisions.");
         Assert(stacked.ToPng().Length > 64, "PNG stacked total label collision avoidance should render valid output.");
 
-        var horizontalStacked = Chart.Create()
+        var horizontalStacked = new Chart()
             .Size(300, 220)
             .Bars(b => b.Stacked().ShowTotals())
             .FormatValuesBy(value => "Total " + value.ToString("0", CultureInfo.InvariantCulture))
-            .AddHorizontalBar("Passed", Points(10, 12, 11, 13, 12, 11, 10, 12, 11, 13, 12, 11, 10, 12, 11, 13))
-            .AddHorizontalBar("Warnings", Points(2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3));
+            .HorizontalBar("Passed", Points(10, 12, 11, 13, 12, 11, 10, 12, 11, 13, 12, 11, 10, 12, 11, 13))
+            .HorizontalBar("Warnings", Points(2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2, 3));
         AssertUsefulStackTotalSubset(horizontalStacked.ToSvg(), 16, "Dense horizontal stack total labels should avoid collisions.");
         Assert(horizontalStacked.ToPng().Length > 64, "PNG horizontal stack total label collision avoidance should render valid output.");
     }

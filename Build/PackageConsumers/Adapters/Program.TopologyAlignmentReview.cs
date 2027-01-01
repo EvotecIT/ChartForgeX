@@ -5,11 +5,11 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void TopologyAlignmentReviewContracts() {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 160, 80, width: 150, height: 72)
-            .AddNode("obstacle", "Audit", 160, 168, width: 150, height: 72)
-            .AddNode("target", "Bus", 206, 256, width: 58, height: 44)
-            .AddEdge("handoff", "source", "target", routing: TopologyEdgeRouting.Orthogonal);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 160, 80, n => n.Width(150).Height(72))
+            .Node("obstacle", "Audit", 160, 168, n => n.Width(150).Height(72))
+            .Node("target", "Bus", 206, 256, n => n.Width(58).Height(44))
+            .Edge("handoff", "source", "target", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         foreach (var node in chart.Nodes) { node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true; }
         chart.Edges[0].SourcePort = TopologyEdgePort.Bottom; chart.Edges[0].TargetPort = TopologyEdgePort.Top;
         chart.Alignments.Add(new TopologyAlignment("column", TopologyAlignmentKind.Column, new[] { "source", "obstacle", "target" }));
@@ -17,9 +17,9 @@ internal static partial class Program {
         var restored = VisualArtifactInterchangeEnvelope.FromJson(saved.ToJson()).ToTopologyChart(); Clear(restored.ToVisualArtifact().ToInterchangeEnvelope());
         PackageAssertions.Require(restored.Edges[0].Routing == TopologyEdgeRouting.Orthogonal && restored.Edges[0].SourcePort == TopologyEdgePort.Bottom
             && restored.Edges[0].TargetPort == TopologyEdgePort.Top, "Packed body-clear route changed authored routing or ports.");
-        var nested = TopologyChart.Create().Title("").LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom)
-            .AddAutoGroup("outer", "Outer").AddAutoGroup("inner", "Inner").AddAutoGroup("first", "First").AddAutoGroup("second", "Second")
-            .AddAutoNode("a", "A", groupId: "first").AddAutoNode("b", "B", groupId: "second");
+        var nested = new TopologyChart().Title("").LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.TopToBottom)
+            .Group("outer", "Outer").Group("inner", "Inner").Group("first", "First").Group("second", "Second")
+            .Node("a", "A", n => n.GroupId("first")).Node("b", "B", n => n.GroupId("second"));
         nested.Groups.Single(group => group.Id == "outer").LayoutDirection = TopologyLayoutDirection.LeftToRight;
         nested.Groups.Single(group => group.Id == "inner").ParentGroupId = "outer";
         foreach (var group in nested.Groups.Where(group => group.Id == "first" || group.Id == "second")) { group.ParentGroupId = "inner"; group.Presentation = TopologyGroupPresentation.Compartment; }

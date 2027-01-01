@@ -14,7 +14,7 @@ public sealed class WaterfallObservationLifecycleTests {
             .ObservationId(2, new ChartObservationId("late-change"))
             .PointColor(1, ChartColor.FromHex("#B34C89")).PointFillPattern(1, ChartFillPattern.Crosshatch)
             .PointLabel(1, "Retained caption").StateRole(ChartSeriesState.Warning);
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         var prepared = chart.Prepare(Context()); var svg = prepared.ToSvg(); var png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
         series.UpdateWaterfallItem(1, ChartWaterfallItem.Delta(2, -4));
         Assert.Equal(3, series.ObservationCount); Assert.Equal(3, series.SourcePointCount);
@@ -33,7 +33,7 @@ public sealed class WaterfallObservationLifecycleTests {
     [Fact]
     public void FailedUpdatesAndReplacementsLeaveTheCompleteSourceAndMetadataIntact() {
         var series = Create().ObservationId(2, new ChartObservationId("last")).PointColor(2, ChartColor.FromHex("#B34C89"));
-        var chart = Chart.Create().AddSeries(series); var before = chart.Prepare(Context()).ToSvg();
+        var chart = new Chart().Series(series); var before = chart.Prepare(Context()).ToSvg();
         Assert.Throws<ArgumentException>(() => series.UpdateWaterfallItem(2, ChartWaterfallItem.Total(1)));
         Assert.Throws<ArgumentException>(() => series.UpdateWaterfallItem(1, ChartWaterfallItem.OpeningBalance(2, 50)));
         Assert.Throws<ArgumentException>(() => series.UpdateWaterfallItem(1, null!));
@@ -68,7 +68,7 @@ public sealed class WaterfallObservationLifecycleTests {
     [Fact]
     public void EmptyTypedFactoryAndReplacementRemainReadOnlyAndRefillWithoutAnInventedTotal() {
         var series = ChartSeries.CreateWaterfall(new ChartSeriesId("empty"), "Empty", Array.Empty<ChartWaterfallItem>());
-        var chart = Chart.Create().AddSeries(series);
+        var chart = new Chart().Series(series);
         Assert.Empty(series.Points); Assert.True(series.Points.IsReadOnly);
         Assert.Throws<NotSupportedException>(() => series.Points.Add(new ChartPoint(1, 20)));
         Assert.Equal(0, series.ObservationCount); Assert.Equal(0, series.SourcePointCount);
@@ -93,7 +93,7 @@ public sealed class WaterfallObservationLifecycleTests {
         Assert.False(series.Points.IsReadOnly); Assert.Single(series.Points); Assert.Single(series.ObservationIds);
         series.ReplaceWaterfallItems(Array.Empty<ChartWaterfallItem>());
         Assert.True(series.Points.IsReadOnly); Assert.Empty(series.Points); Assert.Empty(series.ObservationIds);
-        Assert.Empty(Marks(Chart.Create().AddSeries(series)));
+        Assert.Empty(Marks(new Chart().Series(series)));
         var line = ChartSeries.CreateLine(new ChartSeriesId("line"), "Line", new[] { new ChartPoint(1, 2) });
         Assert.Throws<InvalidOperationException>(() => line.ReplaceWaterfallItems(Array.Empty<ChartWaterfallItem>()));
         Assert.Throws<InvalidOperationException>(() => line.UpdateWaterfallItem(0, ChartWaterfallItem.Delta(1, 2)));
@@ -104,7 +104,7 @@ public sealed class WaterfallObservationLifecycleTests {
         var series = Create().ObservationId(0, new ChartObservationId("first"))
             .ObservationId(1, new ChartObservationId("checkpoint"))
             .ObservationId(2, new ChartObservationId("last"));
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).AddSeries(series);
+        var chart = new Chart().Legend(l => l.ShowPoints()).Series(series);
         var marks = Marks(chart);
         Assert.Equal(new[] { "first", "checkpoint", "last" }, marks.Select(mark => (string?)mark.Attribute("data-cfx-observation-id")));
         Assert.Equal(new[] { "0", "1", "2" }, marks.Select(mark => (string?)mark.Attribute("data-cfx-observation-index")));

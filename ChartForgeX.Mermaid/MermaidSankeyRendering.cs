@@ -16,12 +16,12 @@ public static class MermaidSankeyRendering {
     public static Chart ToChart(this MermaidSankeyDocument document, MermaidSankeyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidSankeyRenderOptions();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width ?? document.Configuration.Sankey?.Width ?? 960,
                 options.Height ?? document.Configuration.Sankey?.Height ?? 560)
-            .AddSankey(string.IsNullOrWhiteSpace(options.SeriesName) ? "Flow" : options.SeriesName!, ToNodes(document), ToLinks(document));
+            .Sankey(string.IsNullOrWhiteSpace(options.SeriesName) ? "Flow" : options.SeriesName!, ToNodes(document), ToLinks(document));
         document.Configuration.Sankey?.Apply(chart);
         return MermaidPresentation.Apply(chart, document, options.Presentation);
     }

@@ -17,7 +17,7 @@ public sealed class ChartBarOptions {
 
     private ChartBarVisualStyle _barVisualStyle = ChartBarVisualStyle.Flat();
 
-    private bool _hasExplicitBarStyle;
+    private bool _hasExplicitBarStyle, _hasConfiguredBarStyle;
 
 
     /// <summary>
@@ -64,11 +64,22 @@ public sealed class ChartBarOptions {
     internal ChartBarVisualStyle ResolvePreparedVisualStyle() => _barVisualStyle.Clone();
 
 
+    /// <summary>Takes the bar surface of the theme unless the chart chose or edited its own.</summary>
+    internal void ApplyThemeStyle(ChartBarStyle style) {
+        if (_hasExplicitBarStyle || _hasConfiguredBarStyle || style == _barVisualStyle.Kind
+            || _barVisualStyle.Kind != ChartBarStyle.Flat) return;
+        Style = style;
+        _hasExplicitBarStyle = false;
+    }
+
+
     internal bool HasPreparedCornerRadius => _hasExplicitBarStyle || _barVisualStyle.HasExplicitCornerRadius;
 
 
-    internal void ConfigureVisualStyle(Action<ChartBarVisualStyle> configure) =>
+    internal void ConfigureVisualStyle(Action<ChartBarVisualStyle> configure) {
         _barVisualStyle = ChartOptionConfiguration.Configure(_barVisualStyle, configure, style => style.Clone());
+        _hasConfiguredBarStyle = true;
+    }
 
 
     /// <summary>

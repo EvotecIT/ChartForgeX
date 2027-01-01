@@ -1,9 +1,15 @@
+using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 
 namespace ChartForgeX.Typography;
 
 internal sealed partial class OpenTypeLayout {
+    private static readonly ConcurrentDictionary<string, string[]> SingleFeatures = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<ulong, bool>> _formProbes = new();
+
+    /// <summary>One shared stage per feature tag, because a plan keeps the lookups it selected for each stage instance.</summary>
+    internal static string[] Single(string feature) => SingleFeatures.GetOrAdd(feature, tag => new[] { tag });
 
     /// <summary>Classifies a two- or three-glyph Indic form using the font's context-free feature, after locl.</summary>
     internal bool SubstitutesForm(string script, string feature, LayoutGlyph first, LayoutGlyph second, LayoutGlyph? third = null) {
@@ -17,10 +23,10 @@ internal sealed partial class OpenTypeLayout {
             var glyphs = new List<LayoutGlyph> { first.Copy(first.Glyph), second.Copy(second.Glyph) };
             if (third != null) glyphs.Add(third.Copy(third.Glyph));
             foreach (var glyph in glyphs) { glyph.Features = uint.MaxValue; glyph.SkipForSubstitution = false; }
-            Apply(glyphs, script, new[] { "locl" });
+            Apply(glyphs, script, Single("locl"));
             var before = new ushort[glyphs.Count];
             for (var i = 0; i < glyphs.Count; i++) before[i] = glyphs[i].Glyph;
-            Apply(glyphs, script, new[] { feature });
+            Apply(glyphs, script, Single(feature));
             result = before.Length != glyphs.Count;
             for (var i = 0; !result && i < before.Length; i++) result = before[i] != glyphs[i].Glyph;
             if (pairs.Count >= 2048) pairs.Clear();

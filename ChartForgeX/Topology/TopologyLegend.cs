@@ -15,24 +15,21 @@ public sealed class TopologyLegend {
     /// <summary>Gets the legend items.</summary>
     public List<TopologyLegendItem> Items { get; } = new();
 
-    /// <summary>
-    /// Creates a new topology legend.
-    /// </summary>
-    /// <param name="title">The optional legend title.</param>
-    /// <returns>A topology legend.</returns>
-    public static TopologyLegend Create(string? title = "Topology Legend") => new() { Title = title };
+    /// <summary>Creates a legend with no items.</summary>
+    /// <param name="title">The heading, or null for none.</param>
+    public TopologyLegend(string? title = "Topology Legend") { Title = title; }
 
     /// <summary>
     /// Creates a generic default health legend.
     /// </summary>
     /// <returns>A default topology legend.</returns>
     public static TopologyLegend Default() {
-        return Create()
-            .AddStatus("Healthy", TopologyHealthStatus.Healthy)
-            .AddStatus("Warning", TopologyHealthStatus.Warning)
-            .AddStatus("Critical", TopologyHealthStatus.Critical)
-            .AddStatus("Unknown", TopologyHealthStatus.Unknown)
-            .AddStatus("Disabled", TopologyHealthStatus.Disabled);
+        return new TopologyLegend()
+            .Status("Healthy", TopologyHealthStatus.Healthy)
+            .Status("Warning", TopologyHealthStatus.Warning)
+            .Status("Critical", TopologyHealthStatus.Critical)
+            .Status("Unknown", TopologyHealthStatus.Unknown)
+            .Status("Disabled", TopologyHealthStatus.Disabled);
     }
 
     /// <summary>
@@ -59,7 +56,7 @@ public sealed class TopologyLegend {
     /// <param name="label">The item label.</param>
     /// <param name="color">The represented colour.</param>
     /// <returns>The current legend.</returns>
-    public TopologyLegend AddEdgeColor(string label, ChartColor color) {
+    public TopologyLegend EdgeColor(string label, ChartColor color) {
         Items.Add(new TopologyLegendItem { Label = label, Kind = TopologyLegendItemKind.Edge, Color = color, LineStyle = TopologyEdgeLineStyle.Solid });
         return this;
     }
@@ -70,7 +67,7 @@ public sealed class TopologyLegend {
     /// <param name="label">The item label.</param>
     /// <param name="evidence">The represented evidence.</param>
     /// <returns>The current legend.</returns>
-    public TopologyLegend AddEvidence(string label, TopologyEdgeEvidence evidence) {
+    public TopologyLegend Evidence(string label, TopologyEdgeEvidence evidence) {
         Items.Add(new TopologyLegendItem { Label = label, Kind = TopologyLegendItemKind.Edge, Evidence = evidence,
             LineStyle = evidence == TopologyEdgeEvidence.Assumed ? TopologyEdgeLineStyle.Auto : TopologyEdgeLineStyle.Solid });
         return this;
@@ -87,10 +84,10 @@ public sealed class TopologyLegend {
         var copy = ReferenceEquals(legend, chart.Legend) ? Clone(legend) : legend;
         foreach (var stripe in stripes) {
             if (copy.Items.Any(item => item.Kind == TopologyLegendItemKind.Edge && item.EdgeKind == null && Equals(item.Color, (ChartColor?)stripe.Color))) continue;
-            copy.AddEdgeColor(stripe.Label!, stripe.Color);
+            copy.EdgeColor(stripe.Label!, stripe.Color);
         }
-        if (confirmed && !copy.Items.Any(item => item.Evidence == TopologyEdgeEvidence.Confirmed)) copy.AddEvidence("Confirmed link", TopologyEdgeEvidence.Confirmed);
-        if (assumed && !copy.Items.Any(item => item.Evidence == TopologyEdgeEvidence.Assumed)) copy.AddEvidence("Assumed link", TopologyEdgeEvidence.Assumed);
+        if (confirmed && !copy.Items.Any(item => item.Evidence == TopologyEdgeEvidence.Confirmed)) copy.Evidence("Confirmed link", TopologyEdgeEvidence.Confirmed);
+        if (assumed && !copy.Items.Any(item => item.Evidence == TopologyEdgeEvidence.Assumed)) copy.Evidence("Assumed link", TopologyEdgeEvidence.Assumed);
         return copy;
     }
 
@@ -100,9 +97,9 @@ public sealed class TopologyLegend {
     /// <param name="chart">The topology chart.</param>
     /// <returns>An inferred topology legend.</returns>
     public static TopologyLegend Infer(TopologyChart chart) {
-        var legend = Create();
+        var legend = new TopologyLegend();
         foreach (var status in chart.Groups.Select(group => group.Status).Concat(chart.Nodes.Select(node => node.Status)).Concat(chart.Edges.Select(edge => edge.Status)).Distinct().OrderBy(status => status)) {
-            legend.AddStatus(status.ToString(), status);
+            legend.Status(status.ToString(), status);
         }
 
         foreach (var group in chart.Nodes
@@ -110,11 +107,11 @@ public sealed class TopologyLegend {
             .OrderBy(group => group.Key.Kind.ToString())
             .ThenBy(group => group.Key.Symbol)
             .ThenBy(group => group.Key.IconId)) {
-            legend.AddNodeKind(NodeLegendLabel(group.Key.Kind, group.Key.Symbol), group.Key.Kind, SharedNodeColor(group), group.Key.Symbol, SharedNodeBackgroundColor(group), group.Key.IconId);
+            legend.NodeKind(NodeLegendLabel(group.Key.Kind, group.Key.Symbol), group.Key.Kind, SharedNodeColor(group), group.Key.Symbol, SharedNodeBackgroundColor(group), group.Key.IconId);
         }
 
         foreach (var group in chart.Edges.GroupBy(edge => edge.Kind).OrderBy(group => group.Key.ToString())) {
-            legend.AddEdgeKind(group.Key.ToString(), group.Key, SharedEdgeColor(group), SharedEdgeLineStyle(group));
+            legend.EdgeKind(group.Key.ToString(), group.Key, SharedEdgeColor(group), SharedEdgeLineStyle(group));
         }
 
         return legend;
@@ -127,7 +124,7 @@ public sealed class TopologyLegend {
     /// <param name="status">The represented status.</param>
     /// <param name="color">An optional color override.</param>
     /// <returns>The current legend.</returns>
-    public TopologyLegend AddStatus(string label, TopologyHealthStatus status, ChartColor? color = null) {
+    public TopologyLegend Status(string label, TopologyHealthStatus status, ChartColor? color = null) {
         Items.Add(new TopologyLegendItem { Label = label, Status = status, Kind = TopologyLegendItemKind.Status, Color = color });
         return this;
     }
@@ -142,7 +139,7 @@ public sealed class TopologyLegend {
     /// <param name="backgroundColor">An optional node marker background color override.</param>
     /// <param name="iconId">An optional topology icon id for the legend marker.</param>
     /// <returns>The current legend.</returns>
-    public TopologyLegend AddNodeKind(string label, TopologyNodeKind nodeKind, ChartColor? color = null, string? symbol = null, ChartColor? backgroundColor = null, string? iconId = null) {
+    public TopologyLegend NodeKind(string label, TopologyNodeKind nodeKind, ChartColor? color = null, string? symbol = null, ChartColor? backgroundColor = null, string? iconId = null) {
         Items.Add(new TopologyLegendItem { Label = label, NodeKind = nodeKind, Kind = TopologyLegendItemKind.Node, Color = color, Symbol = symbol, BackgroundColor = backgroundColor, IconId = iconId });
         return this;
     }
@@ -155,7 +152,7 @@ public sealed class TopologyLegend {
     /// <param name="color">An optional color override.</param>
     /// <param name="lineStyle">An optional edge line style override.</param>
     /// <returns>The current legend.</returns>
-    public TopologyLegend AddEdgeKind(string label, TopologyEdgeKind edgeKind, ChartColor? color = null, TopologyEdgeLineStyle lineStyle = TopologyEdgeLineStyle.Auto) {
+    public TopologyLegend EdgeKind(string label, TopologyEdgeKind edgeKind, ChartColor? color = null, TopologyEdgeLineStyle lineStyle = TopologyEdgeLineStyle.Auto) {
         Items.Add(new TopologyLegendItem { Label = label, EdgeKind = edgeKind, Kind = TopologyLegendItemKind.Edge, Color = color, LineStyle = lineStyle });
         return this;
     }
@@ -188,7 +185,7 @@ public sealed class TopologyLegend {
     }
 
     internal static TopologyLegend Clone(TopologyLegend legend) {
-        var copy = Create(legend.Title);
+        var copy = new TopologyLegend { Title = legend.Title };
         foreach (var item in legend.Items) copy.Items.Add(Clone(item));
         return copy;
     }

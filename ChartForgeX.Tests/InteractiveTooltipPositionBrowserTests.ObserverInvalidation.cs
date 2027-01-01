@@ -180,7 +180,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
         await using var session = await OpenAsync("<html><body></body></html>", 950, 1300);
         var page = session.Page;
         await InstallListenerProbeAsync(page);
-        await page.SetContentAsync(new[] { Observations(false), Observations(true) }.ToInteractiveHtmlDashboardPage(options => {
+        await page.SetContentAsync(new[] { Observations(false), Observations(true) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;
         }));

@@ -40,8 +40,8 @@ public sealed class GraphRepeatableLayoutTests {
     [Fact]
     public void StaticImagesFollowTheSeed() {
         // From 40 nodes, static images use hierarchy rings instead of the prepared layout.
-        Assert.Equal(Scene(5, 30).ToGraphSvg(), Scene(5, 30).ToGraphSvg());
-        Assert.NotEqual(Scene(5, 30).ToGraphSvg(), Scene(6, 30).ToGraphSvg());
+        Assert.Equal(Scene(5, 30).ToSvg(), Scene(5, 30).ToSvg());
+        Assert.NotEqual(Scene(5, 30).ToSvg(), Scene(6, 30).ToSvg());
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class GraphRepeatableLayoutTests {
         Assert.NotNull(Migrate("0.5"));
         Assert.Null(Migrate("true"));
 
-        var typed = VisNetworkGraph.Create().AddNode("a", "A");
+        var typed = new VisNetworkGraph().Node("a", "A");
         typed.Options.Layout.RandomSeed = 9;
         Assert.Equal(9, typed.ToGraphScene("typed", "Typed").Options.Layout.Seed);
     }
@@ -113,7 +113,7 @@ public sealed class GraphRepeatableLayoutTests {
 
     private static GraphScene Scene(int? seed, int nodes = 60) {
         var scene = GraphLayoutScaleBrowserTests.RandomTree(nodes);
-        scene.AddNode("lone-a", "Lone A").AddNode("lone-b", "Lone B").AddEdge("lone", "lone-a", "lone-b");
+        scene.Node("lone-a", "Lone A").Node("lone-b", "Lone B").Edge("lone", "lone-a", "lone-b");
         scene.Options.Layout.Seed = seed;
         return scene;
     }

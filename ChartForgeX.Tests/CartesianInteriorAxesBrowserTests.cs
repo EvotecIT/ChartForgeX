@@ -15,7 +15,7 @@ public sealed class CartesianInteriorAxesBrowserTests {
     public async Task CompleteInteriorAxesReprepareTogetherDuringAdaptiveReplacementAndDetachedExport(bool dark, bool narrow, bool nativeContours) {
         if (!Enabled) return;
         var chart = QuadrantRegionDepthRecipe.Create("interior-quadrants", dark ? ThemeMode.Dark : ThemeMode.Light);
-        var html = chart.ToInteractiveHtmlPage(options => { options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
+        var html = chart.ToInteractiveHtml(options => { options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             if (nativeContours) options.TextPresentation = HtmlChartTextPresentation.NativeContours;
             options.Interaction.Enable(ChartForgeX.Interactivity.ChartInteractionFeatures.Export);
             options.Adaptive.NarrowWidth = 360; options.Adaptive.NarrowHeight = 440; });

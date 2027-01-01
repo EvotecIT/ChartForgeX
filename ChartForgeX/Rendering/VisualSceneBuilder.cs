@@ -104,8 +104,13 @@ internal sealed partial class VisualSceneBuilder {
         return captured;
     }
 
-    internal TextMetrics MeasureText(string text, double size, int weight = 400) => Face(weight).Prepare(text, size).Metrics;
-    internal TextMetrics MeasureText(string text, TextStyle style) => StyleFace(style).Prepare(text, style.EffectiveFontSize).Metrics;
+    internal TextMetrics MeasureText(string text, double size, int weight = 400) => Face(weight).Measure(text, size);
+    internal TextMetrics MeasureText(string text, TextStyle style) => StyleFace(style).Measure(text, style.EffectiveFontSize);
+    /// <summary>Measures many captions of one style, which must not change meanwhile, with its face resolved once.</summary>
+    internal Func<string, TextMetrics> TextMeasurer(TextStyle style) {
+        var face = StyleFace(style); var size = style.EffectiveFontSize;
+        return text => face.Measure(text, size);
+    }
     internal double TextAscent(double size, int weight = 400) => Face(weight).Ascent(size);
     internal double TextAscent(TextStyle style) => StyleFace(style).Ascent(style.EffectiveFontSize);
     internal double TextAscentEnvelope(TextStyle style) => StyleFace(style).AscentEnvelope(style.EffectiveFontSize);

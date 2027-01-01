@@ -15,7 +15,7 @@ public sealed partial class MarkupChartParser {
             var readingValues = false;
             for (var i = 2; i < tokens.Count; i++) {
                 if (TrySplitAttribute(tokens[i], out var attributeKey, out var attributeValue)) {
-                    var normalizedAttributeKey = NormalizeKey(attributeKey);
+                    var normalizedAttributeKey = SourceText.Key(attributeKey);
                     if (normalizedAttributeKey == "type" || normalizedAttributeKey == "kind") {
                         series.Type = ValidateChartType(attributeValue);
                         readingValues = false;
@@ -30,7 +30,7 @@ public sealed partial class MarkupChartParser {
                     }
                 }
 
-                var key = NormalizeKey(tokens[i].TrimEnd(':'));
+                var key = SourceText.Key(tokens[i].TrimEnd(':'));
                 if (key == "type" || key == "kind") {
                     if (i + 1 >= tokens.Count) throw new ArgumentException("Series type requires a value.");
                     series.Type = ValidateChartType(tokens[++i]);
@@ -78,7 +78,7 @@ public sealed partial class MarkupChartParser {
             Start = ParseDouble(tokens[2])
         };
         var next = 3;
-        var kind = NormalizeKey(annotation.Kind);
+        var kind = SourceText.Key(annotation.Kind);
         if ((kind == "horizontalband" || kind == "hband" || kind == "verticalband" || kind == "vband") && tokens.Count > 3 && !IsAttribute(tokens[3])) {
             annotation.End = ParseDouble(tokens[3]);
             next = 4;
@@ -105,26 +105,26 @@ public sealed partial class MarkupChartParser {
     private static void ApplyAnnotations(Chart chart, ChartState state) {
         foreach (var annotation in state.Annotations) {
             var color = ParseColor(annotation.Color);
-            switch (NormalizeKey(annotation.Kind)) {
+            switch (SourceText.Key(annotation.Kind)) {
                 case "horizontalline":
                 case "hline":
-                    if (annotation.Id is ChartAnnotationId horizontalLine) chart.AddHorizontalLine(horizontalLine, annotation.Start, annotation.Label, color);
-                    else chart.AddHorizontalLine(annotation.Start, annotation.Label, color);
+                    if (annotation.Id is ChartAnnotationId horizontalLine) chart.HorizontalLine(horizontalLine, annotation.Start, annotation.Label, color);
+                    else chart.HorizontalLine(annotation.Start, annotation.Label, color);
                     break;
                 case "verticalline":
                 case "vline":
-                    if (annotation.Id is ChartAnnotationId verticalLine) chart.AddVerticalLine(verticalLine, annotation.Start, annotation.Label, color);
-                    else chart.AddVerticalLine(annotation.Start, annotation.Label, color);
+                    if (annotation.Id is ChartAnnotationId verticalLine) chart.VerticalLine(verticalLine, annotation.Start, annotation.Label, color);
+                    else chart.VerticalLine(annotation.Start, annotation.Label, color);
                     break;
                 case "horizontalband":
                 case "hband":
-                    if (annotation.Id is ChartAnnotationId horizontalBand) chart.AddHorizontalBand(horizontalBand, annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
-                    else chart.AddHorizontalBand(annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
+                    if (annotation.Id is ChartAnnotationId horizontalBand) chart.HorizontalBand(horizontalBand, annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
+                    else chart.HorizontalBand(annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
                     break;
                 case "verticalband":
                 case "vband":
-                    if (annotation.Id is ChartAnnotationId verticalBand) chart.AddVerticalBand(verticalBand, annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
-                    else chart.AddVerticalBand(annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
+                    if (annotation.Id is ChartAnnotationId verticalBand) chart.VerticalBand(verticalBand, annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
+                    else chart.VerticalBand(annotation.Start, annotation.End ?? annotation.Start, annotation.Label, color, annotation.Opacity ?? .14);
                     break;
                 default:
                     throw new ArgumentException("Unknown chart annotation kind '" + annotation.Kind + "'.");

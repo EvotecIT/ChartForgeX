@@ -18,14 +18,15 @@ public sealed partial class Chart {
         var axisLabels = family is VisualChartFamily.NumericRadial or VisualChartFamily.Cartesian ? new ChartAxisValueFormatter.Cache() : null;
         var entries = _visibilityLegendEntries?.Invoke(context)
             ?? VisualChartCompiler.LegendEntries(family, this, frameColors, axisLabels, bubbleScale, colorScales);
-        TextStyle RoleStyle(TextStyle? configured, TextStyleOverride model, double size, ChartColor color, int weight) =>
-            ResolveFrameTextStyle(context, configured, model, size, color, weight);
+        TextStyle RoleStyle(TextStyle? configured, TextStyleOverride model, double size, ChartColor color, int weight, TextAlignment alignment = TextAlignment.Left) =>
+            ResolveFrameTextStyle(context, configured, model, size, color, weight, alignment);
+        var titleAlignment = Options.TitleAlignment ?? context.Theme.TitleAlignment;
         var frame = new VisualFrame(sourceFrame.Title ?? Title, sourceFrame.Subtitle ?? Subtitle,
             sourceFrame.HasExplicitLegend ? sourceFrame.ShowLegend : ChartLegendVisibility.ForPreparedContent(this, entries.Count, colorScales),
             sourceFrame.HasExplicitLegendPosition ? sourceFrame.LegendPosition : Options.Legend.Position,
             sourceFrame.ShowSurface, sourceFrame.TransparentBackground,
-            RoleStyle(sourceFrame.TitleStyle, Options.TitleStyle, context.Theme.Typography.TitleSize, frameColors.Foreground, context.Theme.Typography.TitleWeight),
-            RoleStyle(sourceFrame.SubtitleStyle, Options.SubtitleStyle, context.Theme.Typography.SubtitleSize, frameColors.MutedForeground, 400),
+            RoleStyle(sourceFrame.TitleStyle, Options.TitleStyle, context.Theme.Typography.TitleSize, frameColors.Foreground, context.Theme.Typography.TitleWeight, titleAlignment),
+            RoleStyle(sourceFrame.SubtitleStyle, Options.SubtitleStyle, context.Theme.Typography.SubtitleSize, frameColors.MutedForeground, 400, titleAlignment),
             RoleStyle(sourceFrame.LegendStyle, Options.LegendStyle, context.Theme.Typography.LegendSize, frameColors.Foreground, 400),
             sourceFrame.LegendMaximumRows, sourceFrame.LegendMaximumHeightFraction, sourceFrame.ShowCard, sourceFrame.LegendTitle) {
             HasExplicitLegendWeight = sourceFrame.HasExplicitLegendWeight || Options.LegendStyle.FontWeight != null

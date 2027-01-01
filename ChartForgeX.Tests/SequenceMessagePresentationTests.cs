@@ -15,12 +15,12 @@ namespace ChartForgeX.Tests;
 public sealed class SequenceMessagePresentationTests {
     [Fact]
     public void CompactNumberBadgesUsePortableMetricsAndPreserveParticipantMinima() {
-        var model = SequenceArtifact.Create("compact-badges")
-            .AddParticipant("client", "Review").AddParticipant("store", "Archive")
-            .AddMessage("client", "store", "Save\nFact")
-            .AddMessage("store", "client", "Ready\nNext")
-            .AddMessage("store", "store", "Check\nSelf")
-            .AddNote(SequenceArtifactNotePlacement.Over, new[] { "client", "store" }, "Review\nNote");
+        var model = new SequenceArtifact("compact-badges")
+            .Participant("client", "Review").Participant("store", "Archive")
+            .Message("client", "store", "Save\nFact")
+            .Message("store", "client", "Ready\nNext")
+            .Message("store", "store", "Check\nSelf")
+            .Note(SequenceArtifactNotePlacement.Over, new[] { "client", "store" }, "Review\nNote");
         model.Metadata["mermaid.autonumber"] = "true";
         model.Metadata["mermaid.autonumber.start"] = "1000";
         model.Layout = new SequenceLayoutPolicy(participantMinimumWidth: 64, participantSpacing: 8,
@@ -35,7 +35,7 @@ public sealed class SequenceMessagePresentationTests {
         foreach (var label in new[] { "1000", "1001", "1002" })
             Assert.Equal(ChartFontStacks.ProductSans, SequenceMessageFixture.Text(prepared, "sequence-number", label).Attribute("font-family")!.Value);
         SequenceMessageFixture.AssertBadgeContainsInk(prepared);
-        var html = prepared.ToArtifact().ToHtmlPage();
+        var html = prepared.ToArtifact().ToHtml();
         Assert.Contains("@font-face{font-family:'Archivo';", html);
         Assert.Contains("data:font/woff2;base64,", html);
         Assert.NotEmpty(prepared.ToPng());
@@ -50,7 +50,7 @@ public sealed class SequenceMessagePresentationTests {
     [Theory]
     [InlineData(TextAlignment.Left)] [InlineData(TextAlignment.Center)] [InlineData(TextAlignment.Right)]
     public void MessageAlignmentReachesActualNativeLinePositionsInBothDirectionsAndSelf(TextAlignment alignment) {
-        var model=SequenceMessageFixture.Basic();model.AddMessage("B","B","Long request\nNext");model.Layout=new SequenceLayoutPolicy(messageAlignment:alignment);
+        var model=SequenceMessageFixture.Basic();model.Message("B","B","Long request\nNext");model.Layout=new SequenceLayoutPolicy(messageAlignment:alignment);
         var context=SequenceMessageFixture.Context();var prepared=model.Prepare(context);SequenceMessageFixture.Capture("sequence-message-align-"+alignment,prepared);
         var facts=prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope();var elements=XDocument.Parse(prepared.ToSvg()).Descendants().Where(item=>(string?)item.Attribute("data-cfx-role")=="sequence-message").ToArray();
         var style=SequenceMessageFixture.Style(context);var shortWidth=TextLayoutEngine.Measure("Next",style).Width;
@@ -63,7 +63,7 @@ public sealed class SequenceMessagePresentationTests {
     [Theory]
     [InlineData(TextAlignment.Left)] [InlineData(TextAlignment.Center)] [InlineData(TextAlignment.Right)]
     public void NoteAlignmentUsesTheExistingMeasuredInteriorAndActualMultilinePaint(TextAlignment alignment) {
-        var model=SequenceMessageFixture.Basic();model.AddNote(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Long note\nNext");model.Notes[0].StepIndex=1;model.Layout=new SequenceLayoutPolicy(noteAlignment:alignment);
+        var model=SequenceMessageFixture.Basic();model.Note(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Long note\nNext");model.Notes[0].StepIndex=1;model.Layout=new SequenceLayoutPolicy(noteAlignment:alignment);
         var context=SequenceMessageFixture.Context();var prepared=model.Prepare(context);SequenceMessageFixture.Capture("sequence-note-align-"+alignment,prepared);
         var note=prepared.Regions.Single(item=>item.Role=="sequence-note");var text=XDocument.Parse(prepared.ToSvg()).Descendants().Single(item=>item.Name.LocalName=="text"&&item.Value=="Next"&&item.Ancestors().Any(parent=>(string?)parent.Attribute("data-cfx-role")=="sequence-note"));
         var width=TextLayoutEngine.Measure("Next",SequenceMessageFixture.Style(context)).Width;var left=note.Bounds.Left+10;var inner=note.Bounds.Width-24;
@@ -94,7 +94,7 @@ public sealed class SequenceMessagePresentationTests {
     }
     [Fact]
     public void PartialNumberTypographyOverridesMatchingFieldsAndRemainsDynamicAfterPreparationAndRestore() {
-        var model=SequenceMessageFixture.Badged("999");model.AddMessage("B","A","Ready");model.Paint.NumberText=ChartColor.FromHex("#123456");model.Paint.NumberFill=ChartColor.FromHex("#e6f0ff");
+        var model=SequenceMessageFixture.Badged("999");model.Message("B","A","Ready");model.Paint.NumberText=ChartColor.FromHex("#123456");model.Paint.NumberFill=ChartColor.FromHex("#e6f0ff");
         model.Typography=new SequenceTypography(number:new TextStyleOverride{Color=ChartColor.FromHex("#a02020"),FontWeight=700});var context=SequenceMessageFixture.Context();var prepared=model.Prepare(context);
         var portable=prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope();var restored=VisualArtifactInterchangeEnvelope.FromJson(portable.ToJson()).ToSequenceArtifact();var again=restored.Prepare(context);
         SequenceMessageFixture.Capture("sequence-number-partial-first",prepared);SequenceMessageFixture.Capture("sequence-number-partial-second",again);
@@ -104,16 +104,16 @@ public sealed class SequenceMessagePresentationTests {
     }
     [Fact]
     public void EmptyLabelsAndPausedOrEmptyMessageCollectionsDoNotInventOrRetainBadgeOccurrences() {
-        var model=SequenceMessageFixture.Badged("1");model.Messages[0].Text="";model.AddMessage("B","A","");model.Messages[1].Metadata["mermaid.autonumber.visible"]="false";
+        var model=SequenceMessageFixture.Badged("1");model.Messages[0].Text="";model.Message("B","A","");model.Messages[1].Metadata["mermaid.autonumber.visible"]="false";
         var prepared=model.Prepare(SequenceMessageFixture.Context());var before=prepared.ToSvg();SequenceMessageFixture.Capture("sequence-number-empty-label-paused",prepared);
         Assert.Single(prepared.Regions,item=>item.Role=="sequence-number-badge");Assert.Equal(new[]{"",""},prepared.ToArtifact(model.Id,VisualArtifactKind.Sequence).ToInterchangeEnvelope().Edges.Select(item=>item.Label));
-        var emptyModel=SequenceArtifact.Create("sequence-number").Width(1200).Height(900).AddParticipant("A","Review").AddParticipant("B","Archive");emptyModel.Layout=model.Layout;var empty=emptyModel.Prepare(SequenceMessageFixture.Context());SequenceMessageFixture.Capture("sequence-number-empty-messages",empty);Assert.DoesNotContain(empty.Regions,item=>item.Role=="sequence-number-badge");Assert.Equal(before,prepared.ToSvg());
+        var emptyModel=new SequenceArtifact("sequence-number").Width(1200).Height(900).Participant("A","Review").Participant("B","Archive");emptyModel.Layout=model.Layout;var empty=emptyModel.Prepare(SequenceMessageFixture.Context());SequenceMessageFixture.Capture("sequence-number-empty-messages",empty);Assert.DoesNotContain(empty.Regions,item=>item.Role=="sequence-number-badge");Assert.Equal(before,prepared.ToSvg());
     }
     [Fact]
     public void MaximumFiniteNativeStartKeepsEveryDigitAndRejectsOnlyActualOverflow() {
         var model=SequenceMessageFixture.Badged(decimal.MaxValue.ToString(CultureInfo.InvariantCulture));var prepared=model.Prepare(SequenceMessageFixture.Context(2400));SequenceMessageFixture.Capture("sequence-number-decimal-maximum",prepared);
         Assert.Equal(decimal.MaxValue.ToString(CultureInfo.InvariantCulture),prepared.Regions.Single(item=>item.Role=="sequence-number").Label);SequenceMessageFixture.AssertBadgeContainsInk(prepared);
-        model.AddMessage("B","A","Overflow");Assert.Throws<OverflowException>(()=>model.Prepare(SequenceMessageFixture.Context(2400)));
+        model.Message("B","A","Overflow");Assert.Throws<OverflowException>(()=>model.Prepare(SequenceMessageFixture.Context(2400)));
     }
     [Fact]
     public void AuthoredNumberFontAndPaintAreDetachedAndRawPreparedPoliciesRestoreWithoutReplay() {
@@ -134,8 +134,8 @@ public sealed class SequenceMessagePresentationTests {
 }
 
 internal static class SequenceMessageFixture {
-    internal static SequenceArtifact Basic()=>SequenceArtifact.Create("sequence-message").Width(1200).Height(900).AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Long request\nNext").AddMessage("B","A","Long request\nNext");
-    internal static SequenceArtifact Badged(string start) {var model=SequenceArtifact.Create("sequence-number").Width(1200).Height(900).AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Long request\nNext");model.Metadata["mermaid.autonumber"]="true";model.Metadata["mermaid.autonumber.start"]=start;model.Layout=new SequenceLayoutPolicy(numberPresentation:SequenceNumberPresentation.Badge);return model;}
+    internal static SequenceArtifact Basic()=>new SequenceArtifact("sequence-message").Width(1200).Height(900).Participant("A","Review").Participant("B","Archive").Message("A","B","Long request\nNext").Message("B","A","Long request\nNext");
+    internal static SequenceArtifact Badged(string start) {var model=new SequenceArtifact("sequence-number").Width(1200).Height(900).Participant("A","Review").Participant("B","Archive").Message("A","B","Long request\nNext");model.Metadata["mermaid.autonumber"]="true";model.Metadata["mermaid.autonumber.start"]=start;model.Layout=new SequenceLayoutPolicy(numberPresentation:SequenceNumberPresentation.Badge);return model;}
     internal static VisualRenderContext Context(double width=1500)=>new(new VisualLayoutOptions(new VisualSize(width,1100),24));
     internal static TextStyle Style(VisualRenderContext context)=>new(){Font=context.Font,FontSize=context.Theme.Typography.DataLabelSize,LineHeight=1};
     internal static string F(double value)=>value.ToString("0.###",CultureInfo.InvariantCulture);

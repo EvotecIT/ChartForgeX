@@ -7,7 +7,7 @@ namespace ChartForgeX.Core;
 
 public sealed partial class Chart {
     /// <summary>Adds a cartesian series by mapping typed source rows to x/y values.</summary>
-    public Chart AddSeries<T>(
+    internal Chart SetSeries<T>(
         string name,
         ChartSeriesKind kind,
         IEnumerable<T> rows,
@@ -25,27 +25,27 @@ public sealed partial class Chart {
     }
 
     /// <summary>Adds a line series from typed source rows.</summary>
-    public Chart AddLine<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
-        AddSeries(name, ChartSeriesKind.Line, rows, x, y, color);
+    public Chart Line<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
+        SetSeries(name, ChartSeriesKind.Line, rows, x, y, color);
 
     /// <summary>Adds a bar series from typed source rows.</summary>
-    public Chart AddBar<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
-        AddSeries(name, ChartSeriesKind.Bar, rows, x, y, color);
+    public Chart Bar<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
+        SetSeries(name, ChartSeriesKind.Bar, rows, x, y, color);
 
     /// <summary>Adds an area series from typed source rows.</summary>
-    public Chart AddArea<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
-        AddSeries(name, ChartSeriesKind.Area, rows, x, y, color);
+    public Chart Area<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
+        SetSeries(name, ChartSeriesKind.Area, rows, x, y, color);
 
     /// <summary>Adds a scatter series from typed source rows.</summary>
-    public Chart AddScatter<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
-        AddSeries(name, ChartSeriesKind.Scatter, rows, x, y, color);
+    public Chart Scatter<T>(string name, IEnumerable<T> rows, Func<T, double> x, Func<T, double> y, ChartColor? color = null) =>
+        SetSeries(name, ChartSeriesKind.Scatter, rows, x, y, color);
 
     /// <summary>Adds one histogram count per interval, preserving the layout, empty bins and original source identities.</summary>
-    public Chart AddHistogram<T>(string name, ChartDataset<ChartDataBin<T>> bins, ChartColor? color = null) =>
-        AddHistogram(name, bins, ChartHistogramEncoding.Value, color);
+    public Chart Histogram<T>(string name, ChartDataset<ChartDataBin<T>> bins, ChartColor? color = null) =>
+        Histogram(name, bins, ChartHistogramEncoding.Value, color);
 
     /// <summary>Adds a typed dataset's counts with value or full-interval density encoding.</summary>
-    public Chart AddHistogram<T>(string name, ChartDataset<ChartDataBin<T>> bins, ChartHistogramEncoding encoding, ChartColor? color = null) {
+    public Chart Histogram<T>(string name, ChartDataset<ChartDataBin<T>> bins, ChartHistogramEncoding encoding, ChartColor? color = null) {
         if (bins == null) throw new ArgumentNullException(nameof(bins));
         if (bins.Count == 0) throw new ArgumentException("Histogram bins require a layout; bin an empty dataset with an explicit layout to retain its intervals.", nameof(bins));
         var layout = bins[0].Layout;
@@ -62,6 +62,6 @@ public sealed partial class Chart {
             for (var index = 0; index < bin.Count; index++)
                 observations[bin.SourceIndices[index]] = new ChartPoint(bin.Measurements[index], 1);
         }
-        return AddHistogram(name, observations, layout, ChartHistogramAggregation.Count, encoding, color);
+        return Histogram(name, observations, layout, ChartHistogramAggregation.Count, encoding, color);
     }
 }

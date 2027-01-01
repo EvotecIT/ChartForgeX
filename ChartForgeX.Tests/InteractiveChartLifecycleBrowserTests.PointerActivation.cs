@@ -14,9 +14,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task QuickClickSelectsWhenTheHostBlocksTheMainThreadBeforePointerUp() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 440).XLabels("Monday", "Tuesday", "Wednesday").DataLabels(false)
-            .AddBar("Capacity", ChartPoints.FromValues(90, 60, 75));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 980, 800);
+        var chart = new Chart().Size(800, 440).XLabels("Monday", "Tuesday", "Wednesday").DataLabels(false)
+            .Bar("Capacity", ChartPoints.FromValues(90, 60, 75));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 980, 800);
         var page = session.Page;
         // The host's own pointerdown work delays delivery of the pointerup past the chart's tap window.
         await page.EvaluateAsync("()=>document.addEventListener('pointerdown',()=>{const end=performance.now()+900;while(performance.now()<end){}})");
@@ -27,6 +27,35 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // A mouse button may be held as long as the reader likes. On touch, a long press opens the context menu instead.
+    [BrowserTheory]
+    [InlineData("mouse", true)]
+    [InlineData("touch", false)]
+    public async Task APressHeldLongerThanATapSelectsOnlyWithAMouse(string pointerType, bool selects) {
+        if (!Enabled) return;
+        var chart = new Chart().Size(800, 440).XLabels("Monday", "Tuesday", "Wednesday").DataLabels(false)
+            .Bar("Capacity", ChartPoints.FromValues(90, 60, 75));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 980, 800);
+        var page = session.Page;
+        var bar = page.Locator("[data-cfx-point='1'][data-cfx-series='0']");
+        if (pointerType == "mouse") {
+            var box = await bar.BoundingBoxAsync() ?? throw new InvalidOperationException("The Tuesday bar has no layout box.");
+            await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+            await page.Mouse.DownAsync(); await page.WaitForTimeoutAsync(900); await page.Mouse.UpAsync();
+        } else await bar.EvaluateAsync("""
+            async (bar, pointerType) => {
+                const box = bar.getBoundingClientRect(), at = { pointerId: 7, pointerType, isPrimary: true, bubbles: true, composed: true, cancelable: true,
+                    button: 0, detail: 1, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+                bar.dispatchEvent(new PointerEvent('pointerdown', at));
+                await new Promise(done => setTimeout(done, 900));
+                bar.dispatchEvent(new PointerEvent('pointerup', at));
+                bar.dispatchEvent(new PointerEvent('click', at));
+            }
+            """, pointerType);
+        Assert.Equal(selects ? "true" : null, await bar.GetAttributeAsync("aria-selected"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData(false, 1440)]
     [InlineData(true, 1440)]
@@ -34,7 +63,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true, 390)]
     public async Task ReadableToolbarFollowsTheVisibleNativeCardWithoutAGutterOffset(bool dark, int width) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtml(options => {
             options.Toolbar = HtmlChartToolbarLayout.Band;
             options.Interaction.Enable(ChartInteractionFeatures.Brush | ChartInteractionFeatures.Zoom);
         }), width, 800);
@@ -61,16 +90,16 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task NativeFillCoveredPointerActivatesTheObservationWithoutSelectingItsSeriesWrapper(
         ChartSeriesKind kind, bool dark, int width, bool tooltips) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(720, 360)
+        var chart = new Chart().Size(720, 360)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Covered area observations").XAxis(xAxis => xAxis.Bounds(1, 5)).YAxis(yAxis => yAxis.Bounds(0, 60))
-            .AddSeries(new ChartSeries(new ChartSeriesId("api"), "API", kind,
+            .Series(new ChartSeries(new ChartSeriesId("api"), "API", kind,
                 new[] { new ChartPoint(1, 20), new ChartPoint(2, 20), new ChartPoint(3, 20), new ChartPoint(4, 20), new ChartPoint(5, 20) })
                 .ObservationId(2, new ChartObservationId("api-covered")))
-            .AddSeries(new ChartSeries(new ChartSeriesId("worker"), "Worker", kind,
+            .Series(new ChartSeries(new ChartSeriesId("worker"), "Worker", kind,
                 new[] { new ChartPoint(1, 50), new ChartPoint(2, 50), new ChartPoint(3, 50), new ChartPoint(4, 50), new ChartPoint(5, 50) })
                 .ObservationId(2, new ChartObservationId("worker-covered")));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Fit(options);
             options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             if (!tooltips) options.Interaction.Disable(ChartInteractionFeatures.Tooltips);

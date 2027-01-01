@@ -14,9 +14,9 @@ public sealed class V2StackingTests {
     [Fact]
     public void HorizontalUlpEquivalentCategoriesShareReadableSlotsAndTotalsWithoutChangingRawCoordinates() {
         var category = 1.5; var peer = BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(category) + 3);
-        var chart = Chart.Create().ShowHeader(false).Axes(false).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat).Stacked().ShowTotals()).YAxis(y => y.Bounds(0, 3))
-            .AddHorizontalBar("First", new[] { new ChartPoint(category, 2) })
-            .AddHorizontalBar("Second", new[] { new ChartPoint(peer, 3) });
+        var chart = new Chart().ShowHeader(false).Axes(false).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat).Stacked().ShowTotals()).YAxis(y => y.Bounds(0, 3))
+            .HorizontalBar("First", new[] { new ChartPoint(category, 2) })
+            .HorizontalBar("Second", new[] { new ChartPoint(peer, 3) });
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(800, 400), 0)));
         Assert.Equal(2, prepared.Regions.Count(region => region.Role == "point"));
         var first = Bounds(prepared, 0, 0); var second = Bounds(prepared, 1, 0);
@@ -135,8 +135,8 @@ public sealed class V2StackingTests {
     [Fact]
     public void NormalizedStackedArea_RetainsSegmentBreaksSourceMetadataAndNamedBases() {
         var points = new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(4, 4, true), new ChartPoint(5, 2) };
-        var chart = Chart.Create().AddStackedArea("First", points).AddStackedArea("Second", points)
-            .AddStackedArea("Independent", points).Axes(false);
+        var chart = new Chart().StackedArea("First", points).StackedArea("Second", points)
+            .StackedArea("Independent", points).Axes(false);
         chart.Options.ShowGrid = false;
         chart.Series[0].StackGroup("Pair").NormalizedTo(100);
         chart.Series[1].StackGroup("Pair").NormalizedTo(100);
@@ -156,8 +156,8 @@ public sealed class V2StackingTests {
     [InlineData(ChartInterpolation.Step, ChartStepPosition.End)]
     public void StackedArea_SharedBoundariesRequireMatchingInterpolationWithinEachGroupAndAxis(ChartInterpolation interpolation, ChartStepPosition position) {
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(2, 8) };
-        var chart = Chart.Create().AddStackedArea("Lower", points).AddStackedArea("Upper", points)
-            .AddStackedArea("Other group", points).AddStackedArea("Other axis", points).Axes(false).ShowGrid(false);
+        var chart = new Chart().StackedArea("Lower", points).StackedArea("Upper", points)
+            .StackedArea("Other group", points).StackedArea("Other axis", points).Axes(false).ShowGrid(false);
         chart.Series[0].StackGroup("Pair").Interpolation(ChartInterpolation.Step, ChartStepPosition.Start);
         chart.Series[1].StackGroup("Pair").Interpolation(interpolation, position);
         chart.Series[2].StackGroup("Separate").Interpolation(ChartInterpolation.Smooth);
@@ -180,9 +180,9 @@ public sealed class V2StackingTests {
     [Fact]
     public void HistogramStacks_PreserveIntervalIdentityAndUseGroupSlotsForNormalizedFrequencies() {
         var bins = ChartHistogramBinLayout.FromWidth(0, 2, 1, roundBounds: false);
-        var chart = Chart.Create().AddHistogram("First", new[] { .2, .4, 1.2 }, bins)
-            .AddHistogram("Second", new[] { .2, 1.2, 1.4 }, bins)
-            .AddHistogram("Separate", new[] { .2, 1.2 }, bins).Axes(false);
+        var chart = new Chart().Histogram("First", new[] { .2, .4, 1.2 }, bins)
+            .Histogram("Second", new[] { .2, 1.2, 1.4 }, bins)
+            .Histogram("Separate", new[] { .2, 1.2 }, bins).Axes(false);
         chart.Options.ShowGrid = false; chart.Options.Bars.ShowTotals = true;
         chart.Series[0].StackGroup("Pair").NormalizedTo(100);
         chart.Series[1].StackGroup("Pair").NormalizedTo(100);
@@ -207,7 +207,7 @@ public sealed class V2StackingTests {
         Assert.Throws<InvalidOperationException>(() => Prepare(conflicting));
         var grouped = Bars(false, new[] { 1d }); grouped.Series[0].NormalizedTo(100);
         Assert.Throws<InvalidOperationException>(() => Prepare(grouped));
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) }).Series[0];
+        var line = new Chart().Line("Line", new[] { new ChartPoint(1, 2) }).Series[0];
         Assert.Throws<InvalidOperationException>(() => line.StackGroup("Unsupported"));
         Assert.Throws<InvalidOperationException>(() => line.NormalizedTo(100));
         Assert.Throws<ArgumentException>(() => grouped.Series[0].StackGroup(" "));
@@ -216,12 +216,12 @@ public sealed class V2StackingTests {
     }
 
     private static Chart Bars(bool horizontal, params double[][] observations) {
-        var chart = Chart.Create().Axes(false);
+        var chart = new Chart().Axes(false);
         chart.Options.ShowGrid = false; chart.Options.Bars.Style = ChartBarStyle.Flat;
         foreach (var values in observations) {
             var points = values.Select((value, index) => new ChartPoint(index + 1, value));
             var name = "Series " + chart.Series.Count.ToString(CultureInfo.InvariantCulture);
-            if (horizontal) chart.AddHorizontalBar(name, points); else chart.AddBar(name, points);
+            if (horizontal) chart.HorizontalBar(name, points); else chart.Bar(name, points);
         }
         return chart;
     }

@@ -97,11 +97,17 @@
     return view;
   };
   // Logical reads report a running transition's target; painting uses the displayed window.
+  // The axis a scene direction belongs to: on a chart whose data reads only its secondary axis, the scene's Y is that axis.
+  const standaloneSceneName = (view, direction) => {
+    const scene = view.source.dataProjection[direction], secondary = 'secondary' + direction.toUpperCase();
+    const owns = name => { const axis = view.source[name + 'Projection']; return !!axis && (axis.fullMinimum ?? axis.minimum) === scene.minimum && (axis.fullMaximum ?? axis.maximum) === scene.maximum; };
+    return scene && !owns(direction) && owns(secondary) ? secondary : direction;
+  };
   const standaloneAxis = (root, name, logical = false) => {
     const view = standaloneViewport(root);
     if (!view) return null;
     // A chart with two value axes emits no single scene Y; each captured axis then carries its own full domain.
-    const scene = view.source.dataProjection[name], captured = view.source[name + 'Projection'] || scene;
+    const scene = view.source.dataProjection[['x', 'y'].find(direction => standaloneSceneName(view, direction) === name)], captured = view.source[name + 'Projection'] || scene;
     if (!captured) return null;
     const full = scene || { minimum: captured.fullMinimum, maximum: captured.fullMaximum,
       transformedMinimum: captured.transformedFullMinimum, transformedMaximum: captured.transformedFullMaximum };
@@ -210,11 +216,13 @@
       // Room is in drawing units: a label's own width plus a 12 CSS pixel gap, or about two lines vertically.
       const room = vertical ? () => size * 2 : label => standaloneTextWidth(size + 'px ' + family, label) + 16 / scale;
       // Linear windows start at the native density for the axis length; others keep the drawing's own label count.
+      // Captions the page cannot write itself name their own ticks; a whole axis adds none between them, as natively.
+      const authored = !view.windows[axis.name] && !projection.captions && projection.displayTicks?.length ? projection.displayTicks : null;
       const ticks = projection.captions === 'calendar' && !vertical && standaloneTimeTicks(projection, plot.width,
         label => standaloneTextWidth(size + 'px ' + family, label), size, standaloneTimeObservations(view), view.calendar ||= standaloneCalendar(projection)) || standaloneTicks(projection, vertical ? plot.height : plot.width, room,
         projection.scale === 'linear' ? standaloneNativeTickCount(projection, vertical ? plot.height : plot.width, vertical, size)
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
-        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection));
+        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection), authored);
       axis.currentTicks = ticks;
       const fill = livePaint(template, 'fill', layer);
       for (const tick of ticks) {
@@ -227,7 +235,7 @@
         // A top axis keeps its drawn caption baseline.
         text.setAttribute('y', vertical ? position : secondary ? template?.getAttribute('y') ?? plot.y - 8 : plot.y + plot.height + 8 + (box?.height || size));
         text.setAttribute('text-anchor', vertical ? secondary ? 'start' : 'end' : 'middle');
-        text.setAttribute('dominant-baseline', vertical ? 'middle' : 'auto'); text.textContent = tick.text;
+        text.setAttribute('dominant-baseline', vertical ? 'middle' : 'auto'); text.textContent = tick.thinned ? '' : tick.text;
         text.dataset.cfxAxisValue = tick.value; layer.appendChild(text);
         const gridTemplate = axis.nodes.find(node => /^grid-[xy]$/.test(node.dataset.cfxRole));
         if (gridTemplate) grid.appendChild(standaloneGridLine(gridTemplate, position, plot, vertical));
@@ -255,6 +263,34 @@
     }
     return view.moves;
   };
+  // Readers of the drawing (brush selections, navigator captions, hosts) see the windows and ticks on screen.
+  const publishStandaloneViewport = (root, view) => {
+    const painted = view.axes.filter(axis => axis.layer && axis.currentTicks);
+    if (!Object.keys(view.windows).length && !view.stacks?.active && !painted.length) {
+      if (view.published) root.dataset.cfxPreparedChart = JSON.stringify(view.source);
+      view.published = null; root._cfxDataProjection = view.source.dataProjection;
+      return;
+    }
+    // A glide's closing paint republishes its opening one.
+    const key = JSON.stringify([view.windows, painted.map(axis => [axis.name, axis.currentTicks])]);
+    if (view.published?.key !== key) {
+      const metadata = copyHostValue(view.source);
+      for (const name of standaloneAxisNames) {
+        const axis = standaloneAxis(root, name), ticks = painted.find(item => item.name === name)?.currentTicks; if (!axis) continue;
+        if (ticks) {
+          // Ticks of a time axis name their instant, as captured ones do.
+          const named = ({ thinned, ...tick }) => axis.scale === 'time' && axis.minimum >= 0 ? { instant: dataValue(tick.value, true), ...tick } : tick;
+          axis.displayBounds = standaloneBounds(view, axis, ticks).map(named);
+          axis.displayTicks = ticks.map(named);
+        }
+        metadata[name + 'Projection'] = axis;
+      }
+      for (const direction of ['x', 'y']) if (metadata.dataProjection[direction])
+        metadata.dataProjection[direction] = metadata[standaloneSceneName(view, direction) + 'Projection'];
+      view.published = { key, json: JSON.stringify(metadata), projection: metadata.dataProjection };
+    }
+    root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;
+  };
   const paintStandaloneViewport = root => {
     const view = standaloneViewport(root); if (!view) return false;
     // A glide's closing paint keeps its measure: the drawing's size did not change while it eased.
@@ -263,10 +299,9 @@
     if (view.printing) return true;
     if (!Object.keys(view.windows).length && !view.stacks?.active) {
       // Drawn as captured (at binding or after a restore), the marks and published metadata are already the source's.
-      if (view.moved) { restoreStandaloneGeometry(view); root.dataset.cfxPreparedChart = JSON.stringify(view.source); }
+      if (view.moved) restoreStandaloneGeometry(view);
       setStandaloneClip(view, false);
-      root._cfxDataProjection = view.source.dataProjection;
-      paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
+      paintStandaloneAxes(root, view, measure); publishStandaloneViewport(root, view); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
       resetCrosshair(root); refreshTooltipPosition(root);
       return true;
     }
@@ -321,19 +356,7 @@
       } finally { resume?.(); }
     }
     paintStandaloneAnnotations(view, axisOf);
-    // The published metadata depends only on the windows; a glide's closing paint republishes its opening one.
-    const key = JSON.stringify(view.windows);
-    if (view.published?.key !== key) {
-      const metadata = copyHostValue(view.source);
-      for (const name of standaloneAxisNames) {
-        const axis = standaloneAxis(root, name); if (!axis) continue;
-        metadata[name + 'Projection'] = axis;
-        if (metadata.dataProjection[name]) metadata.dataProjection[name] = axis;
-      }
-      view.published = { key, json: JSON.stringify(metadata), projection: metadata.dataProjection };
-    }
-    root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;
-    paintStandaloneAxes(root, view, measure); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
+    paintStandaloneAxes(root, view, measure); publishStandaloneViewport(root, view); syncXNavigation(root); syncResetControl(root); refreshKeyboardNavigation(root, undefined, false, standaloneMoved(view));
     resetCrosshair(root); refreshTooltipPosition(root);
     return true;
   };
@@ -543,6 +566,16 @@
     delete root._cfxStandaloneViewport;
     root.removeAttribute('data-cfx-standalone-projection');
   };
+  // Leaves a twentieth of the drawn length around fitted values, measured on the axis's own scale: linear room
+  // around 1 to 100 would push a logarithmic window below zero.
+  const standalonePaddedRange = (axis, minimum, maximum, anchored) => {
+    if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; return { minimum: minimum - pad, maximum: maximum + pad }; }
+    if (anchored) return { minimum, maximum };
+    const low = scaledAxisValue(axis, minimum), high = scaledAxisValue(axis, maximum), pad = high * .05 - low * .05;
+    const padded = [unscaledAxisValue(axis, low - pad), unscaledAxisValue(axis, high + pad)];
+    // Near the smallest and largest numbers the room itself has no value left on a logarithmic axis.
+    return padded.every(value => Number.isFinite(value) && (value || axis.scale !== 'logarithmic')) ? { minimum: padded[0], maximum: padded[1] } : { minimum, maximum };
+  };
   const rescaleStandaloneSeries = root => {
     const view = standaloneViewport(root); if (!view || nativeLegendConnected(root)) return;
     // Only hidden data counts; legend paint can keep a stale isolation class until its own sync.
@@ -561,9 +594,7 @@
       let minimum = Infinity, maximum = -Infinity;
       for (const value of values) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
       if (axis.scale === 'logarithmic') { minimum = Math.max(axis.fullMinimum, minimum); maximum = Math.min(axis.fullMaximum, maximum); }
-      if (minimum === maximum) { const pad = Math.abs(minimum) * .05 || 1; minimum -= pad; maximum += pad; }
-      else if (!values.includes(0)) { const pad = (maximum - minimum) * .05; minimum -= pad; maximum += pad; }
-      view.windows[name] = view.fits[name] = { minimum, maximum, fitted: true };
+      view.windows[name] = view.fits[name] = { ...standalonePaddedRange(axis, minimum, maximum, values.includes(0)), fitted: true };
     }
     view.moved = true;
     view.points.forEach(point => { point.node.style.visibility = point.node.closest('.cfx-series-muted,.cfx-series-isolated-out') ? 'hidden' : ''; });

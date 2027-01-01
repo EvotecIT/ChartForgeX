@@ -41,7 +41,7 @@ public sealed class MermaidIshikawaNode {
     public IReadOnlyList<MermaidIshikawaNode> Children => _children;
 
     /// <summary>Adds a child node.</summary>
-    public void AddChild(MermaidIshikawaNode child) {
+    internal void AddChild(MermaidIshikawaNode child) {
         if (child == null) throw new ArgumentNullException(nameof(child));
         _children.Add(child);
     }

@@ -4,9 +4,9 @@ description: "Learn how ChartForgeX names its methods and where options, data, t
 
 # V2 public API conventions
 
-Every ChartForgeX model is a plain object with properties, and every property has a fluent method of the same name, generated at build time: `chart.Title("Capacity")` sets `Title`, and `chart.Legend(l => l.Position(ChartLegendPosition.Bottom))` configures the legend options. `Add*` adds data, `Prepare` lays the visual out for a size and theme, `To*` returns SVG, PNG or HTML, and `Save*` writes a file. Learn them on one chart and they apply to every chart family, chart grid and diagram. The rest of this page gives the detailed rules, for when you need to know exactly what a call keeps or replaces.
+Every ChartForgeX model is a plain object with properties, and every property has a fluent method of the same name, generated at build time: `chart.Title("Capacity")` sets `Title`, and `chart.Legend(l => l.Position(ChartLegendPosition.Bottom))` configures the legend options. A child is added with its own noun: `chart.Line("Used", points)` adds a line. `Prepare` lays the visual out for a size and theme, `ToSvg`, `ToHtml` and `ToPng` return the output, `Render` returns any format and `Save` writes a file. Learn them on one chart and they apply to every chart family, chart grid and diagram. The rest of this page gives the detailed rules, for when you need to know exactly what a call keeps or replaces.
 
-These rules govern the shared prepared-rendering contracts and their model entry points. All chart families and chart grids compile through the native scene, alongside topology, flow and sequence diagrams. Model convenience exports resolve a request and use the same preparation route. Static composition belongs to `ChartForgeX.Visuals`; animation belongs to `ChartForgeX.Stories`. Some older public members don't follow every rule yet; the [API inventory](api-ledger.md) records the naming and ownership changes.
+These rules govern the shared prepared-rendering contracts and their model entry points. All chart families and chart grids compile through the native scene, alongside topology, flow and sequence diagrams. Model convenience exports resolve a request and use the same preparation route. Static composition belongs to `ChartForgeX.Visuals`; animation belongs to `ChartForgeX.Stories`. The [authoring convention](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/design/unified-authoring.md) records why the names are what they are.
 
 ## Operation names
 
@@ -14,13 +14,15 @@ These rules govern the shared prepared-rendering contracts and their model entry
 | --- | --- | --- |
 | `Property(value)` | Set a property and return the same object. Generated from the property; an object initializer or plain assignment does the same thing. A `bool` property's method defaults to `true`. | `chart.Title("Capacity")`, `series.Smooth()` |
 | `Group(g => ...)` | Configure a settings object through a typed callback and return the owner. Settings objects such as axes, legends and family options are edited on a copy and installed only when the callback succeeds. | `chart.XAxis(x => x.Title("Day").Min(0).Max(100))` |
-| `Item(...)` | Add one item to a collection property (singular name), or `Items(...)` to add several. | `chart.Legend(l => l.Item(entry))` |
+| `Child(...)` | Add one child or data series, named by its noun without `Add`. A callback configures the child, and it joins its parent only when the callback succeeds. A generated collection method uses the singular for one item and the plural for several. | `chart.Line("Used", points)`, `topology.Node("db", "Orders", n => n.Kind(TopologyNodeKind.Database))`, `chart.Legend(l => l.Item(entry))` |
+| `Chart.Line("Title", c => ...)` | Start a model from its facade: `Chart`, `Diagram`, `Visual`, `Story` or `Graph`. The callback runs once. An untitled model is a plain `new`. | `Chart.Line("CPU", c => c.Series("web-01", points))`, `Chart.Create("Sales and target", c => ...)` |
+| `Add(item)` | Bare `Add` exists only for collection initializers and for putting an already built object into a container. | `grid.Add(chart)` |
 | `XxxBy(callback)` | Install a formatter or styler callback. The `By` suffix keeps a delegate-valued property's method from being invoked as the delegate. | `axis.LabelBy(value => value.ToString("0"))`, `series.DataLabelBy(context => ...)` |
-| `Add*` | Add model data or a semantic child and return the builder. Do not silently replace configuration. | `chart.AddLine("Used", points)` |
 | `Update*`, `Apply*Changes` | Edit existing observations by index, ID or a bounded keyed transaction while retaining surviving observations' presentation. | `series.ApplyPointChanges(changes, maximumObservations: 500)` |
 | `Prepare` | Validate and compile a model with an explicit render context; return a detached prepared result. | `chart.Prepare(context)` |
-| `To*` | Return an in-memory representation without writing a file or changing the model. | `prepared.ToSvg()`, `prepared.ToPng()`, `prepared.ToRgbaImage()` |
-| `Save*` | Write to an explicitly supplied path or stream. Keep file ownership and format options visible. | File-saving helpers are not part of the prepared contract. |
+| `To*` | Return an in-memory representation without writing a file or changing the model. | `chart.ToSvg()`, `chart.ToPng()`, `chart.ToHtml()` |
+| `Render(format, options)` | Return a `RenderedOutput` in any `OutputFormat` the model supports: its bytes, media type, text for text formats, `Save` and `WriteTo`. | `chart.Render(OutputFormat.Tiff)` |
+| `Save(path)`, `Save(path, format)`, `Save(stream, format)` | Write the output. The extension picks the format unless you pass one. Text is UTF-8 without a byte order mark, a missing folder is created, and a stream stays open. | `chart.Save("reports/cpu.png")` |
 | `With*` on an immutable value | Return a new value with one change; the original is unchanged. Only immutable types use it. | `color.WithAlpha(128)`, `theme.WithPalette(colors)` |
 | Constructors and named factories | Create immutable requests, snapshots or presets. They are deliberate exceptions to builder prefixes. | `new VisualFrame(...)`, `VisualTheme.Graphite()`, `VisualTheme.FromJson(json)` |
 | `Resolve` | Select a validated immutable view of an existing value. | `theme.Resolve(ThemeMode.Dark)` |
@@ -29,7 +31,7 @@ Hand-written fluent methods exist only where a call does more than set one prope
 
 Configuration callbacks edit an isolated candidate and install a separate snapshot after success. Exceptions leave the owner unchanged, and a reference retained before or during a callback cannot mutate the newly installed value. This rule includes axes, family options, labels, accessibility, text overrides, grid pagination and optional canvas/table configuration. Theme callbacks produce an immutable paired theme through `VisualThemeBuilder`.
 
-Immutable render requests use constructors and read-only properties. They do not expose `Add*` methods or configure callbacks. The reviewed `VisualTheme.WithTypography(VisualTypography)` exception returns an independent paired theme with a replacement typography scale, preserving both palettes, geometry and effects without editing the source. Other immutable `With*` APIs need the same explicit copy-return contract and review. Existing mutable `FontSpec`, `VisualDesignTokens`, status-token and accessibility objects enter this boundary through snapshots or leave it through independent copies.
+Immutable render requests use constructors and read-only properties. They do not expose child methods or configure callbacks. The reviewed `VisualTheme.WithTypography(VisualTypography)` exception returns an independent paired theme with a replacement typography scale, preserving both palettes, geometry and effects without editing the source. Other immutable `With*` APIs need the same explicit copy-return contract and review. Existing mutable `FontSpec`, `VisualDesignTokens`, status-token and accessibility objects enter this boundary through snapshots or leave it through independent copies.
 
 HTML interaction presentation stays in the optional adapter. `HtmlChartInteractionOptions.Highlight` and `HtmlInteractiveDashboardOptions.Highlight` are getter-owned mutable `HtmlChartHighlightOptions`; their four getter-owned `HtmlChartHighlightStyle` groups contain nullable `ChartColor`/numeric overrides. Dashboard rendering copies values into independent child groups. The explicit `RootBranch` mode uses immutable Core hierarchy membership only for Sunburst node targets; it does not add transient paint settings to Core or introduce a second interaction model. See [HTML Sunburst branch emphasis](migration.md#html-sunburst-branch-emphasis) for composition, defaults and native-export boundaries.
 
@@ -48,7 +50,7 @@ static highlight state and precedence.
 | --- | --- |
 | `IVisualRenderable` | A core static compilation boundary returning `PreparedVisual`. Optional producers implement the same boundary without making core reference their concrete types. |
 | `VisualSize` | Finite positive logical width and height. A default zero-valued struct is rejected when used in a layout. |
-| `VisualTypography` tile sizes and `VisualCanvasInfoTileTextOptions` | Theme defaults provide tile label/value/detail sizes; optional per-role sizes override a role, while `TextScale` multiplies the effective sizes. `VisualCanvasStyleOptions.TileTextScale` supplies the canvas default. `AddInfoTileWithTextOptions` keeps the legacy `AddInfoTile` overloads unambiguous and binary-compatible. |
+| `VisualTypography` tile sizes and `VisualCanvasInfoTileTextOptions` | Theme defaults provide tile label/value/detail sizes; optional per-role sizes override a role, while `TextScale` multiplies the effective sizes. `VisualCanvasStyleOptions.TileTextScale` supplies the canvas default. |
 | `VisualLayoutOptions` | A resolved fixed size and finite non-negative outer padding. Padding must leave a positive interior. |
 | `VisualFrame` | Title, subtitle, optional measured legend title, visibility/position and density budgets; separate card/content surfaces and optional transparent canvas. |
 | `VisualTheme` | Immutable light/dark colors, typography, geometry and card-shadow settings. Card and mark radii are independent. Graphite is a preset. |
@@ -92,17 +94,17 @@ Use `theme.ToJson()` and `VisualTheme.FromJson(json)` for the versioned full-the
 
 Topology nodes and edges can select the same categorical palette with `PaletteIndex`. Indexes are zero-based, cannot be negative, and wrap to the active palette length during preparation. Explicit node `Color` or resolved icon color takes precedence; explicit node `BackgroundColor` remains its surface. Edge `Color` takes precedence, and muted edges keep their neutral treatment. A null index preserves status-based accents, while status badges always retain health colors. Clone, prepared scene metadata and visual-artifact interchange preserve the optional indexes. Reprepare a retained model after changing its theme; an existing prepared result keeps its original colors and palette bindings.
 
-Chart grids share their own theme, mode and font across all panels by default. Use `UsePanelThemes()` for a theme comparison or a report containing independently styled charts:
+Chart grids share their own theme, mode and font across all panels by default. Use `PanelThemes()` for a theme comparison or a report containing independently styled charts:
 
 ```csharp
-var grid = ChartGrid.Create()
+var grid = new ChartGrid()
     .Theme(VisualTheme.Graphite())
-    .UsePanelThemes()
+    .PanelThemes()
     .Add(sales.Theme(VisualTheme.Graphite()))
     .Add(readership.Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark));
 ```
 
-With panel themes enabled, every child uses its chart's `Theme`, `ThemeMode`, typography and native font-file request. The grid context controls the outer frame, layout, visibility permissions and legend limits. An explicit context theme or font therefore applies to the outer frame; call `UsePanelThemes(false)` to impose that presentation on every panel. A context `LegendStyle` remains an explicit common legend override, and chart text-style overrides remain authoritative. Pagination copies this choice. The grid never infers its presentation from the first child.
+With panel themes enabled, every child uses its chart's `Theme`, `ThemeMode`, typography and native font-file request. The grid context controls the outer frame, layout, visibility permissions and legend limits. An explicit context theme or font therefore applies to the outer frame; call `PanelThemes(false)` to impose that presentation on every panel. A context `LegendStyle` remains an explicit common legend override, and chart text-style overrides remain authoritative. Pagination copies this choice. The grid never infers its presentation from the first child.
 
 SVG color variables follow the same boundary. Shared panels use `ChartGrid.SvgColorVariables`. Independent panels retain their own chart mappings, or literal colors when none are authored, so an outer CSS token cannot replace a child's palette merely because their RGB values match. These mappings are captured with the prepared scene and apply to SVG and HTML; native PNG retains the resolved colors.
 
@@ -110,41 +112,41 @@ SVG color variables follow the same boundary. Shared panels use `ChartGrid.SvgCo
 
 See [chart combinations, orientation and axes](chart-combinations.md) before combining families or selecting a horizontal/radial layout.
 
-Retain a `ChartSeries` when its configuration or data will change. Construct it with a `ChartSeriesId`, configure it, then attach it through `AddSeries`. Display names may repeat or change; reordering does not change identity.
+Retain a `ChartSeries` when its configuration or data will change. Construct it with a `ChartSeriesId`, configure it, then attach it through `Series`. Display names may repeat or change; reordering does not change identity.
 
 ```csharp
 var completed = ChartSeries.CreateLine(new ChartSeriesId("completed-orders"), "Completed",
     ChartPoints.FromValues(28, 34, 41, 48, 32));
 completed.Markers(markers => { markers.Radius = 4; });
-chart.AddSeries(completed);
+chart.Series(completed);
 completed.Name("Completed orders");
 ```
 
-`Series` is a read-only view of paint order. Use `RemoveSeries`, `MoveSeries` and `ClearSeries` for membership changes; these operations validate ownership. A series can belong to one chart at a time, and IDs must be unique there. Fluent `Add*` conveniences allocate deterministic local IDs. Local IDs remain stable in that chart and are excluded from cross-chart synchronization; explicit IDs identify equivalent series across charts. The `cfx:auto:` prefix is reserved. Automatically identified series remain owned by their original chart; construct a series with an explicit ID when it must move between charts.
+`Series` is a read-only view of paint order. Use `RemoveSeries`, `MoveSeries` and `ClearSeries` for membership changes; these operations validate ownership. A series can belong to one chart at a time, and IDs must be unique there. Child methods allocate deterministic local IDs. Local IDs remain stable in that chart and are excluded from cross-chart synchronization; explicit IDs identify equivalent series across charts. The `cfx:auto:` prefix is reserved. Automatically identified series remain owned by their original chart; construct a series with an explicit ID when it must move between charts.
 
-Line and band annotations accept an immutable `ChartAnnotationId` at construction or through the four typed `AddHorizontalLine`, `AddVerticalLine`, `AddHorizontalBand` and `AddVerticalBand` overloads:
+Line and band annotations accept an immutable `ChartAnnotationId` at construction or through the four typed `HorizontalLine`, `VerticalLine`, `HorizontalBand` and `VerticalBand` overloads:
 
 ```csharp
-chart.AddHorizontalLine(new ChartAnnotationId("threshold.warning"), 15, "Limit");
+chart.HorizontalLine(new ChartAnnotationId("threshold.warning"), 15, "Limit");
 ```
 
-`Annotations` is a stable `IReadOnlyList<ChartAnnotation>` in paint order. Use `AddAnnotation`, `ReplaceAnnotation`, `RemoveAnnotation` and `ClearAnnotations` to edit membership. The typed `Add*` conveniences use the same validation. An annotation instance can occur once in a chart; explicit IDs are trimmed, case-sensitive and unique within that chart, independently of kind, caption or coordinates. Invalid membership edits leave the collection unchanged.
+`Annotations` is a stable `IReadOnlyList<ChartAnnotation>` in paint order. Use `Annotation`, `ReplaceAnnotation`, `RemoveAnnotation` and `ClearAnnotations` to edit membership. The typed line and band methods use the same validation. An annotation instance can occur once in a chart; explicit IDs are trimmed, case-sensitive and unique within that chart, independently of kind, caption or coordinates. Invalid membership edits leave the collection unchanged.
 
 `ReplaceAnnotation(replacement)` finds an existing annotation by the replacement's explicit ID. `ReplaceAnnotation(existing, replacement)` addresses an attached instance, including an anonymous guide. Both preserve paint position and authored identity; remove and add to change identity. `RemoveAnnotation` accepts an explicit ID or an attached instance, and `ClearAnnotations` also clears owned focus-guide tracking. A retained read-only collection view reflects successful edits.
 
 Constructors and overloads without IDs create anonymous annotations with source-local ordinal identities. Statistical and focus helpers keep using anonymous guides. Geometry and identity are fixed; optional `StrokeStyle` remains mutable authoring state. Preparation captures independent geometry, style and semantic output. Coordinate-system compatibility is checked during preparation, so an annotation can be authored before its required series or axes are configured.
 
-`AddNote`, `AddLineSegment` and `AddParallelChannel` add drawings at exact Cartesian source coordinates:
+`Note`, `LineSegment` and `ParallelChannel` add drawings at exact Cartesian source coordinates:
 
 ```csharp
-chart.AddNote(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"));
-chart.AddLineSegment(new ChartPoint(2, 20), new ChartPoint(8, 30), "Plan",
+chart.Note(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"));
+chart.LineSegment(new ChartPoint(2, 20), new ChartPoint(8, 30), "Plan",
     id: new ChartAnnotationId("plan"));
-chart.AddParallelChannel(new ChartPoint(2, 65), new ChartPoint(8, 75), 10, "Target",
+chart.ParallelChannel(new ChartPoint(2, 65), new ChartPoint(8, 75), 10, "Target",
     id: new ChartAnnotationId("target"));
 ```
 
-The `ChartAnnotation.Note`, `LineSegment` and `ParallelChannel` factories create the same authored objects for `AddAnnotation` or `ReplaceAnnotation`. `SourceStart`, `SourceEnd`, `ChannelOffset` and `SourceYAxis` retain their source facts. Use the same ID when replacing a drawing. The optional `yAxis` selects primary Y or an existing secondary series' Y domain. Source drawings require a vertical Cartesian chart; they follow its axes and viewport without expanding the data domain. Notes outside the plot and line/channel geometry outside the clip retain their descriptive facts. A caption follows its source anchor or line midpoint when that anchor is in the visible plot, using the shared measured label placement.
+The `ChartAnnotation.Note`, `LineSegment` and `ParallelChannel` factories create the same authored objects for `Annotation` or `ReplaceAnnotation`. `SourceStart`, `SourceEnd`, `ChannelOffset` and `SourceYAxis` retain their source facts. Use the same ID when replacing a drawing. The optional `yAxis` selects primary Y or an existing secondary series' Y domain. Source drawings require a vertical Cartesian chart; they follow its axes and viewport without expanding the data domain. Notes outside the plot and line/channel geometry outside the clip retain their descriptive facts. A caption follows its source anchor or line midpoint when that anchor is in the visible plot, using the shared measured label placement.
 
 A channel offset is signed source Y distance, not perpendicular screen distance. Both boundaries map through the selected axis, so logarithmic boundaries need positive values and need not be parallel on screen. A zero channel offset and coincident line endpoints reject. SVG and native PNG consume the same prepared geometry; later annotation, axis or data edits do not change an earlier preparation. Source drawing APIs provide the native model and export contract; host editing controls use the optional interaction adapter or the consuming editor.
 
@@ -158,7 +160,7 @@ var samples = ChartSeries.CreateBubble(new ChartSeriesId("batch-samples"), "Batc
 samples.ObservationIds(new[] {
     new ChartObservationId("batch-a"), new ChartObservationId("batch-b")
 });
-chart.AddSeries(samples);
+chart.Series(samples);
 samples.UpdateBubble(0, new ChartBubble(10, 26, 8));
 ```
 
@@ -238,7 +240,7 @@ Relationship series retain immutable `Nodes` and `FlowLinks`, `TreeLinks` or `Hi
 var requests = ChartSeries.CreateSankey(new ChartSeriesId("requests"), "Requests",
     new[] { new ChartNode("received", "Received"), new ChartNode("completed", "Completed") },
     new[] { new ChartFlowLink("processed", "received", "completed", 40) });
-chart.AddSeries(requests);
+chart.Series(requests);
 requests.ReplaceFlowData(
     new[] { new ChartNode("completed", "Completed"), new ChartNode("received", "Received") },
     new[] { new ChartFlowLink("processed", "received", "completed", 55) });
@@ -263,8 +265,8 @@ Direct option setters remain supported. Assigning a value expresses intent even 
 ```csharp
 using ChartForgeX.Core;
 
-var chart = Chart.Create().Size(640, 420)
-    .AddErrorBar("Estimate", new[] {
+var chart = new Chart().Size(640, 420)
+    .ErrorBar("Estimate", new[] {
         new ChartErrorBar(4, 20,
             xBounds: new ChartErrorBounds(3, 5),
             yBounds: new ChartErrorBounds(16, 25))
@@ -278,14 +280,14 @@ var png = chart.ToPng();
 `ChartAxisLabel.Groups` describes a category's parents, from the outermost group to the nearest parent. Supply the original numeric coordinate and leaf caption as usual:
 
 ```csharp
-var orders = Chart.Create().XAxis(x => x.Title("Month")).YAxis(y => y.Title("Orders"))
+var orders = new Chart().XAxis(x => x.Title("Month")).YAxis(y => y.Title("Orders"))
     .XLabels(new[] {
         new ChartAxisLabel(1.5, "Jan", "2026", "Q1"),
         new ChartAxisLabel(2.5, "Feb", "2026", "Q1"),
         new ChartAxisLabel(4, "Mar", "2026", "Q1"),
         new ChartAxisLabel(5.25, "Apr", "2026", "Q2")
     })
-    .AddBar("Actual", new[] {
+    .Bar("Actual", new[] {
         new ChartPoint(1.5, 48), new ChartPoint(4, 62), new ChartPoint(5.25, 53)
     });
 ```
@@ -350,7 +352,7 @@ Prepared Cartesian guides default to horizontal lines. Bar, line and grid style 
 
 Prepared Cartesian point semantics retain the complete resolved display label, even when visible placement shortens or omits it. Generated numeric and paired-value captions are complete or omitted whole; authored point captions and custom endpoint prose keep their text-fitting policies. Explicit point labels take precedence over the value formatter. Formatting runs once per point during preparation and the detached metadata reuses that result; exporting a prepared visual does not call the formatter again. Numeric coordinates and source identities remain separate metadata fields.
 
-`Chart.AddPlotRegion(new ChartPlotRegion(color, ...))` adds a passive solid background rectangle to a Cartesian chart. `Chart.PlotRegions` owns its immutable definitions in paint order. Nullable `xMinimum`, `xMaximum`, `yMinimum` and `yMaximum` extend to the corresponding final domain end; regions never expand domains. `yAxis` selects primary or secondary Y. Bounds follow physical X and Y. Horizontal charts use value coordinates for X and linear category slots for Y. Time bounds use OLE Automation dates, and logarithmic value bounds must be positive. A secondary region requires a secondary-axis series.
+`Chart.PlotRegion(new ChartPlotRegion(color, ...))` adds a passive solid background rectangle to a Cartesian chart. `Chart.PlotRegions` owns its immutable definitions in paint order. Nullable `xMinimum`, `xMaximum`, `yMinimum` and `yMaximum` extend to the corresponding final domain end; regions never expand domains. `yAxis` selects primary or secondary Y. Bounds follow physical X and Y. Horizontal charts use value coordinates for X and linear category slots for Y. Time bounds use OLE Automation dates, and logarithmic value bounds must be positive. A secondary region requires a secondary-axis series.
 
 Use `new ChartPlotRegion(paletteIndex, ...)` to bind a region to the active render theme's categorical palette. Indices are zero-based, wrap to the palette length, and cannot be negative. Both the fill and caption contrast resolve during preparation; SVG series color variables retain that binding. Literal-color regions keep their authored color. `ChartPlotRegion.Color` is nullable for palette-backed regions; inspect `PaletteIndex` to distinguish the two forms. Automatic accessible descriptions and `ChartDescriptionFacts.PlotRegionLabels` retain authored captions even when the chart has no points.
 
@@ -366,7 +368,7 @@ Rule crossing deliberately leaves tick captions and titles in their measured edg
 
 Complete crossing preserves the existing measured plot reservation and data/mark projection. Primary X captions follow below the rule and secondary X above; primary Y captions follow left and secondary Y right. X titles follow those bands. Y titles retain their horizontal treatment at the moved track's top endpoint, aligned left for primary and right for secondary. Text placement runs after the actual marks, using existing measured tick/title/category-band and collision owners. Prior axis text, actual marks and source guides can cause shortening or omission; complete semantic tick/title/group facts remain. This does not promise that every caption fits every compact/dense pose. Crossing outside a resolved/windowed domain omits **all** opted-in anatomy with `cartesian.axis-crossing-outside-domain` and retains its raw crossing and full semantic captions; it never leaves an edge axis pretending to be the requested interior axis. Existing visibility/ShowLine flags remain independent.
 
-Mermaid options can use `ShowPivotAxes` for complete normalized-pivot axes; it rejects combination with `ShowPivotRules`. The compiled `interior-quadrants` / `compact-interior-quadrants` recipe selects this full anatomy through ordinary public APIs. Existing region constructors keep their signatures, and default `Auto`/no-border/null-rule exports retain their existing commands. The added fluent region methods return new definitions: retain that returned value or pass it to `AddPlotRegion`.
+Mermaid options can use `ShowPivotAxes` for complete normalized-pivot axes; it rejects combination with `ShowPivotRules`. The compiled `interior-quadrants` / `compact-interior-quadrants` recipe selects this full anatomy through ordinary public APIs. Existing region constructors keep their signatures, and default `Auto`/no-border/null-rule exports retain their existing commands. The added fluent region methods return new definitions: retain that returned value or pass it to `PlotRegion`.
 
 Mermaid `MermaidQuadrantRenderOptions` offers `RegionBorder`, `RegionLabelPosition` and opt-in `ShowPivotRules` (normalized 0.5). These map into the same native model. Quadrant source `classDef` and `:::class` annotations use the existing solid-color style parser and native Scatter markers. The four exact style names are `radius`, `color`, `stroke-color` and `stroke-width`; direct declarations override the referenced class, and a repeated class definition replaces its earlier declarations. Numeric style radii and pixel stroke widths are whole values from 0 through 1024; colors use three- or six-digit hexadecimal spelling. Source order and normalized point coordinates remain unchanged.
 
@@ -379,7 +381,7 @@ Safe mapped source settings cover native dimensions, point radius, point/title f
 Four regions express quadrants at any numeric pivot:
 
 ```csharp
-chart.AddPlotRegion(new ChartPlotRegion(ChartColor.FromHex("#328c68"),
+chart.PlotRegion(new ChartPlotRegion(ChartColor.FromHex("#328c68"),
     xMaximum: 4, yMinimum: 6, label: "Prioritize", opacity: .18));
 ```
 
@@ -417,10 +419,10 @@ using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Storage capacity")
     .XLabels("Used", "Available")
-    .AddDonut("Capacity", new[] {
+    .Donut("Capacity", new[] {
         new ChartPoint(1, 60), new ChartPoint(2, 40)
     });
 chart.Options.ValueFormatter = value => value.ToString("0") + " GB";
@@ -450,18 +452,18 @@ Requested font weights retain their exact CSS value from 1 through 1000. Selecti
 
 ## Chart geometry
 
-`ChartSeries.Interpolation` selects `Linear`, `Smooth` or `Step` for connected line, area and range boundaries. Difference areas support the same three choices. `Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle)` places transitions halfway between mapped observations; `Start` and `End` place them at the preceding and following x positions. `AddStepLine` and `AddStepArea` default to End. Existing smooth helpers use the same setting. Explicit interpolation overrides a convenience entry point, and preparation rejects unsupported families or a step position without step interpolation. Regression and slope lines retain their straight-line meaning and reject non-linear interpolation. Segment breaks remain gaps in every mode.
+`ChartSeries.Interpolation` selects `Linear`, `Smooth` or `Step` for connected line, area and range boundaries. Difference areas support the same three choices. `Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle)` places transitions halfway between mapped observations; `Start` and `End` place them at the preceding and following x positions. `StepLine` and `StepArea` default to End. Existing smooth helpers use the same setting. Explicit interpolation overrides a convenience entry point, and preparation rejects unsupported families or a step position without step interpolation. Regression and slope lines retain their straight-line meaning and reject non-linear interpolation. Segment breaks remain gaps in every mode.
 
-`AddSlope(name, points)` captures an ordered sequence of `ChartPoint` stage observations. X remains the category or stage coordinate; Y is the recorded value. Empty sequences retain a no-data series, one point is rejected, and two or more points draw one marker and source fact per stage. The existing two-value overloads keep their Start/End or authored endpoint captions. Collection-based stages use explicitly configured axis labels. Omitted stages have no observation; `BreakBefore` starts a disconnected segment without creating an interpolated value.
+`Slope(name, points)` captures an ordered sequence of `ChartPoint` stage observations. X remains the category or stage coordinate; Y is the recorded value. Empty sequences retain a no-data series, one point is rejected, and two or more points draw one marker and source fact per stage. The existing two-value overloads keep their Start/End or authored endpoint captions. Collection-based stages use explicitly configured axis labels. Omitted stages have no observation; `BreakBefore` starts a disconnected segment without creating an interpolated value.
 
 Set `chart.Options.SlopeOrientation = ChartOrientation.Horizontal` to place source X stages on physical Y and values on `XAxis` or `SecondaryXAxis`. The category axis must be linear or time; value axes retain their linear, signed-logarithmic, reversal and window policies. Horizontal mixtures require every series to use horizontal orientation. `SecondaryAxis()` selects secondary physical X when horizontal and secondary Y when vertical. Native category windows use `y` when horizontal and `x` when vertical; value windows use their physical axis names. Prepared exports retain the captured stages and projection after the source is updated.
 
 ```csharp
-var stages = Chart.Create().XLabels("Received", "Prepared", "Accepted")
-    .AddSlope("Capacity", new[] { new ChartPoint(1, 28), new ChartPoint(2, 43), new ChartPoint(3, 64) });
+var stages = new Chart().XLabels("Received", "Prepared", "Accepted")
+    .Slope("Capacity", new[] { new ChartPoint(1, 28), new ChartPoint(2, 43), new ChartPoint(3, 64) });
 stages.Options.SlopeOrientation = ChartOrientation.Horizontal;
-stages.SaveSvg("capacity-stages.svg");
-stages.SavePng("capacity-stages.png");
+stages.Save("capacity-stages.svg");
+stages.Save("capacity-stages.png");
 ```
 
 `ChartSeries.StackGroup` assigns independent Cartesian bar, numeric radial bar/column or stacked-area groups. Named groups stack even with grouped bar mode, while unnamed grouped series remain separate. Stacks partition by series kind and axis. `NormalizedTo(100)` normalizes positive and negative subtotals independently to +100 and -100. Every member of a stack must declare the same normalization target; unstacked normalization is rejected. Stacked-area members must also share interpolation and step placement so their touching boundaries align; use a separate group or axis for independent choices. All-zero coordinates stay at the baseline and report `cartesian.stack-zero-total` or `numeric-radial.stack-zero-total`.
@@ -472,11 +474,11 @@ The [stacked-area recipe](../../ChartForgeX.Examples/Recipes/StackedAreaRecipe.c
 
 `ChartOptions.Funnel` selects `StageBars` or `Cone` and `Vertical` or `Horizontal`. StageBars is the default: each stage's cross-axis extent is exactly its value divided by the largest value. Cone uses one value-bearing line per source stage and connects adjacent lines. Zero stages retain source slots and semantics without an invented width. A single cone stage has no connection region. Both forms use the shared prepared geometry in SVG and PNG.
 
-`AddPyramid` partitions a triangle in authored category order. `ChartOptions.Pyramid.ValueEncoding` defaults to `Height`: 50/30/20 uses .5/.3/.2 of the tip-to-base length. `Area` uses square-root cumulative boundaries so the polygon areas, rather than their lengths, follow those shares. `Orientation` selects vertical or horizontal output; `Reversed` mirrors the geometry while retaining source ordinals and category order. `AspectRatio` is base width divided by tip-to-base length in either orientation; a positive finite value fits and centers the triangle in the content remaining after measured label rails.
+`Pyramid` partitions a triangle in authored category order. `ChartOptions.Pyramid.ValueEncoding` defaults to `Height`: 50/30/20 uses .5/.3/.2 of the tip-to-base length. `Area` uses square-root cumulative boundaries so the polygon areas, rather than their lengths, follow those shares. `Orientation` selects vertical or horizontal output; `Reversed` mirrors the geometry while retaining source ordinals and category order. `AspectRatio` is base width divided by tip-to-base length in either orientation; a positive finite value fits and centers the triangle in the content remaining after measured label rails.
 
 ```csharp
-var pyramid = Chart.Create().XLabels("Services", "Platform", "Support").DataLabels(d => d.Visible(true))
-    .AddPyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) })
+var pyramid = new Chart().XLabels("Services", "Platform", "Support").DataLabels(d => d.Visible(true))
+    .Pyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) })
     .Pyramid(options => {
         options.ValueEncoding = ChartPyramidValueEncoding.Area;
         options.Orientation = ChartOrientation.Horizontal;
@@ -498,7 +500,7 @@ var ranges = ChartRangeBands.FromXY(new[] { 1d, 2, 3, 4, 5 },
     new double?[] { 12, 22, null, 25, 15 }, new double?[] { 32, 46, 38, 48, 41 });
 var expected = ChartSeries.CreateRangeArea(new ChartSeriesId("expected"), "Expected range", ranges)
     .BoundaryInterpolation(new(ChartInterpolation.Smooth), new(ChartInterpolation.Step, ChartStepPosition.Middle));
-var chart = Chart.Create().AddSeries(expected);
+var chart = new Chart().Series(expected);
 var svg = chart.ToSvg();
 var png = chart.ToPng();
 ```
@@ -511,10 +513,10 @@ The source-owned [range-area](../../ChartForgeX.Examples/Recipes/RangeAreaRecipe
 
 ## Difference areas
 
-`AddDifferenceArea` retains two authored values at every X, using `ChartDifferencePoint(X, First, Second, BreakBefore)`. The first value can be above or below the second; it is never renamed or swapped into a lower/upper bound. Positive fill means `First > Second`; negative fill means `First < Second`. Ties have no filled area and remain source observations. `RangeBand` and `RangeArea` keep their ordered lower/upper interval contract and existing output.
+`DifferenceArea` retains two authored values at every X, using `ChartDifferencePoint(X, First, Second, BreakBefore)`. The first value can be above or below the second; it is never renamed or swapped into a lower/upper bound. Positive fill means `First > Second`; negative fill means `First < Second`. Ties have no filled area and remain source observations. `RangeBand` and `RangeArea` keep their ordered lower/upper interval contract and existing output.
 
 ```csharp
-var chart = Chart.Create().AddDifferenceArea("Actual and forecast", new[] {
+var chart = new Chart().DifferenceArea("Actual and forecast", new[] {
     new ChartDifferencePoint(1, 42, 56),
     new ChartDifferencePoint(2, 68, 54),
     new ChartDifferencePoint(4, 48, 60, breakBefore: true),
@@ -538,13 +540,13 @@ The DateTime constructor uses the existing UTC conversion policy. X must increas
 
 ## Waterfall opening balances and checkpoints
 
-`AddWaterfall(name, IEnumerable<ChartWaterfallItem>)` accepts immutable `OpeningBalance(x, value)`, `Delta(x, value)`, `Subtotal(x)` and `Total(x)` items, with `double` or `DateTime` coordinates. Items accumulate in input order and each has a distinct display coordinate. An optional opening balance must be first and may occur only once. Its finite positive, negative or zero value is drawn from zero and seeds the running balance. Opening-only input is valid. Without an opening item, accumulation starts at zero.
+`Waterfall(name, IEnumerable<ChartWaterfallItem>)` accepts immutable `OpeningBalance(x, value)`, `Delta(x, value)`, `Subtotal(x)` and `Total(x)` items, with `double` or `DateTime` coordinates. Items accumulate in input order and each has a distinct display coordinate. An optional opening balance must be first and may occur only once. Its finite positive, negative or zero value is drawn from zero and seeds the running balance. Opening-only input is valid. Without an opening item, accumulation starts at zero.
 
 A subtotal spans the opening balance or preceding checkpoint balance to the current balance and reports only the changes since that anchor. A total spans zero to the current balance, including the opening balance. Both retain the running balance for the next change. Typed input renders exactly the supplied items; it appends no total. The `ChartPoint` overload retains its signed-delta behavior and automatically appended final total.
 
 ```csharp
-var waterfall = Chart.Create().XLabels("Opening", "Costs", "Stage", "Adjustment", "Balance")
-    .AddWaterfall("Movement", new[] {
+var waterfall = new Chart().XLabels("Opening", "Costs", "Stage", "Adjustment", "Balance")
+    .Waterfall("Movement", new[] {
         ChartWaterfallItem.OpeningBalance(1, 120), ChartWaterfallItem.Delta(2, -30), ChartWaterfallItem.Subtotal(3),
         ChartWaterfallItem.Delta(4, 10), ChartWaterfallItem.Total(5)
     }).DataLabels(d => d.Visible(true));
@@ -559,7 +561,7 @@ Retain a series handle to update a complete item without losing its ID or presen
 var movement = ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movement", new[] {
     ChartWaterfallItem.Delta(1, 10), ChartWaterfallItem.Subtotal(2), ChartWaterfallItem.Delta(3, 20)
 }).ObservationId(2, new ChartObservationId("late-change"));
-var chart = Chart.Create().AddSeries(movement);
+var chart = new Chart().Series(movement);
 movement.UpdateWaterfallItem(2, ChartWaterfallItem.Delta(3, 25));
 ```
 
@@ -579,13 +581,13 @@ Native marks and point legends preserve the distinction between item positions a
 
 ## Grouped range bars and orientation
 
-`AddRangeBar` groups multiple interval series into distinct category slots, including their end caps. Each `ChartInterval.X` remains its category coordinate; the authored `Start` and `End` retain their order even when the interval runs from a larger value to a smaller one. Point colors, patterns, labels and interaction keys index intervals rather than individual endpoints.
+`RangeBar` groups multiple interval series into distinct category slots, including their end caps. Each `ChartInterval.X` remains its category coordinate; the authored `Start` and `End` retain their order even when the interval runs from a larger value to a smaller one. Point colors, patterns, labels and interaction keys index intervals rather than individual endpoints.
 
 ```csharp
-var ranges = Chart.Create().XLabels("Standard", "Express")
+var ranges = new Chart().XLabels("Standard", "Express")
     .RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
-    .AddRangeBar("Expected", new[] { new ChartInterval(1, 20, 40), new ChartInterval(2, 10, 30) })
-    .AddRangeBar("Observed", new[] { new ChartInterval(1, 22, 45), new ChartInterval(2, 32, 12) });
+    .RangeBar("Expected", new[] { new ChartInterval(1, 20, 40), new ChartInterval(2, 10, 30) })
+    .RangeBar("Observed", new[] { new ChartInterval(1, 22, 45), new ChartInterval(2, 32, 12) });
 ranges.XAxis(x => x.Title("Delivery time (minutes)")).YAxis(y => y.Title("Service"));
 ```
 
@@ -639,13 +641,13 @@ The declared reading bounds govern value, target and tick placement. Values and 
 
 ## Grouped box plots and orientation
 
-`AddBoxPlot` accepts raw samples for one category, copied `ChartBoxPlotSampleGroup` groups, or authored `ChartBoxPlot` summaries. Multiple box plot series use distinct category slots, including the body, median stroke and whisker caps. If the minimum painted footprint cannot fit, rendering throws an actionable `InvalidOperationException`: increase category-axis space (height for horizontal plots, width for vertical plots), reduce grouped series or use thinner strokes. Automatic value bounds in both orientations contain complete paint, including minimum-width quartile bodies; explicit value bounds stay exact and may clip paint. Point labels, colors, patterns and interaction keys index complete summaries. The default data label is the median; a custom point label takes precedence.
+`BoxPlot` accepts raw samples for one category, copied `ChartBoxPlotSampleGroup` groups, or authored `ChartBoxPlot` summaries. Multiple box plot series use distinct category slots, including the body, median stroke and whisker caps. If the minimum painted footprint cannot fit, rendering throws an actionable `InvalidOperationException`: increase category-axis space (height for horizontal plots, width for vertical plots), reduce grouped series or use thinner strokes. Automatic value bounds in both orientations contain complete paint, including minimum-width quartile bodies; explicit value bounds stay exact and may clip paint. Point labels, colors, patterns and interaction keys index complete summaries. The default data label is the median; a custom point label takes precedence.
 
 ```csharp
-var distributions = Chart.Create().XLabels("Standard", "Express")
+var distributions = new Chart().XLabels("Standard", "Express")
     .BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)
-    .AddBoxPlot("Expected", new[] { new ChartBoxPlot(1, 10, 20, 25, 30, 40), new ChartBoxPlot(2, 5, 10, 15, 25, 35) })
-    .AddBoxPlot("Observed", new[] { new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42) })
+    .BoxPlot("Expected", new[] { new ChartBoxPlot(1, 10, 20, 25, 30, 40), new ChartBoxPlot(2, 5, 10, 15, 25, 35) })
+    .BoxPlot("Observed", new[] { new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42) })
     .XAxis(x => x.Title("Delivery time (minutes)")).YAxis(y => y.Title("Service"));
 ```
 
@@ -661,7 +663,7 @@ var latency = ChartSeries.CreateBoxPlot(new ChartSeriesId("latency"), "Latency",
     new ChartBoxPlotSampleGroup(2, new[] { 2d, 3, 4, 5, 6 })
 }).BoxPlotGroupIds(new[] { new ChartObservationId("service-a"), new ChartObservationId("service-b") })
   .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
-var chart = Chart.Create().XLabels("Service A", "Service B").AddSeries(latency);
+var chart = new Chart().XLabels("Service A", "Service B").Series(latency);
 ```
 
 `BoxPlotGroupId(s)` identifies a derived distribution independently of original sample IDs assigned with `ObservationId(s)`. A statistics change preserves both namespaces. `UpdateBoxPlotSampleGroup` preserves the group's ID and presentation, clears its replaced sample IDs and shifts later sample ID indices. Complete raw replacement clears IDs and per-group presentation while retaining policy. Editing or replacing supplied summaries clears all raw provenance and IDs; supplied values stay authoritative. Prepared exports remain detached from every later change.
@@ -760,10 +762,10 @@ var observations = new[] {
     new ChartPoint(1.2, 8), new ChartPoint(2.5, 12)
 };
 var bins = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6 });
-var counts = Chart.Create().AddHistogram("Measurements", values, bins);
-var density = Chart.Create().AddHistogram("Measurements", values, bins,
+var counts = new Chart().Histogram("Measurements", values, bins);
+var density = new Chart().Histogram("Measurements", values, bins,
     ChartHistogramEncoding.Density);
-var means = Chart.Create().AddHistogram("Quantity", observations, bins,
+var means = new Chart().Histogram("Quantity", observations, bins,
     ChartHistogramAggregation.Mean); // ChartPoint.X is measurement; Y is quantity.
 ```
 
@@ -771,7 +773,7 @@ var means = Chart.Create().AddHistogram("Quantity", observations, bins,
 
 `Value` uses the aggregate as height. `Density` divides it by the bin width and uses a full rectangular interval without decorative inset or capsule styling, so area represents the signed aggregate. Density requires linear value and measurement scales. Compatible density series can share one stack with exactly matching intervals, aggregation and axis; normalization and grouped subdivisions are rejected. Authored axis bounds can crop marks, and authored `XAxis.Labels` remain authoritative.
 
-Typed data uses `dataset.Bin(selector, layout)` and `AddHistogram(name, bins, encoding)`. Typed and scalar count layouts share the same rounding. A typed histogram requires the complete ordered partition and retains source rows; use `AddBar` for a selected or reordered set of bins.
+Typed data uses `dataset.Bin(selector, layout)` and `Histogram(name, bins, encoding)`. Typed and scalar count layouts share the same rounding. A typed histogram requires the complete ordered partition and retains source rows; use `Bar` for a selected or reordered set of bins.
 
 `ChartSeries.HistogramSourcePoints` retains an immutable copy of the input observations in their original order. Each bin's `SourceIndices` indexes that collection; X is the measurement and Y is the supplied quantity, or one for scalar count input. Input array changes do not change this source snapshot; derived aggregate points are read-only. Prepared bin extents, aggregate values and contributor identities also remain detached from later model edits.
 
@@ -803,9 +805,9 @@ var prior = new ChartSeries(new ChartSeriesId("prior"), "Prior", ChartSeriesKind
 var current = new ChartSeries(new ChartSeriesId("current"), "Current", ChartSeriesKind.Pie,
     new[] { new ChartPoint(1, 132), new ChartPoint(2, 88) })
     .RadialBand(new ChartRadialBand(.65, 1));
-var chart = Chart.Create().Size(800, 500).XLabels("Subscriptions", "Consulting")
+var chart = new Chart().Size(800, 500).XLabels("Subscriptions", "Consulting")
     .Pie(p => p.CenterValue("100").CenterLabel("Prior"))
-    .AddSeries(prior).AddSeries(current);
+    .Series(prior).Series(current);
 var svg = chart.ToSvg();
 var png = chart.ToPng();
 ```
@@ -860,14 +862,14 @@ Scatter and Bubble series with a numeric color scale use the theme foreground fo
 
 `ChartForgeX.Core.ChartLineAreaForm` is the shared form type for `ChartSeries.Radar.Form`, `ChartSeries.Polar.Form` and `MetricCard.MiniSparklineStyle`. Its values are `Area = 0` and `Line = 1`; Radar and metric-card sparklines default to Area, while continuous Polar defaults to Line. Metric cards select the same form through `MiniSparklineStyle`.
 
-`AddRadar` and `AddRadarLine` use the same Radar series kind and shared categorical/radial axes. `ChartSeries.Radar.Form` selects filled Area or unfilled Line, and `Radar(r => ...)` configures the area's `FillOpacity`; null uses the theme. `AddRadar` retains the Area default. Line form rejects area opacity.
+`Radar` and `RadarLine` use the same Radar series kind and shared categorical/radial axes. `ChartSeries.Radar.Form` selects filled Area or unfilled Line, and `Radar(r => ...)` configures the area's `FillOpacity`; null uses the theme. `Radar` retains the Area default. Line form rejects area opacity.
 
 `Radar(radar => radar.MissingCategoryPolicy(ChartRadarMissingCategoryPolicy.Gap))` leaves unknown categories unpainted. `Zero`, the default, retains derived zero vertices with missing metadata and no authored source identity. `Gap` breaks the outline at missing categories, keeps observed runs across the category seam, and omits an incomplete area fill and its legend fill with a `radar.open-area` diagnostic. `Connect` joins the observed vertices across missing categories and closes an area only when at least three observed vertices remain. Gap and Connect add no missing point targets or captions. Authored zeros remain observations under every policy; the common category axis remains the union of the participating series.
 
 `chart.Polar(p => p.GridShape(ChartPolarGridShape.Circle))` selects circular guides for radar or polar line charts. `Polygon` joins the spokes; `Automatic` preserves native radar polygons and polar circles. `Options.Polar.GridRingCount` optionally requests zero through one hundred equally spaced guides in the configured linear, logarithmic or symmetric-logarithmic scale. Zero hides concentric guides while retaining spokes and observations. Null preserves generated axis ticks. Guide settings preserve source values and series forms and use the same prepared geometry for SVG and PNG. Fractional guide counts can extend beyond the data-axis radius, so fitting the outer guide can resize the plot and change rendered observation coordinates. Observation coordinates remain unchanged when the plot layout is unchanged.
 `Radar(radar => radar.CurveTension(0.25))` selects closed cubic curves through the observations. Null or zero keeps straight edges. Each radar uses its selected value-axis domain during curve fitting. Standalone charts and column overlays reserve complete curve bounds with one scale factor shared by their marks, axes and guides; overlays retain the configured inner-radius proportion and transparent hole. Source values and column stack totals remain unchanged.
 
-These radar forms also combine with `AddRadialColumn` through the existing series calls. The native numeric radial owner aligns every series to the union of category X identifiers and places radar vertices at whole-category centers, regardless of grouped column slots. Each value axis builds its domain from column segment endpoints and the raw values of its radar series; radar contributes neither stack slots nor normalized totals. `SecondaryAxis()` selects an independent numeric domain and reversal for radar in both standalone and mixed charts. Standalone radar starts its first category at the top; mixed charts use the column viewport's category centers. `XAxis(axis => axis.Reversed())` reverses those category positions together with their spokes and captions. Standalone radar then starts its last category at the top. Source observations, category labels, point colors and missing-category identities keep their original associations.
+These radar forms also combine with `RadialColumn` through the existing series calls. The native numeric radial owner aligns every series to the union of category X identifiers and places radar vertices at whole-category centers, regardless of grouped column slots. Each value axis builds its domain from column segment endpoints and the raw values of its radar series; radar contributes neither stack slots nor normalized totals. `SecondaryAxis()` selects an independent numeric domain and reversal for radar in both standalone and mixed charts. Standalone radar starts its first category at the top; mixed charts use the column viewport's category centers. `XAxis(axis => axis.Reversed())` reverses those category positions together with their spokes and captions. Standalone radar then starts its last category at the top. Source observations, category labels, point colors and missing-category identities keep their original associations.
 
 Mixed column/radar charts use the declared positive sweep of at most one turn in `ChartRadialGeometryOptions`. Each series must have unique category identifiers; a populated radar needs at least three categories across the composition. Missing column observations remain absent. Radar uses its configured missing-category policy in both standalone and mixed layouts. The annular sector clips radar fills, patterns, lines and glyphs in both native exporters. A partial sweep has physical start/end boundaries; Gap does not join observed runs across that seam. Zero and Connect retain their authored closed-polygon meaning, clipped to the sector. The operation retains the category union and all source observations rather than filtering data. `RadialBar`, continuous `Polar`, `PolarArea` and Cartesian series cannot join this composition.
 
@@ -886,7 +888,7 @@ var signal = new ChartSeries(new ChartSeriesId("signal"), "Signal", ChartSeriesK
         options.FillOpacity = .22;
         options.CurveTension = .15;
     });
-var chart = Chart.Create().YAxis(y => y.Bounds(0, 100)).AddSeries(signal);
+var chart = new Chart().YAxis(y => y.Bounds(0, 100)).Series(signal);
 chart.Options.Polar.RotationDegrees = 25;
 chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Parallel;
 ```
@@ -899,9 +901,9 @@ The complete [radial forms recipe](../../ChartForgeX.Examples/Recipes/RadialForm
 
 `PolarArea` uses source order for its equal-angle category slots; X values identify their labels. `chart.XAxis(x => x.Reversed())` reverses those slots together with their source paints, patterns and data captions. The last source category then occupies the first slot clockwise from the top ray. Source indices, values, percentages and zero-slot identities remain stable. Radii retain the square-root mapping that makes sector areas proportional to values; a reversed `YAxis` is unsupported and rejects during preparation.
 
-Numeric radial `ChartPoint.X` identifies an ordinal category; `Y` is the signed source value. The numeric domain belongs to `YAxis` or `SecondaryYAxis` in both angular-bar and radial-column orientations. `ChartRadialGeometryOptions` owns finite clockwise start/end angles, inner radius and category/series spacing. Reversal belongs to the corresponding `ChartAxis`, so tick placement and mark projection agree. Fixed nonzero numeric bounds constrain visible geometry without rewriting observations. Percent rings use the separate `AddProgressRing` API and retain their 0–100 contract.
+Numeric radial `ChartPoint.X` identifies an ordinal category; `Y` is the signed source value. The numeric domain belongs to `YAxis` or `SecondaryYAxis` in both angular-bar and radial-column orientations. `ChartRadialGeometryOptions` owns finite clockwise start/end angles, inner radius and category/series spacing. Reversal belongs to the corresponding `ChartAxis`, so tick placement and mark projection agree. Fixed nonzero numeric bounds constrain visible geometry without rewriting observations. Percent rings use the separate `ProgressRing` API and retain their 0–100 contract.
 
-For categorical sector-area charts, use `AddRadialColumn` with `ChartRadialGeometryOptions(valueEncoding: ChartRadialValueEncoding.Area)`. Grouped, named-stack and normalized series share the same endpoint law on their independent primary or secondary axes. Area requires homogeneous RadialColumn series, linear selected value axes and nonnegative bounds and observations; unsupported families and scales reject. The default `Radius` encoding and legacy single-series `AddPolarArea` behavior remain available.
+For categorical sector-area charts, use `RadialColumn` with `ChartRadialGeometryOptions(valueEncoding: ChartRadialValueEncoding.Area)`. Grouped, named-stack and normalized series share the same endpoint law on their independent primary or secondary axes. Area requires homogeneous RadialColumn series, linear selected value axes and nonnegative bounds and observations; unsupported families and scales reject. The default `Radius` encoding and legacy single-series `PolarArea` behavior remain available.
 
 Nominal sector area measures the normalized visible interval, including an authored annular hole. Raw-value proportionality requires a zero baseline and compatible normalization. Spacing, rounded corners and clipping can change painted pixel area. Source values and observation IDs stay unchanged. The complete [categorical radial area recipe](../../ChartForgeX.Examples/Recipes/CategoricalRadialAreaRecipe.cs) includes grouped, stacked, compact and Radius variants. This encoding does not add numeric radial gestures or editable radial JSON restoration.
 
@@ -929,13 +931,13 @@ If measured text leaves no plotted radius, `numeric-radial.insufficient-space` r
 `ChartRadialGeometryOptions.CornerRadius` rounds numeric radial bars and columns. `ChartSunburstOptions.CornerRadius` rounds Sunburst sectors through `chart.Sunburst(s => ...)`. Both values are finite, nonnegative maximum radii in logical pixels and default to zero. The native outline is shared by SVG, PNG, patterns, gradients and label fitting.
 
 ```csharp
-var bars = Chart.Create()
+var bars = new Chart()
     .RadialGeometry(new ChartRadialGeometryOptions(
         startAngleDegrees: -90, endAngleDegrees: 180, cornerRadius: 6))
-    .AddRadialBar("Requests", observations);
-var sunburst = Chart.Create()
+    .RadialBar("Requests", observations);
+var sunburst = new Chart()
     .Sunburst(options => options.CornerRadius = 6)
-    .AddSunburst("Allocation", hierarchy);
+    .Sunburst("Allocation", hierarchy);
 ```
 
 Rounding stays inside each projected sector and clamps independently at its outer and inner corners to the thickness and angular space available. Each painted stack segment rounds separately, including clipped or reversed segments. The scale extents and source values remain unchanged. A zero inner radius retains its sharp central apex; a full circle or annulus has no corners and keeps its seamless outline. Zero-size or encoded-collapsed sectors retain facts without a minimum painted size.
@@ -1009,14 +1011,14 @@ var captions = new Dictionary<string, string> {
     ["engineering"] = "Delivery teams",
     ["operations-support"] = "Shared service"
 };
-var chart = Chart.Create().DataLabels(d => d.Visible(true))
+var chart = new Chart().DataLabels(d => d.Visible(true))
     .Sunburst(options => {
         options.SecondaryLabelFormatter = context =>
             captions.TryGetValue(context.Item.Id, out var text) ? text : null;
         options.SecondaryLabelStyle.FontSize = 10;
         options.SecondaryLabelSpacing = 2;
     })
-    .AddSunburst("Allocation", hierarchy);
+    .Sunburst("Allocation", hierarchy);
 ```
 
 `ChartSunburstLabelContext.Item` is the copied authored item, whose nullable `Value` retains the supplied size. The context's `Value` is the size resolved under `ParentValuePolicy`; `FormattedValue` uses the existing chart value format. A formatter can include that formatted size deliberately, but its returned text never becomes a numeric observation.
@@ -1049,8 +1051,8 @@ var counts = ChartSeries.CreateLine(new ChartSeriesId("counts"), "Counts",
 var latency = ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency",
     new[] { new ChartPoint(0, 300), new ChartPoint(5, 900), new ChartPoint(10, 1500) })
     .SecondaryAxis();
-var chart = Chart.Create().Size(800, 440).XAxis(x => x.Bounds(0, 10))
-    .SecondaryYAxis(s => s.Bounds(0, 2000)).AddSeries(counts).AddSeries(latency);
+var chart = new Chart().Size(800, 440).XAxis(x => x.Bounds(0, 10))
+    .SecondaryYAxis(s => s.Bounds(0, 2000)).Series(counts).Series(latency);
 var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(800, 440)));
 var viewport = new ChartCartesianViewport(
     x: new ChartAxisWindow(2, 8),
@@ -1135,7 +1137,7 @@ Zoom factors greater than one narrow the selected windows around an eligible log
 Waterfall uses the existing version-1 visual-artifact envelope with family `Waterfall` and `VisualArtifactInterchangeWaterfallArtifact`. Save a single exclusive waterfall through `chart.ToVisualArtifact(id).ToInterchangeUtf8Json()`, read with `VisualArtifactInterchangeEnvelope.FromUtf8Json(bytes)`, and rebuild an editable model with `ToWaterfallChart()`.
 
 ```csharp
-var source = Chart.Create().AddWaterfall("Movement", new[] {
+var source = new Chart().Waterfall("Movement", new[] {
     ChartWaterfallItem.OpeningBalance(1, 120),
     ChartWaterfallItem.Delta(2, -30),
     ChartWaterfallItem.Subtotal(3),
@@ -1225,14 +1227,14 @@ The complete [Funnel presentation recipe](../../ChartForgeX.Examples/Recipes/Fun
 
 `ChartDifferencePoints.Align(first, second, missingDataPolicy)` captures two ordinary Line, StepLine, Area or StepArea series once, then matches only equal numeric X coordinates. `Gap` breaks after unmatched union positions; `Connect` joins surviving pairs. Explicit source breaks always propagate, including a break on an unmatched point before the next match. Missing values are not replaced with zero or interpolated. Each input must have globally increasing unique X; duplicate or restarted X is ambiguous for this new join and rejects even at a break. Existing authored `ChartDifferencePoint` tuples keep their existing connected-segment ordering rules.
 
-The immutable `ChartDifferenceAlignment` retains both complete raw point arrays, raw names, scoped series IDs, optional source observation IDs, boundary policies and matched source-index maps. Unmatched original data remains in those arrays. No destination/pair observation ID is invented. `CreateAlignedDifferenceArea` and `AddAlignedDifferenceArea` consume that capture; ordinary `CreateDifferenceArea`/`AddDifferenceArea` keep their tuple signatures. Raw empty source names remain captured, while readouts use First/Second fallbacks. Source interpolation is captured, without copying a source chart's axes, themes, marker paint or layout. Both raw Y sources are interpreted in the destination's selected value domain. Callers serialize access while capture runs.
+The immutable `ChartDifferenceAlignment` retains both complete raw point arrays, raw names, scoped series IDs, optional source observation IDs, boundary policies and matched source-index maps. Unmatched original data remains in those arrays. No destination/pair observation ID is invented. `CreateAlignedDifferenceArea` and `AlignedDifferenceArea` consume that capture; ordinary `CreateDifferenceArea`/`DifferenceArea` keep their tuple signatures. Raw empty source names remain captured, while readouts use First/Second fallbacks. Source interpolation is captured, without copying a source chart's axes, themes, marker paint or layout. Both raw Y sources are interpreted in the destination's selected value domain. Callers serialize access while capture runs.
 
 ```csharp
 var aligned = ChartDifferencePoints.Align(actualSeries, forecastSeries,
     ChartMissingDataPolicy.Gap);
 var comparison = ChartSeries.CreateAlignedDifferenceArea(
     new ChartSeriesId("comparison"), "Actual against forecast", aligned);
-var chart = Chart.Create().AddSeries(comparison);
+var chart = new Chart().Series(comparison);
 chart.Options.YAxis.LogarithmicScale();
 ```
 
@@ -1255,11 +1257,11 @@ Artwork is centered with its source aspect ratio inside each symbol slot and kee
 `TopologyChart.Alignments` holds ordered `TopologyAlignment` declarations. Each has an exact stable `Id`, a `TopologyAlignmentKind`, an ordered `NodeIds` list and inert `Metadata`. A `Row` shares body center-Y and advances left-to-right; a `Column` shares body center-X and advances top-to-bottom. These are global viewport axes in every layout direction. Declarations may overlap when their equalities and order are compatible. They retain node identity and source collection order.
 
 ```csharp
-var chart = TopologyChart.Create()
+var chart = new TopologyChart()
     .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-    .AddAutoNode("api", "API")
-    .AddAutoNode("queue", "Queue")
-    .AddAutoNode("worker", "Worker");
+    .Node("api", "API")
+    .Node("queue", "Queue")
+    .Node("worker", "Worker");
 chart.Alignments.Add(new TopologyAlignment("request", TopologyAlignmentKind.Row,
     new[] { "api", "queue" }));
 chart.Alignments.Add(new TopologyAlignment("execution", TopologyAlignmentKind.Column,
@@ -1267,7 +1269,7 @@ chart.Alignments.Add(new TopologyAlignment("execution", TopologyAlignmentKind.Co
 var svg = chart.ToSvg();
 ```
 
-Automatic declarations use the existing Layered placement preferences, measured native node footprints and real group shells. Native spacing and measured group headers remain reserved. The bounded constraint solve commits coordinates once; existing final routing and common SVG/PNG scene owners consume them. Partially positioned automatic charts, authored `layer` metadata and edge `MinimumRankSpan > 1` are an explicit unsupported combination in this initial solver. Other automatic layout modes reject declarations. Use Manual to validate supplied geometry. `AddHierarchy` supplies authored `layer` metadata; a caller choosing global alignment instead must deliberately remove those rank hints before automatic constrained preparation.
+Automatic declarations use the existing Layered placement preferences, measured native node footprints and real group shells. Native spacing and measured group headers remain reserved. The bounded constraint solve commits coordinates once; existing final routing and common SVG/PNG scene owners consume them. Partially positioned automatic charts, authored `layer` metadata and edge `MinimumRankSpan > 1` are an explicit unsupported combination in this initial solver. Other automatic layout modes reject declarations. Use Manual to validate supplied geometry. `Hierarchy` supplies authored `layer` metadata; a caller choosing global alignment instead must deliberately remove those rank hints before automatic constrained preparation.
 
 Compartment placement, alignment order and painted separators inherit the nearest ancestor's explicit `LayoutDirection`, then the chart direction. Reversed flow changes local rank preferences while compartment source order and the global Row/Column axes remain stable.
 
@@ -1284,7 +1286,7 @@ Typed topology JSON carries ordered `alignments` with portable IDs, kind, member
 
 `WardleyMapBlock` remains the dependency-free static producer. `AnnotationsBox(visibility, evolution)` places a measured legend at normalized map coordinates, clamps it within the native plot and retains every numbered annotation in source order. Legend entries sort by number with stable ties. Complete text wraps at the authored body size; a frame too small for the complete legend reports an error, so enlarge the frame instead of relying on hidden or arbitrarily tiny text. `WithoutAnnotationsBox()` restores inline captions.
 
-`Style(WardleyMapStyle)` accepts immutable nullable color roles; null fields retain the shared theme and `Style(null)` clears the overrides. Pipeline `Outline` reuses immutable `ChartStrokeStyle`, including alpha, width and dash capture. Null retains the ordinary dashed native outline; an empty dash sequence selects solid paint. `ShowEvolutionLinks` joins existing children in increasing evolution order while retaining authored child order. The identified `AddComponent(id, label, evolution)` overload makes that real child a dependency/evolution endpoint; the existing two-argument overload remains anonymous. Both child and component label offsets use logical native pixels.
+`Style(WardleyMapStyle)` accepts immutable nullable color roles; null fields retain the shared theme and `Style(null)` clears the overrides. Pipeline `Outline` reuses immutable `ChartStrokeStyle`, including alpha, width and dash capture. Null retains the ordinary dashed native outline; an empty dash sequence selects solid paint. `ShowEvolutionLinks` joins existing children in increasing evolution order while retaining authored child order. The identified `Component(id, label, evolution)` overload makes that real child a dependency/evolution endpoint; the existing two-argument overload remains anonymous. Both child and component label offsets use logical native pixels.
 
 `StageBoundaries` captures strictly increasing normalized stage right edges matching the current stage labels. Null restores the incumbent quarter grid. The Mermaid adapter maps complete source `@` boundaries and dual stage labels through this owner; omitted or partial boundaries use the pinned grammar's equal stage distribution. Source pipelines opt into solid outlines and internal evolution rails. Components keep their authored map coordinates; native pipeline parent and sourcing glyph geometry intentionally differs from upstream rendering.
 

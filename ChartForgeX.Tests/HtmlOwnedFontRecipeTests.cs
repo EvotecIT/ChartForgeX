@@ -11,7 +11,7 @@ public sealed class HtmlOwnedFontRecipeTests {
     [InlineData("compact",ThemeMode.Light)] [InlineData("compact",ThemeMode.Dark)]
     public void CompiledRecipeAndOrdinaryConsumerUseTheSameNativeModelAndHtmlTextPolicy(string variant,ThemeMode mode) {
         var chart=HtmlOwnedFontRecipe.Create(variant,mode,BrowserProofFonts.Family);var prepared=chart.Prepare(VisualExportRequest.ForChart(chart).Context);var png=prepared.ToPng();
-        var html=chart.ToInteractiveHtmlPage(options=>options.TextPresentation=HtmlChartTextPresentation.Automatic);
+        var html=chart.ToInteractiveHtml(options=>options.TextPresentation=HtmlChartTextPresentation.Automatic);
         var source=ExampleRecipeSource.EmitHtmlOwnedFonts(variant,mode,galleryTypography:true);
         HtmlOwnedFontDeliveryTests.Save("recipe-"+variant+"-"+mode+".html",html);HtmlOwnedFontDeliveryTests.Save("recipe-"+variant+"-"+mode+".cs",source);
         Assert.Contains("data-cfx-font-root=",html,StringComparison.Ordinal);Assert.Contains("HtmlChartTextPresentation.Automatic",source,StringComparison.Ordinal);

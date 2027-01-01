@@ -39,12 +39,13 @@ internal static class ChartMath {
 
     /// <summary>
     /// Returns the divisor that keeps sums and squares of the values finite and above zero: 1 for ordinary numbers,
-    /// so they are calculated as they are, otherwise the largest magnitude.
+    /// so they are calculated as they are, otherwise a power of two near the largest magnitude, which keeps every digit.
     /// </summary>
     internal static double ComputationScale(IEnumerable<double> values) {
         var largest = 0d;
         foreach (var value in values) largest = Math.Max(largest, Math.Abs(value));
-        return largest == 0 || largest >= 1e-100 && largest <= 1e100 ? 1 : largest;
+        return largest == 0 || largest >= 1e-100 && largest <= 1e100 ? 1
+            : Math.Pow(2, Math.Max(-1022, Math.Min(1023, Math.Floor(Math.Log(largest, 2)))));
     }
 
     internal static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

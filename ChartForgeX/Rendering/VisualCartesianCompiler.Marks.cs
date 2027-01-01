@@ -165,6 +165,9 @@ internal static partial class VisualCartesianCompiler {
         var width = layout.Width;
         var offset = layout.Offset;
         var labelStyle = SeriesLabelStyle(chart, context, series, colors);
+        var axis = ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
+        var style = chart.Options.Bars.ResolvePreparedVisualStyle();
+        var plain = PlainBars.Create(chart, context, builder, stacks, index, colors, width, obstacles, horizontal: false);
         for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
             var point = series.RenderPoints[pointIndex];
             var stack = stacks.Point(index, pointIndex);
@@ -176,10 +179,10 @@ internal static partial class VisualCartesianCompiler {
                 left = histogramLeft;
                 barWidth = histogramWidth;
             }
-            var axis = ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis);
             var direction = MappedBarDirection(axis, stack.Value, baseY, y);
             var bounds = series.IsHistogramDensity ? new ChartRect(left, Math.Min(y, baseY), barWidth, Math.Abs(baseY - y))
-                : VerticalBarBounds(chart.Options.Bars.ResolvePreparedVisualStyle(), left, barWidth, baseY, y, direction);
+                : VerticalBarBounds(style, left, barWidth, baseY, y, direction);
+            if (plain?.TryAdd(pointIndex, bounds) == true) continue;
             var resolvedLabel = ((CartesianLabels)labels).PointLabel(chart, series, pointIndex, labelStyle);
             using (PointGroup(builder, series, index, pointIndex, bounds, resolvedLabel, chart.Options.Labels, stack)) {
                 if (series.IsHistogramDensity) DrawDensityHistogramSurface(chart, context, builder, series, index, pointIndex, bounds, colors);
@@ -190,6 +193,7 @@ internal static partial class VisualCartesianCompiler {
             obstacles.Add(new LabelObstacle(PointId(index, pointIndex), bounds));
             AddLabel(chart, context, series, index, pointIndex, new ChartPoint(left + barWidth / 2, y), bounds, resolvedLabel, labels, barDirection: direction);
         }
+        plain?.Flush();
     }
 
     private static (double Width, double Offset, double CaptionWidth) ResolveBarLayout(Chart chart, VisualRenderContext context, ChartRect plot, ChartBarCoordinateMap coordinates, ChartMapper map, ChartStackLayout stacks, int index) {
@@ -210,16 +214,14 @@ internal static partial class VisualCartesianCompiler {
         if (markers.Enabled.HasValue) return markers.Enabled.Value;
         if (series.Kind == ChartSeriesKind.Scatter) return true;
         if (chart.Options.IsSparkline) return false;
+        if (VisualMarkerScene.ShowsLineMarkers(chart, markers)) return true;
         // Design rule 5: no lone dot on the last point unless that point carries a label. A point the author singled out
         // (its own colour or label) is an emphasis and keeps its marker.
         if (!chart.Options.Lines.MarkerMode.HasValue && (pointIndex < series.PointColors.Count && series.PointColors[pointIndex].HasValue
             || pointIndex < series.PreparedLabels.Count && series.PreparedLabels[pointIndex] != null)) return true;
         var mode = chart.Options.Lines.MarkerMode ?? (series.ShowDataLabels ?? chart.Options.DataLabels.Visible ?? false
             ? ChartLineMarkerMode.Last : ChartLineMarkerMode.None);
-        if (mode == ChartLineMarkerMode.None) return false;
-        if (mode == ChartLineMarkerMode.All) return true;
-        if (mode == ChartLineMarkerMode.Last) return pointIndex == series.RenderPoints.Count - 1;
-        return false;
+        return mode == ChartLineMarkerMode.Last && pointIndex == series.RenderPoints.Count - 1;
     }
 
     private static TextStyle SeriesLabelStyle(Chart chart, VisualRenderContext context, ChartSeries series, VisualThemeColors colors) =>

@@ -3,17 +3,22 @@
   const automaticSharedKinds = new Set(['line', 'stepline', 'area', 'steparea', 'stackedarea', 'bar', 'horizontalbar', 'lollipop', 'slope', 'trendline', 'radar']);
   const sharedXObservation = (data) => sharedXSeriesKinds.has((data.cfxKind || '').toLowerCase()) && !data.cfxDerived;
   const sharedXValue = (data) => (data.cfxKind || '').toLowerCase() === 'differencearea' ? data.cfxFirst : data.cfxY ?? data.cfxValue;
+  // The native stack layout names a position that the printed X alone does not: 0.3 beside 0.1 + 0.2, or a repeated X.
+  const stackPosition = data => data.cfxStackPosition === undefined ? data.cfxX : '#' + data.cfxStackPosition;
+  // Members of one stack group share a readout where they share a stack; other observations need the same X.
+  const sharesXPosition = (a, b) => a.cfxStackGroup !== undefined && a.cfxStackGroup === b.cfxStackGroup
+    ? stackPosition(a) === stackPosition(b) : Number(a.cfxX) === Number(b.cfxX);
   const renderSharedXTip = (tip, node, root) => {
     const data = node.dataset || {};
     const svg = node.closest('svg');
     if (!svg || !sharedXObservation(data) || !tooltipNumber(data.cfxX) || !tooltipNumber(sharedXValue(data))) return false;
     const points = new Map();
-    const x = Number(data.cfxX), styles = new Map();
+    const styles = new Map();
     const addObservation = (point) => {
       const candidate = point.dataset;
 
       if (candidate.cfxTooltipText === '' || !sharedXObservation(candidate) || !tooltipNumber(candidate.cfxX) || !tooltipNumber(sharedXValue(candidate))
-        || Number(candidate.cfxX) !== x || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
+        || !sharesXPosition(candidate, data) || points.has(candidate.cfxSeries) || !isInteractiveTarget(point)
         || point.closest('.cfx-series-muted,[data-cfx-role="legend-item"]')) return;
       const paint = pointerTargetPaint(point, styles);
       if (!paint) return;
@@ -25,8 +30,10 @@
     };
 
     addObservation(node);
-    // Only observations at the same x can join the readout; the chart model groups them by x once.
-    (modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => [Number(point.dataset.cfxX)])).get(x) || []).forEach(addObservation);
+    // Only observations at the same x or stack position can join the readout; the chart model groups them by both once.
+    const places = data => data.cfxStackPosition === undefined ? [Number(data.cfxX)] : [Number(data.cfxX), stackPosition(data)];
+    const groups = modelled(root, 'sharedX', () => modelGroups(Array.from(svg.querySelectorAll('[data-cfx-point][data-cfx-series][data-cfx-x]')), point => places(point.dataset)));
+    places(data).forEach(place => (groups.get(place) || []).forEach(addObservation));
     const priority = { danger: 5, warning: 4, info: 3, none: 2, neutral: 1, quiet: 0, success: 0 };
     const stacked = data.cfxStackTotal !== undefined;
     const rows = Array.from(points.values()).sort((a, b) => {

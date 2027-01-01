@@ -39,12 +39,13 @@ internal static class ChartContentFit {
         var source = context.Frame;
         var type = context.Theme.Typography;
         var entries = VisualChartCompiler.LegendEntries(family, chart, colors);
+        var titleAlignment = chart.Options.TitleAlignment ?? context.Theme.TitleAlignment;
         var frame = new VisualFrame(source.Title ?? chart.Title, source.Subtitle ?? chart.Subtitle,
             source.HasExplicitLegend ? source.ShowLegend : ChartLegendVisibility.ForPreparedContent(chart, entries.Count),
             source.HasExplicitLegendPosition ? source.LegendPosition : chart.Options.Legend.Position,
             source.ShowSurface, source.TransparentBackground,
-            Chart.ResolveFrameTextStyle(context, source.TitleStyle, chart.Options.TitleStyle, type.TitleSize, colors.Foreground, 700),
-            Chart.ResolveFrameTextStyle(context, source.SubtitleStyle, chart.Options.SubtitleStyle, type.SubtitleSize, colors.MutedForeground, 400),
+            Chart.ResolveFrameTextStyle(context, source.TitleStyle, chart.Options.TitleStyle, type.TitleSize, colors.Foreground, 700, titleAlignment),
+            Chart.ResolveFrameTextStyle(context, source.SubtitleStyle, chart.Options.SubtitleStyle, type.SubtitleSize, colors.MutedForeground, 400, titleAlignment),
             Chart.ResolveFrameTextStyle(context, source.LegendStyle, chart.Options.LegendStyle, type.LegendSize, colors.Foreground, 400),
             source.LegendMaximumRows, source.LegendMaximumHeightFraction, source.ShowCard, source.LegendTitle);
         var probeContext = new VisualRenderContext(context.Layout, context.Theme, context.ThemeMode, frame, context.Font);

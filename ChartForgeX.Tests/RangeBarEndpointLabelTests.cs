@@ -33,7 +33,7 @@ public sealed class RangeBarEndpointLabelTests {
     public void CapturedCallbacksKeepAuthoredOrderPointHeadingsAndDetachedExports(bool visible) {
         var chart = Fixture().DataLabels(visible);
         chart.Series[0].PointLabel(0, "Promised <&> delivery");
-        chart.AddRangeBar("Reserve", new[] { new ChartInterval(1, 5, 5) });
+        chart.RangeBar("Reserve", new[] { new ChartInterval(1, 5, 5) });
         var calls = new List<ChartRangeBarEndpointLabelContext>(); var numericCalls = 0;
         chart.FormatValuesBy(value => { numericCalls++; return value.ToString("0.0", CultureInfo.GetCultureInfo("pl-PL")); });
         chart.RangeBar(options => options.EndpointLabelFormatter = context => {
@@ -175,7 +175,7 @@ public sealed class RangeBarEndpointLabelTests {
         var chart = Fixture(); chart.Series[1].ValueAxis = ChartAxisSide.Secondary;
         chart.Series[1].UpdateInterval(0, new ChartInterval(1, 900, 100));
         chart.Options.SecondaryYAxis.Bounds(0, 1000).LabelBy(_ => "Axis-only");
-        chart.AddLine("Scalar", new[] { new ChartPoint(.25, 5), new ChartPoint(1.75, 5) });
+        chart.Line("Scalar", new[] { new ChartPoint(.25, 5), new ChartPoint(1.75, 5) });
         chart.Series[2].PointLabel(0, "Scalar label").PointLabel(1, "Scalar label");
         var prepared = Prepare(chart); var point = Points(prepared).Single(group => group.Metadata["data-cfx-series"] == "1");
         Assert.Equal("secondary", point.Metadata["data-cfx-axis"]);
@@ -240,10 +240,10 @@ public sealed class RangeBarEndpointLabelTests {
     }
 
     internal static Chart Fixture(bool horizontal = false) {
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Legend(false).Axes(false).DataLabels()
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Legend(false).Axes(false).DataLabels()
             .XLabels("Express").Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("expected"), "Expected", new[] { new ChartInterval(1, 30, -10) }))
-            .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("observed"), "Observed", new[] { new ChartInterval(1, 20, 0) }))
+            .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("expected"), "Expected", new[] { new ChartInterval(1, 30, -10) }))
+            .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("observed"), "Observed", new[] { new ChartInterval(1, 20, 0) }))
             .RangeBar(options => {
                 options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
                 options.LabelContent = ChartRangeBarLabelContent.Endpoints;

@@ -58,7 +58,7 @@ public sealed class CapturedTimeProjectionPrecisionTests {
     public void PhysicalTimeValueAxesCapturePreciseScalarFactsAndProjectionBounds(bool horizontal, bool secondary) {
         var first = ChartDateTime.ToOADate(First);
         var last = ChartDateTime.ToOADate(First.AddSeconds(10));
-        var chart = Chart.Create().Size(900, 360).AddLine("Readings", new[] { new ChartPoint(1, first), new ChartPoint(2, last) });
+        var chart = new Chart().Size(900, 360).Line("Readings", new[] { new ChartPoint(1, first), new ChartPoint(2, last) });
         chart.Options.Lines.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         var valueAxis = horizontal ? chart.Options.XAxis : secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
         var categoryAxis = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
@@ -83,9 +83,9 @@ public sealed class CapturedTimeProjectionPrecisionTests {
     [Fact]
     public void StackedTimeValueFactsCaptureTheVisibleStackEndpoint() {
         var first = ChartDateTime.ToOADate(First);
-        var chart = Chart.Create().Size(900, 360).Bars(b => b.Stacked()).XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(first - 1, first + 1))
-            .AddBar("Base", new[] { new ChartPoint(1, first) })
-            .AddBar("Elapsed", new[] { new ChartPoint(1, 1d / 86400) });
+        var chart = new Chart().Size(900, 360).Bars(b => b.Stacked()).XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(first - 1, first + 1))
+            .Bar("Base", new[] { new ChartPoint(1, first) })
+            .Bar("Elapsed", new[] { new ChartPoint(1, 1d / 86400) });
         chart.Options.YAxis.TimeScale();
         var point = Marks(chart.ToSvg()).Single(mark => (string?)mark.Attribute("data-cfx-series") == "1");
         Assert.Equal(First.AddSeconds(1).ToString("O"), point.Attribute("data-cfx-value-instant")!.Value);
@@ -97,7 +97,7 @@ public sealed class CapturedTimeProjectionPrecisionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LegacyCrossEpochTimeDomainsKeepTicksBoundsAndFactsNumeric(bool horizontal) {
-        var chart = Chart.Create().Size(900, 360).AddLine("Legacy", new[] { new ChartPoint(-1, -1), new ChartPoint(1, 1) });
+        var chart = new Chart().Size(900, 360).Line("Legacy", new[] { new ChartPoint(-1, -1), new ChartPoint(1, 1) });
         chart.Options.Lines.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         chart.Options.XAxis.TimeScale().Bounds(-2, 2);
         chart.Options.YAxis.TimeScale().Bounds(-2, 2);
@@ -127,7 +127,7 @@ public sealed class CapturedTimeProjectionPrecisionTests {
     }
 
     private static Chart CategoryTimeChart(bool horizontal) {
-        var chart = Chart.Create().Size(900, 360).AddLine("Readings", new[] { new ChartPoint(First, 1), new ChartPoint(First.AddSeconds(10), 2) });
+        var chart = new Chart().Size(900, 360).Line("Readings", new[] { new ChartPoint(First, 1), new ChartPoint(First.AddSeconds(10), 2) });
         chart.Options.Lines.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical;
         var category = horizontal ? chart.Options.YAxis : chart.Options.XAxis;
         var value = horizontal ? chart.Options.XAxis : chart.Options.YAxis;

@@ -18,7 +18,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var start = new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc); var end = start.AddDays(10);
         var chart = LinkedSchedule(kind, start, end);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush); options.Interaction.BrushAxis = ChartBrushAxis.X;
         }), 820, 600);
         var page = session.Page;
@@ -78,7 +78,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var end = DateTimeOffset.Parse(instant).UtcDateTime;
         var chart = LinkedSchedule(ChartSeriesKind.StateTimeline, end.AddDays(-1), end);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Fit), 820, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Fit), 820, 600);
         var page = session.Page;
         await BindLinkedEventsAsync(page);
         var result = await page.EvaluateAsync<JsonElement>("""
@@ -92,13 +92,13 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     }
 
     private static Chart LinkedSchedule(ChartSeriesKind kind, DateTime start, DateTime end) {
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale().Bounds(start.ToOADate(), end.ToOADate()));
-        if (kind == ChartSeriesKind.Timeline) chart.AddTimelineItem("Task", start, end);
-        else if (kind == ChartSeriesKind.Gantt) chart.AddGanttTask("Task", start, end, .5);
+        var chart = new Chart().Size(640, 360).XAxis(x => x.TimeScale().Bounds(start.ToOADate(), end.ToOADate()));
+        if (kind == ChartSeriesKind.Timeline) chart.TimelineItem("Task", start, end);
+        else if (kind == ChartSeriesKind.Gantt) chart.GanttTask("Task", start, end, .5);
         else {
             chart.StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromRgb(13, 148, 136)));
-            if (kind == ChartSeriesKind.StateTimeline) chart.AddStateTimelineLane("Task", new[] { new ChartStateTimelineSegment(start, end, "up") });
-            else chart.AddGanttLane("Task", new[] { new ChartGanttLaneItem(start, end, "up") });
+            if (kind == ChartSeriesKind.StateTimeline) chart.StateTimelineLane("Task", new[] { new ChartStateTimelineSegment(start, end, "up") });
+            else chart.GanttLane("Task", new[] { new ChartGanttLaneItem(start, end, "up") });
         }
         return chart;
     }

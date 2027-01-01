@@ -13,7 +13,7 @@ public sealed class WordCloudLayoutTests {
             "Response", "Operations", "Platform", "Telemetry", "Analytics", "Discovery", "Inventory", "Deployment", "Configuration",
             "Patching", "Replication", "Directory", "Database", "Compute", "Virtualization", "Containers", "Resilience", "Governance" };
         // The default orientation is horizontal; slight automatic tilts read as accidental.
-        var chart = Chart.Create().AddWordCloud("Topics", terms.Select((term, index) => new ChartWordCloudItem(term, 100 - index * 2)));
+        var chart = new Chart().WordCloud("Topics", terms.Select((term, index) => new ChartWordCloudItem(term, 100 - index * 2)));
         var plot = new ChartRect(0, 0, 752, 350);
         var placed = ChartWordCloudLayout.Compute(chart, plot);
         Assert.Equal(36, placed.Count);

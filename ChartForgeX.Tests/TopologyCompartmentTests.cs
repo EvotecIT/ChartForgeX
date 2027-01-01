@@ -9,12 +9,12 @@ namespace ChartForgeX.Tests;
 public sealed class TopologyCompartmentTests {
     [Fact]
     public void NativeCompartmentsPreserveIdentityAndSnapshotPresentationWithoutDuplicateSurfaces() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 500)).LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoGroup("work", "Work")
-            .AddAutoGroup("first", "First")
-            .AddAutoGroup("second", "Second")
-            .AddAutoNode("a", "First operation", groupId: "first")
-            .AddAutoNode("b", "Second operation", groupId: "second");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(800, 500)).LayoutMode(TopologyLayoutMode.Layered)
+            .Group("work", "Work")
+            .Group("first", "First")
+            .Group("second", "Second")
+            .Node("a", "First operation", n => n.GroupId("first"))
+            .Node("b", "Second operation", n => n.GroupId("second"));
         foreach (var group in chart.Groups.Where(group => group.Id != "work")) {
             group.ParentGroupId = "work";
             group.Presentation = TopologyGroupPresentation.Compartment;
@@ -40,13 +40,13 @@ public sealed class TopologyCompartmentTests {
 
     [Fact]
     public void CompartmentParentsAndMembershipHaveExplicitNativeValidation() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400))
-            .AddGroup("outside", "Outside", 0, 0, 300, 200)
-            .AddGroup("part", "Part", 20, 30, 200, 140);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400))
+            .Group("outside", "Outside", 0, 0, 300, 200)
+            .Group("part", "Part", 20, 30, 200, 140);
         chart.Groups[1].Presentation = TopologyGroupPresentation.Compartment;
         Assert.Contains(new TopologyChartValidator().Validate(chart).Errors, issue => issue.Code == "compartment-parent");
         chart.Groups[1].ParentGroupId = "outside";
-        chart.AddNode("a", "Unpartitioned node", 50, 70, groupId: "outside");
+        chart.Node("a", "Unpartitioned node", 50, 70, n => n.GroupId("outside"));
         Assert.Contains(new TopologyChartValidator().Validate(chart).Errors, issue => issue.Code == "compartment-membership");
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Groups[1].Presentation = (TopologyGroupPresentation)99);
     }

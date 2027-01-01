@@ -14,9 +14,9 @@ public sealed class TopologyRegionPreparedFontTests {
         try {
             FontRegistry.Register(primary, OpenTypeTestFonts.NameKeyed(includePrivateUse: false));
             FontRegistry.Register(fallback, OpenTypeTestFonts.NameKeyed());
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(860, 500, 20)).LayoutMode(TopologyLayoutMode.Regions)
+            var chart = new TopologyChart().Viewport(new TopologyViewport(860, 500, 20)).LayoutMode(TopologyLayoutMode.Regions)
                 .Theme(VisualTheme.Graphite().WithFontFamily(primary + ", " + fallback))
-                .AddAutoGroup("r", "HOx").AddAutoNode("a", "H\uEFFF", groupId: "r").AddAutoNode("b", "HO", groupId: "r").AddEdge("link", "a", "b", "HOx");
+                .Group("r", "HOx").Node("a", "H\uEFFF", n => n.GroupId("r")).Node("b", "HO", n => n.GroupId("r")).Edge("link", "a", "b", "HOx");
             var prepared = chart.Prepare(); var svg = prepared.ToSvg(); var png = prepared.ToPng();
             var text = prepared.Visual.Scene.Nodes.OfType<VisualSceneText>().Single(node => node.Text.Lines.Count == 1 && node.Text.Lines[0].Text == "H\uEFFF").Text;
             var roots = text.Lines[0].Glyphs.Select(glyph => glyph.Face.Root).ToArray();

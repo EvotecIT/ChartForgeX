@@ -42,7 +42,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(1)]
     [InlineData(2)]
     public void CardStatusBarSpansTheLogicalCardAtEveryOutputScale(int scale) {
-        var card = MetricCard.Create().Size(460, 200).ShowCard().Metric("CPU", "38")
+        var card = new MetricCard().Size(460, 200).ShowCard().Metric("CPU", "38")
             .Tone(Tone.Warning).RasterScale(scale);
         var image = card.RenderRgba();
         var svg = XDocument.Parse(card.ToSvg());
@@ -55,8 +55,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void ZeroPaddingListKeepsItsTextWithoutLeaderLines() {
-        var list = ChartList.Create().Size(330, 140).Padding(0).ShowCard(false)
-            .AddCheckItem("Backups verified", true, "02:10").AddCheckItem("DR test", false, "due 30 Oct");
+        var list = new ChartList().Size(330, 140).Padding(0).ShowCard(false)
+            .CheckItem("Backups verified", true, "02:10").CheckItem("DR test", false, "due 30 Oct");
         var svg = XDocument.Parse(list.ToSvg());
         Assert.Contains(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value == "Backups verified");
         Assert.DoesNotContain(svg.Descendants(), e => Role(e).Contains("leader"));
@@ -86,12 +86,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyLayoutDirection.TopToBottom)]
     [InlineData(TopologyLayoutDirection.BottomToTop)]
     public void LayeredAutomaticGroupsHaveSeparateShells(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(680, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddAutoGroup("edge", "Edge").AddAutoGroup("core", "Core")
-            .AddAutoNode("gw", "Gateway", TopologyNodeKind.Network, groupId: "edge")
-            .AddAutoNode("api", "API", TopologyNodeKind.Service, groupId: "core")
-            .AddAutoNode("db", "Database", TopologyNodeKind.Database, groupId: "core")
-            .AddEdge("a", "gw", "api").AddEdge("b", "api", "db");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(680, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("edge", "Edge").Group("core", "Core")
+            .Node("gw", "Gateway", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Network).GroupId("edge"))
+            .Node("api", "API", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).GroupId("core"))
+            .Node("db", "Database", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).GroupId("core"))
+            .Edge("a", "gw", "api").Edge("b", "api", "db");
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var a = prepared.Groups[0]; var b = prepared.Groups[1];
         var nodesById = prepared.Nodes.ToDictionary(n => n.Id);
@@ -108,8 +108,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void CardHeadingUsesSpaceAboveItsGlyph() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(300, 180)).Legend((TopologyLegend?)null)
-            .AddNode("paw", "PAW-ADM-03", 40, 40, TopologyNodeKind.Network);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(300, 180)).Legend((TopologyLegend?)null)
+            .Node("paw", "PAW-ADM-03", 40, 40, n => n.Kind(TopologyNodeKind.Network));
         var svg = XDocument.Parse(chart.ToSvg());
         Assert.Contains(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value == "PAW-ADM-03");
     }
@@ -120,8 +120,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
         XElement[] Texts(double size) {
             var theme = VisualTheme.Graphite().WithTypography(new VisualTypography(dataLabelSize: size));
             IVisualBlock block = kind == "table"
-                ? ChartTable.Create().Theme(theme).Size(400, 300).Columns("Name").AddRow("First").AddRow("Second")
-                : ChartList.Create().Theme(theme).Size(400, 300).AddItem("First").AddItem("Second");
+                ? new ChartTable().Theme(theme).Size(400, 300).Columns("Name").Row("First").Row("Second")
+                : new ChartList().Theme(theme).Size(400, 300).Item("First").Item("Second");
             return XDocument.Parse(block.ToSvg()).Descendants().Where(e => e.Name.LocalName == "text" && (e.Value == "First" || e.Value == "Second")).ToArray();
         }
         var small = Texts(12); var large = Texts(24);
@@ -134,7 +134,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
     public void TableBadgeTypographyAndBoundsFollowThemeBodyScale() {
         (XElement Surface, XElement Text) Render(double dataLabelSize) {
             var theme = VisualTheme.Graphite().WithTypography(new VisualTypography(dataLabelSize: dataLabelSize));
-            var table = ChartTable.Create().Theme(theme).Size(420, 240).Columns("State").AddRow("placeholder");
+            var table = new ChartTable().Theme(theme).Size(420, 240).Columns("State").Row("placeholder");
             table.UpdateRow(0, row => row.Cells[0].Badge("Verified", Tone.Success));
             var nodes = XDocument.Parse(table.ToSvg()).Descendants().ToArray();
             return (nodes.Single(element => Role(element) == "visual-badge"),
@@ -150,7 +150,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void MetricBadgeClearsInlineHistoryAndUsesThemeInk() {
-        var card = MetricCard.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(330, 150).Padding(0)
+        var card = new MetricCard().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(330, 150).Padding(0)
             .Metric("CPU", "38").Symbol("CPU").MiniSparkline(new[] { 12d, 24, 18, 38 });
         var nodes = XDocument.Parse(card.ToSvg()).Descendants().ToArray();
         var badge = nodes.Single(e => Role(e) == "metric-symbol-badge");
@@ -165,7 +165,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(1)]
     [InlineData(2)]
     public void MetricRoundBadgeStaysInsideCardPaddingAtEveryOutputScale(int scale) {
-        var card = MetricCard.Create().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(330, 150)
+        var card = new MetricCard().Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(330, 150)
             .ShowCard().Padding(0).Metric("CPU", "38").Symbol("CPU").RasterScale(scale);
         var nodes = XDocument.Parse(card.ToSvg()).Descendants().ToArray();
         var badge = nodes.Single(e => Role(e) == "metric-symbol-badge");
@@ -194,9 +194,9 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(1)]
     [InlineData(2)]
     public void FitContentToViewportExpandsSmallTopologyAndKeepsOutputScale(int scale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1300, 560)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("gateway", "Gateway", 30, 40, width: 90, height: 52).AddNode("identity", "Identity service", 180, 40, width: 90, height: 52)
-            .AddEdge("request", "gateway", "identity", "HTTPS");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1300, 560)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("gateway", "Gateway", 30, 40, n => n.Width(90).Height(52)).Node("identity", "Identity service", 180, 40, n => n.Width(90).Height(52))
+            .Edge("request", "gateway", "identity", "HTTPS");
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeTitle = false, IncludeLegend = false, RasterSupersampling = scale };
         var original = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false }));
         var fitted = XDocument.Parse(chart.ToSvg(options));
@@ -213,10 +213,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FitContentScalesFixedCardsWithoutChangingTheirRelativeDimensions() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 400)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("short", "A", 40, 60, width: 90, height: 52)
-            .AddNode("long", "A long service label that needs wrapping", 210, 60, width: 90, height: 52)
-            .AddEdge("link", "short", "long");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 400)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("short", "A", 40, 60, n => n.Width(90).Height(52))
+            .Node("long", "A long service label that needs wrapping", 210, 60, n => n.Width(90).Height(52))
+            .Edge("link", "short", "long");
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false }));
         var widths = svg.Descendants().Where(element => Role(element) == "topology-node-surface")
             .Select(element => N(element, "width")).ToArray();
@@ -227,12 +227,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void HubAndSpokeContentUsesAvailablePanelSizeWhenFittingIsEnabled() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1300, 560)).LayoutMode(TopologyLayoutMode.HubAndSpoke)
-            .AddAutoNode("site", "AMS-HQ", TopologyNodeKind.Hub)
-            .AddAutoNode("dc", "DC01", TopologyNodeKind.Server)
-            .AddAutoNode("branch", "Branch office", TopologyNodeKind.Server)
-            .AddAutoNode("wan", "WAN edge", TopologyNodeKind.Network)
-            .AddEdge("site-dc", "site", "dc").AddEdge("site-branch", "site", "branch").AddEdge("site-wan", "site", "wan");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1300, 560)).LayoutMode(TopologyLayoutMode.HubAndSpoke)
+            .Node("site", "AMS-HQ", n => n.Kind(TopologyNodeKind.Hub))
+            .Node("dc", "DC01", n => n.Kind(TopologyNodeKind.Server))
+            .Node("branch", "Branch office", n => n.Kind(TopologyNodeKind.Server))
+            .Node("wan", "WAN edge", n => n.Kind(TopologyNodeKind.Network))
+            .Edge("site-dc", "site", "dc").Edge("site-branch", "site", "branch").Edge("site-wan", "site", "wan");
         var fixedSvg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false }));
         var fittedOptions = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         var fittedSvg = XDocument.Parse(chart.ToSvg(fittedOptions));
@@ -253,13 +253,13 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FitContentToViewportKeepsLongTopologyCardCaptionsWhole() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 260)).LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoGroup("site-a", "Primary authentication and directory services")
-            .AddAutoGroup("site-b", "Secondary recovery services")
-            .AddAutoNode("dc1", "DC01", groupId: "site-a")
-            .AddAutoNode("dns1", "DNS and catalog", groupId: "site-a")
-            .AddAutoNode("dc2", "DC02", groupId: "site-b")
-            .AddAutoNode("backup", "Recovery coordinator", groupId: "site-b");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 260)).LayoutMode(TopologyLayoutMode.GroupGrid)
+            .Group("site-a", "Primary authentication and directory services")
+            .Group("site-b", "Secondary recovery services")
+            .Node("dc1", "DC01", n => n.GroupId("site-a"))
+            .Node("dns1", "DNS and catalog", n => n.GroupId("site-a"))
+            .Node("dc2", "DC02", n => n.GroupId("site-b"))
+            .Node("backup", "Recovery coordinator", n => n.GroupId("site-b"));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         var svg = XDocument.Parse(chart.ToSvg(options));
         var labels = svg.Descendants().Where(element => Role(element) == "topology-node-label")
@@ -328,12 +328,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void CardLabelPaintPreservesHostColorVariablesAndHighlightDimming() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1120, 260)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("card", "Card label", 20, 60, width: 150, height: 70)
-            .AddNode("shape", "Shape label", 230, 60, width: 150, height: 70)
-            .AddNode("icon", "Icon label", 440, 60, width: 150, height: 70)
-            .AddNode("tile", "Tile label", 650, 60, width: 150, height: 70)
-            .AddNode("diagram", "Diagram label", 860, 60, width: 150, height: 70);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1120, 260)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("card", "Card label", 20, 60, n => n.Width(150).Height(70))
+            .Node("shape", "Shape label", 230, 60, n => n.Width(150).Height(70))
+            .Node("icon", "Icon label", 440, 60, n => n.Width(150).Height(70))
+            .Node("tile", "Tile label", 650, 60, n => n.Width(150).Height(70))
+            .Node("diagram", "Diagram label", 860, 60, n => n.Width(150).Height(70));
         chart.Nodes[1].Shape = TopologyNodeShape.Diamond;
         chart.Nodes[2].DisplayMode = TopologyNodeDisplayMode.Icon;
         chart.Nodes[3].DisplayMode = TopologyNodeDisplayMode.Tile;
@@ -376,12 +376,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyNodeDisplayMode.Tile)]
     [InlineData(TopologyNodeDisplayMode.Icon)]
     public void FitContentKeepsExternalNodeCaptionsInsideTheViewport(TopologyNodeDisplayMode mode) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(520, 150)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(520, 150)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.TopToBottom)
-            .AddAutoNode("one", "Primary directory controller")
-            .AddAutoNode("two", "Secondary directory controller")
-            .AddAutoNode("three", "Recovery services controller")
-            .AddEdge("first", "one", "two").AddEdge("second", "two", "three");
+            .Node("one", "Primary directory controller")
+            .Node("two", "Secondary directory controller")
+            .Node("three", "Recovery services controller")
+            .Edge("first", "one", "two").Edge("second", "two", "three");
         foreach (var node in chart.Nodes) node.DisplayMode = mode;
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, IncludeIconLabels = true }));
         var clipId = svg.Descendants().Single(element => element.Name.LocalName == "clipPath").Attribute("id")!.Value;
@@ -398,8 +398,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void EnclosedShapeCaptionsKeepTheirMeasuredMultilineLayout() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(320, 220))
-            .AddAutoNode("decision", "Review service health before changing production traffic");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(320, 220))
+            .Node("decision", "Review service health before changing production traffic");
         chart.Nodes[0].Shape = TopologyNodeShape.Diamond;
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false, MaxNodeLabelLines = 3, WrapNodeLabels = true }));
         var lines = svg.Descendants().Where(element => Role(element) == "topology-node-label")
@@ -430,10 +430,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void GroupGridKeepsEveryGroupShellSeparateInWideShortViewports() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 180)).LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoGroup("one", "One").AddAutoGroup("two", "Two").AddAutoGroup("three", "Three").AddAutoGroup("four", "Four")
-            .AddAutoNode("a", "A", groupId: "one").AddAutoNode("b", "B", groupId: "two")
-            .AddAutoNode("c", "C", groupId: "three").AddAutoNode("d", "D", groupId: "four");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 180)).LayoutMode(TopologyLayoutMode.GroupGrid)
+            .Group("one", "One").Group("two", "Two").Group("three", "Three").Group("four", "Four")
+            .Node("a", "A", n => n.GroupId("one")).Node("b", "B", n => n.GroupId("two"))
+            .Node("c", "C", n => n.GroupId("three")).Node("d", "D", n => n.GroupId("four"));
         var groups = TopologyLayoutEngine.Prepare(chart).Groups;
 
         for (var first = 0; first < groups.Count; first++) for (var second = first + 1; second < groups.Count; second++) {
@@ -445,12 +445,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [Fact]
     public void InfoStatusUsesThemeInfoAndListMarkersUseOnePaletteColor() {
         var theme = VisualTheme.Graphite().WithPalette(ChartColor.FromRgb(210, 30, 45), ChartColor.FromRgb(20, 170, 90), ChartColor.FromRgb(40, 90, 220));
-        var status = MetricCard.Create().Theme(theme).Size(260, 120).Tone(Tone.Info).Metric("Replication", "Pending");
+        var status = new MetricCard().Theme(theme).Size(260, 120).Tone(Tone.Info).Metric("Replication", "Pending");
         var statusBar = XDocument.Parse(status.ToSvg()).Descendants().Single(e => Role(e) == "metric-status-bar");
         Assert.Equal(theme.Resolve(ThemeMode.Light).Info.ToCss(), (string?)statusBar.Attribute("fill"));
 
-        var list = ChartList.Create().Theme(theme).Size(360, 160)
-            .AddItem("First").AddItem("Second").AddItem("Third");
+        var list = new ChartList().Theme(theme).Size(360, 160)
+            .Item("First").Item("Second").Item("Third");
         var markers = XDocument.Parse(list.ToSvg()).Descendants().Where(e => Role(e) == "list-marker")
             .Select(e => (string?)e.Attribute("fill")).Where(color => color != null).Distinct().ToArray();
         Assert.Single(markers);
@@ -464,7 +464,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
     public void ListMarkersAndReservedWidthFollowThemeBodyTypography(VisualListMarker markerType, string geometryAttribute, double baselineGeometry) {
         static (double Geometry, double MarkerStroke, double CheckStroke, double TextGap) Render(double size, VisualListMarker markerType, string geometryAttribute) {
             var theme = VisualTheme.Graphite().WithTypography(new VisualTypography(dataLabelSize: size));
-            var list = ChartList.Create().Theme(theme).Size(360, 160).Marker(markerType).AddItem("First");
+            var list = new ChartList().Theme(theme).Size(360, 160).Marker(markerType).Item("First");
             var svg = XDocument.Parse(list.ToSvg());
             var marker = svg.Descendants().Single(element => Role(element) == "list-marker");
             var check = svg.Descendants().FirstOrDefault(element => Role(element) == "list-check");
@@ -485,8 +485,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void HorizontalBarsHonorPointColorsAndCategoryCaptions() {
-        var chart = Chart.Create().Size(520, 220).XLabels("Alpha", "Beta", "Gamma")
-            .AddHorizontalBar("Count", new[] { new ChartPoint(1, 26), new ChartPoint(2, 24), new ChartPoint(3, 19) });
+        var chart = new Chart().Size(520, 220).XLabels("Alpha", "Beta", "Gamma")
+            .HorizontalBar("Count", new[] { new ChartPoint(1, 26), new ChartPoint(2, 24), new ChartPoint(3, 19) });
         chart.Series[0].PointColor(0, ChartColor.FromRgb(255, 0, 0)).PointColor(1, ChartColor.FromRgb(0, 180, 0));
         var nodes = XDocument.Parse(chart.ToSvg()).Descendants().ToArray();
         Assert.Contains(nodes, e => e.Name.LocalName == "text" && e.Value == "Alpha");
@@ -498,7 +498,7 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void BulletHasThreeDistinctRangeBands() {
-        var chart = Chart.Create().Size(520, 200).AddBullet("Coverage", 72, 85);
+        var chart = new Chart().Size(520, 200).Bullet("Coverage", 72, 85);
         var ranges = XDocument.Parse(chart.ToSvg()).Descendants().Where(e => Role(e) == "bullet-range").ToArray();
         Assert.Equal(3, ranges.Length);
         Assert.Equal(3, ranges.Select(e => (string?)e.Attribute("fill")).Distinct().Count());
@@ -564,15 +564,15 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(false, false)]
     [InlineData(true, true)]
     public void TreemapDefaultCaptionsRespectExplicitVisibility(bool? visible, bool expected) {
-        var chart = Chart.Create().Size(520, 300).AddTreemap("Work", new[] { new ChartHierarchyItem("a", "Alpha", value: 3), new ChartHierarchyItem("b", "Beta", value: 2) });
+        var chart = new Chart().Size(520, 300).Treemap("Work", new[] { new ChartHierarchyItem("a", "Alpha", value: 3), new ChartHierarchyItem("b", "Beta", value: 2) });
         if (visible.HasValue) chart.DataLabels(visible.Value);
         var nodes = XDocument.Parse(chart.ToSvg()).Descendants();
         Assert.Equal(expected, nodes.Any(e => Role(e) == "treemap-label"));
     }
     [Fact]
     public void CloseBarValuesKeepTheirCaptionsCenteredOnTheirOwnMark() {
-        var chart = Chart.Create().Size(520, 220).DataLabels(true)
-            .AddBar("Count", new[] { new ChartPoint(1, 26), new ChartPoint(2, 24), new ChartPoint(3, 19) });
+        var chart = new Chart().Size(520, 220).DataLabels(true)
+            .Bar("Count", new[] { new ChartPoint(1, 26), new ChartPoint(2, 24), new ChartPoint(3, 19) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var marks = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(e => e.Role == "bar").OrderBy(e => e.Bounds.Left).ToArray();
         var captions = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(e => e.Text.Lines.Count == 1 && e.Text.Lines[0].Text is "26" or "24" or "19").OrderBy(e => e.X).ToArray();
@@ -581,9 +581,9 @@ public sealed partial class ConsumerRenderingRegressionTests {
     }
     [Fact]
     public void RadarCeilingCaptionDoesNotCoverItsFirstVertex() {
-        var chart = Chart.Create().Size(520, 320).XLabels("Mail auth", "DNSSEC", "TLS", "CT", "Policy", "Monitoring")
-            .AddRadar("Current", new[] { 78d, 62, 74, 80, 70, 66 }.Select((v, i) => new ChartPoint(i + 1, v)).ToArray())
-            .AddRadar("Target", Enumerable.Range(1, 6).Select(i => new ChartPoint(i, 80)).ToArray());
+        var chart = new Chart().Size(520, 320).XLabels("Mail auth", "DNSSEC", "TLS", "CT", "Policy", "Monitoring")
+            .Radar("Current", new[] { 78d, 62, 74, 80, 70, 66 }.Select((v, i) => new ChartPoint(i + 1, v)).ToArray())
+            .Radar("Target", Enumerable.Range(1, 6).Select(i => new ChartPoint(i, 80)).ToArray());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes.OfType<VisualSceneText>(), e => e.Role == "radar-ring-label" && e.Text.Lines.Count == 1 && e.Text.Lines[0].Text == "80");
         Assert.Equal(12, prepared.Regions.Count(e => e.Role == "radar-point"));
@@ -591,12 +591,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void GroupedLayeredEdgeBadgesStayOnTheirOwnRoutes() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(680, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("edge", "Edge").AddAutoGroup("core", "Core")
-            .AddAutoNode("gw", "Gateway", TopologyNodeKind.Network, groupId: "edge")
-            .AddAutoNode("api", "API", TopologyNodeKind.Service, groupId: "core")
-            .AddAutoNode("db", "Database", TopologyNodeKind.Database, groupId: "core")
-            .AddEdge("a", "gw", "api", "HTTPS").AddEdge("b", "api", "db", "SQL");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(680, 330)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Group("edge", "Edge").Group("core", "Core")
+            .Node("gw", "Gateway", n => n.Kind(TopologyNodeKind.Network).GroupId("edge"))
+            .Node("api", "API", n => n.Kind(TopologyNodeKind.Service).GroupId("core"))
+            .Node("db", "Database", n => n.Kind(TopologyNodeKind.Database).GroupId("core"))
+            .Edge("a", "gw", "api", "HTTPS").Edge("b", "api", "db", "SQL");
         var options = new TopologyRenderOptions { IncludeLegend = false };
         var prepared = TopologyLayoutEngine.Prepare(chart, options: options);
         var labels = TopologyRenderPrimitives.EdgeLabelLayouts(prepared, options);

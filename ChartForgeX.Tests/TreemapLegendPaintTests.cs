@@ -13,7 +13,7 @@ public sealed class TreemapLegendPaintTests {
         var red = ChartColor.FromRgb(255, 0, 0);
         var blue = ChartColor.FromRgb(0, 0, 255);
         var missing = ChartColor.FromRgb(13, 47, 81);
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).AddTreemap("Colors", new[] {
+        var chart = new Chart().Legend(l => l.ShowPoints()).Treemap("Colors", new[] {
             new ChartHierarchyItem("low", "Low", value: 4, colorValue: 0),
             new ChartHierarchyItem("explicit", "Explicit", value: 3, colorValue: 100),
             new ChartHierarchyItem("missing", "Missing", value: 2)
@@ -30,7 +30,7 @@ public sealed class TreemapLegendPaintTests {
         MatchingPaint(xml, "explicit", "--host-explicit");
         MatchingPaint(xml, "missing", "--host-missing");
 
-        var status = Chart.Create().Legend(l => l.ShowPoints()).Legend().AddTreemap("States", new[] {
+        var status = new Chart().Legend(l => l.ShowPoints()).Legend().Treemap("States", new[] {
             new ChartHierarchyItem("warning", "Warning", value: 1)
         });
         status.Series[0].NodeState("warning", ChartSeriesState.Warning);
@@ -44,7 +44,7 @@ public sealed class TreemapLegendPaintTests {
 
     [Fact]
     public void HierarchySeriesKeyRetainsItsCanonicalStatusPaint() {
-        var chart = Chart.Create().Legend().AddTreemap("Allocation", new[] {
+        var chart = new Chart().Legend().Treemap("Allocation", new[] {
             new ChartHierarchyItem("one", "One", value: 1)
         });
         chart.Series[0].StateRole = ChartSeriesState.Warning;

@@ -6,8 +6,8 @@ using ChartForgeX.Typography;
 
 /// <summary>Fixed public rendering work using an original portable font rather than installed font discovery.</summary>
 public static class RenderingHistoryFixture {
-    private static readonly TextStyle Auto = TextStyle.Create(12, ChartColor.Black);
-    private static readonly TextStyle Full = TextStyle.Create(10, ChartColor.Black);
+    private static readonly TextStyle Auto = new TextStyle(12, ChartColor.Black);
+    private static readonly TextStyle Full = new TextStyle(10, ChartColor.Black);
     private const string Label = "Report HINO 12";
 
     /// <summary>Loads the fixture and warms font resolution outside measured operations.</summary>

@@ -29,11 +29,8 @@ public sealed class WorkloadListBlock : FactualVisualBlock<WorkloadListBlock> {
 
 
 
-    /// <summary>Creates a new workload list block.</summary>
-    public static WorkloadListBlock Create() => new();
-
     /// <summary>Adds a person workload row.</summary>
-    public WorkloadListBlock AddPerson(string name, string? subtitle, double value, double maximum = 100, Tone? tone = null, string? avatarText = null, string? displayValue = null, ChartColor? color = null, string? note = null) {
+    public WorkloadListBlock Person(string name, string? subtitle, double value, double maximum = 100, Tone? tone = null, string? avatarText = null, string? displayValue = null, ChartColor? color = null, string? note = null) {
         _rows.Add(new WorkloadListRow(name, subtitle, value, maximum, tone, avatarText, displayValue, color, note));
         return this;
     }
@@ -120,29 +117,26 @@ public sealed class ActivityTimelineBlock : FactualVisualBlock<ActivityTimelineB
     /// <summary>Gets or sets whether event rows render a contained surface behind their content.</summary>
     public bool ShowEventSurfaces { get; set; } = true;
 
-    /// <summary>Creates a new activity timeline block.</summary>
-    public static ActivityTimelineBlock Create() => new();
-
     /// <summary>Adds a section label.</summary>
-    public ActivityTimelineBlock AddSection(string label) {
+    public ActivityTimelineBlock Section(string label) {
         _items.Add(ActivityTimelineItem.Section(label));
         return this;
     }
 
     /// <summary>Adds a primary timeline event.</summary>
-    public ActivityTimelineBlock AddEvent(string title, string? timestamp = null, Tone? tone = null, string? badge = null, string? detail = null, string? symbol = null) {
+    public ActivityTimelineBlock Event(string title, string? timestamp = null, Tone? tone = null, string? badge = null, string? detail = null, string? symbol = null) {
         _items.Add(ActivityTimelineItem.Event(title, timestamp, tone ?? Tone.Neutral, badge, detail, symbol));
         return this;
     }
 
     /// <summary>Adds a nested checklist item.</summary>
-    public ActivityTimelineBlock AddChecklistItem(string text, bool completed, bool muted = false) {
+    public ActivityTimelineBlock ChecklistItem(string text, bool completed, bool muted = false) {
         _items.Add(ActivityTimelineItem.Checklist(text, completed, muted));
         return this;
     }
 
     /// <summary>Adds a compact hidden-items summary.</summary>
-    public ActivityTimelineBlock AddHiddenSummary(int count, string label) {
+    public ActivityTimelineBlock HiddenSummary(int count, string label) {
         _items.Add(ActivityTimelineItem.Hidden(count, label));
         return this;
     }

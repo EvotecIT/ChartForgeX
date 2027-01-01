@@ -16,7 +16,7 @@ public sealed class MatrixRowLifecycleTests {
     [InlineData(true, true)]
     public void FixedNumericKeysIdentifyMissingCellsSeparatelyFromObservedZero(bool hexagonal, bool allMissing) {
         var missingColor = ChartColor.FromHex("#9CA3AF");
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(true)
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(true)
             .Heatmap(h => h.ColorScale(ChartColorScale.Sequential(ChartColor.Black, ChartColor.White)
                 .WithValueRange(0, 10).WithNoDataColor(missingColor)))
             .Labels(labels => labels.NoData = "Not measured");
@@ -41,7 +41,7 @@ public sealed class MatrixRowLifecycleTests {
     [InlineData(true, ThemeMode.Light)]
     [InlineData(true, ThemeMode.Dark)]
     public void EntirelyMissingRowsKeepTheirAuthoredColumnsWithoutInventingZeroCells(bool hexagonal, ThemeMode mode) {
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(false)
             .XLabels("First", "Second", "Third").Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Hidden));
         Add(chart, hexagonal, "Missing", new double?[] { null, null, null });
         var missing = chart.Series[0];
@@ -50,11 +50,11 @@ public sealed class MatrixRowLifecycleTests {
         Assert.Equal("3", Matrix(before).Attribute("data-cfx-column-count")?.Value);
         var row = ChartHeatmapRow.CreateMasked("Missing", null, null, null);
         Assert.Equal(3, row.Cells.Count); Assert.Empty(row.Values); Assert.True(row.HasMaskedCells);
-        var modelChart = Chart.Create();
-        if (hexagonal) modelChart.AddHexbinHeatmapRows(new[] { row }); else modelChart.AddHeatmapRows(new[] { row });
+        var modelChart = new Chart();
+        if (hexagonal) modelChart.HexbinHeatmapRows(new[] { row }); else modelChart.HeatmapRows(new[] { row });
         var fromModel = modelChart.Prepare(Context(mode));
         Assert.Empty(Cells(fromModel)); Assert.Equal("3", Matrix(fromModel).Attribute("data-cfx-column-count")?.Value);
-        var emptyChart = Chart.Create();
+        var emptyChart = new Chart();
         AddPoints(emptyChart, hexagonal, "No observations", Array.Empty<ChartPoint>());
         Assert.Empty(Cells(emptyChart.Prepare(Context(mode))));
         Assert.NotEmpty(emptyChart.Prepare(Context(mode)).ToPng(Raster()));
@@ -78,7 +78,7 @@ public sealed class MatrixRowLifecycleTests {
     [InlineData(true, ThemeMode.Light)]
     [InlineData(true, ThemeMode.Dark)]
     public void ClearingAndRefillingANumericPeerKeepsItsRowAndTheOtherRowsSourceFacts(bool hexagonal, ThemeMode mode) {
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(false)
             .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Hidden));
         AddPoints(chart, hexagonal, "Changing", new[] { new ChartPoint(1, 10) });
         AddPoints(chart, hexagonal, "Retained", new[] { new ChartPoint(3, 0) });
@@ -109,10 +109,10 @@ public sealed class MatrixRowLifecycleTests {
     }
 
     private static void Add(Chart chart, bool hexagonal, string name, double?[] values) {
-        if (hexagonal) chart.AddHexbinHeatmapRow(name, values); else chart.AddHeatmapRow(name, values);
+        if (hexagonal) chart.HexbinHeatmapRow(name, values); else chart.HeatmapRow(name, values);
     }
     private static void AddPoints(Chart chart, bool hexagonal, string name, ChartPoint[] points) {
-        if (hexagonal) chart.AddHexbinHeatmapRow(name, points); else chart.AddHeatmapRow(name, points);
+        if (hexagonal) chart.HexbinHeatmapRow(name, points); else chart.HeatmapRow(name, points);
     }
     private static XElement[] Cells(PreparedVisual prepared) => XDocument.Parse(prepared.ToSvg()).Descendants()
         .Where(node => node.Attribute("data-cfx-role")?.Value is "heatmap-cell" or "hexbin-cell").ToArray();

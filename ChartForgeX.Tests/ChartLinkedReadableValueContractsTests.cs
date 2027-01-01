@@ -14,8 +14,8 @@ public sealed class ChartLinkedReadableValueContractsTests {
     [Fact]
     public void AutomaticCoordinateReadoutsUsePreparedAxisCaptionsAndKeepRawFactsExact() {
         const double x = .025, y = .12345678901234566;
-        var chart = Chart.Create().XAxis(xAxis => xAxis.Bounds(0, 1)).YAxis(yAxis => yAxis.Bounds(0, 1))
-            .AddScatter("Samples", new[] { new ChartPoint(x, y) });
+        var chart = new Chart().XAxis(xAxis => xAxis.Bounds(0, 1)).YAxis(yAxis => yAxis.Bounds(0, 1))
+            .Scatter("Samples", new[] { new ChartPoint(x, y) });
         var point = Mark(chart.Prepare(new VisualRenderContext()).ToSvg());
         Assert.Equal("0.025", point.Attribute("data-cfx-display-label")!.Value);
         Assert.Equal("0.025", point.Attribute("data-cfx-formatted-x")!.Value);
@@ -63,7 +63,7 @@ public sealed class ChartLinkedReadableValueContractsTests {
     public void PreparedReadoutsCaptureAxisCultureAndKeepSourceCoordinatesExact() {
         const double x = 4.242394913100822, y = 8.88888888888889;
         var culture = CultureInfo.GetCultureInfo("de-DE");
-        var chart = Chart.Create().AddScatter("Samples", new[] { new ChartPoint(x, y) });
+        var chart = new Chart().Scatter("Samples", new[] { new ChartPoint(x, y) });
         chart.Options.XAxis.ValueFormat = ChartValueFormat.Number("0.0", culture);
         chart.Options.YAxis.ValueFormat = ChartValueFormat.Number("0.0", culture);
         var prepared = chart.Prepare(new VisualRenderContext());
@@ -79,7 +79,7 @@ public sealed class ChartLinkedReadableValueContractsTests {
 
     [Fact]
     public void HistogramReadoutUsesRealBinEdgesWithoutChangingClosedFilterMembership() {
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 30d, 45 },
+        var chart = new Chart().Series(ChartSeries.CreateHistogram(new ChartSeriesId("duration"), "Duration", new[] { 30d, 45 },
             ChartHistogramBinLayout.FromBoundaries(new[] { 20d, 40, 60 })));
         var point = XDocument.Parse(chart.ToSvg()).Descendants().Single(node => (string?)node.Attribute("data-cfx-bin-index") == "0");
         Assert.Equal("20 – 40", point.Attribute("data-cfx-range-label")!.Value);
@@ -92,7 +92,7 @@ public sealed class ChartLinkedReadableValueContractsTests {
     public void TimeReadoutsAndBrushTicksUseTheSameAuthoredAxisFormatterOncePerValue() {
         var first = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
         var counts = new Dictionary<double, int>();
-        var chart = Chart.Create().Size(800, 400).XAxis(x => x.TimeScale()).AddLine("Requests",
+        var chart = new Chart().Size(800, 400).XAxis(x => x.TimeScale()).Line("Requests",
             new[] { new ChartPoint(first, 7), new ChartPoint(first.AddDays(2), 12) });
         chart.Options.XAxis.LabelFormatter = number => {
             counts[number] = counts.TryGetValue(number, out var count) ? count + 1 : 1;
@@ -112,7 +112,7 @@ public sealed class ChartLinkedReadableValueContractsTests {
 
     [Fact]
     public void ProjectionMetadataPreservesExplicitEmptyCaptionsForBrushDisplay() {
-        var chart = Chart.Create().XAxis(x => x.Bounds(0, 10)).AddLine("Empty captions", new[] { new ChartPoint(0, 1), new ChartPoint(10, 2) });
+        var chart = new Chart().XAxis(x => x.Bounds(0, 10)).Line("Empty captions", new[] { new ChartPoint(0, 1), new ChartPoint(10, 2) });
         chart.Options.XAxis.LabelFormatter = _ => string.Empty;
         var html = chart.ToInteractiveHtmlFragmentWithoutAssets();
         var match = Regex.Match(html, "data-cfx-prepared-chart=\"([^\"]+)\"");
@@ -125,8 +125,8 @@ public sealed class ChartLinkedReadableValueContractsTests {
     [Fact]
     public void StateTimelineReadoutsCaptureFormattedBoundsWithoutChangingRawInstants() {
         var first = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().XAxis(x => x.TimeScale()).StateCategories(new ChartStateCategory("up", "Available", ChartColor.FromRgb(13, 148, 136)))
-            .AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(first, first.AddHours(6), "up") });
+        var chart = new Chart().XAxis(x => x.TimeScale()).StateCategories(new ChartStateCategory("up", "Available", ChartColor.FromRgb(13, 148, 136)))
+            .StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(first, first.AddHours(6), "up") });
         chart.Options.XAxis.LabelFormatter = number => DateTime.FromOADate(number).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         var point = Mark(chart.ToSvg());
         Assert.Equal("2026-09-01 00:00 – 2026-09-01 06:00", point.Attribute("data-cfx-range-label")!.Value);
@@ -138,8 +138,8 @@ public sealed class ChartLinkedReadableValueContractsTests {
 
     internal static Chart ZonedTimeChart(string zone) {
         var first = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc);
-        return Chart.Create().Size(960, 360).XAxis(x => x.TimeScale())
+        return new Chart().Size(960, 360).XAxis(x => x.TimeScale())
             .XAxis(axis => axis.TimeZone = TimeZoneInfo.FindSystemTimeZoneById(zone))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("api"), "API", new[] { new ChartPoint(first, 7), new ChartPoint(first.AddDays(2), 12) }));
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("api"), "API", new[] { new ChartPoint(first, 7), new ChartPoint(first.AddDays(2), 12) }));
     }
 }

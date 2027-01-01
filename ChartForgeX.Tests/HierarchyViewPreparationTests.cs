@@ -12,7 +12,7 @@ namespace ChartForgeX.Tests;
 
 public sealed class HierarchyViewPreparationTests {
     internal static Chart Source(ChartSeriesKind kind, bool dark = false) {
-        var chart = Chart.Create().Size(720, 460).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(720, 460).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Allocation").Legend(false).DataLabels(false);
         var items = new[] {
             new ChartHierarchyItem("root", "All work", value: kind == ChartSeriesKind.Sunburst ? 120 : null, colorValue: 0),
@@ -24,8 +24,8 @@ public sealed class HierarchyViewPreparationTests {
         };
         if (kind == ChartSeriesKind.Sunburst) {
             chart.Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal);
-            chart.AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Allocation", items));
-        } else chart.AddSeries(ChartSeries.CreateTreemap(new ChartSeriesId("allocation"), "Allocation", items));
+            chart.Series(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Allocation", items));
+        } else chart.Series(ChartSeries.CreateTreemap(new ChartSeriesId("allocation"), "Allocation", items));
         chart.Series[0].NodeState("api", ChartSeriesState.Warning).PointColor(3, ChartColor.FromHex("#7c3aed"));
         return chart;
     }
@@ -107,7 +107,7 @@ public sealed class HierarchyViewPreparationTests {
 
     [Fact]
     public void TreemapForestViewDoesNotRequireOrInventAConnectedSourceRoot() {
-        var chart = Chart.Create().DataLabels(false).Legend(false).AddTreemap("Forest", new[] {
+        var chart = new Chart().DataLabels(false).Legend(false).Treemap("Forest", new[] {
             new ChartHierarchyItem("team", "Team"), new ChartHierarchyItem("a", "A", "team", 4),
             new ChartHierarchyItem("b", "B", "team", 6), new ChartHierarchyItem("other-root", "Other", value: 8)
         });
@@ -179,7 +179,7 @@ public sealed class HierarchyViewPreparationTests {
         var chart = Source(ChartSeriesKind.Treemap); var original = chart.ToSvg();
         Assert.Throws<ArgumentException>(() => new ChartHierarchyView(" "));
         Assert.Throws<ArgumentException>(() => chart.PrepareHierarchy(Context(), new ChartHierarchyView("Services")));
-        Assert.Throws<NotSupportedException>(() => Chart.Create().AddLine("Readings", ChartPoints.FromValues(1, 2)).PrepareHierarchy(Context(), new ChartHierarchyView("services")));
+        Assert.Throws<NotSupportedException>(() => new Chart().Line("Readings", ChartPoints.FromValues(1, 2)).PrepareHierarchy(Context(), new ChartHierarchyView("services")));
         Assert.Equal(original, chart.ToSvg());
     }
 

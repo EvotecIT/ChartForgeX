@@ -22,7 +22,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
             graph.Options.Enable(GraphSceneFeatures.LevelOfDetail);
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
-        var html = Instrument(graph.ToGraphExplorerHtmlPage(options => {
+        var html = Instrument(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light;
             options.PersistThemePreference = false; options.PersistInteractionState = false;
         })).Replace("<head>", "<head><script>" + GraphIconPaintProbe + "</script>", StringComparison.Ordinal);
@@ -66,15 +66,15 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
 
     private static GraphScene GraphIconFixture() {
         // The existing relationship-overview fixture supplies prepared cards and retained long-label facts.
-        var topology = TopologyChart.Create().Id("relationship-overview").Title("Relationship overview")
+        var topology = new TopologyChart().Id("relationship-overview").Title("Relationship overview")
             .LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddAutoIconNode("a", "alpha.example", "microsoft-ad:domain", TopologyHealthStatus.Healthy, subtitle: "Domain", width: 180, height: 72)
-            .AddAutoIconNode("b", "beta.example", "microsoft-ad:domain", TopologyHealthStatus.Warning, subtitle: "Domain", width: 180, height: 72)
-            .AddAutoNode("c", "gamma.example", TopologyNodeKind.Namespace, TopologyHealthStatus.Critical, subtitle: "Domain", width: 180, height: 72, symbol: "AD")
-            .AddAutoNode("d", "KERBEROS.MICROSOFTONLINE.COM😀", TopologyNodeKind.Namespace, TopologyHealthStatus.Unknown, subtitle: "Domain", width: 180, height: 72, symbol: "AD")
-            .AddEdge("a-b", "a", "b", "Forest · Bidirectional", TopologyEdgeKind.Trust, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional)
-            .AddEdge("a-c", "a", "c", "External · Outbound", TopologyEdgeKind.Trust, TopologyHealthStatus.Critical, VisualLinkDirection.Forward);
-        topology.UpdateNode("a", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge(null)).UpdateNode("b", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge(null)).UpdateNode("d", n => n.Badge("+1234567890"));
+            .Node("a", "alpha.example", node => node.Icon("microsoft-ad:domain").Status(TopologyHealthStatus.Healthy).Subtitle("Domain").Width(180).Height(72))
+            .Node("b", "beta.example", node => node.Icon("microsoft-ad:domain").Status(TopologyHealthStatus.Warning).Subtitle("Domain").Width(180).Height(72))
+            .Node("c", "gamma.example", node => node.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Critical).Subtitle("Domain").Width(180).Height(72).Symbol("AD"))
+            .Node("d", "KERBEROS.MICROSOFTONLINE.COM😀", node => node.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Unknown).Subtitle("Domain").Width(180).Height(72).Symbol("AD"))
+            .Edge("a-b", "a", "b", "Forest · Bidirectional", node => node.Kind(TopologyEdgeKind.Trust).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional))
+            .Edge("a-c", "a", "c", "External · Outbound", node => node.Kind(TopologyEdgeKind.Trust).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward));
+        topology.UpdateNode("a", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge((string?)null)).UpdateNode("b", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge((string?)null)).UpdateNode("d", n => n.Badge("+1234567890"));
         var graph = topology.ToGraphScene();
         for (var index = 0; index < graph.Nodes.Count; index++) graph.Nodes[index].Style.BackgroundColor = index < 2 ? "#ffffff" : "#0f172a";
         return graph;

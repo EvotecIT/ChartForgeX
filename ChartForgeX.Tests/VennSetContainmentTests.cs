@@ -17,8 +17,8 @@ public sealed class VennSetContainmentTests {
     [InlineData(640, 240)]
     [InlineData(320, 180)]
     public void ThreeSetsKeepTheirPaintInsideThePaddedSurface(int width, int height) {
-        var block = VennDiagramBlock.Create().Size(width, height).Title("Overlap").ShowCard(false)
-            .AddSet("API", "API", 60).AddSet("UI", "UI", 55).AddSet("Ops", "Operations", 45);
+        var block = new VennDiagramBlock().Size(width, height).Title("Overlap").ShowCard(false)
+            .Set("API", "API", 60).Set("UI", "UI", 55).Set("Ops", "Operations", 45);
         block.Options.Theme = block.Options.Theme.Configure(builder => { builder.Typography = new VisualTypography(family: builder.Typography.Family, titleSize: builder.Typography.TitleSize, subtitleSize: builder.Typography.SubtitleSize, axisSize: builder.Typography.AxisSize, legendSize: builder.Typography.LegendSize, dataLabelSize: 21, axisTitleSize: builder.Typography.AxisTitleSize, scalarValueSize: builder.Typography.ScalarValueSize, centerValueSize: builder.Typography.CenterValueSize, monospaceFamily: builder.Typography.MonospaceFamily); });
         var svg = XDocument.Parse(block.ToSvg());
         var circles = svg.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "venn-set").ToArray();
@@ -34,8 +34,8 @@ public sealed class VennSetContainmentTests {
 
     [Fact]
     public void SetCaptionsKeepClearOfOutlinesOfSetsTheyDoNotBelongTo() {
-        var block = VennDiagramBlock.Create().Size(780, 460).Title("Overlap")
-            .AddSet("A", "First", 100).AddSet("B", "Second", 60).AddIntersection(new[] { "A", "B" }, "Shared", 25);
+        var block = new VennDiagramBlock().Size(780, 460).Title("Overlap")
+            .Set("A", "First", 100).Set("B", "Second", 60).Intersection(new[] { "A", "B" }, "Shared", 25);
         var svg = XDocument.Parse(block.ToSvg());
         var circles = svg.Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "venn-set")
             .ToDictionary(item => item.Attribute("data-set-id")!.Value);

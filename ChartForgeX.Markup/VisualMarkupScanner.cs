@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -106,19 +107,6 @@ public static class VisualMarkupScanner {
         return result;
     }
 
-    internal static bool TryResolveFence(string info, out VisualMarkupKind kind, out string fenceName) {
-        var descriptor = ResolveFence(null, info, 1);
-        if (descriptor.HasValue) {
-            kind = descriptor.Value.Kind;
-            fenceName = descriptor.Value.Name;
-            return true;
-        }
-
-        kind = default;
-        fenceName = string.Empty;
-        return false;
-    }
-
     private static VisualMarkupBlock CreateBlock(VisualMarkupFenceDescriptor descriptor, string fenceInfo, List<string> payload, int fenceLine, int payloadStartLine, int payloadEndLine) {
         return CreateBlock(
             descriptor,
@@ -159,7 +147,7 @@ public static class VisualMarkupScanner {
         if (IsFenceName(normalized, "mermaid")) return new VisualMarkupFenceDescriptor(VisualMarkupKind.Mermaid, "mermaid", 0);
         if (!IsChartForgeXFamilyFence(normalized)) return null;
 
-        var tokens = SplitFenceTokens(normalized);
+        var tokens = SourceText.Words(normalized);
         if (tokens.Count < 2 || tokens[0] != "chartforgex") {
             if (result != null) Add(result, fenceLine, MarkupDiagnosticSeverity.Error, "ChartForgeX visual fences must use 'chartforgex <kind> v1'.");
             return null;
@@ -194,12 +182,6 @@ public static class VisualMarkupScanner {
     private static string WithoutAttributes(string info) {
         var brace = info.IndexOf('{');
         return (brace >= 0 ? info.Substring(0, brace) : info).Trim();
-    }
-
-    private static List<string> SplitFenceTokens(string info) {
-        var tokens = new List<string>();
-        foreach (var token in info.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)) tokens.Add(token);
-        return tokens;
     }
 
     private static bool IsFenceName(string info, string name) {
@@ -261,7 +243,7 @@ public static class VisualMarkupScanner {
             }
 
             var split = token.IndexOf('=');
-            if (split > 0) attributes[token.Substring(0, split)] = Unquote(token.Substring(split + 1));
+            if (split > 0) attributes[token.Substring(0, split)] = SourceText.Unquote(token.Substring(split + 1));
         }
 
         return attributes;
@@ -299,11 +281,6 @@ public static class VisualMarkupScanner {
 
         if (current.Length > 0) tokens.Add(current.ToString());
         return tokens;
-    }
-
-    private static string Unquote(string value) {
-        if (value.Length >= 2 && ((value[0] == '"' && value[value.Length - 1] == '"') || (value[0] == '\'' && value[value.Length - 1] == '\''))) return value.Substring(1, value.Length - 2);
-        return value;
     }
 
     private static void AppendClass(Dictionary<string, string> attributes, string value) {

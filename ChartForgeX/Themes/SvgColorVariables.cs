@@ -17,7 +17,7 @@ namespace ChartForgeX.Themes;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Set on a chart, grid, or topology (<c>Chart.WithSvgColorVariables</c>, <c>ChartGrid.WithSvgColorVariables</c>,
+/// Set on a chart, grid, or topology (<c>Chart.SvgColorVariables</c>, <c>ChartGrid.SvgColorVariables</c>,
 /// <c>TopologyRenderOptions.SvgColorVariables</c>), the renderers write colours by role. A colour the renderer derives
 /// (the white sheen of a line, the highlight of a surface, the contrast stroke of a topology icon) stays literal even
 /// when it equals a token colour. A blend of token colours (bar gradients, heatmap and calendar ramp steps, neutral zero
@@ -133,7 +133,7 @@ public sealed partial class SvgColorVariables {
     /// <returns>The same instance.</returns>
     /// <exception cref="ArgumentException">The property name is invalid.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The role is not defined.</exception>
-    public SvgColorVariables AddInk(string name, ChartColor fill, ChartColor ink, SvgColorRole fillRole) {
+    public SvgColorVariables Ink(string name, ChartColor fill, ChartColor ink, SvgColorRole fillRole) {
         if (name == null || !VariableName.IsMatch(name)) throw new ArgumentException("Invalid CSS custom property name.", nameof(name));
         if (!Enum.IsDefined(typeof(SvgColorRole), fillRole)) throw new ArgumentOutOfRangeException(nameof(fillRole));
         var variable = new SvgColorVariable(name, ink, SvgColorRole.Text);

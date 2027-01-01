@@ -36,7 +36,7 @@ public sealed class GaugeConfigurationDataTests {
         var series = ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity", original)
             .ObservationId(0, new ChartObservationId("reading"))
             .PointLabel(0, "Measured capacity").PointColor(0, color);
-        Chart.Create().AddSeries(series);
+        new Chart().Series(series);
 
         series.UpdateGaugeValue(0, new ChartGaugeValue(70, 10, 110,
             new[] { new ChartGaugeTarget(80, "Budget"), new ChartGaugeTarget(90, "Stretch") }));
@@ -113,7 +113,7 @@ public sealed class GaugeConfigurationDataTests {
 
     [Fact]
     public void DefaultAnatomyAndExplicitTickBoundariesRemainUsable() {
-        var chart = Chart.Create(); var options = chart.Options.Gauge;
+        var chart = new Chart(); var options = chart.Options.Gauge;
         Assert.Equal(ChartGaugeForm.Arc, options.Form); Assert.Equal(ChartOrientation.Horizontal, options.Orientation);
         Assert.Equal(150, options.StartAngleDegrees); Assert.Equal(240, options.SweepAngleDegrees);
         Assert.Null(options.TickCount); Assert.Empty(options.TickLabels);
@@ -132,7 +132,7 @@ public sealed class GaugeConfigurationDataTests {
     [Fact]
     public void ConfigurationCopiesTickLabelInputsAndDetachesRetainedCallbacks() {
         var labels = new[] { new ChartAxisLabel(10, "Low"), new ChartAxisLabel(90, "High") };
-        var chart = Chart.Create(); var previous = chart.Options.Gauge;
+        var chart = new Chart(); var previous = chart.Options.Gauge;
         ChartGaugeOptions? retained = null;
         chart.Gauge(options => {
             retained = options;
@@ -165,7 +165,7 @@ public sealed class GaugeConfigurationDataTests {
     [InlineData("ticks-too-few")]
     [InlineData("ticks-too-many")]
     public void InvalidConfigurationRollsBackAnatomyAndTickLabelChanges(string setting) {
-        var chart = Chart.Create().Gauge(options => {
+        var chart = new Chart().Gauge(options => {
             options.Orientation = ChartOrientation.Vertical; options.StartAngleDegrees = 45;
             options.SweepAngleDegrees = 180; options.TickCount = 3;
             options.TickLabels = new[] { new ChartAxisLabel(50, "Middle") };

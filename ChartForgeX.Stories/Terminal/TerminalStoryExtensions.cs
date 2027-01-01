@@ -13,12 +13,6 @@ public static class TerminalStoryExtensions {
         if (story == null) throw new ArgumentNullException(nameof(story));
         return string.Join(Environment.NewLine, TerminalStoryTranscript.Build(story));
     }
-
-    /// <summary>Saves the exact terminal transcript as UTF-8 text.</summary>
-    public static void SaveTranscript(this TerminalStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllText(path, story.ToTranscript(), Encoding.UTF8);
-    }
     /// <summary>Renders a terminal story to SVG markup.</summary>
     public static string ToSvg(this TerminalStory story) => new SvgTerminalStoryRenderer().Render(story);
 
@@ -32,7 +26,7 @@ public static class TerminalStoryExtensions {
     public static string ToHtmlFragment(this TerminalStory story, string idScope) => new HtmlTerminalStoryRenderer().RenderFragment(story, idScope);
 
     /// <summary>Renders a terminal story as a complete HTML document.</summary>
-    public static string ToHtmlPage(this TerminalStory story) => new HtmlTerminalStoryRenderer().RenderPage(story);
+    public static string ToHtml(this TerminalStory story) => new HtmlTerminalStoryRenderer().RenderPage(story);
 
     /// <summary>Renders the completed state of a terminal story to PNG bytes.</summary>
     public static byte[] ToPng(this TerminalStory story) => new PngTerminalStoryRenderer().Render(story);
@@ -45,33 +39,18 @@ public static class TerminalStoryExtensions {
     public static byte[] ToApng(this TerminalStory story, TerminalStoryAnimationOptions? options = null) =>
         new TerminalStoryAnimatedRasterRenderer().Render(story, options, Raster.AnimatedRasterFormat.Apng);
 
-    /// <summary>Saves a terminal story as SVG.</summary>
-    public static void SaveSvg(this TerminalStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllText(path, story.ToSvg(), Encoding.UTF8);
-    }
+    /// <summary>Writes the story in the format its file extension names, with explicit animation settings.</summary>
+    /// <param name="story">The story to write.</param>
+    /// <param name="path">The file to create or replace. A missing folder is created.</param>
+    /// <param name="animation">Cadence, scale and loop settings.</param>
+    public static void Save(this TerminalStory story, string path, TerminalStoryAnimationOptions? animation) =>
+        story.Save(path, OutputFormatExtensions.FromFileExtension(path), animation);
 
-    /// <summary>Saves a terminal story as a complete HTML document.</summary>
-    public static void SaveHtml(this TerminalStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllText(path, story.ToHtmlPage(), Encoding.UTF8);
-    }
-
-    /// <summary>Saves the completed state of a terminal story as PNG.</summary>
-    public static void SavePng(this TerminalStory story, string path) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToPng());
-    }
-
-    /// <summary>Saves a terminal story as an animated GIF.</summary>
-    public static void SaveGif(this TerminalStory story, string path, TerminalStoryAnimationOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToGif(options));
-    }
-
-    /// <summary>Saves a terminal story as an animated PNG.</summary>
-    public static void SaveApng(this TerminalStory story, string path, TerminalStoryAnimationOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, story.ToApng(options));
-    }
+    /// <summary>Saves the story as an animation with explicit sampling settings.</summary>
+    /// <param name="story">The story to render.</param>
+    /// <param name="path">The file to create or replace. Its folder is created when needed.</param>
+    /// <param name="format"><see cref="OutputFormat.Gif"/> or <see cref="OutputFormat.Apng"/>.</param>
+    /// <param name="animation">The cadence, scale and timing of the frames.</param>
+    public static void Save(this TerminalStory story, string path, OutputFormat format, TerminalStoryAnimationOptions? animation) =>
+        (story ?? throw new ArgumentNullException(nameof(story))).Render(format, animation).Save(path);
 }

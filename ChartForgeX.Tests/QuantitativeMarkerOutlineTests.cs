@@ -178,7 +178,7 @@ public sealed class QuantitativeMarkerOutlineTests {
         SvgColorVariables Variables(string prefix) => new SvgColorVariables()
             .Add(prefix + "-surface", shared, SvgColorRole.Surface)
             .Add(prefix + "-ramp", shared, SvgColorRole.Ramp)
-            .AddThemeToken(VisualThemeColorToken.Foreground, prefix + "-foreground");
+            .ThemeToken(VisualThemeColorToken.Foreground, prefix + "-foreground");
         var panel = Panel(); var prepared = Prepare(panel); var pixels = prepared.ToPng();
         var exported = XDocument.Parse(prepared.ToSvg(new VisualSvgOptions(colorVariables: Variables("--export"))));
         Assert.All(Role(exported, kind == ChartSeriesKind.Bubble ? "bubble" : "marker"), mark => {
@@ -186,7 +186,7 @@ public sealed class QuantitativeMarkerOutlineTests {
             Assert.Contains("var(--export-ramp,", (string?)mark.Attribute("fill"));
         });
         Assert.Equal(pixels, prepared.ToPng());
-        var grid = ChartGrid.Create().Columns(2).UsePanelThemes().PanelSize(360, 280)
+        var grid = new ChartGrid().Columns(2).PanelThemes().PanelSize(360, 280)
             .SvgColorVariables(Variables("--outer"))
             .Add(Panel()).Add(Panel().SvgColorVariables(Variables("--panel")));
         var gridSvg = XDocument.Parse(grid.Prepare(VisualExportRequest.ForGrid(grid).Context)
@@ -207,7 +207,7 @@ public sealed class QuantitativeMarkerOutlineTests {
         var markup = "<path stroke=\"" + token.Value + "\"/><path fill=\"" + translucent.Value + "\"/>"
             + "\uFDD0broken\uFDD1" + token.Value + token.Value;
         foreach (var variables in new SvgColorVariables?[] { null, new SvgColorVariables().Add("--legacy-text", color, SvgColorRole.Text),
-            new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Foreground, "--canonical-text") }) {
+            new SvgColorVariables().ThemeToken(VisualThemeColorToken.Foreground, "--canonical-text") }) {
             Assert.Equal(SvgPaint.ResolveWithPattern(markup, variables), SvgPaint.Resolve(markup, variables));
             Assert.Equal(SvgPaint.ResolveWithPattern(markup, variables, true), SvgPaint.Resolve(markup, variables, true));
             Assert.DoesNotContain(token.Value!, SvgPaint.Resolve(markup, variables));
@@ -219,16 +219,16 @@ public sealed class QuantitativeMarkerOutlineTests {
             builder.Light.Foreground = ChartColor.FromRgba(17, 31, 47, 173);
             builder.Dark.Foreground = ChartColor.FromRgba(223, 231, 241, 197);
         });
-        var chart = Chart.Create().Size(width, 400).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(width, 400).Theme(theme).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .ShowHeader(false).Legend().DataLabels(false).Axes(false).ShowGrid(false)
             .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 4)).Labels(labels => labels.Color = "Temperature");
         chart.Options.TransparentBackground = true; chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false;
         if (kind == ChartSeriesKind.Bubble) {
-            chart.AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("measured"), "Samples", new[] {
+            chart.Series(ChartSeries.CreateBubble(new ChartSeriesId("measured"), "Samples", new[] {
                 new ChartBubble(1, 1, 4).WithColorValue(-10), new ChartBubble(3, 3, 9).WithColorValue(100) }));
             chart.Bubble(bubble => { bubble.MinimumRadius = 18; bubble.MaximumRadius = 18; });
         } else {
-            chart.AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("measured"), "Samples", new[] {
+            chart.Series(ChartSeries.CreateScatter(new ChartSeriesId("measured"), "Samples", new[] {
                 new ChartPoint(1, 1).WithColorValue(-10), new ChartPoint(3, 3).WithColorValue(100) }));
             chart.Series[0].Markers.Radius = 18;
         }

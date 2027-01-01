@@ -17,7 +17,7 @@ public sealed class PreparedPolarIdentityTests {
         var observed = new ChartSeries(new ChartSeriesId("observed-source"), "Observed", kind, first);
         var target = new ChartSeries(new ChartSeriesId("target-source"), "Target", kind, second);
         if (kind == ChartSeriesKind.Radar) target.Radar(options => options.Form = ChartLineAreaForm.Line);
-        chart.AddSeries(observed).AddSeries(target);
+        chart.Series(observed).Series(target);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var groups = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == role).ToArray();
         var svg = XDocument.Parse(prepared.ToSvg());
@@ -38,7 +38,7 @@ public sealed class PreparedPolarIdentityTests {
 
     [Fact]
     public void PolarAreaFactsDeclareTheirSingleSeriesIncludingAuthoredZero() {
-        var chart = Bare().AddPolarArea("Distribution", new[] { new ChartPoint(1, 40), new ChartPoint(2, 10), new ChartPoint(3, 0) });
+        var chart = Bare().PolarArea("Distribution", new[] { new ChartPoint(1, 40), new ChartPoint(2, 10), new ChartPoint(3, 0) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var groups = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "polar-area-point-source").ToArray();
         var svg = XDocument.Parse(prepared.ToSvg());
@@ -53,8 +53,8 @@ public sealed class PreparedPolarIdentityTests {
     [Fact]
     public void MissingRadarCategoriesHaveDistinctDerivedFactsWithoutClaimingAnAuthoredZero() {
         var chart = Bare().XLabels("North", "East", "South", "West")
-            .AddRadar("Observed", new[] { new ChartPoint(1, 0), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) })
-            .AddRadarLine("Target", new[] { new ChartPoint(1, 0), new ChartPoint(4, 80) });
+            .Radar("Observed", new[] { new ChartPoint(1, 0), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) })
+            .RadarLine("Target", new[] { new ChartPoint(1, 0), new ChartPoint(4, 80) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var groups = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "radar-point-source").ToArray();
         var imputed = groups.Where(group => group.Metadata["data-cfx-missing"] == "true").ToArray();
@@ -87,5 +87,5 @@ public sealed class PreparedPolarIdentityTests {
         Assert.Equal(series.ToString(), (string?)element.Attribute("data-cfx-series"));
     }
 
-    private static Chart Bare() => Chart.Create().Size(400, 360).ShowHeader(false).Legend(false).YAxis(y => y.Bounds(0, 100));
+    private static Chart Bare() => new Chart().Size(400, 360).ShowHeader(false).Legend(false).YAxis(y => y.Bounds(0, 100));
 }

@@ -10,12 +10,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SmallMultipleGridRendersStaticHtml() {
-        var coverage = Chart.Create().Title("Coverage").Size(320, 220).AddBar("Values", Points(80, 72, 91));
-        var readiness = Chart.Create().Title("Readiness").Size(320, 220).AddLine("Values", Points(62, 70, 84));
-        var grid = ChartGrid.Create().Title("Control scorecards").Subtitle("Small multiples for a static report")
+        var coverage = new Chart().Title("Coverage").Size(320, 220).Bar("Values", Points(80, 72, 91));
+        var readiness = new Chart().Title("Readiness").Size(320, 220).Line("Values", Points(62, 70, 84));
+        var grid = new ChartGrid().Title("Control scorecards").Subtitle("Small multiples for a static report")
             .Theme(VisualTheme.Graphite()).Columns(2).Gap(20).Padding(30).PanelSize(300, 200)
             .Add(coverage).Add(readiness).ShareYAxis();
-        var html = grid.ToHtmlPage();
+        var html = grid.ToHtml();
         Assert(html.Contains("<section class=\"chartforgex-grid\"", StringComparison.Ordinal), "Chart grids should render a stable report container.");
         Assert(CountOccurrences(html, "<svg ") == 1, "Static HTML should embed the complete prepared grid layout.");
         Assert(html.Contains("Control scorecards", StringComparison.Ordinal) && html.Contains("Coverage", StringComparison.Ordinal)
@@ -34,13 +34,13 @@ internal static partial class SmokeTests {
         Assert(ReadBigEndianInt32(png, 16) == 680 && ReadBigEndianInt32(png, 20) == (int)Math.Ceiling(prepared.Size.Height), "PNG should use the same logical grid viewport.");
         AssertRgbaParity(grid.ToRgbaImage(), png, "Prepared ChartGrid");
         var tintedTheme = VisualTheme.Graphite(); tintedTheme = tintedTheme.Configure(builder => { builder.Light.Background = builder.Dark.Background = ChartColor.FromHex("#F4F7FB"); });
-        var tinted = ChartGrid.Create().Title(grid.Title).Subtitle(grid.Subtitle).Theme(tintedTheme)
+        var tinted = new ChartGrid().Title(grid.Title).Subtitle(grid.Subtitle).Theme(tintedTheme)
             .Columns(2).Gap(20).Padding(30).PanelSize(300, 200).Add(coverage).Add(readiness);
         Assert(!png.SequenceEqual(tinted.ToPng()), "The shared grid export should honor explicit background colors.");
 
-        var repeated = Chart.Create().Title("Repeated").Size(320, 220).AddLine("Values", Points(10, 20, 30));
-        var repeatedGrid = ChartGrid.Create().Add(repeated).Add(repeated);
-        AssertNoDuplicateIds(repeatedGrid.ToHtmlPage(), "Repeated prepared grid panels");
+        var repeated = new Chart().Title("Repeated").Size(320, 220).Line("Values", Points(10, 20, 30));
+        var repeatedGrid = new ChartGrid().Add(repeated).Add(repeated);
+        AssertNoDuplicateIds(repeatedGrid.ToHtml(), "Repeated prepared grid panels");
         Assert(repeatedGrid.ToHtmlFragment() == repeatedGrid.ToHtmlFragment(), "Default HTML grid fragments should be deterministic.");
         AssertNoDuplicateIds(repeatedGrid.ToHtmlFragment("grid-a") + repeatedGrid.ToHtmlFragment("grid-b"), "Scoped HTML grids");
         AssertNoDuplicateIds(repeatedGrid.ToSvg("grid-a") + repeatedGrid.ToSvg("grid-b"), "Scoped SVG grids");

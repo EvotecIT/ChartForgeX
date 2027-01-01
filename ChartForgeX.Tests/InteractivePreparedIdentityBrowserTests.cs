@@ -12,11 +12,11 @@ public sealed class InteractivePreparedIdentityBrowserTests {
     [InlineData(ChartForgeX.Core.ChartSeriesKind.Radar)]
     public async Task MarkerFreeSourceFocusRequiresSeriesPaintAtItsOwnNativeClipLocation(ChartSeriesKind kind) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 440).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
+        var chart = new Chart().Size(600, 440).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
         var points = new[] { new ChartPoint(1, 60), new ChartPoint(2, 80), new ChartPoint(3, 50) };
-        if (kind == ChartSeriesKind.Line) chart.AddLine("Observed", points);
-        else { chart.AddRadar("Observed", points); chart.Series[0].MarkerRadius = 0; }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        if (kind == ChartSeriesKind.Line) chart.Line("Observed", points);
+        else { chart.Radar("Observed", points); chart.Series[0].MarkerRadius = 0; }
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page;
         const string pointSelector = "[data-cfx-target-kind='point'][data-cfx-series='0'][data-cfx-point='0']";
         var point = page.Locator(pointSelector);
@@ -60,12 +60,12 @@ public sealed class InteractivePreparedIdentityBrowserTests {
     [InlineData(true)]
     public async Task LinkedHeatmapCellHasOneKeyboardTargetAndRetainsNativeEnterNavigation(bool dark) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Title("Service evidence")
+        var chart = new Chart().Size(596, 338).Title("Service evidence")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("Directory")
             .StateCategories(new ChartStateCategory("pass", "Passed", ChartColor.FromHex("#1d8a52")))
-            .AddHeatmapCategoryRow("DC01", new ChartHeatmapCell("pass", "3", href: "#evidence", tooltip: "Open evidence"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+            .HeatmapCategoryRow("DC01", new ChartHeatmapCell("pass", "3", href: "#evidence", tooltip: "Open evidence"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         var cell = page.Locator("[data-cfx-role=\"heatmap-cell\"]");
         var link = cell.Locator("a[data-cfx-role=\"heatmap-cell-link\"]");
@@ -91,9 +91,9 @@ public sealed class InteractivePreparedIdentityBrowserTests {
     [BrowserFact]
     public async Task MarkerFreeDecimatedObservationEmitsOneOriginalSourceSelectionAndSupportsKeyboard() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
-            .AddSeries(ChartSeries.CreateDecimated(new ChartSeriesId("latency-source"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, Math.Sin(index / 4d))), 12));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(596, 338).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
+            .Series(ChartSeries.CreateDecimated(new ChartSeriesId("latency-source"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, Math.Sin(index / 4d))), 12));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await page.EvaluateAsync("() => { window.cfxSelections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.cfxSelections.push(event.detail)); }");
         var point = page.Locator(Point(0, 3));

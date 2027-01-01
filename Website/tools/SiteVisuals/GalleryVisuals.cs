@@ -22,7 +22,7 @@ internal static class GalleryVisuals {
         var rows = categories.Length;
         Chart Composition(ThemeMode mode) {
             var palette = VisualTheme.Graphite().Resolve(mode).Palette;
-            var chart = Chart.Create()
+            var chart = new Chart()
                 .ThemeMode(mode)
                 .TransparentBackground()
                 .ShowCard(false)
@@ -34,7 +34,7 @@ internal static class GalleryVisuals {
             for (var index = 0; index < rows; index++) {
                 var row = rows - index;
                 var points = new[] { new ChartPoint(row, counts[index]) };
-                chart.AddHorizontalBar(categories[index].Label, points, palette[index % 6]);
+                chart.HorizontalBar(categories[index].Label, points, palette[index % 6]);
             }
 
             return chart;

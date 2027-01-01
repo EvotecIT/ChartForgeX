@@ -28,16 +28,16 @@ var members = new[] {
     Reports("lena", "Lena", "Sales engineer", "jonas")
 };
 
-var chart = TopologyChart.Create()
+var chart = new TopologyChart()
     .ThemeMode(mode)
     .Title("Platform team")
     .Subtitle("Standard, compact and vertical branches")
     .Viewport(new TopologyViewport(1180, 620, 28))
-    .AddTeam("platform", "Platform team", members,
+    .Team("platform", "Platform team", members,
         new TopologyTeamOptions { MaxLevel = 3 });
 
-chart.SaveSvg("platform-team.svg");
-chart.SavePng("platform-team.png");
+chart.Save("platform-team.svg");
+chart.Save("platform-team.png");
 
 static TopologyTeamMember Reports(string id, string name, string role, string manager,
     TopologyHealthStatus status = TopologyHealthStatus.Unknown) =>

@@ -67,8 +67,8 @@ public sealed class LegendDensityTests {
     [Fact]
     public void OmittedWideSideLabelsDoNotShrinkThePlot() {
         static Chart Create(string lastLabel) {
-            var chart = Chart.Create().Size(700, 400).Legend(l => l.Position(ChartLegendPosition.Right).MaxRows(3));
-            for (var index = 0; index < 8; index++) chart.AddLine(index == 7 ? lastLabel : "Service " + index,
+            var chart = new Chart().Size(700, 400).Legend(l => l.Position(ChartLegendPosition.Right).MaxRows(3));
+            for (var index = 0; index < 8; index++) chart.Line(index == 7 ? lastLabel : "Service " + index,
                 new[] { new ChartPoint(0, index), new ChartPoint(1, index + 1) });
             return chart;
         }
@@ -131,14 +131,14 @@ public sealed class LegendDensityTests {
     }
 
     private static Chart Dense(string kind, int count) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(900, 560).Title("Dense legend");
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(900, 560).Title("Dense legend");
         var points = Enumerable.Range(0, count).Select(index => new ChartPoint(index, index % 100 + 1)).ToArray();
         chart.XLabels(points.Select(point => "Service " + point.X).ToArray());
-        if (kind == "pie") chart.AddPie("Values", points);
-        else if (kind == "radial") chart.AddProgressRing("Values", points);
-        else if (kind == "gauge") chart.AddGauge("Value", 73);
-        else if (kind == "waterfall") chart.AddWaterfall("Delta", new[] { new ChartPoint(0, 18), new ChartPoint(1, -7), new ChartPoint(2, 12) });
-        else foreach (var point in points) chart.AddLine("Service " + point.X, new[] { new ChartPoint(0, point.Y), new ChartPoint(1, point.Y + 1) });
+        if (kind == "pie") chart.Pie("Values", points);
+        else if (kind == "radial") chart.ProgressRing("Values", points);
+        else if (kind == "gauge") chart.Gauge("Value", 73);
+        else if (kind == "waterfall") chart.Waterfall("Delta", new[] { new ChartPoint(0, 18), new ChartPoint(1, -7), new ChartPoint(2, 12) });
+        else foreach (var point in points) chart.Line("Service " + point.X, new[] { new ChartPoint(0, point.Y), new ChartPoint(1, point.Y + 1) });
         return chart;
     }
     private static PreparedVisual PrepareDefaults(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

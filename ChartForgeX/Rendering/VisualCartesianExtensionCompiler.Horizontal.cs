@@ -14,12 +14,14 @@ internal static partial class VisualCartesianCompiler {
         var series = chart.Series[index];
         var layout = ResolveHorizontalBarLayout(chart, context, plot, map, stacks, index);
         var height = layout.Height; var offset = layout.Offset;
+        var plain = PlainBars.Create(chart, context, builder, stacks, index, colors, height, obstacles, horizontal: true);
         for (var item = 0; item < series.RenderPoints.Count; item++) {
             var point = series.RenderPoints[item]; var stack = stacks.Point(index, item);
             var startX = stack.Base == 0 ? map.XBaseline() : map.X(stack.Base); var endX = map.X(stack.End);
             var y = map.Y(point.X) + offset;
             var direction = MappedBarDirection(ChartCartesianOrientation.ValueAxis(chart, series.ValueAxis), stack.Value, startX, endX, horizontal: true);
             var bounds = VisibleSegmentBounds(chart, new ChartRect(Math.Min(startX, endX), y - height / 2, Math.Abs(endX - startX), height), direction, horizontal: true);
+            if (plain?.TryAdd(item, bounds) == true) continue;
             var label = ResolveObservationLabel(chart, context, series, item, colors, format => format("value", point.Y));
             using (ObservationGroup(builder, series, index, item, item, 1, bounds, label, stack, ("category", point.X), ("value", point.Y), ("base", stack.Base)))
                 DrawBarSurface(chart, context, builder, series, item, bounds, PointColor(series, index, item, colors), colors, "horizontal-bar", horizontal: true, direction: direction,
@@ -28,6 +30,7 @@ internal static partial class VisualCartesianCompiler {
             obstacles.Add(new LabelObstacle(PointId(index, item), bounds));
             AddHorizontalLabel(chart, context, series, index, item, new ChartPoint(endX, y), bounds, point.Y, direction, label, labels);
         }
+        plain?.Flush();
     }
 
     private static (double Height, double Offset, double Pitch) ResolveHorizontalBarLayout(Chart chart, VisualRenderContext context, ChartRect plot, ChartMapper map, ChartStackLayout stacks, int index) {
@@ -93,17 +96,17 @@ internal static partial class VisualCartesianCompiler {
         var style = chart.Options.TickLabelStyle.Resolve(new TextStyle { Font = context.Font, FontSize = context.Theme.Typography.AxisSize, Color = colors.MutedForeground });
         var categories = UsesGeneratedHorizontalCategoryTicks(chart, axes.Category)
             ? cache.Ticks(axes.Category, range.MinY, range.MaxY) : HorizontalCategoryTicks(chart, range, axes.Category);
-        var widest = 0d; var tallest = 0d;
+        var widest = 0d; var tallest = 0d; var measure = builder.TextMeasurer(style);
         foreach (var category in categories) {
             var text = cache.Format(axes.Category, category, null, categories);
             if (cache.HasAuthoredTicks(axes.Category) && VisualAxisText.Angle(axes.Category.LabelAngle) == 0) {
                 var width = Math.Max(0, viewport.Width * .35 / ((cache.CategoryGroups?.Depth ?? 0) + 1) - spacing);
                 text = axes.Category.Labels.Count > 0 && axes.Category.Scale != ChartScaleKind.Time
-                    ? VisualAxisText.FitWrappedCategory(builder, text, style, width, out _)
+                    ? VisualAxisText.FitWrappedCategory(measure, text, style, width, out _)
                     : string.Join("\n", ChartLabelWrapping.BalancedTwoLine(text, style.EffectiveFontSize,
-                        width, (value, _) => builder.MeasureText(value, style).Width));
+                        width, (value, _) => measure(value).Width));
             }
-            var metrics = VisualAxisText.RotatedMetrics(builder.MeasureText(text, style), axes.Category.LabelAngle);
+            var metrics = VisualAxisText.RotatedMetrics(measure(text), axes.Category.LabelAngle);
             widest = Math.Max(widest, metrics.Width); tallest = Math.Max(tallest, metrics.Height);
         }
         var left = chart.Options.YAxis.Visible ? Math.Min(viewport.Width * .35, widest + spacing) : 0;

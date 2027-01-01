@@ -15,7 +15,6 @@ internal static class TopologyEndpointGeometry {
         _ => null
     };
 
-    internal static bool HasCircle(TopologyMarkerKind kind) => kind is TopologyMarkerKind.ZeroOrOne or TopologyMarkerKind.ZeroOrMany;
     internal static bool IsClosed(TopologyMarkerKind kind) => kind is TopologyMarkerKind.OpenTriangle or TopologyMarkerKind.OpenDiamond;
     internal static ChartPoint Project(ChartPoint point, ChartPoint from, ChartPoint to) {
         var angle = Math.Atan2(to.Y - from.Y, to.X - from.X);

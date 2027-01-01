@@ -52,8 +52,8 @@ public sealed class PieDonutRadiusDepthTests {
     [InlineData(ChartSeriesKind.Donut, ThemeMode.Light)]
     [InlineData(ChartSeriesKind.Donut, ThemeMode.Dark)]
     public void ClearingAllOptInsRestoresExactDefaultSvgPngWhilePreparedExportsStayDetached(ChartSeriesKind kind, ThemeMode mode) {
-        var series = Source("observed", kind); var chart = Chart.Create().Size(600, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .Legend(false).ShowHeader(false).AddSeries(series);
+        var series = Source("observed", kind); var chart = new Chart().Size(600, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .Legend(false).ShowHeader(false).Series(series);
         var original = Prepare(chart); var svg = original.ToSvg(); var png = original.ToPng();
         series.PointSliceRadiusRatio(0, 1); Assert.Equal(png, Prepare(chart).ToPng());
         series.PointSliceRadiusRatio(0, .5); Assert.NotEqual(svg, Prepare(chart).ToSvg()); Assert.False(png.SequenceEqual(Prepare(chart).ToPng()));
@@ -73,7 +73,7 @@ public sealed class PieDonutRadiusDepthTests {
         series.Points.RemoveAt(2); Assert.Equal(new double?[] { null, .25, .75 }, radii); Assert.Equal("category-C", series.ObservationIds[2].Value);
         series.Points[1] = new ChartPoint(1, 20); Assert.Equal(.25, radii[1]); Assert.Equal("category-A", series.ObservationIds[1].Value);
         series.Points.RemoveAt(0); Assert.Equal(new double?[] { .25, .75 }, radii);
-        var chart = Chart.Create().AddSeries(series); Assert.Equal(2, Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>().Count());
+        var chart = new Chart().Series(series); Assert.Equal(2, Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>().Count());
         series.Points.Clear(); series.Points.Add(new ChartPoint(1, 7));
         Assert.Empty(radii); Assert.Empty(series.ObservationIds); Assert.Single(Prepare(chart).Scene.Nodes.OfType<VisualSceneSlice>());
     }
@@ -104,7 +104,7 @@ public sealed class PieDonutRadiusDepthTests {
         var series = new ChartSeries(new ChartSeriesId("aggregate"), "Aggregate", ChartSeriesKind.Pie,
             new[] { new ChartPoint(1, 10), new ChartPoint(2, 3), new ChartPoint(3, 2), new ChartPoint(4, 1) });
         series.PointSliceRadiusRatio(1, .5).PointSliceRadiusRatio(2, .5).PointSliceRadiusRatio(3, .5);
-        var chart = Chart.Create().Legend(false).AddSeries(series); chart.Options.Pie.MaxSlices = 2;
+        var chart = new Chart().Legend(false).Series(series); chart.Options.Pie.MaxSlices = 2;
         var same = Prepare(chart); var svg = same.ToSvg();
         var marks = same.Scene.Nodes.OfType<VisualSceneSlice>().ToArray(); Assert.Equal(2, marks.Length);
         Assert.Equal(marks[0].Outer * .5, marks[1].Outer, 9);
@@ -123,7 +123,7 @@ public sealed class PieDonutRadiusDepthTests {
     [InlineData(ChartSeriesKind.Donut)]
     public void OneObservationUsesTheSharedClosedSliceForAnAuthoredRadiusAndRestoresItsOriginalPixels(ChartSeriesKind kind) {
         var series = new ChartSeries(new ChartSeriesId("only"), "Only", kind, new[] { new ChartPoint(1, 9) });
-        var chart = Chart.Create().Size(500, 380).ShowHeader(false).Legend(false).DataLabels(false).Pie(p => p.ShowCenterLabel(false)).AddSeries(series);
+        var chart = new Chart().Size(500, 380).ShowHeader(false).Legend(false).DataLabels(false).Pie(p => p.ShowCenterLabel(false)).Series(series);
         var original = Prepare(chart); var full = Assert.Single(original.Scene.Nodes.OfType<VisualSceneSlice>());
         series.PointSliceRadiusRatio(0, .5); var changed = Prepare(chart); var slice = Assert.Single(changed.Scene.Nodes.OfType<VisualSceneSlice>());
         Assert.Equal(Math.PI * 2, slice.Sweep, 10); Assert.Equal(full.Inner + (full.Outer - full.Inner) * .5, slice.Outer, 9);
@@ -140,7 +140,7 @@ public sealed class PieDonutRadiusDepthTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => series.PointSliceRadiusRatio(3, .5)); Assert.Equal(.5, series.PointSliceRadiusRatios[0]);
         var wrong = ChartSeries.CreateLine(new ChartSeriesId("line"), "Line", new[] { new ChartPoint(1, 2) });
         Assert.Throws<InvalidOperationException>(() => wrong.PointSliceRadiusRatio(0, .5)); Assert.Empty(wrong.PointSliceRadiusRatios);
-        var chart = Chart.Create().AddSeries(series); series.Points[0] = new ChartPoint(1, -1);
+        var chart = new Chart().Series(series); series.Points[0] = new ChartPoint(1, -1);
         Assert.Throws<InvalidOperationException>(() => Prepare(chart)); Assert.Equal(.5, series.PointSliceRadiusRatios[0]);
     }
 
@@ -149,8 +149,8 @@ public sealed class PieDonutRadiusDepthTests {
         .ObservationIds(new[] { new ChartObservationId("category-A"), new ChartObservationId("category-B"), new ChartObservationId("category-C") });
     internal static Chart Fixture(ChartSeriesKind kind, bool dark, int width, bool labels) {
         var source = Source("observed", kind).PointSliceRadiusRatio(0, .35).PointSliceRadiusRatio(1, .7).PointSliceRadiusRatio(2, 1);
-        return Chart.Create().Size(width, width < 500 ? 440 : 500).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .ShowHeader(false).Legend(false).DataLabels(labels).XLabels("Alpha", "Beta", "Gamma").AddSeries(source);
+        return new Chart().Size(width, width < 500 ? 440 : 500).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .ShowHeader(false).Legend(false).DataLabels(labels).XLabels("Alpha", "Beta", "Gamma").Series(source);
     }
     internal static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
 }

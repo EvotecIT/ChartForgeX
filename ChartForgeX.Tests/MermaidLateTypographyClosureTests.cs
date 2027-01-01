@@ -34,10 +34,10 @@ public sealed class MermaidLateTypographyClosureTests {
     [InlineData(64, true)]
     public async Task DenseVennRegionsRetainEveryAcceptedTextNode(int count, bool graphite) {
         var theme = VisualTheme.Graphite().WithFontFamily("Arial");
-        var block = VennDiagramBlock.Create().Size(800, 600).Theme(theme).ShowCard(false)
-            .AddSet("A", "A", 60).AddSet("B", "B", 55);
+        var block = new VennDiagramBlock().Size(800, 600).Theme(theme).ShowCard(false)
+            .Set("A", "A", 60).Set("B", "B", 55);
         var expected = Enumerable.Range(1, count).Select(index => "N" + index).ToArray();
-        foreach (var text in expected) block.AddText(new[] { "A" }, text, text);
+        foreach (var text in expected) block.Text(new[] { "A" }, text, text);
         var svg = block.ToSvg();
         var labels = XDocument.Parse(svg).Descendants().Where(node => node.Name.LocalName == "text").Select(node => node.Value).ToArray();
         foreach (var text in expected) Assert.Contains(text, labels);

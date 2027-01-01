@@ -40,8 +40,8 @@ node Build/Test-GraphRuntime.js                           # Node tests under tes
 allocation budgets are `Category=Performance`, kept out of CI and run only on
 request (see `CONTRIBUTING.md`); don't add timing checks to other categories.
 
-Targets: library projects build `net472`, `netstandard2.0`, `net8.0` and
-`net10.0`; keep all four. Tests, examples and tools target `net8.0`.
+Targets: library projects build `net472`, `netstandard2.0` and `net10.0`; keep
+all three. Tests, examples and tools target `net10.0`.
 
 Release-only: `Build/Build-Project.ps1` (packages via `Build/project.build.json`).
 

@@ -16,7 +16,7 @@ public sealed class MermaidClassNotationTextCompletenessBrowserTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var result = MermaidRenderer.Render(MermaidClassNotationTextCompletenessTests.Source(family), MermaidClassErCaptionTests.Options(dark, width));
         Assert.Empty(result.Diagnostics); var artifact = result.Artifact!; var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 720);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 720);
         var rows = await session.Page.Locator("svg text").AllTextContentsAsync();
         foreach (var expected in MermaidClassNotationTextCompletenessTests.ExpectedRows(family)) Assert.Contains(expected, rows);
         Assert.Equal("2", await session.Page.Locator("[data-cfx-role=topology-edge-label]").GetAttributeAsync("data-label-line-count"));

@@ -19,7 +19,7 @@ public sealed class SvgHostProjectionBrowserTests {
     [InlineData(1.5, "none", false)]
     public async Task HostZoomKeepsPartialPointerReadoutsFocusAndGuidesOnActualSvgMarks(double zoom, string aspect, bool decorated) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ProjectionChart().ToInteractiveHtmlPage(ProjectionOptions), 980, 900);
+        await using var session = await OpenAsync(ProjectionChart().ToInteractiveHtml(ProjectionOptions), 980, 900);
         var page = session.Page;
         await ConfigureHostAsync(page, zoom, aspect, decorated);
         var target = page.Locator("g[data-cfx-observation-id=middle]");
@@ -93,7 +93,7 @@ public sealed class SvgHostProjectionBrowserTests {
     [InlineData(1.5, "none", false)]
     public async Task HostZoomKeepsBrushDataAndNativeViewportAnchorsInTheRenderedPlot(double zoom, string aspect, bool decorated) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(ProjectionChart().ToInteractiveHtmlPage(ProjectionOptions), 980, 900);
+        await using var session = await OpenAsync(ProjectionChart().ToInteractiveHtml(ProjectionOptions), 980, 900);
         var page = session.Page;
         await ConfigureHostAsync(page, zoom, aspect, decorated);
         var positions = await page.EvaluateAsync<float[]>("""
@@ -143,10 +143,10 @@ public sealed class SvgHostProjectionBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart ProjectionChart() => Chart.Create().Size(680, 380).Legend(false)
+    private static Chart ProjectionChart() => new Chart().Size(680, 380).Legend(false)
         .XAxis(x => x.Bounds(0, 2)).YAxis(y => y.Bounds(0, 10))
         .XLabels(new[] { new ChartAxisLabel(0, "First"), new ChartAxisLabel(1, "Middle"), new ChartAxisLabel(2, "Last") })
-        .AddSeries(new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Scatter,
+        .Series(new ChartSeries(new ChartSeriesId("readings"), "Readings", ChartSeriesKind.Scatter,
             new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 8) })
             .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("middle"), new ChartObservationId("last") }));
 

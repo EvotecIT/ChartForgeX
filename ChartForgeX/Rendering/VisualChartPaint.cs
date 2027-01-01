@@ -27,9 +27,6 @@ internal static class VisualChartPaint {
     internal static VisualScenePaintBinding Stroke(SvgPaint paint) => new(stroke: paint);
     internal static SvgPaint Text(TextStyle style) => SvgPaint.Of(style.Color, SvgColorRole.Text);
 
-    internal static SvgPaint LineLayer(ChartSeries series, ChartColor source, ChartLineVisualLayer layer) => layer.HasOwnColor
-        ? SvgPaint.Literal(layer.ColorWithOpacity()) : Series(series, source).WithOpacity(layer.ColorWithOpacity(), layer.Opacity);
-
     internal static SvgPaint BarGradient(ChartColor source, SvgColorRole role, bool top, double opacity, SvgPaint? sourcePaint = null) {
         var mix = top ? ChartMarkSurface.BarGradientTop(source) : ChartMarkSurface.BarGradientBottom(source);
         var actual = ChartColorMath.WithOpacity(mix.WithAlpha(source.A), opacity);

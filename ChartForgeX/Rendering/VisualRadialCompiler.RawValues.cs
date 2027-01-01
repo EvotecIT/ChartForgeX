@@ -14,10 +14,11 @@ internal static partial class VisualRadialCompiler {
         var colors = context.Theme.Resolve(context.ThemeMode);
         var noData = new TextStyle { Font = context.FontWithWeight(context.Theme.Typography.DataLabelWeight), FontSize = context.Theme.Typography.DataLabelSize, Color = colors.MutedForeground };
         builder.MeasureText(chart.Options.Labels.NoData, noData); builder.MeasureText("Mg", noData); builder.TextAscent(noData);
+        var percentages = PercentageFormat(chart);
         for (var series = 0; series < chart.Series.Count; series++) {
             foreach (var slice in GetSourceSlices(chart, colors, series)) {
                 var style = Style(chart, context, series, slice.PointIndex, colors.Foreground, context.Theme.Typography.DataLabelSize);
-                Observe(FormatLabel(chart, slice, 0, DisplayValue(chart, slice)), style);
+                Observe(FormatLabel(chart, slice, 0, DisplayValue(chart, slice), percentages), style);
             }
             var aggregate = Style(chart, context, series, -1, colors.Foreground, context.Theme.Typography.DataLabelSize);
             Observe(OtherSliceLabel, aggregate);

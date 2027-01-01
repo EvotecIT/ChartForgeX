@@ -15,7 +15,7 @@ public sealed class ServerRenderedMarkTests {
     [InlineData(ChartSeriesKind.Line)]
     [InlineData(ChartSeriesKind.Scatter)]
     public void MarksOutsideTheSharedDomainLeaveNoInvisibleKeyboardLink(ChartSeriesKind kind) {
-        var chart = Chart.Create().YAxis(y => y.Bounds(0, 2)).AddSeries(new ChartSeries(new ChartSeriesId("points"), "Points", kind, new[] {
+        var chart = new Chart().YAxis(y => y.Bounds(0, 2)).Series(new ChartSeries(new ChartSeriesId("points"), "Points", kind, new[] {
             new ChartPoint(5, 1).WithMarkOptions(Linked("/inside")),
             new ChartPoint(20, 1).WithMarkOptions(Linked("/outside"))
         }));
@@ -31,10 +31,10 @@ public sealed class ServerRenderedMarkTests {
     [InlineData(false, "")] [InlineData(true, "")]
     [InlineData(false, " ")] [InlineData(true, " ")]
     public void HiddenLabelsAndBlankSummariesLeaveNoUnpaintedRowLink(bool gantt, string? emptySummary) {
-        var chart = Categories(Chart.Create()).Axes(false).Size(600, 240);
+        var chart = Categories(new Chart()).Axes(false).Size(600, 240);
         foreach (var summary in new[] { "Support", emptySummary }) {
-            if (gantt) chart.AddGanttLane("Release", new[] { new ChartGanttLaneItem(Day, Day.AddDays(2), "up") }, summary: summary);
-            else chart.AddStateTimelineLane("Availability", new[] { new ChartStateTimelineSegment(Day, Day.AddDays(2), "up") }, summary: summary);
+            if (gantt) chart.GanttLane("Release", new[] { new ChartGanttLaneItem(Day, Day.AddDays(2), "up") }, summary: summary);
+            else chart.StateTimelineLane("Availability", new[] { new ChartStateTimelineSegment(Day, Day.AddDays(2), "up") }, summary: summary);
         }
         chart.Series[0].RowOptions(new ChartMarkOptions(href: "/visible"));
         chart.Series[1].RowOptions(new ChartMarkOptions(href: "/empty"));
@@ -50,7 +50,7 @@ public sealed class ServerRenderedMarkTests {
     public void LegacyCellNavigationUsesItsNewMarkPolicyWithoutRepeatingTheUrl(VisualSvgLinkTarget target, VisualSvgLinkTarget renderTarget, string expectedTarget) {
         var cell = new ChartHeatmapCell("up", href: "/incident").WithMarkOptions(
             new ChartMarkOptions(linkTarget: target, accessibleLabel: "Incident details", cssClass: "host-cell"));
-        var chart = Categories(Chart.Create()).AddSeries(ChartSeries.CreateHeatmapCategoryRow(
+        var chart = Categories(new Chart()).Series(ChartSeries.CreateHeatmapCategoryRow(
             new ChartSeriesId("incidents"), "Incidents", new ChartHeatmapCell?[] { cell }));
         var document = XDocument.Parse(chart.Prepare(new VisualRenderContext()).ToSvg(new VisualSvgOptions(linkTarget: renderTarget)));
         var link = Assert.Single(document.Descendants(), node => node.Name.LocalName == "a");
@@ -71,7 +71,7 @@ public sealed class ServerRenderedMarkTests {
             first = first.WithMarkOptions(Linked("/incident/a"));
             second = second.WithMarkOptions(Linked("/incident/b"));
         }
-        var chart = Categories(Chart.Create()).AddStateTimelineLane("Availability", new[] { first, second });
+        var chart = Categories(new Chart()).StateTimelineLane("Availability", new[] { first, second });
         chart.Series[0].MarkOptions(Linked("/incidents"));
         var document = XDocument.Parse(chart.ToSvg());
         var links = document.Descendants().Where(element => element.Name.LocalName == "a").ToArray();
@@ -149,7 +149,7 @@ public sealed class ServerRenderedMarkTests {
 
     [Fact]
     public void PerLinkSameContextOverridesExportDefaultAndUnlinkedMarksStayUnlinked() {
-        var chart = Chart.Create().AddBar("Releases", new[] {
+        var chart = new Chart().Bar("Releases", new[] {
             new ChartPoint(1, 4).WithMarkOptions(new ChartMarkOptions(href: "#first")),
             new ChartPoint(2, 7)
         });
@@ -167,7 +167,7 @@ public sealed class ServerRenderedMarkTests {
     [InlineData(false, true, "mark-selected-outline")]
     public void StaticPageStatesRetainLinkSemanticsAndDistinctVisibleOutlines(bool current, bool selected, string outline) {
         var point = new ChartPoint(1, 2).WithMarkOptions(new ChartMarkOptions(href: "/day", current: current, selected: selected));
-        var document = XDocument.Parse(Chart.Create().AddBar("Updates", new[] { point }).ToSvg());
+        var document = XDocument.Parse(new Chart().Bar("Updates", new[] { point }).ToSvg());
         var link = Assert.Single(document.Descendants(), node => (string?)node.Attribute("href") == "/day");
         Assert.Equal("link", (string?)link.Attribute("role"));
         Assert.Equal("true", (string?)link.Attribute("aria-current"));
@@ -180,7 +180,7 @@ public sealed class ServerRenderedMarkTests {
     [Fact]
     public void SelectedPointTakesARingAroundItsMarker() {
         var points = new[] { new ChartPoint(1, 2), new ChartPoint(2, 4).WithMarkOptions(new ChartMarkOptions(href: "/day", selected: true)), new ChartPoint(3, 3) };
-        var document = XDocument.Parse(Chart.Create().Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).AddLine("Updates", points).ToSvg());
+        var document = XDocument.Parse(new Chart().Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).Line("Updates", points).ToSvg());
         var link = Assert.Single(document.Descendants(), node => (string?)node.Attribute("href") == "/day");
         var marker = link.Descendants().First(node => (string?)node.Attribute("data-cfx-role") == "marker");
         var outline = Assert.Single(link.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "mark-selected-outline");
@@ -208,7 +208,7 @@ public sealed class ServerRenderedMarkTests {
 
     [Fact]
     public void CalendarDuplicateDatesKeepLastExplicitMetadataAndDoNotLinkEmptyDays() {
-        var chart = Chart.Create().AddCalendarHeatmap("Updates", new[] {
+        var chart = new Chart().CalendarHeatmap("Updates", new[] {
             new ChartCalendarHeatmapItem(Day, 2).WithMarkOptions(Linked()),
             new ChartCalendarHeatmapItem(Day, 3)
         });
@@ -259,7 +259,7 @@ public sealed class ServerRenderedMarkTests {
     public void MatrixRowModelCarriesIndependentVerbatimHooks() {
         var row = ChartHeatmapRow.CreateMasked("Releases", 1, null, 3)
             .WithMarkOptions(new ChartMarkOptions(cssClass: "release-row", dataAttributes: new Dictionary<string, string> { ["data-release"] = "v42" }));
-        var document = XDocument.Parse(Chart.Create().AddHeatmapRows(new[] { row }).ToSvg());
+        var document = XDocument.Parse(new Chart().HeatmapRows(new[] { row }).ToSvg());
         var host = Assert.Single(document.Descendants(), node => (string?)node.Attribute("class") == "release-row");
         Assert.Equal("series", (string?)host.Attribute("data-cfx-role"));
         Assert.Equal("v42", (string?)host.Attribute("data-release"));
@@ -271,7 +271,7 @@ public sealed class ServerRenderedMarkTests {
         var series = ChartSeries.CreateHeatmapCategoryRow(new ChartSeriesId("row"), "Support", new ChartHeatmapCell?[] {
             new ChartHeatmapCell("up", href: "#cell")
         }).RowOptions(new ChartMarkOptions(href: "#row", cssClass: "host-row"));
-        var document = XDocument.Parse(Categories(Chart.Create()).AddSeries(series).ToSvg());
+        var document = XDocument.Parse(Categories(new Chart()).Series(series).ToSvg());
         var links = document.Descendants().Where(node => node.Name.LocalName == "a").ToArray();
         Assert.Equal(new[] { "#row", "#cell" }, links.Select(node => (string?)node.Attribute("href")).ToArray());
         Assert.All(links, link => Assert.DoesNotContain(link.Descendants(), node => node.Name.LocalName == "a"));
@@ -287,7 +287,7 @@ public sealed class ServerRenderedMarkTests {
             new ChartPoint(1, 2), new ChartPoint(2, 4).WithMarkOptions(Linked())
         }).ObservationIds(new[] { new ChartObservationId("old"), new ChartObservationId("current") })
             .MarkOptions(new ChartMarkOptions(cssClass: "release-series"));
-        var chart = Chart.Create().Legend(false).AddSeries(series);
+        var chart = new Chart().Legend(false).Series(series);
         var view = new ChartVisibilityView(new[] { ChartVisibilityTarget.Observation(id, new ChartObservationId("old")) }, ChartVisibilityLayout.Reflow);
         var visual = new HtmlInteractiveChartRenderer().PrepareVisibilitySection(chart, view).PreparedVisual;
         var document = XDocument.Parse(visual.ToSvg());
@@ -328,33 +328,33 @@ public sealed class ServerRenderedMarkTests {
         Assert.Throws<ArgumentException>(() => new ChartMarkOptions(cssClass: cssClass));
 
     private static Chart MarkChart(string family, ChartMarkOptions options) {
-        var chart = Chart.Create().Size(720, 320).Legend(false);
+        var chart = new Chart().Size(720, 320).Legend(false);
         var point = new ChartPoint(1, 4).WithMarkOptions(options);
         switch (family) {
-            case "column": return chart.AddBar("Releases", new[] { point });
-            case "bar": return chart.AddHorizontalBar("Releases", new[] { point });
-            case "stacked-column": return chart.Bars(b => b.Stacked()).AddBar("Supported", new[] { point }).AddBar("Other", new[] { new ChartPoint(1, 2) });
-            case "scatter": return chart.AddScatter("Events", new[] { point });
-            case "line": return chart.AddLine("Trend", new[] { point, new ChartPoint(2, 3) });
+            case "column": return chart.Bar("Releases", new[] { point });
+            case "bar": return chart.HorizontalBar("Releases", new[] { point });
+            case "stacked-column": return chart.Bars(b => b.Stacked()).Bar("Supported", new[] { point }).Bar("Other", new[] { new ChartPoint(1, 2) });
+            case "scatter": return chart.Scatter("Events", new[] { point });
+            case "line": return chart.Line("Trend", new[] { point, new ChartPoint(2, 3) });
             case "timeline":
-                chart.AddTimelineItem("Release", 1, 4);
+                chart.TimelineItem("Release", 1, 4);
                 chart.Series[0].Points[0] = chart.Series[0].Points[0].WithMarkOptions(options);
                 return chart;
             case "gantt":
-                chart.AddGanttTask("Release", 1, 4);
+                chart.GanttTask("Release", 1, 4);
                 chart.Series[0].UpdateGanttItem(0, chart.Series[0].GanttItems[0].WithMarkOptions(options));
                 return chart;
             case "gantt-marker":
-                chart.AddGanttTask("Work", 1, 8).AddGanttMarker("Deadline", 4);
+                chart.GanttTask("Work", 1, 8).GanttMarker("Deadline", 4);
                 chart.Series[1].UpdateGanttItem(0, chart.Series[1].GanttItems[0].WithMarkOptions(options));
                 return chart;
-            case "gantt-lane": return Categories(chart).AddGanttLane("Support", new[] { new ChartGanttLaneItem(Day, Day.AddDays(2), "up").WithMarkOptions(options) });
-            case "state-timeline": return Categories(chart).AddStateTimelineLane("Support", new[] { new ChartStateTimelineSegment(Day, Day.AddDays(2), "up").WithMarkOptions(options) });
-            case "calendar": return chart.AddCalendarHeatmap("Updates", new[] { new ChartCalendarHeatmapItem(Day, 4).WithMarkOptions(options) });
-            case "range-bar": return chart.AddRangeBar("Support", new[] { new ChartInterval(1, 2, 4).WithMarkOptions(options) });
-            case "range-band": return chart.AddRangeBand("Support", new[] { new ChartRangeBand(1, 2, 4).WithMarkOptions(options), new ChartRangeBand(2, 3, 5) });
-            case "range-area": return chart.AddRangeArea("Support", new[] { new ChartRangeBand(1, 2, 4).WithMarkOptions(options), new ChartRangeBand(2, 3, 5) });
-            case "dumbbell": return chart.AddDumbbell("Change", new[] { new ChartDumbbell(1, 2, 4).WithMarkOptions(options) });
+            case "gantt-lane": return Categories(chart).GanttLane("Support", new[] { new ChartGanttLaneItem(Day, Day.AddDays(2), "up").WithMarkOptions(options) });
+            case "state-timeline": return Categories(chart).StateTimelineLane("Support", new[] { new ChartStateTimelineSegment(Day, Day.AddDays(2), "up").WithMarkOptions(options) });
+            case "calendar": return chart.CalendarHeatmap("Updates", new[] { new ChartCalendarHeatmapItem(Day, 4).WithMarkOptions(options) });
+            case "range-bar": return chart.RangeBar("Support", new[] { new ChartInterval(1, 2, 4).WithMarkOptions(options) });
+            case "range-band": return chart.RangeBand("Support", new[] { new ChartRangeBand(1, 2, 4).WithMarkOptions(options), new ChartRangeBand(2, 3, 5) });
+            case "range-area": return chart.RangeArea("Support", new[] { new ChartRangeBand(1, 2, 4).WithMarkOptions(options), new ChartRangeBand(2, 3, 5) });
+            case "dumbbell": return chart.Dumbbell("Change", new[] { new ChartDumbbell(1, 2, 4).WithMarkOptions(options) });
             default: throw new ArgumentOutOfRangeException(nameof(family));
         }
     }

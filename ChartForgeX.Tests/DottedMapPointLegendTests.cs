@@ -97,7 +97,7 @@ public sealed class DottedMapPointLegendTests {
     [Fact]
     public void ExplicitSingletonAndEmptyRetainedMapsRespectLegendVisibility() {
         var series = ChartSeries.CreateDottedMap(new ChartSeriesId("locations"), "Locations", new[] { new ChartMapPoint("North", 21, 52) });
-        var chart = Chart.Create().Legend(l => l.ShowPoints()).Legend().AddSeries(series);
+        var chart = new Chart().Legend(l => l.ShowPoints()).Legend().Series(series);
         Assert.Equal("North", Assert.Single(Entries(XDocument.Parse(chart.ToSvg()))).Descendants().Single(node => Role(node) == "legend-label").Value);
         chart.Legend(false);
         Assert.Empty(Entries(XDocument.Parse(chart.ToSvg())));
@@ -118,9 +118,9 @@ public sealed class DottedMapPointLegendTests {
             series.ObservationId(index, new ChartObservationId(ordered[index].Label.ToLowerInvariant()));
             if (ordered[index].Label == "North") series.PointColor(index, ChartColor.FromRgb(220, 70, 80));
         }
-        return Chart.Create().Size(width, 420).Title("Observed locations")
+        return new Chart().Size(width, 420).Title("Observed locations")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .Map(m => m.Viewport(ChartMapViewport.Europe())).Legend(l => l.ShowPoints()).DataLabels(false).AddSeries(series);
+            .Map(m => m.Viewport(ChartMapViewport.Europe())).Legend(l => l.ShowPoints()).DataLabels(false).Series(series);
     }
 
     private static XElement[] Entries(XDocument xml) => xml.Descendants().Where(node => Role(node) == "legend-entry").ToArray();

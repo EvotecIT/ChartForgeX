@@ -20,9 +20,9 @@ internal static partial class MarkupExamples {
         }
 
         var artifact = result.Artifacts[0];
-        artifact.SaveSvg(Path.Combine(output, example.Name + ".svg"));
-        artifact.SaveHtml(Path.Combine(output, example.Name + ".html"));
-        artifact.SavePng(Path.Combine(output, example.Name + ".png"));
+        artifact.Save(Path.Combine(output, example.Name + ".svg"));
+        artifact.Save(Path.Combine(output, example.Name + ".html"));
+        artifact.Save(Path.Combine(output, example.Name + ".png"));
         WriteMarkupSource(output, example.Name, example.Source);
         WriteCSharpSource(output, example);
     }
@@ -41,9 +41,9 @@ internal static partial class MarkupExamples {
             "    throw new InvalidOperationException(string.Join(Environment.NewLine, result.Diagnostics));\n" +
             "}\n\n" +
             "var artifact = result.Artifacts.Single();\n" +
-            "artifact.SaveSvg(\"" + example.Name + ".svg\");\n" +
-            "artifact.SavePng(\"" + example.Name + ".png\");\n" +
-            "artifact.SaveHtml(\"" + example.Name + ".html\");\n";
+            "artifact.Save(\"" + example.Name + ".svg\");\n" +
+            "artifact.Save(\"" + example.Name + ".png\");\n" +
+            "artifact.Save(\"" + example.Name + ".html\");\n";
         File.WriteAllText(Path.Combine(output, example.Name + ".csharp.txt"), code.Replace("\r\n", "\n"), Encoding.UTF8);
     }
 

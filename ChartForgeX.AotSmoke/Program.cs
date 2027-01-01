@@ -19,23 +19,23 @@ const string portableFontFamily = "CFX AOT Carlito";
 foreach (var face in new[] { (Name: "Regular", Weight: 400), (Name: "Bold", Weight: 700) })
     FontRegistry.Register(portableFontFamily, Path.Combine(AppContext.BaseDirectory, "Fonts", "Carlito-" + face.Name + ".ttf"), face.Weight);
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("AOT smoke")
     .Subtitle("Static report output")
     .Size(420, 240)
     .Theme(VisualTheme.Graphite())
     .XAxis(x => x.Title("Run"))
     .YAxis(y => y.Title("Value"))
-    .AddSmoothLine("Values", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5), new ChartPoint(3, 4) })
-    .AddBar("Warnings", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 1) }, ChartColor.FromRgb(249, 115, 22));
+    .SmoothLine("Values", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5), new ChartPoint(3, 4) })
+    .Bar("Warnings", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 1) }, ChartColor.FromRgb(249, 115, 22));
 
 AssertContains(chart.ToSvg(), "<svg", "SVG render failed.");
-AssertContains(chart.ToHtmlPage(), "<html", "HTML page render failed.");
+AssertContains(chart.ToHtml(), "<html", "HTML page render failed.");
 AssertPng(chart.ToPng(), "PNG render failed.");
 
 var origin = new DateTime(2026, 1, 28).ToOADate();
-var sized = Chart.Create().Size(420, 280).XAxis(x => x.Scale(ChartScaleKind.Time))
-    .AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("requests"), "Requests", new[] {
+var sized = new Chart().Size(420, 280).XAxis(x => x.Scale(ChartScaleKind.Time))
+    .Series(ChartSeries.CreateBubble(new ChartSeriesId("requests"), "Requests", new[] {
         new ChartBubble(origin, 2, 4), new ChartBubble(origin + 5, 4, 9), new ChartBubble(origin + 10, 8, 16)
     }).Markers(markers => markers.Shape = ChartMarkerShape.Star))
     .Bubble(options => options.SizeEncoding = ChartBubbleSizeEncoding.Area);
@@ -46,31 +46,31 @@ AssertPng(window.ToPng(), "AOT area-sized marker failed.");
 
 foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
     var theme = VisualTheme.Graphite();
-    var graphite = Chart.Create().Size(420, 300).Theme(theme).ThemeMode(mode).Title("Graphite AOT")
-        .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
+    var graphite = new Chart().Size(420, 300).Theme(theme).ThemeMode(mode).Title("Graphite AOT")
+        .Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
             new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(90) })))
         .Gauge(options => { options.Form = ChartGaugeForm.Linear; options.Bands.Add(new ChartGaugeBand(60, 80, ChartSeriesState.Warning)); });
     AssertContains(graphite.ToSvg(), "data-cfx-role=\"gauge-value-marker\"", "Graphite gauge SVG failed.");
     AssertContains(graphite.ToSvg(), "data-cfx-role=\"gauge-target\"", "Graphite gauge target failed.");
     AssertPng(graphite.ToPng(), "Graphite gauge PNG failed.");
-    var graphiteHeatmap = Chart.Create().Theme(theme).ThemeMode(mode).XLabels("A", "B", "C")
-        .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).AddHeatmapRow("Counts", new[] { 0d, 4, 8 });
+    var graphiteHeatmap = new Chart().Theme(theme).ThemeMode(mode).XLabels("A", "B", "C")
+        .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).HeatmapRow("Counts", new[] { 0d, 4, 8 });
     AssertContains(graphiteHeatmap.SvgColorVariables((mode == ThemeMode.Light
         ? VisualDesignTokens.GraphiteLight() : VisualDesignTokens.GraphiteDark()).ToSvgColorVariables()).ToSvg(), "ramps-sequential", "Graphite token mapping failed.");
     AssertPng(graphiteHeatmap.ToPng(), "Graphite heatmap PNG failed.");
 }
 
-var grid = ChartGrid.Create()
+var grid = new ChartGrid()
     .Title("AOT grid")
     .PanelSize(260, 180)
     .Add(chart)
-    .Add(Chart.Create().Size(260, 180).XLabels("Ready", "Risk").AddDonut("Share", new[] { new ChartPoint(1, 72), new ChartPoint(2, 28) }));
+    .Add(new Chart().Size(260, 180).XLabels("Ready", "Risk").Donut("Share", new[] { new ChartPoint(1, 72), new ChartPoint(2, 28) }));
 var gridSvg = grid.ToSvg("aot-grid");
 AssertContains(gridSvg, "data-cfx-role=\"panel\"", "Grid SVG render failed.");
 AssertContains(gridSvg, "data-cfx-source-id=\"panel-1\"", "Grid SVG lost its second prepared panel.");
 AssertPng(grid.ToPng(), "Grid PNG render failed.");
 
-var metric = MetricCard.Create()
+var metric = new MetricCard()
     .Metric("Coverage", 0.982, "P1")
     .Icon(MetricCardIcons.Lightning)
     .Trend("+2.4 pp")
@@ -80,18 +80,18 @@ var metric = MetricCard.Create()
 AssertContains(metric.ToSvg("aot-metric"), "data-cfx-role=\"metric-label\"", "Metric card SVG render failed.");
 AssertPng(metric.ToPng(), "Metric card PNG render failed.");
 
-var topology = TopologyChart.Create()
+var topology = new TopologyChart()
     .Id("aot-topology")
     .Title("AOT topology")
     .Viewport(new TopologyViewport(460, 280, 24))
-    .Legend(TopologyLegend.Default().AddNodeKind("Service", TopologyNodeKind.Service, symbol: "S"))
-    .AddNode("api", "API", 80, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, symbol: "API")
-    .AddNode("db", "DB", 280, 120, TopologyNodeKind.Database, TopologyHealthStatus.Warning, symbol: "DB")
-    .AddEdge("api-db", "api", "db", "12 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning);
+    .Legend(TopologyLegend.Default().NodeKind("Service", TopologyNodeKind.Service, symbol: "S"))
+    .Node("api", "API", 80, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Symbol("API"))
+    .Node("db", "DB", 280, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).Symbol("DB"))
+    .Edge("api-db", "api", "db", "12 ms", e => e.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning));
 AssertContains(topology.ToSvg(), "data-cfx-role=\"topology\"", "Topology SVG render failed.");
 AssertPng(topology.ToPng(), "Topology PNG render failed.");
 
-var interactive = chart.ToInteractiveHtmlPage(options => {
+var interactive = chart.ToInteractiveHtml(options => {
     options.PageTitle = "AOT interactive";
     options.IdScope = "aot-chart";
     options.Localization.Language = "pl-PL";

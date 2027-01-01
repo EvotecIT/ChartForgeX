@@ -8,31 +8,31 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyDenseGroupedLayoutHandlesAdReplicationSubnetFixtures() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("ad-dense-fixture")
             .Viewport(new TopologyViewport(1040, 540, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("amer", "AMER", TopologyHealthStatus.Healthy, "47 sites", symbol: "region", color: ChartColor.FromHex("#16A34A"))
-            .AddAutoGroup("emea", "EMEA", TopologyHealthStatus.Warning, "56 sites", symbol: "region", color: ChartColor.FromHex("#2563EB"))
-            .AddAutoGroup("apac", "APAC", TopologyHealthStatus.Critical, "39 sites", symbol: "region", color: ChartColor.FromHex("#8B5CF6"))
-            .AddAutoNode("amer-hub", "AMER Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "amer", "10.0.0.0/16", width: 72, height: 46, symbol: "H")
-            .AddAutoNode("amer-west", "NAM West", TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "amer", "10.1.0.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("amer-east", "NAM East", TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "amer", "10.2.0.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("amer-subnet", "NY Subnet", TopologyNodeKind.Network, TopologyHealthStatus.Healthy, "amer", "10.2.1.0/24", width: 72, height: 46, symbol: "NET")
-            .AddAutoNode("emea-hub", "EMEA Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "emea", "10.10.0.0/16", width: 72, height: 46, symbol: "H")
-            .AddAutoNode("emea-west", "EU West", TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "emea", "10.10.1.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("emea-east", "EU East", TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "emea", "10.10.3.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("emea-subnet", "TR Subnet", TopologyNodeKind.Network, TopologyHealthStatus.Warning, "emea", "10.10.31.0/24", width: 72, height: 46, symbol: "NET")
-            .AddAutoNode("apac-hub", "APAC Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "apac", "10.20.0.0/16", width: 72, height: 46, symbol: "H")
-            .AddAutoNode("apac-anz", "ANZ", TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "apac", "10.20.2.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("apac-in", "IN India", TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "apac", "10.20.3.0/24", width: 72, height: 46, symbol: "S")
-            .AddAutoNode("apac-subnet", "SYD Subnet", TopologyNodeKind.Network, TopologyHealthStatus.Critical, "apac", "10.20.2.0/24", width: 72, height: 46, symbol: "NET")
-            .AddEdge("amer-emea-site-link", "amer-hub", "emea-hub", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "MPLS")
-            .AddEdge("emea-apac-site-link", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "MPLS")
-            .AddEdge("amer-branch-replication", "amer-east", "emea-west", "32 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "Q:128", tertiaryLabel: "2m ago")
-            .AddEdge("apac-critical-replication", "apac-hub", "apac-anz", "142 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, "Q:915", tertiaryLabel: "Just now")
-            .AddEdge("subnet-overlap", "emea-subnet", "apac-subnet", "Overlap", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "10.20.2.0/24")
+            .Group("amer", "AMER", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Symbol("region").Color(ChartColor.FromHex("#16A34A")))
+            .Group("emea", "EMEA", n => n.Status(TopologyHealthStatus.Warning).Subtitle("56 sites").Symbol("region").Color(ChartColor.FromHex("#2563EB")))
+            .Group("apac", "APAC", n => n.Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Symbol("region").Color(ChartColor.FromHex("#8B5CF6")))
+            .Node("amer-hub", "AMER Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.0.0.0/16").Width(72).Height(46).Symbol("H"))
+            .Node("amer-west", "NAM West", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.1.0.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("amer-east", "NAM East", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.2.0.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("amer-subnet", "NY Subnet", n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Healthy).GroupId("amer").Subtitle("10.2.1.0/24").Width(72).Height(46).Symbol("NET"))
+            .Node("emea-hub", "EMEA Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("emea").Subtitle("10.10.0.0/16").Width(72).Height(46).Symbol("H"))
+            .Node("emea-west", "EU West", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("emea").Subtitle("10.10.1.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("emea-east", "EU East", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("emea").Subtitle("10.10.3.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("emea-subnet", "TR Subnet", n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Warning).GroupId("emea").Subtitle("10.10.31.0/24").Width(72).Height(46).Symbol("NET"))
+            .Node("apac-hub", "APAC Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("apac").Subtitle("10.20.0.0/16").Width(72).Height(46).Symbol("H"))
+            .Node("apac-anz", "ANZ", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("apac").Subtitle("10.20.2.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("apac-in", "IN India", n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("apac").Subtitle("10.20.3.0/24").Width(72).Height(46).Symbol("S"))
+            .Node("apac-subnet", "SYD Subnet", n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Critical).GroupId("apac").Subtitle("10.20.2.0/24").Width(72).Height(46).Symbol("NET"))
+            .Edge("amer-emea-site-link", "amer-hub", "emea-hub", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("MPLS"))
+            .Edge("emea-apac-site-link", "emea-hub", "apac-hub", "82 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("MPLS"))
+            .Edge("amer-branch-replication", "amer-east", "emea-west", "32 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("Q:128").TertiaryLabel("2m ago"))
+            .Edge("apac-critical-replication", "apac-hub", "apac-anz", "142 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("Q:915").TertiaryLabel("Just now"))
+            .Edge("subnet-overlap", "emea-subnet", "apac-subnet", "Overlap", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("10.20.2.0/24"))
             .UpdateGroup("amer", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid))
             .UpdateGroup("emea", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid))
             .UpdateGroup("apac", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid));
@@ -56,21 +56,21 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutSeparatesDenseMembershipClusters() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-users")
             .Viewport(new TopologyViewport(1040, 640, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddAutoGroup("tenant", "Tenant", TopologyHealthStatus.Healthy, "3 populations", symbol: "T")
-            .AddAutoGroup("segments", "User Segments", TopologyHealthStatus.Warning, "sampled cohorts", symbol: "SEG")
-            .AddAutoNode("directory", "Directory", TopologyNodeKind.Namespace, TopologyHealthStatus.Healthy, "tenant", "5000 users", width: 104, height: 56, symbol: "AD");
+            .Group("tenant", "Tenant", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("3 populations").Symbol("T"))
+            .Group("segments", "User Segments", n => n.Status(TopologyHealthStatus.Warning).Subtitle("sampled cohorts").Symbol("SEG"))
+            .Node("directory", "Directory", n => n.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Healthy).GroupId("tenant").Subtitle("5000 users").Width(104).Height(56).Symbol("AD"));
 
         for (var i = 0; i < 18; i++) {
             var id = "segment-" + i.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoNode(id, "Segment " + (i + 1).ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Team, i % 7 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy, "segments", (100 + i * 270).ToString(CultureInfo.InvariantCulture) + " users", width: 86, height: 48, symbol: "G");
-            chart.AddEdge("membership-" + i.ToString("00", CultureInfo.InvariantCulture), "directory", id, (100 + i * 270).ToString(CultureInfo.InvariantCulture), TopologyEdgeKind.Membership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+            chart.Node(id, "Segment " + (i + 1).ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Team).Status(i % 7 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).GroupId("segments").Subtitle((100 + i * 270).ToString(CultureInfo.InvariantCulture) + " users").Width(86).Height(48).Symbol("G"));
+            chart.Edge("membership-" + i.ToString("00", CultureInfo.InvariantCulture), "directory", id, (100 + i * 270).ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyEdgeKind.Membership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
             if (i > 0 && i % 4 == 0) {
-                chart.AddEdge("cross-segment-" + i.ToString("00", CultureInfo.InvariantCulture), id, "segment-" + (i - 3).ToString("00", CultureInfo.InvariantCulture), "shared", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional);
+                chart.Edge("cross-segment-" + i.ToString("00", CultureInfo.InvariantCulture), id, "segment-" + (i - 3).ToString("00", CultureInfo.InvariantCulture), "shared", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional));
             }
         }
 
@@ -97,18 +97,18 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutAnchorsGroupHubs() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-hub-anchor")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddAutoGroup("population", "Population", TopologyHealthStatus.Warning, "cohorts")
-            .AddAutoNode("population-root", "5000 Users", TopologyNodeKind.Team, TopologyHealthStatus.Warning, "population", "population", width: 112, height: 58, symbol: "U");
+            .Group("population", "Population", n => n.Status(TopologyHealthStatus.Warning).Subtitle("cohorts"))
+            .Node("population-root", "5000 Users", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Warning).GroupId("population").Subtitle("population").Width(112).Height(58).Symbol("U"));
 
         for (var i = 0; i < 10; i++) {
             var id = "cohort-" + i.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoNode(id, "Cohort " + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Healthy, "population", "500 users", width: 82, height: 46, symbol: "U")
-                .AddEdge("membership-" + i.ToString("00", CultureInfo.InvariantCulture), "population-root", id, "500", TopologyEdgeKind.Membership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+            chart.Node(id, "Cohort " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).GroupId("population").Subtitle("500 users").Width(82).Height(46).Symbol("U"))
+                .Edge("membership-" + i.ToString("00", CultureInfo.InvariantCulture), "population-root", id, "500", n => n.Kind(TopologyEdgeKind.Membership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
         }
 
         var options = new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile }
@@ -131,18 +131,18 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutHonorsExplicitGroupAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-explicit-anchors")
             .Viewport(new TopologyViewport(640, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddGroup("left", "Left", 80, 90, 180, 120, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 380, 100, 180, 120, TopologyHealthStatus.Warning)
-            .AddAutoNode("left-1", "Left 1", TopologyNodeKind.Team, TopologyHealthStatus.Healthy, "left")
-            .AddAutoNode("left-2", "Left 2", TopologyNodeKind.Person, TopologyHealthStatus.Healthy, "left")
-            .AddAutoNode("right-1", "Right 1", TopologyNodeKind.Team, TopologyHealthStatus.Warning, "right")
-            .AddAutoNode("right-2", "Right 2", TopologyNodeKind.Person, TopologyHealthStatus.Warning, "right")
-            .AddEdge("cross", "left-1", "right-1", null, TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional);
+            .Group("left", "Left", 80, 90, 180, 120, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 380, 100, 180, 120, n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left-1", "Left 1", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).GroupId("left"))
+            .Node("left-2", "Left 2", n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).GroupId("left"))
+            .Node("right-1", "Right 1", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Warning).GroupId("right"))
+            .Node("right-2", "Right 2", n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Warning).GroupId("right"))
+            .Edge("cross", "left-1", "right-1", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var left = prepared.Groups.Single(group => group.Id == "left");
@@ -155,17 +155,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutHandlesZeroSizeExplicitGroupAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-zero-size-anchor")
             .Viewport(new TopologyViewport(640, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddGroup("left", "Left", 90, 80, 0, 0, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 360, 90, 0, 0, TopologyHealthStatus.Warning);
+            .Group("left", "Left", 90, 80, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 360, 90, 0, 0, n => n.Status(TopologyHealthStatus.Warning));
 
         for (var i = 0; i < 4; i++) {
-            chart.AddAutoNode("left-" + i.ToString("00", CultureInfo.InvariantCulture), "Left " + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Healthy, "left", width: 50, height: 34)
-                .AddAutoNode("right-" + i.ToString("00", CultureInfo.InvariantCulture), "Right " + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Warning, "right", width: 50, height: 34);
+            chart.Node("left-" + i.ToString("00", CultureInfo.InvariantCulture), "Left " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).GroupId("left").Width(50).Height(34))
+                .Node("right-" + i.ToString("00", CultureInfo.InvariantCulture), "Right " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Warning).GroupId("right").Width(50).Height(34));
         }
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
@@ -178,17 +178,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutTreatsZeroOriginGroupsAsExplicitAnchors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-zero-origin-anchor")
             .Viewport(new TopologyViewport(640, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddGroup("origin", "Origin", 0, 0, 160, 120, TopologyHealthStatus.Healthy)
+            .Group("origin", "Origin", 0, 0, 160, 120, n => n.Status(TopologyHealthStatus.Healthy))
             .UpdateGroup("origin", g => g.X(0).Y(0))
-            .AddAutoGroup("auto", "Auto", TopologyHealthStatus.Warning)
-            .AddAutoNode("origin-node", "Origin", TopologyNodeKind.Team, TopologyHealthStatus.Healthy, "origin")
-            .AddAutoNode("auto-node", "Auto", TopologyNodeKind.Team, TopologyHealthStatus.Warning, "auto")
-            .AddEdge("origin-auto", "origin-node", "auto-node", null, TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional);
+            .Group("auto", "Auto", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("origin-node", "Origin", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).GroupId("origin"))
+            .Node("auto-node", "Auto", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Warning).GroupId("auto"))
+            .Edge("origin-auto", "origin-node", "auto-node", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var origin = prepared.Groups.Single(group => group.Id == "origin");
@@ -199,16 +199,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutKeepsSizeOnlyGroupsAutoAnchored() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-size-only-auto-anchor")
             .Viewport(new TopologyViewport(640, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddGroup("left", "Left", 0, 0, 160, 120, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 0, 0, 160, 120, TopologyHealthStatus.Warning)
-            .AddAutoNode("left-node", "Left", TopologyNodeKind.Team, TopologyHealthStatus.Healthy, "left")
-            .AddAutoNode("right-node", "Right", TopologyNodeKind.Team, TopologyHealthStatus.Warning, "right")
-            .AddEdge("left-right", "left-node", "right-node", null, TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional);
+            .Group("left", "Left", 0, 0, 160, 120, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 0, 0, 160, 120, n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left-node", "Left", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).GroupId("left"))
+            .Node("right-node", "Right", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Warning).GroupId("right"))
+            .Edge("left-right", "left-node", "right-node", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var left = prepared.Groups.Single(group => group.Id == "left");
@@ -220,17 +220,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutKeepsWeightedAnchorsInsideNarrowViewport() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-narrow-weighted-anchors")
             .Viewport(new TopologyViewport(160, 240, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddAutoGroup("one", "One", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("two", "Two", TopologyHealthStatus.Warning)
-            .AddAutoGroup("three", "Three", TopologyHealthStatus.Critical)
-            .AddAutoNode("one-node", "One", TopologyNodeKind.Person, TopologyHealthStatus.Healthy, "one", width: 16, height: 16)
-            .AddAutoNode("two-node", "Two", TopologyNodeKind.Person, TopologyHealthStatus.Warning, "two", width: 16, height: 16)
-            .AddAutoNode("three-node", "Three", TopologyNodeKind.Person, TopologyHealthStatus.Critical, "three", width: 16, height: 16);
+            .Group("one", "One", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("two", "Two", n => n.Status(TopologyHealthStatus.Warning))
+            .Group("three", "Three", n => n.Status(TopologyHealthStatus.Critical))
+            .Node("one-node", "One", n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).GroupId("one").Width(16).Height(16))
+            .Node("two-node", "Two", n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Warning).GroupId("two").Width(16).Height(16))
+            .Node("three-node", "Three", n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Critical).GroupId("three").Width(16).Height(16));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot });
         var anchorXs = prepared.Groups
@@ -244,15 +244,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyForceDirectedLayoutKeepsTinyAnchorParticlesConstrained() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("force-tiny-explicit-anchors")
             .Viewport(new TopologyViewport(220, 180, 16))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddGroup("left", "Left", 60, 42, 24, 44, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 136, 42, 24, 44, TopologyHealthStatus.Warning)
-            .AddAutoNode("left-node", "Left Node", TopologyNodeKind.Team, TopologyHealthStatus.Healthy, "left", width: 96, height: 48)
-            .AddAutoNode("right-node", "Right Node", TopologyNodeKind.Team, TopologyHealthStatus.Warning, "right", width: 96, height: 48);
+            .Group("left", "Left", 60, 42, 24, 44, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 136, 42, 24, 44, n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left-node", "Left Node", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Healthy).GroupId("left").Width(96).Height(48))
+            .Node("right-node", "Right Node", n => n.Kind(TopologyNodeKind.Team).Status(TopologyHealthStatus.Warning).GroupId("right").Width(96).Height(48));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var leftGroup = prepared.Groups.Single(group => group.Id == "left");
@@ -267,34 +267,24 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMonitoringBundleRouteLabelsRemainReadable() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-route-label-bundle")
             .Viewport(new TopologyViewport(1080, 520, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("source", "Source Site", TopologyHealthStatus.Healthy, "6 DCs")
-            .AddAutoGroup("target", "Target Site", TopologyHealthStatus.Warning, "6 DCs")
+            .Group("source", "Source Site", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("6 DCs"))
+            .Group("target", "Target Site", n => n.Status(TopologyHealthStatus.Warning).Subtitle("6 DCs"))
             .UpdateGroup("source", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid))
             .UpdateGroup("target", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid));
 
         for (var i = 0; i < 6; i++) {
             chart
-                .AddAutoNode("source-dc-" + i.ToString("00", CultureInfo.InvariantCulture), "SRC-DC-" + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "source", width: 76, height: 46, symbol: "DC")
-                .AddAutoNode("target-dc-" + i.ToString("00", CultureInfo.InvariantCulture), "TGT-DC-" + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Server, i % 3 == 0 ? TopologyHealthStatus.Critical : TopologyHealthStatus.Warning, "target", width: 76, height: 46, symbol: "DC");
+                .Node("source-dc-" + i.ToString("00", CultureInfo.InvariantCulture), "SRC-DC-" + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("source").Width(76).Height(46).Symbol("DC"))
+                .Node("target-dc-" + i.ToString("00", CultureInfo.InvariantCulture), "TGT-DC-" + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(i % 3 == 0 ? TopologyHealthStatus.Critical : TopologyHealthStatus.Warning).GroupId("target").Width(76).Height(46).Symbol("DC"));
         }
 
         for (var i = 0; i < 6; i++) {
-            chart.AddEdge(
-                "replication-bundle-" + i.ToString("00", CultureInfo.InvariantCulture),
-                "source-dc-" + i.ToString("00", CultureInfo.InvariantCulture),
-                "target-dc-" + ((i * 2) % 6).ToString("00", CultureInfo.InvariantCulture),
-                (95 + i * 17).ToString(CultureInfo.InvariantCulture) + " ms",
-                TopologyEdgeKind.Replication,
-                i % 3 == 0 ? TopologyHealthStatus.Critical : TopologyHealthStatus.Warning,
-                VisualLinkDirection.Forward,
-                TopologyEdgeRouting.ObstacleAvoidingOrthogonal,
-                "Q:" + (180 + i * 41).ToString(CultureInfo.InvariantCulture),
-                tertiaryLabel: (i + 2).ToString(CultureInfo.InvariantCulture) + "m ago");
+            chart.Edge("replication-bundle-" + i.ToString("00", CultureInfo.InvariantCulture), "source-dc-" + i.ToString("00", CultureInfo.InvariantCulture), "target-dc-" + ((i * 2) % 6).ToString("00", CultureInfo.InvariantCulture), (95 + i * 17).ToString(CultureInfo.InvariantCulture) + " ms", n => n.Kind(TopologyEdgeKind.Replication).Status(i % 3 == 0 ? TopologyHealthStatus.Critical : TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("Q:" + (180 + i * 41).ToString(CultureInfo.InvariantCulture)).TertiaryLabel((i + 2).ToString(CultureInfo.InvariantCulture) + "m ago"));
         }
 
         var options = new TopologyRenderOptions {
@@ -317,14 +307,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutPreparesLargeAdSiteSubnetFixture() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("large-ad-site-subnet-fixture")
             .Viewport(new TopologyViewport(1400, 760, 28))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("amer", "AMER", TopologyHealthStatus.Healthy, "47 sites", symbol: "region", color: ChartColor.FromHex("#16A34A"))
-            .AddAutoGroup("emea", "EMEA", TopologyHealthStatus.Warning, "56 sites", symbol: "region", color: ChartColor.FromHex("#2563EB"))
-            .AddAutoGroup("apac", "APAC", TopologyHealthStatus.Critical, "39 sites", symbol: "region", color: ChartColor.FromHex("#8B5CF6"))
+            .Group("amer", "AMER", n => n.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites").Symbol("region").Color(ChartColor.FromHex("#16A34A")))
+            .Group("emea", "EMEA", n => n.Status(TopologyHealthStatus.Warning).Subtitle("56 sites").Symbol("region").Color(ChartColor.FromHex("#2563EB")))
+            .Group("apac", "APAC", n => n.Status(TopologyHealthStatus.Critical).Subtitle("39 sites").Symbol("region").Color(ChartColor.FromHex("#8B5CF6")))
             .UpdateGroup("amer", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.CollapsedDots))
             .UpdateGroup("emea", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.CollapsedDots))
             .UpdateGroup("apac", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.CollapsedDots));
@@ -333,9 +323,9 @@ internal static partial class SmokeTests {
         var emeaSites = AddDenseSitesAndSubnets(chart, "emea", "EMEA", 56, 122, 20);
         var apacSites = AddDenseSitesAndSubnets(chart, "apac", "APAC", 39, 86, 30);
         chart
-            .AddEdge("site-link-amer-emea", "amer-hub", "emea-hub", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "MPLS")
-            .AddEdge("site-link-emea-apac", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "MPLS")
-            .AddEdge("site-link-amer-apac", "amer-hub", "apac-hub", "142 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "Backup");
+            .Edge("site-link-amer-emea", "amer-hub", "emea-hub", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("MPLS"))
+            .Edge("site-link-emea-apac", "emea-hub", "apac-hub", "82 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("MPLS"))
+            .Edge("site-link-amer-apac", "amer-hub", "apac-hub", "142 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("Backup"));
 
         AddReplicationPairs(chart, amerSites, emeaSites, "amer-emea-repl", 18, TopologyHealthStatus.Healthy);
         AddReplicationPairs(chart, emeaSites, apacSites, "emea-apac-repl", 18, TopologyHealthStatus.Warning);
@@ -363,16 +353,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyCollapsedDotPlacementUsesSizingColumnCount() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("collapsed-dot-column-count")
             .Viewport(new TopologyViewport(720, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddAutoGroup("users", "Users", TopologyHealthStatus.Warning)
+            .Group("users", "Users", n => n.Status(TopologyHealthStatus.Warning))
             .UpdateGroup("users", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.CollapsedDots));
 
         for (var i = 0; i < 49; i++) {
-            chart.AddAutoNode("user-" + i.ToString("00", CultureInfo.InvariantCulture), "User " + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Healthy, "users");
+            chart.Node("user-" + i.ToString("00", CultureInfo.InvariantCulture), "User " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).GroupId("users"));
         }
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot });
@@ -383,13 +373,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMonitoringSingleLineRouteLabelsUseClearance() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("single-line-route-label-clearance")
             .Viewport(new TopologyViewport(520, 220, 24))
             .Legend((TopologyLegend?)null)
-            .AddNode("amer", "AMER Hub", 70, 86, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 96, height: 56)
-            .AddNode("emea", "EMEA Hub", 354, 86, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 96, height: 56)
-            .AddEdge("amer-emea", "amer", "emea", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal);
+            .Node("amer", "AMER Hub", 70, 86, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(96).Height(56))
+            .Node("emea", "EMEA Hub", 354, 86, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(96).Height(56))
+            .Edge("amer-emea", "amer", "emea", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal));
 
         var options = new TopologyRenderOptions {
             IncludeLegend = false,
@@ -408,11 +398,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredHierarchyRoutesAvoidNodesForWrappedChildren() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("tiered-hierarchy-buses")
             .Viewport(new TopologyViewport(620, 520, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 });
+            .Hierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 });
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
         var children = prepared.Nodes.Where(node => node.Metadata.TryGetValue("hierarchy.parentId", out var parent) && parent == "root").ToList();
@@ -432,11 +422,11 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredHierarchySupportsReverseDirections() {
-        var bottomToTop = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var bottomToTop = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("bottom-to-top-hierarchy")
             .Viewport(new TopologyViewport(620, 520, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.BottomToTop, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Hierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.BottomToTop, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
         var bottomRoot = bottomToTop.Nodes.Single(node => node.Id == "root");
         var bottomChildren = bottomToTop.Nodes.Where(node => node.Metadata.TryGetValue("hierarchy.parentId", out var parent) && parent == "root").ToList();
         var bottomEdges = bottomToTop.Edges.Where(edge => edge.SourceNodeId == "root").ToList();
@@ -448,11 +438,11 @@ internal static partial class SmokeTests {
         var bottomHits = bottomEdges.Select(edge => new { edge.Id, Hits = TopologyRenderPrimitives.EdgeRouteDiagnostics(bottomToTop, edge, bottomNodes).ObstacleHits }).Where(item => item.Hits > 0).ToList();
         Assert(bottomHits.Count == 0, "Bottom-to-top wrapped routes should avoid node cards. Hits: " + string.Join(", ", bottomHits.Select(item => item.Id + "=" + item.Hits)));
 
-        var rightToLeft = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var rightToLeft = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("right-to-left-hierarchy")
             .Viewport(new TopologyViewport(720, 440, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.RightToLeft, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Hierarchy(ManyChildHierarchyItems(), new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.RightToLeft, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
         var rightRoot = rightToLeft.Nodes.Single(node => node.Id == "root");
         var rightChildren = rightToLeft.Nodes.Where(node => node.Metadata.TryGetValue("hierarchy.parentId", out var parent) && parent == "root").ToList();
         var rightEdges = rightToLeft.Edges.Where(edge => edge.SourceNodeId == "root").ToList();
@@ -470,21 +460,21 @@ internal static partial class SmokeTests {
             new("root", "Root") { Kind = TopologyNodeKind.Team },
             new("child", "Child", "root") { Kind = TopologyNodeKind.Person }
         };
-        var bottomToTop = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var bottomToTop = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("single-bottom-to-top-hierarchy")
             .Viewport(new TopologyViewport(320, 280, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(items, new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.BottomToTop, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Hierarchy(items, new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.BottomToTop, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
         var bottomEdge = bottomToTop.Edges.Single();
 
         Assert(bottomEdge.SourcePort == TopologyEdgePort.Top, "Bottom-to-top single-child hierarchy routes should leave parents upward after mirroring.");
         Assert(bottomEdge.TargetPort == TopologyEdgePort.Bottom, "Bottom-to-top single-child hierarchy routes should enter children from below after mirroring.");
 
-        var rightToLeft = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var rightToLeft = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("single-right-to-left-hierarchy")
             .Viewport(new TopologyViewport(360, 240, 24))
             .Legend((TopologyLegend?)null)
-            .AddHierarchy(items, new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.RightToLeft, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Hierarchy(items, new TopologyHierarchyOptions { LayoutDirection = TopologyLayoutDirection.RightToLeft, NodeDisplayMode = TopologyNodeDisplayMode.Tile, NodeWidth = 70, NodeHeight = 46 }), options: new TopologyRenderOptions { IncludeLegend = false });
         var rightEdge = rightToLeft.Edges.Single();
 
         Assert(rightEdge.SourcePort == TopologyEdgePort.Left, "Right-to-left single-child hierarchy routes should leave parents toward the left after mirroring.");
@@ -496,10 +486,10 @@ internal static partial class SmokeTests {
             new("root", "Root") { Kind = TopologyNodeKind.Team },
             new("child", "Child", "root") { Kind = TopologyNodeKind.Person }
         };
-        var bottomToTop = TopologyChart.Create()
-            .AddHierarchy(items, new TopologyHierarchyOptions { ApplyLayeredLayout = false, LayoutDirection = TopologyLayoutDirection.BottomToTop });
-        var rightToLeft = TopologyChart.Create()
-            .AddHierarchy(items, new TopologyHierarchyOptions { ApplyLayeredLayout = false, LayoutDirection = TopologyLayoutDirection.RightToLeft });
+        var bottomToTop = new TopologyChart()
+            .Hierarchy(items, new TopologyHierarchyOptions { ApplyLayeredLayout = false, LayoutDirection = TopologyLayoutDirection.BottomToTop });
+        var rightToLeft = new TopologyChart()
+            .Hierarchy(items, new TopologyHierarchyOptions { ApplyLayeredLayout = false, LayoutDirection = TopologyLayoutDirection.RightToLeft });
         var bottomEdge = bottomToTop.Edges.Single();
         var rightEdge = rightToLeft.Edges.Single();
 
@@ -517,19 +507,19 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutSupportsRightToLeftFlow() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-right-left")
             .Viewport(new TopologyViewport(920, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddAutoGroup("amer", "AMER", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("emea", "EMEA", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("apac", "APAC", TopologyHealthStatus.Healthy)
-            .AddAutoNode("amer-hub", "AMER Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "amer")
-            .AddAutoNode("emea-hub", "EMEA Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "emea")
-            .AddAutoNode("apac-hub", "APAC Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "apac")
-            .AddEdge("amer-emea", "amer-hub", "emea-hub", "24 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("emea-apac", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Group("amer", "AMER", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("emea", "EMEA", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("apac", "APAC", n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("amer-hub", "AMER Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("amer"))
+            .Node("emea-hub", "EMEA Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("emea"))
+            .Node("apac-hub", "APAC Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("apac"))
+            .Edge("amer-emea", "amer-hub", "emea-hub", "24 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("emea-apac", "emea-hub", "apac-hub", "82 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false }.MonitoringDashboardStyle());
         var amer = prepared.Groups.Single(group => group.Id == "amer");
@@ -544,26 +534,26 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseReverseLayoutsPreserveExplicitGroupCoordinates() {
-        var rightToLeft = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var rightToLeft = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("dense-explicit-rtl")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddGroup("pinned", "Pinned", 80, 90, 180, 150, TopologyHealthStatus.Healthy)
-            .AddAutoGroup("auto", "Auto", TopologyHealthStatus.Warning)
-            .AddAutoNode("pinned-node", "Pinned", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "pinned")
-            .AddAutoNode("auto-node", "Auto", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "auto")
-            .AddEdge("link", "pinned-node", "auto-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional), options: new TopologyRenderOptions { IncludeLegend = false });
-        var bottomToTop = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+            .Group("pinned", "Pinned", 80, 90, 180, 150, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("auto", "Auto", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("pinned-node", "Pinned", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("pinned"))
+            .Node("auto-node", "Auto", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("auto"))
+            .Edge("link", "pinned-node", "auto-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional)), options: new TopologyRenderOptions { IncludeLegend = false });
+        var bottomToTop = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("dense-explicit-btt")
             .Viewport(new TopologyViewport(760, 520, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.BottomToTop)
-            .AddGroup("pinned", "Pinned", 90, 120, 180, 150, TopologyHealthStatus.Healthy)
-            .AddAutoGroup("auto", "Auto", TopologyHealthStatus.Warning)
-            .AddAutoNode("pinned-node", "Pinned", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "pinned")
-            .AddAutoNode("auto-node", "Auto", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "auto")
-            .AddEdge("link", "pinned-node", "auto-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Group("pinned", "Pinned", 90, 120, 180, 150, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("auto", "Auto", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("pinned-node", "Pinned", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("pinned"))
+            .Node("auto-node", "Auto", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("auto"))
+            .Edge("link", "pinned-node", "auto-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional)), options: new TopologyRenderOptions { IncludeLegend = false });
         var rtlPinned = rightToLeft.Groups.Single(group => group.Id == "pinned");
         var bttPinned = bottomToTop.Groups.Single(group => group.Id == "pinned");
 
@@ -574,16 +564,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseReverseLayoutsKeepSizeOnlyGroupsAutoPacked() {
-        var prepared = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var prepared = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("dense-size-only-rtl")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddGroup("left", "Left", 0, 0, 180, 150, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 0, 0, 180, 150, TopologyHealthStatus.Warning)
-            .AddAutoNode("left-node", "Left", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "left")
-            .AddAutoNode("right-node", "Right", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "right")
-            .AddEdge("link", "left-node", "right-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional), options: new TopologyRenderOptions { IncludeLegend = false });
+            .Group("left", "Left", 0, 0, 180, 150, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 0, 0, 180, 150, n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left-node", "Left", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("left"))
+            .Node("right-node", "Right", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("right"))
+            .Edge("link", "left-node", "right-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional)), options: new TopologyRenderOptions { IncludeLegend = false });
         var left = prepared.Groups.Single(group => group.Id == "left");
         var right = prepared.Groups.Single(group => group.Id == "right");
 
@@ -593,16 +583,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseReverseLayoutsRefreshRestoredEdgeGeometry() {
-        var prepared = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var prepared = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("dense-restored-manual-route")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddGroup("pinned", "Pinned", 80, 90, 180, 150, TopologyHealthStatus.Healthy)
-            .AddAutoGroup("auto", "Auto", TopologyHealthStatus.Warning)
-            .AddAutoNode("pinned-node", "Pinned", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "pinned")
-            .AddAutoNode("auto-node", "Auto", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "auto")
-            .AddEdge("link", "pinned-node", "auto-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal)
+            .Group("pinned", "Pinned", 80, 90, 180, 150, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("auto", "Auto", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("pinned-node", "Pinned", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("pinned"))
+            .Node("auto-node", "Auto", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("auto"))
+            .Edge("link", "pinned-node", "auto-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal))
             .EdgeWaypoints("link", new ChartForgeX.Primitives.ChartPoint(260, 180)), options: new TopologyRenderOptions { IncludeLegend = false });
         var edge = prepared.Edges.Single(item => item.Id == "link");
         var pinned = prepared.Groups.Single(group => group.Id == "pinned");
@@ -615,27 +605,27 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMirroringInvertsRouteLanes() {
-        var rightToLeft = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var rightToLeft = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("rtl-route-lane")
             .Viewport(new TopologyViewport(720, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.RightToLeft)
-            .AddAutoGroup("left", "Left", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("right", "Right", TopologyHealthStatus.Warning)
-            .AddAutoNode("left-node", "Left", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "left")
-            .AddAutoNode("right-node", "Right", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "right")
-            .AddEdge("link", "left-node", "right-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal)
+            .Group("left", "Left", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left-node", "Left", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("left"))
+            .Node("right-node", "Right", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("right"))
+            .Edge("link", "left-node", "right-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("link", edge => edge.RouteLane(24)), options: new TopologyRenderOptions { IncludeLegend = false });
-        var bottomToTop = TopologyLayoutEngine.Prepare(TopologyChart.Create()
+        var bottomToTop = TopologyLayoutEngine.Prepare(new TopologyChart()
             .Id("btt-route-lane")
             .Viewport(new TopologyViewport(360, 620, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.BottomToTop)
-            .AddAutoGroup("top", "Top", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("bottom", "Bottom", TopologyHealthStatus.Warning)
-            .AddAutoNode("top-node", "Top", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "top")
-            .AddAutoNode("bottom-node", "Bottom", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "bottom")
-            .AddEdge("link", "top-node", "bottom-node", null, TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Orthogonal)
+            .Group("top", "Top", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("bottom", "Bottom", n => n.Status(TopologyHealthStatus.Warning))
+            .Node("top-node", "Top", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("top"))
+            .Node("bottom-node", "Bottom", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("bottom"))
+            .Edge("link", "top-node", "bottom-node", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("link", edge => edge.RouteLane(18)), options: new TopologyRenderOptions { IncludeLegend = false });
 
         Assert(Math.Abs(rightToLeft.Edges.Single().RouteLane + 24) < 0.001, "Right-to-left mirroring should invert the route-lane sign for regenerated edge geometry.");
@@ -643,19 +633,19 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutSupportsBottomToTopFlow() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-bottom-top")
             .Viewport(new TopologyViewport(520, 720, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.BottomToTop)
-            .AddAutoGroup("core", "Core", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("middle", "Middle", TopologyHealthStatus.Warning)
-            .AddAutoGroup("edge", "Edge", TopologyHealthStatus.Critical)
-            .AddAutoNode("core-hub", "Core Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "core")
-            .AddAutoNode("middle-hub", "Middle Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "middle")
-            .AddAutoNode("edge-hub", "Edge Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Critical, "edge")
-            .AddEdge("core-middle", "core-hub", "middle-hub", "32 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("middle-edge", "middle-hub", "edge-hub", "58 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Group("core", "Core", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("middle", "Middle", n => n.Status(TopologyHealthStatus.Warning))
+            .Group("edge", "Edge", n => n.Status(TopologyHealthStatus.Critical))
+            .Node("core-hub", "Core Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("core"))
+            .Node("middle-hub", "Middle Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("middle"))
+            .Node("edge-hub", "Edge Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).GroupId("edge"))
+            .Edge("core-middle", "core-hub", "middle-hub", "32 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("middle-edge", "middle-hub", "edge-hub", "58 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false }.MonitoringDashboardStyle());
         var core = prepared.Groups.Single(group => group.Id == "core");
@@ -670,7 +660,7 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedBottomToTopKeepsMultiColumnPacking() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-bottom-top-columns")
             .Viewport(new TopologyViewport(900, 720, 24))
             .Legend((TopologyLegend?)null)
@@ -678,8 +668,8 @@ internal static partial class SmokeTests {
 
         for (var i = 0; i < 6; i++) {
             var id = "group-" + i.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoGroup(id, "Group " + i.ToString("00", CultureInfo.InvariantCulture), TopologyHealthStatus.Healthy)
-                .AddAutoNode(id + "-hub", "Hub " + i.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, id);
+            chart.Group(id, "Group " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Status(TopologyHealthStatus.Healthy))
+                .Node(id + "-hub", "Hub " + i.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId(id));
         }
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false });
@@ -699,12 +689,12 @@ internal static partial class SmokeTests {
 
     private static List<string> AddDenseSitesAndSubnets(TopologyChart chart, string groupId, string labelPrefix, int siteCount, int subnetCount, int cidrOctet) {
         var siteIds = new List<string>(siteCount);
-        chart.AddAutoNode(groupId + "-hub", labelPrefix + " Hub", TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, groupId, cidrOctet.ToString(CultureInfo.InvariantCulture) + ".0.0.0/16", width: 48, height: 36, symbol: "H");
+        chart.Node(groupId + "-hub", labelPrefix + " Hub", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId(groupId).Subtitle(cidrOctet.ToString(CultureInfo.InvariantCulture) + ".0.0.0/16").Width(48).Height(36).Symbol("H"));
         for (var i = 0; i < siteCount; i++) {
             var id = groupId + "-site-" + i.ToString("000", CultureInfo.InvariantCulture);
             var status = i % 31 == 0 ? TopologyHealthStatus.Critical : i % 11 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
             siteIds.Add(id);
-            chart.AddAutoNode(id, labelPrefix + " Site " + i.ToString("000", CultureInfo.InvariantCulture), TopologyNodeKind.Branch, status, groupId, cidrOctet.ToString(CultureInfo.InvariantCulture) + "." + i.ToString(CultureInfo.InvariantCulture) + ".0.0/24", width: 48, height: 36, symbol: "S");
+            chart.Node(id, labelPrefix + " Site " + i.ToString("000", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Branch).Status(status).GroupId(groupId).Subtitle(cidrOctet.ToString(CultureInfo.InvariantCulture) + "." + i.ToString(CultureInfo.InvariantCulture) + ".0.0/24").Width(48).Height(36).Symbol("S"));
         }
 
         for (var i = 0; i < subnetCount; i++) {
@@ -712,8 +702,8 @@ internal static partial class SmokeTests {
             var subnet = groupId + "-subnet-" + i.ToString("000", CultureInfo.InvariantCulture);
             var status = i % 43 == 0 ? TopologyHealthStatus.Critical : i % 17 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
             chart
-                .AddAutoNode(subnet, labelPrefix + " Subnet " + i.ToString("000", CultureInfo.InvariantCulture), TopologyNodeKind.Network, status, groupId, cidrOctet.ToString(CultureInfo.InvariantCulture) + "." + (i / 255).ToString(CultureInfo.InvariantCulture) + "." + (i % 255).ToString(CultureInfo.InvariantCulture) + ".0/24", width: 48, height: 36, symbol: "N")
-                .AddEdge("map-" + subnet, subnet, site, null, TopologyEdgeKind.Mapping, status, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+                .Node(subnet, labelPrefix + " Subnet " + i.ToString("000", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Network).Status(status).GroupId(groupId).Subtitle(cidrOctet.ToString(CultureInfo.InvariantCulture) + "." + (i / 255).ToString(CultureInfo.InvariantCulture) + "." + (i % 255).ToString(CultureInfo.InvariantCulture) + ".0/24").Width(48).Height(36).Symbol("N"))
+                .Edge("map-" + subnet, subnet, site, n => n.Kind(TopologyEdgeKind.Mapping).Status(status).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
         }
 
         return siteIds;
@@ -721,7 +711,7 @@ internal static partial class SmokeTests {
 
     private static void AddReplicationPairs(TopologyChart chart, IReadOnlyList<string> sourceSites, IReadOnlyList<string> targetSites, string prefix, int count, TopologyHealthStatus status) {
         for (var i = 0; i < count; i++) {
-            chart.AddEdge(prefix + "-" + i.ToString("000", CultureInfo.InvariantCulture), sourceSites[(i * 5) % sourceSites.Count], targetSites[(i * 7) % targetSites.Count], (32 + i * 3).ToString(CultureInfo.InvariantCulture) + " ms", TopologyEdgeKind.Replication, status, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "Q:" + (100 + i * 13).ToString(CultureInfo.InvariantCulture), tertiaryLabel: (i + 1).ToString(CultureInfo.InvariantCulture) + "m ago");
+            chart.Edge(prefix + "-" + i.ToString("000", CultureInfo.InvariantCulture), sourceSites[(i * 5) % sourceSites.Count], targetSites[(i * 7) % targetSites.Count], (32 + i * 3).ToString(CultureInfo.InvariantCulture) + " ms", n => n.Kind(TopologyEdgeKind.Replication).Status(status).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("Q:" + (100 + i * 13).ToString(CultureInfo.InvariantCulture)).TertiaryLabel((i + 1).ToString(CultureInfo.InvariantCulture) + "m ago"));
         }
     }
 

@@ -54,38 +54,38 @@ internal static partial class SmokeTests {
         });
         var regions = new[] { new ChartRegionMapItem("A", 10, ChartColor.FromHex("#F97316")) };
 
-        var strokedRegion = Chart.Create()
+        var strokedRegion = new Chart()
             .Size(220, 180)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.Black).RegionStrokeWidth(1))
-            .AddRegionMap("Values", regionDefinition, regions);
-        var zeroStrokeRegion = Chart.Create()
+            .RegionMap("Values", regionDefinition, regions);
+        var zeroStrokeRegion = new Chart()
             .Size(220, 180)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.Black).RegionStrokeWidth(0))
-            .AddRegionMap("Values", regionDefinition, regions);
-        var strokedTile = Chart.Create()
+            .RegionMap("Values", regionDefinition, regions);
+        var strokedTile = new Chart()
             .Size(220, 180)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.Black).RegionStrokeWidth(1))
-            .AddTileMap("Values", tileDefinition, regions);
-        var zeroStrokeTile = Chart.Create()
+            .TileMap("Values", tileDefinition, regions);
+        var zeroStrokeTile = new Chart()
             .Size(220, 180)
             .ShowCard(false)
             .ShowPlotBackground(false)
             .Map(m => m.ShowSurface(false))
             .Map(map => map.ColorDimension(options => options.ShowLegend = false))
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.Black).RegionStrokeWidth(0))
-            .AddTileMap("Values", tileDefinition, regions);
+            .TileMap("Values", tileDefinition, regions);
 
         var strokedRegionPixels = ReadPngRgba(strokedRegion.ToPng(), out _, out _);
         var zeroStrokeRegionPixels = ReadPngRgba(zeroStrokeRegion.ToPng(), out _, out _);

@@ -21,7 +21,7 @@ public sealed class PreparedSequenceTests {
     [InlineData(SequenceArtifactParticipantKind.Collections)]
     [InlineData(SequenceArtifactParticipantKind.Queue)]
     public void ParticipantNotationRetainsIdentityAndPreparedBounds(SequenceArtifactParticipantKind kind) {
-        var model = SequenceArtifact.Create("symbols").AddParticipant("source", "A measured\nparticipant", kind);
+        var model = new SequenceArtifact("symbols").Participant("source", "A measured\nparticipant", kind);
         var prepared = model.Prepare(Context(480, 320));
         var envelope = prepared.ToArtifact("symbols", VisualArtifactKind.Sequence).ToInterchangeEnvelope();
         var node = Assert.Single(envelope.Nodes);
@@ -40,11 +40,11 @@ public sealed class PreparedSequenceTests {
     [InlineData("PRIMARY")]
     [InlineData("PrImArY")]
     public void PrimaryBranchTokensAreCaseInsensitiveAndDoNotRepeatBlockCaption(string branchKind) {
-        var model = SequenceArtifact.Create("primary-case")
-            .AddParticipant("source", "Source").AddParticipant("target", "Target")
-            .AddMessage("source", "target", "Request")
-            .AddBlock(SequenceArtifactBlockKind.Alt, "Success", 0, 1)
-            .AddBranch(SequenceArtifactBlockKind.Alt, branchKind, "Success", 0, 1);
+        var model = new SequenceArtifact("primary-case")
+            .Participant("source", "Source").Participant("target", "Target")
+            .Message("source", "target", "Request")
+            .Block(SequenceArtifactBlockKind.Alt, "Success", 0, 1)
+            .Branch(SequenceArtifactBlockKind.Alt, branchKind, "Success", 0, 1);
 
         var labels = XDocument.Parse(model.Prepare(Context()).ToSvg()).Descendants()
             .Where(element => element.Name.LocalName == "text").Select(element => element.Value).ToArray();
@@ -59,9 +59,9 @@ public sealed class PreparedSequenceTests {
     [InlineData(SequenceArtifactMessageKind.Async, "sequence-async-arrow")]
     [InlineData(SequenceArtifactMessageKind.Event, "sequence-event-arrow")]
     public void SelfAndOrdinaryMessagesRetainFullNativeRoutes(SequenceArtifactMessageKind kind, string arrowRole) {
-        var model = SequenceArtifact.Create("arrows").AddParticipant("a").AddParticipant("b")
-            .AddMessage("a", "b", "outbound", kind: kind)
-            .AddMessage("b", "b", "self message", SequenceArtifactMessageLineStyle.Dashed, kind);
+        var model = new SequenceArtifact("arrows").Participant("a").Participant("b")
+            .Message("a", "b", "outbound", kind: kind)
+            .Message("b", "b", "self message", SequenceArtifactMessageLineStyle.Dashed, kind);
         var prepared = model.Prepare(Context());
         var envelope = prepared.ToArtifact("arrows", VisualArtifactKind.Sequence).ToInterchangeEnvelope();
         Assert.Equal(2, envelope.Edges[0].ResolvedRoute.Count);
@@ -93,20 +93,20 @@ public sealed class PreparedSequenceTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void NestedFragmentsNotesAndActivationsHaveDisjointMeasuredRows(ThemeMode mode) {
-        var model = SequenceArtifact.Create("fragments").Title("Shared frame")
-            .AddParticipant("client", "Client", SequenceArtifactParticipantKind.Actor)
-            .AddParticipant("server", "Server", SequenceArtifactParticipantKind.Control)
-            .AddMessage("client", "server", "Request a long description that must wrap within the lane")
-            .AddMessage("server", "server", "Internal work")
-            .AddMessage("server", "client", "Reply", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return)
-            .AddBlock(SequenceArtifactBlockKind.Alt, "Outcome", 0, 2)
-            .AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 1, 1, depth: 1)
-            .AddBranch(SequenceArtifactBlockKind.Alt, "Primary", "Success", 0, 1)
-            .AddBranch(SequenceArtifactBlockKind.Alt, "Else", "Failure", 2, 2)
-            .AddActivation("server", true, 0).AddActivation("server", true, 1)
-            .AddActivation("server", false, 2).AddActivation("server", false, 3)
-            .AddNote(SequenceArtifactNotePlacement.LeftOf, new[] { "client" }, "Before\nrequest")
-            .AddNote(SequenceArtifactNotePlacement.Over, new[] { "client", "server" }, "After processing");
+        var model = new SequenceArtifact("fragments").Title("Shared frame")
+            .Participant("client", "Client", SequenceArtifactParticipantKind.Actor)
+            .Participant("server", "Server", SequenceArtifactParticipantKind.Control)
+            .Message("client", "server", "Request a long description that must wrap within the lane")
+            .Message("server", "server", "Internal work")
+            .Message("server", "client", "Reply", SequenceArtifactMessageLineStyle.Dashed, SequenceArtifactMessageKind.Return)
+            .Block(SequenceArtifactBlockKind.Alt, "Outcome", 0, 2)
+            .Block(SequenceArtifactBlockKind.Loop, "Retry", 1, 1, depth: 1)
+            .Branch(SequenceArtifactBlockKind.Alt, "Primary", "Success", 0, 1)
+            .Branch(SequenceArtifactBlockKind.Alt, "Else", "Failure", 2, 2)
+            .Activation("server", true, 0).Activation("server", true, 1)
+            .Activation("server", false, 2).Activation("server", false, 3)
+            .Note(SequenceArtifactNotePlacement.LeftOf, new[] { "client" }, "Before\nrequest")
+            .Note(SequenceArtifactNotePlacement.Over, new[] { "client", "server" }, "After processing");
         model.Notes[0].StepIndex = 0; model.Notes[1].StepIndex = 2;
         var prepared = model.Prepare(Context(960, 1100, mode));
         var messages = prepared.Regions.Where(r => r.Role == "sequence-message").ToArray();
@@ -130,12 +130,12 @@ public sealed class PreparedSequenceTests {
     [InlineData("5", "15")]
     [InlineData("0.5", "10.5")]
     public void PreparedSceneAndSemanticSnapshotDetachFromEverySequenceCollection(string increment, string secondNumber) {
-        var model = SequenceArtifact.Create("snapshot").AddParticipant("a", "Original participant").AddParticipant("b")
-            .AddMessage("a", "b", "Original message").AddMessage("b", "a", "Return")
-            .AddActivation("b", true, 0).AddActivation("b", false, 1)
-            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "b" }, "Original note")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "Original block", 0, 1)
-            .AddBranch(SequenceArtifactBlockKind.Opt, "Primary", "Original branch", 0, 1);
+        var model = new SequenceArtifact("snapshot").Participant("a", "Original participant").Participant("b")
+            .Message("a", "b", "Original message").Message("b", "a", "Return")
+            .Activation("b", true, 0).Activation("b", false, 1)
+            .Note(SequenceArtifactNotePlacement.RightOf, new[] { "b" }, "Original note")
+            .Block(SequenceArtifactBlockKind.Opt, "Original block", 0, 1)
+            .Branch(SequenceArtifactBlockKind.Opt, "Primary", "Original branch", 0, 1);
         model.Notes[0].StepIndex = 0;
         model.Participants[0].Href = "https://example.com/details?a=1&b=2";
         model.Metadata["mermaid.autonumber"] = "true"; model.Metadata["mermaid.autonumber.start"] = "10"; model.Metadata["mermaid.autonumber.increment"] = increment;
@@ -158,13 +158,13 @@ public sealed class PreparedSequenceTests {
 
     [Fact]
     public void InvalidReferencesActivationBalanceAndInsufficientViewportFailExplicitly() {
-        var unmatched = SequenceArtifact.Create("invalid").AddParticipant("a").AddActivation("a", false, 0);
+        var unmatched = new SequenceArtifact("invalid").Participant("a").Activation("a", false, 0);
         Assert.Throws<InvalidOperationException>(() => unmatched.Prepare(Context()));
-        var invalid = SequenceArtifact.Create("invalid").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "Message");
+        var invalid = new SequenceArtifact("invalid").Participant("a").Participant("b").Message("a", "b", "Message");
         invalid.Messages[0].TargetId = "missing";
         Assert.Throws<InvalidOperationException>(() => invalid.Prepare(Context()));
-        var crowded = SequenceArtifact.Create("crowded");
-        for (int i = 0; i < 8; i++) crowded.AddParticipant("p" + i);
+        var crowded = new SequenceArtifact("crowded");
+        for (int i = 0; i < 8; i++) crowded.Participant("p" + i);
         Assert.Throws<NotSupportedException>(() => crowded.Prepare(Context(320, 240)));
     }
 
@@ -175,7 +175,7 @@ public sealed class PreparedSequenceTests {
     [InlineData("--x", "sequence-event-cross", 2)]
     [InlineData("<<->>", "sequence-call-arrow", 2)]
     public void RetainedAdapterOperatorsControlNotationWithoutChangingDomainKind(string notation, string role, int count) {
-        var model = SequenceArtifact.Create("operators").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "Signal");
+        var model = new SequenceArtifact("operators").Participant("a").Participant("b").Message("a", "b", "Signal");
         model.Messages[0].Metadata["mermaid.operator"] = notation;
         var prepared = model.Prepare(Context());
         var xml = XDocument.Parse(prepared.ToSvg());
@@ -191,12 +191,12 @@ public sealed class PreparedSequenceTests {
 
     [Fact]
     public void PublicExportsUseNativeContentSizingWhileSourceEnvelopeRetainsAuthoredBounds() {
-        var model = SequenceArtifact.Create("public-native").Width(500).Height(240)
-            .AddParticipant("a", "Caller", SequenceArtifactParticipantKind.Actor).AddParticipant("b", "Worker");
-        for (int i = 0; i < 8; i++) model.AddMessage("a", "b", "Request " + i);
-        model.AddActivation("b", true, 0).AddActivation("b", false, 7)
-            .AddBlock(SequenceArtifactBlockKind.Alt, "Result", 0, 7)
-            .AddBranch(SequenceArtifactBlockKind.Alt, "Else", "Retry", 4, 7);
+        var model = new SequenceArtifact("public-native").Width(500).Height(240)
+            .Participant("a", "Caller", SequenceArtifactParticipantKind.Actor).Participant("b", "Worker");
+        for (int i = 0; i < 8; i++) model.Message("a", "b", "Request " + i);
+        model.Activation("b", true, 0).Activation("b", false, 7)
+            .Block(SequenceArtifactBlockKind.Alt, "Result", 0, 7)
+            .Branch(SequenceArtifactBlockKind.Alt, "Else", "Retry", 4, 7);
         var source = model.ToVisualArtifact();
         Assert.Same(model, source.Model);
         Assert.Equal(500, source.NaturalSize!.Value.Width); Assert.Equal(240, source.NaturalSize.Value.Height);
@@ -215,9 +215,9 @@ public sealed class PreparedSequenceTests {
 
     [Fact]
     public void NativePlanUsesTheEstablishedNonnegativeOrderedSequenceSpans() {
-        var model = SequenceArtifact.Create("normalized").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "Call")
-            .AddNote(SequenceArtifactNotePlacement.Over, new[] { "a" }, "Note")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "Span", -2, -5);
+        var model = new SequenceArtifact("normalized").Participant("a").Participant("b").Message("a", "b", "Call")
+            .Note(SequenceArtifactNotePlacement.Over, new[] { "a" }, "Note")
+            .Block(SequenceArtifactBlockKind.Opt, "Span", -2, -5);
         model.Notes[0].StepIndex = -3;
         var prepared = model.Prepare(Context());
         var envelope = prepared.ToArtifact("normalized", VisualArtifactKind.Sequence).ToInterchangeEnvelope();
@@ -230,8 +230,8 @@ public sealed class PreparedSequenceTests {
 
     [Fact]
     public void EmptyFragmentsEndBeforeTheNextMessageAndPlainConnectionsHaveNoArrowhead() {
-        var model = SequenceArtifact.Create("empty").AddParticipant("a").AddParticipant("b").AddMessage("a", "b", "After empty fragment")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "No work", 0, 0, isEmpty: true);
+        var model = new SequenceArtifact("empty").Participant("a").Participant("b").Message("a", "b", "After empty fragment")
+            .Block(SequenceArtifactBlockKind.Opt, "No work", 0, 0, isEmpty: true);
         model.Messages[0].Metadata["mermaid.operator"] = "--";
         var prepared = model.Prepare(Context());
         var block = Assert.Single(prepared.Regions, r => r.Role == "sequence-block");
@@ -244,11 +244,11 @@ public sealed class PreparedSequenceTests {
 
     [Fact]
     public void CompactCaptionsWrapAtWordBoundariesAndSplitOnlyAWordWiderThanTheLine() {
-        var model = SequenceArtifact.Create("compact-wrap")
-            .AddParticipant("a", "Review").AddParticipant("b", "Archive").AddParticipant("c", "Audit")
-            .AddMessage("a", "b", "Persist reconciled ledger entries").AddMessage("b", "c", "Well-known checkpoint")
-            .AddMessage("b", "a", "Antidisestablishmentarianism")
-            .AddNote(SequenceArtifactNotePlacement.Over, new[] { "a", "b" }, "検索結果を保存しました。次の処理へ進みます");
+        var model = new SequenceArtifact("compact-wrap")
+            .Participant("a", "Review").Participant("b", "Archive").Participant("c", "Audit")
+            .Message("a", "b", "Persist reconciled ledger entries").Message("b", "c", "Well-known checkpoint")
+            .Message("b", "a", "Antidisestablishmentarianism")
+            .Note(SequenceArtifactNotePlacement.Over, new[] { "a", "b" }, "検索結果を保存しました。次の処理へ進みます");
         var captions = model.Prepare(Context(390, 700)).Scene.Nodes.OfType<VisualSceneText>()
             .Select(text => text.Text.Lines.Select(line => line.Text).ToArray()).ToArray();
         string[] Wrapped(string source) {

@@ -29,7 +29,7 @@ public sealed class ChartRadarOptions {
         set { _outlineStroke = value; IsConfigured = true; }
     }
 
-    /// <summary>Gets or sets the radar form. Area preserves the default of AddRadar.</summary>
+    /// <summary>Gets or sets the radar form. Area preserves the default of Radar.</summary>
     public ChartLineAreaForm Form {
         get => _form;
         set {

@@ -13,7 +13,7 @@ public sealed partial class RuntimeSelectionCueBrowserTests {
     public async Task BranchSelectionAndHostHighlightKeepIndependentNativeCuesAcrossPeerHover(bool dark) {
         if (!Enabled) return;
         var chart = SunburstBranchHighlightExamples.CreateChart(360, dark);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Options(options, false, true);
             options.Highlight.Mode = HtmlChartHighlightMode.RootBranch;
             options.Highlight.HighlightedItem.Opacity = 1;

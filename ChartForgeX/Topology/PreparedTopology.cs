@@ -11,7 +11,7 @@ namespace ChartForgeX.Topology;
 /// A detached layout snapshot shared by SVG, PNG, diagnostics, and native-document interchange.
 /// Changes to the source chart, options, artwork or font resources do not change the compiled scene.
 /// </summary>
-public sealed class PreparedTopology {
+public sealed partial class PreparedTopology {
     private readonly TopologyChart _chart;
     private readonly TopologyRenderOptions _options;
     private readonly double _requestedWidth;

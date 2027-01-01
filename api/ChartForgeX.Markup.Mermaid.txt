@@ -1,0 +1,14 @@
+# Public API of ChartForgeX.Markup.Mermaid, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser : sealed class (ChartForgeX.Markup.IVisualMarkupBlockParser)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser..ctor()
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser..ctor(ChartForgeX.Mermaid.MermaidRenderOptions renderOptions)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser..ctor(ChartForgeX.Mermaid.MermaidRenderOptions renderOptions, System.Nullable<ChartForgeX.ThemeMode> defaultThemeMode)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser.System.Boolean CanParse(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupBlockParser.System.Void Parse(ChartForgeX.Markup.VisualMarkupBlock block, ChartForgeX.Markup.VisualMarkupParseResult result)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser : sealed class
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser..ctor()
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser..ctor(ChartForgeX.Mermaid.MermaidRenderOptions renderOptions)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser..ctor(ChartForgeX.Mermaid.MermaidRenderOptions renderOptions, System.Nullable<ChartForgeX.ThemeMode> defaultThemeMode)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult Parse(ChartForgeX.Markup.VisualMarkupScanResult scan)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult Parse(System.String text)
+ChartForgeX.Markup.Mermaid.MermaidVisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult ParseBlocks(System.Collections.Generic.IEnumerable<ChartForgeX.Markup.VisualMarkupBlock> blocks)

@@ -14,7 +14,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true)]
     public async Task PointerReadoutsCloseWithoutPinningAndKeyboardFocusKeepsItsReadout(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtml(options => {
             Fit(options); options.Tooltip.PinOnSelect = false;
         }), 820, 700);
         var page = session.Page;
@@ -42,7 +42,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task PublicUnpinCommandsCloseDefaultPinnedReadoutsWithoutBookmarkFeatures() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(Fit), 820, 700);
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(Fit), 820, 700);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.Locator(North).ClickAsync();
@@ -65,7 +65,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         var chart = Readings(dark, explicitIdentity: explicitIdentity);
         var selector = "g[data-cfx-role=point][data-cfx-series-key=samples][data-cfx-point='0']";
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
             options.Toolbar = HtmlChartToolbarLayout.Compact;
             options.Interaction.Enable(ChartInteractionFeatures.Zoom);
@@ -145,7 +145,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task InvalidAdaptiveReplacementRetainsTheWorkingSceneAndItsObserver() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive), 1440, 800);
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive), 1440, 800);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.Locator(North).ClickAsync();
@@ -169,9 +169,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [BrowserFact]
     public async Task AdaptiveNativeXRequestsUseTheCapturedDrawingAndCarryItsImmutableBasisAcrossTransitions() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).Title("Native adaptive window")
+        var chart = new Chart().Size(640, 360).Title("Native adaptive window")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 12))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("measurements"), "Measurements",
                 Enumerable.Range(0, 6).Select(index => new ChartPoint(index * 2, index + 2))));
         void Configure(HtmlChartInteractionOptions options) {
             options.Interaction.ChartId = "adaptive-native-window";
@@ -183,7 +183,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var sections = new Dictionary<string, HtmlChartSection> { ["initial"] = initial };
         var drawings = new List<string>();
         HtmlChartSection? response = null;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), 1440, 800);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), 1440, 800);
         var page = session.Page;
         await page.ExposeFunctionAsync("prepareAdaptiveWindow", (JsonElement request) => {
             var token = request.GetProperty("basis").GetString()!;
@@ -252,13 +252,13 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task AdaptiveLegendBudgetsRetainCanonicalMuteAndIsolationWhenControlsAreOmitted(string family, bool isolated) {
         if (!Enabled) return;
         var labels = new[] { "Service request measures North", "Service request measures South", "Service request measures West" };
-        var chart = Chart.Create().Size(1100, 360).Title("Adaptive legend state").Legend().Legend(l => l.MaxRows(1))
+        var chart = new Chart().Size(1100, 360).Title("Adaptive legend state").Legend().Legend(l => l.MaxRows(1))
             .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         string legend, mark;
         if (family is "series" or "local-series") {
             for (var index = 0; index < labels.Length; index++) {
                 var points = new[] { new ChartPoint(0, index + 2), new ChartPoint(1, index + 4) };
-                chart.AddSeries(family == "series" ? ChartSeries.CreateLine(new ChartSeriesId("area-" + index), labels[index], points)
+                chart.Series(family == "series" ? ChartSeries.CreateLine(new ChartSeriesId("area-" + index), labels[index], points)
                     : new ChartSeries(labels[index], ChartSeriesKind.Line, points));
             }
             legend = "[data-cfx-role=legend-item][data-cfx-series='2']";
@@ -269,14 +269,14 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
                 : new ChartSeries(new ChartSeriesId("areas"), "Areas", ChartSeriesKind.Pie,
                     Enumerable.Range(0, 3).Select(index => new ChartPoint(index + 1, 4 - index)));
             for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("area-" + index));
-            chart.XLabels(labels).Legend(l => l.ShowPoints()).DataLabels(false).AddSeries(series);
+            chart.XLabels(labels).Legend(l => l.ShowPoints()).DataLabels(false).Series(series);
             legend = family == "hierarchy" ? "[data-cfx-role=legend-item][data-cfx-legend-target-id=area-2]"
                 : "[data-cfx-role=legend-item][data-cfx-observation-id=area-2]";
             mark = family == "hierarchy" ? "[data-cfx-target-kind=node][data-cfx-target-id=area-2]"
                 : "g[data-cfx-target-kind=point][data-cfx-observation-id=area-2]";
         }
         void Configure(HtmlChartInteractionOptions options) => options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure), 1440, 800);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure), 1440, 800);
         var page = session.Page;
         await BindControllerAsync(page);
         Assert.Equal(1, await page.Locator(legend).CountAsync());
@@ -292,7 +292,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             else Assert.Equal("true", await page.Locator(legend).GetAttributeAsync(isolated ? "data-cfx-isolated" : "data-cfx-muted"));
         }
         if (family == "local-series") {
-            var replacement = Chart.Create().Size(900, 360).Legend().AddLine("Unrelated measurements", new[] { new ChartPoint(0, 5), new ChartPoint(1, 7) });
+            var replacement = new Chart().Size(900, 360).Legend().Line("Unrelated measurements", new[] { new ChartPoint(0, 5), new ChartPoint(1, 7) });
             await UpdateAsync(page, replacement.ToInteractiveHtmlFragmentWithoutAssets(Configure));
             Assert.Equal(0, await page.Locator(".cfx-series-muted,.cfx-series-isolated-in,.cfx-series-isolated-out").CountAsync());
         }

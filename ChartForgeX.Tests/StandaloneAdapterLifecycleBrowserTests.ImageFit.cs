@@ -21,7 +21,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
             graph.Options.Features |= GraphSceneFeatures.LevelOfDetail;
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 2;
         }
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.PersistThemePreference = false;
         }), 960, 760);
         var page = session.Page;
@@ -54,7 +54,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
         if (!Enabled) return;
         var graph = ImageFitGraph();
         var artifacts = JsonSerializer.SerializeToElement(new {
-            svg = graph.ToGraphSvg(), png = "data:image/png;base64," + Convert.ToBase64String(graph.ToGraphPng())
+            svg = graph.ToSvg(), png = "data:image/png;base64," + Convert.ToBase64String(graph.ToPng())
         });
         await using var session = await OpenAsync("<!doctype html><html><body></body></html>", 960, 760);
         var facts = await InspectImageFitAsync(session.Page, artifacts);
@@ -108,9 +108,9 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
             pixels[offset] = (byte)color.Item1; pixels[offset + 1] = (byte)color.Item2; pixels[offset + 2] = (byte)color.Item3; pixels[offset + 3] = 255;
         }
         var uri = "data:image/png;base64," + Convert.ToBase64String(PngWriter.WriteRgba(64, 32, pixels));
-        var graph = GraphScene.Create("image-fit", "Image content")
-            .AddNode("circle", "Circular image", node => { node.Shape = GraphNodeShape.Image; node.ImageUrl = uri; node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
-            .AddNode("rect", "Rectangular image", node => { node.Shape = GraphNodeShape.RectangularImage; node.ImageUrl = uri; node.Fixed = true; node.X = 500; node.Y = 180; node.Size = 32; });
+        var graph = new GraphScene("image-fit", "Image content")
+            .Node("circle", "Circular image", node => { node.Shape = GraphNodeShape.Image; node.ImageUrl = uri; node.Fixed = true; node.X = 200; node.Y = 180; node.Size = 32; })
+            .Node("rect", "Rectangular image", node => { node.Shape = GraphNodeShape.RectangularImage; node.ImageUrl = uri; node.Fixed = true; node.X = 500; node.Y = 180; node.Size = 32; });
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.Viewport | GraphSceneFeatures.Export
             | GraphSceneFeatures.StateSnapshots | GraphSceneFeatures.IncrementalUpdates;
         return graph;

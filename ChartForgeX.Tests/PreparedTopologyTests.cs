@@ -17,26 +17,26 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportRetainsDeclaredGroupOrderAndNodeOrderWithinGroups() {
-        var chart = TopologyChart.Create().AddAutoGroup("z-first", "First group").AddAutoGroup("a-second", "Second group")
-            .AddAutoNode("second", "Second", groupId: "a-second")
-            .AddAutoNode("first-b", "B", groupId: "z-first")
-            .AddAutoNode("ungrouped", "Ungrouped")
-            .AddAutoNode("first-a", "A", groupId: "z-first");
+        var chart = new TopologyChart().Group("z-first", "First group").Group("a-second", "Second group")
+            .Node("second", "Second", n => n.GroupId("a-second"))
+            .Node("first-b", "B", n => n.GroupId("z-first"))
+            .Node("ungrouped", "Ungrouped")
+            .Node("first-a", "A", n => n.GroupId("z-first"));
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         Assert.Equal(new[] { "ungrouped", "first-b", "first-a", "second" }, report.Pages.Select(page => Assert.Single(page.ToInterchangeEnvelope().Nodes).Id));
     }
 
     [Fact]
     public void ReportSearchRecordsFollowStableDetailPageOrder() {
-        var chart = TopologyChart.Create().AddAutoGroup("z-first", "First group").AddAutoGroup("a-second", "Second group");
+        var chart = new TopologyChart().Group("z-first", "First group").Group("a-second", "Second group");
         for (var index = 0; index < 22; index++) {
             string groupId = index % 2 == 0 ? "a-second" : "z-first";
-            chart.AddAutoNode("node-" + index.ToString("D2"), "Node " + index, groupId: groupId);
+            chart.Node("node-" + index.ToString("D2"), "Node " + index, n => n.GroupId(groupId));
         }
-        chart.AddAutoNode("ungrouped", "Ungrouped");
+        chart.Node("ungrouped", "Ungrouped");
 
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
-        string[][] records = ReportRecords(report.ToInteractiveHtmlPage(), "objects");
+        string[][] records = ReportRecords(report.ToInteractiveHtml(), "objects");
 
         Assert.Equal(report.Pages.Select(page => Assert.Single(page.ToInterchangeEnvelope().Nodes).Id), records.Select(record => record[5]));
     }
@@ -44,17 +44,17 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void ReportNavigationDataRoundTripsHtmlSensitiveLabels() {
         const string label = "</script><script>alert(1)</script>\n\"&";
-        string html = TopologyChart.Create().AddAutoNode("node", label).PrepareReport().ToInteractiveHtmlPage();
+        string html = new TopologyChart().Node("node", label).PrepareReport().ToInteractiveHtml();
         Assert.Equal(label + " — node", Assert.Single(ReportRecords(html, "objects"))[1]);
         Assert.DoesNotContain(label, html);
     }
 
     [Fact]
     public void ReportSearchKeepsStableIdsIndependentOfTheLabelLocale() {
-        var chart = TopologyChart.Create().AddAutoNode("SERVICE-ID", "HİZMET");
+        var chart = new TopologyChart().Node("SERVICE-ID", "HİZMET");
         chart.Accessibility.Language = "tr";
 
-        string html = chart.PrepareReport().ToInteractiveHtmlPage();
+        string html = chart.PrepareReport().ToInteractiveHtml();
         var record = Assert.Single(ReportRecords(html, "objects"));
 
         Assert.Equal("tr", record[3]);
@@ -66,8 +66,8 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void OverviewCardsFollowNumericPageOrder() {
-        var chart = TopologyChart.Create();
-        for (int i = 0; i < 12; i++) chart.AddAutoNode("n" + i, "Node " + i);
+        var chart = new TopologyChart();
+        for (int i = 0; i < 12; i++) chart.Node("n" + i, "Node " + i);
         var overview = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).Overview.ToInterchangeEnvelope();
         var labels = overview.Nodes.OrderBy(node => node.Y).ThenBy(node => node.X).Select(node => node.Label);
         Assert.Equal(Enumerable.Range(1, 12).Select(number => "Page " + number), labels);
@@ -77,8 +77,8 @@ public sealed class PreparedTopologyTests {
     public void ReportPreservesAndSnapshotsCustomIconCatalog() {
         var icon = new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service)
             .Artwork(TopologyIconArtwork.InlineSvg("<path d='M0 0h24v24H0z'/>", "0 0 24 24"));
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("vendor", "Vendor").AddIcon(icon));
-        var chart = TopologyChart.Create().AddIconNode("a", "Service", "vendor:service", 100, 100, catalog: catalog);
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("vendor", "Vendor").Icon(icon));
+        var chart = new TopologyChart().Node("a", "Service", 100, 100, n => n.Icon("vendor:service", catalog));
         var report = chart.PrepareReport(new TopologyReportOptions { IconCatalog = catalog, RequireResolvedIcons = true });
         string svg = report.Pages[0].ToSvg();
         icon.Artwork!.SvgBody = "<circle cx='12' cy='12' r='4'/>";
@@ -91,8 +91,8 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportSmallRequestedGapStillRespectsPageWidth() {
-        var chart = TopologyChart.Create();
-        for (int i = 0; i < 4; i++) chart.AddAutoNode("n" + i, "Node " + i);
+        var chart = new TopologyChart();
+        for (int i = 0; i < 4; i++) chart.Node("n" + i, "Node " + i);
         var report = chart.PrepareReport(new TopologyReportOptions { Gap = 1, PageWidth = 1043 });
         Assert.All(report.Pages, page => Assert.InRange(page.Width, 0, 1043));
         Assert.Equal(4, report.Pages.Sum(page => page.NodeCount));
@@ -100,15 +100,15 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ViewDoesNotHideInvalidSourceGroupReferences() {
-        var chart = TopologyChart.Create().AddAutoNode("a", "A");
+        var chart = new TopologyChart().Node("a", "A");
         chart.Nodes[0].GroupId = "missing";
         Assert.Throws<TopologyValidationException>(() => chart.Prepare(new TopologyRenderOptions { View = new TopologyView() }));
     }
 
     [Fact]
     public void ReportPaginationReservesRenderedHeader() {
-        var chart = TopologyChart.Create();
-        for (int i = 0; i < 12; i++) chart.AddAutoNode("n" + i, "Node " + i);
+        var chart = new TopologyChart();
+        for (int i = 0; i < 12; i++) chart.Node("n" + i, "Node " + i);
         var report = chart.PrepareReport(new TopologyReportOptions { MinimumNodeHeight = 200 });
         Assert.All(report.Pages, page => Assert.InRange(page.Height, 0, 800));
         Assert.Equal(12, report.Pages.Sum(page => page.NodeCount));
@@ -116,8 +116,8 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void OverviewCombinesBothEndpointOrders() {
-        var chart = TopologyChart.Create().AddAutoNode("a", "A").AddAutoNode("b", "B")
-            .AddEdge("ab", "a", "b").AddEdge("ba", "b", "a");
+        var chart = new TopologyChart().Node("a", "A").Node("b", "B")
+            .Edge("ab", "a", "b").Edge("ba", "b", "a");
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         var edge = Assert.Single(report.Overview.ToInterchangeEnvelope().Edges);
         Assert.Equal("2 relationships", edge.Label);
@@ -130,17 +130,17 @@ public sealed class PreparedTopologyTests {
     [InlineData(VisualLinkDirection.Backward, " ← ")]
     [InlineData(VisualLinkDirection.Bidirectional, " ↔ ")]
     public void CrossPageNavigationRetainsDirection(VisualLinkDirection direction, string separator) {
-        var chart = TopologyChart.Create().AddAutoNode("a", "Source").AddAutoNode("b", "Target")
-            .AddEdge("ab", "a", "b", direction: direction);
+        var chart = new TopologyChart().Node("a", "Source").Node("b", "Target")
+            .Edge("ab", "a", "b", n => n.Direction(direction));
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         Assert.Equal(direction, Assert.Single(report.CrossPageLinks).Direction);
-        Assert.Contains("Source" + separator + "Target", report.ToInteractiveHtmlPage());
+        Assert.Contains("Source" + separator + "Target", report.ToInteractiveHtml());
     }
 
     [Fact]
     public void ReportInterchangeRetainsSourceIdWhenProjectionBoundsTheNodeId() {
         string sourceId = new string('n', 720);
-        var chart = TopologyChart.Create().AddAutoNode(sourceId, "Bounded identifier");
+        var chart = new TopologyChart().Node(sourceId, "Bounded identifier");
         var report = chart.PrepareReport();
 
         var node = Assert.Single(report.Pages).ToInterchangeEnvelope().Nodes.Single();
@@ -153,7 +153,7 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void ReportInterchangeOmitsSourceIdWhenItExceedsTheInterchangeTextBudget() {
         string sourceId = new string('n', 65_537);
-        var report = TopologyChart.Create().AddAutoNode(sourceId, "Oversized identifier").PrepareReport();
+        var report = new TopologyChart().Node(sourceId, "Oversized identifier").PrepareReport();
 
         var node = Assert.Single(report.Pages).ToInterchangeEnvelope().Nodes.Single();
 
@@ -164,10 +164,10 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void InterchangeRetainsOnlySourceIdsThatFitTheAggregateJsonBudget() {
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         for (var index = 0; index < 132; index++) {
             string prefix = index.ToString("D3") + "-";
-            chart.AddAutoNode(prefix + new string('n', 65_536 - prefix.Length), "Node " + index);
+            chart.Node(prefix + new string('n', 65_536 - prefix.Length), "Node " + index);
         }
 
         VisualArtifactInterchangeEnvelope envelope = chart.ToVisualArtifact().ToInterchangeEnvelope();
@@ -181,9 +181,9 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportInterchangeRelocatesCollidingSourceIdMetadata() {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("shared", "Group", 0, 0, 400, 200)
-            .AddNode("shared", "Bounded identifier", 30, 70, groupId: "shared");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Manual)
+            .Group("shared", "Group", 0, 0, 400, 200)
+            .Node("shared", "Bounded identifier", 30, 70, n => n.GroupId("shared"));
         chart.Nodes[0].Metadata["chartforgex.sourceId"] = "caller-owned";
 
         var node = chart.ToVisualArtifact().ToInterchangeEnvelope().Nodes.Single();
@@ -195,9 +195,9 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportRelocatesCallerMetadataThatUsesTheGeneratedGroupKey() {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("group", "Group", 0, 0, 500, 260)
-            .AddNode("node", "Node", 40, 90, groupId: "group");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Manual)
+            .Group("group", "Group", 0, 0, 500, 260)
+            .Node("node", "Node", 40, 90, n => n.GroupId("group"));
         chart.Nodes[0].Metadata["report.sourceGroupId"] = "caller-owned";
         chart.Nodes[0].Metadata["report.sourceGroupId.source"] = "caller-owned-existing";
 
@@ -211,7 +211,7 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportOmitsGeneratedGroupMetadataWhenTheExtensionBagIsFull() {
-        var chart = TopologyChart.Create().AddAutoGroup("group", "Group").AddAutoNode("node", "Node", groupId: "group");
+        var chart = new TopologyChart().Group("group", "Group").Node("node", "Node", n => n.GroupId("group"));
         for (var index = 0; index < 543; index++) chart.Nodes[0].Metadata["metadata-" + index] = "value";
         chart.Nodes[0].Metadata["report.sourceGroupId"] = "caller-owned";
 
@@ -224,7 +224,7 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void ReportOmitsGeneratedGroupMetadataWhenTheGroupIdExceedsTheTextBudget() {
         string groupId = new string('g', 65_537);
-        var chart = TopologyChart.Create().AddAutoGroup(groupId, "Group").AddAutoNode("node", "Node", groupId: groupId);
+        var chart = new TopologyChart().Group(groupId, "Group").Node("node", "Node", n => n.GroupId(groupId));
 
         var extensions = chart.PrepareReport().Pages.Single().ToInterchangeEnvelope().Nodes.Single().Extensions;
 
@@ -234,7 +234,7 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void ReportPageTitlesRetainTheirSuffixWithinTheInterchangeTextBudget() {
         string title = new string('t', 65_536);
-        var report = TopologyChart.Create().Title(title).AddAutoNode("node", "Node").PrepareReport();
+        var report = new TopologyChart().Title(title).Node("node", "Node").PrepareReport();
 
         VisualArtifactInterchangeEnvelope page = Assert.Single(report.Pages).ToInterchangeEnvelope();
 
@@ -246,16 +246,16 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportHtmlDoesNotApplyInterchangeMetricBudgets() {
-        var chart = TopologyChart.Create().AddAutoNode("a", "Source");
+        var chart = new TopologyChart().Node("a", "Source");
         for (int i = 0; i < 1025; i++) chart.Nodes[0].Metrics.Add("metric" + i, "1");
         var report = chart.PrepareReport();
-        Assert.Contains("1 objects", report.ToInteractiveHtmlPage());
+        Assert.Contains("1 objects", report.ToInteractiveHtml());
         Assert.Throws<ArgumentOutOfRangeException>(() => report.Pages[0].ToInterchangeEnvelope());
     }
 
     [Fact]
     public void ReportCardsReserveMultilineHeadersAndDetails() {
-        var chart = TopologyChart.Create().AddAutoNode("a", "First line\nSecond line", subtitle: "First subtitle\nSecond subtitle");
+        var chart = new TopologyChart().Node("a", "First line\nSecond line", n => n.Subtitle("First subtitle\nSecond subtitle"));
         chart.Nodes[0].Details.Add(new TopologyNodeDetail { Label = "Owner", Value = "Operations" });
         var report = chart.PrepareReport();
         var node = report.Pages[0].ToInterchangeEnvelope().Nodes[0];
@@ -267,7 +267,7 @@ public sealed class PreparedTopologyTests {
     [InlineData("")]
     [InlineData("   ")]
     public void DecorativeReportsRetainAccessibilityAndUntitledHtmlHasAName(string? title) {
-        var chart = TopologyChart.Create().AddAutoNode("a", "Service");
+        var chart = new TopologyChart().Node("a", "Service");
         chart.Title = title;
         chart.Accessibility.IsDecorative = true;
         chart.Accessibility.Language = "pl";
@@ -277,7 +277,7 @@ public sealed class PreparedTopologyTests {
             Assert.True(page.ToInterchangeEnvelope().IsDecorative);
             Assert.Equal("pl", page.ToInterchangeEnvelope().Language);
         }
-        string html = report.ToInteractiveHtmlPage();
+        string html = report.ToInteractiveHtml();
         Assert.Contains("<title>Topology report</title>", html);
         Assert.Contains("<h1 lang=\"pl\">Topology report</h1>", html);
         Assert.Equal("Topology report", report.Overview.Title);
@@ -286,12 +286,12 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReportHtmlRetainsUserLanguageAndEnglishNavigation() {
-        var chart = TopologyChart.Create().Title("Usługi")
-            .AddAutoNode("a", "Źródło").AddAutoNode("b", "Cel").AddEdge("ab", "a", "b");
+        var chart = new TopologyChart().Title("Usługi")
+            .Node("a", "Źródło").Node("b", "Cel").Edge("ab", "a", "b");
         chart.Accessibility.Language = "pl";
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         chart.Accessibility.Language = "de";
-        string html = report.ToInteractiveHtmlPage();
+        string html = report.ToInteractiveHtml();
         Assert.Equal("pl", report.Source.Language);
         Assert.Contains("<html lang=\"pl\">", html);
         Assert.Matches(@"<main\b[^>]*\slang=""en""(?=\s|>)", html);
@@ -305,9 +305,9 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void PreparedExportsAreDetachedFromSourceAndReturnedEnvelope() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400)).Theme(VisualTheme.Graphite())
-            .AddNode("a", "Original", 80, 100).AddNode("b", "Second", 320, 100)
-            .AddEdge("ab", "a", "b");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400)).Theme(VisualTheme.Graphite())
+            .Node("a", "Original", 80, 100).Node("b", "Second", 320, 100)
+            .Edge("ab", "a", "b");
         var prepared = chart.Prepare();
         var original = prepared.ToSvg();
         chart.Nodes[0].Label = "Changed";
@@ -324,9 +324,9 @@ public sealed class PreparedTopologyTests {
     [InlineData(500)]
     [InlineData(1000)]
     public void ReportRetainsEveryNodeAndRelationshipInReadablePages(int count) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Matrix);
-        for (int i = 0; i < count; i++) chart.AddAutoNode("n" + i, "Service " + i);
-        for (int i = 1; i < count; i++) chart.AddEdge("e" + i, "n" + ((i - 1) / 3), "n" + i);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 800)).LayoutMode(TopologyLayoutMode.Matrix);
+        for (int i = 0; i < count; i++) chart.Node("n" + i, "Service " + i);
+        for (int i = 1; i < count; i++) chart.Edge("e" + i, "n" + ((i - 1) / 3), "n" + i);
         var report = chart.PrepareReport();
         Assert.Equal(count, report.Source.NodeCount);
         Assert.Equal(report.Pages.Count, report.Overview.NodeCount);
@@ -343,9 +343,9 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void DenseRelationshipsAlsoLimitPageCapacity() {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Matrix);
-        for (int i = 0; i < 20; i++) chart.AddAutoNode("n" + i, "Node " + i);
-        for (int i = 0; i < 20; i++) for (int j = i + 1; j < 20; j++) chart.AddEdge("e" + i + "-" + j, "n" + i, "n" + j);
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Matrix);
+        for (int i = 0; i < 20; i++) chart.Node("n" + i, "Node " + i);
+        for (int i = 0; i < 20; i++) for (int j = i + 1; j < 20; j++) chart.Edge("e" + i + "-" + j, "n" + i, "n" + j);
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumEdgesPerPage = 6 });
         Assert.All(report.Pages, page => Assert.InRange(page.ToInterchangeEnvelope().Edges.Count, 0, 6));
         Assert.Equal(190, report.CrossPageLinks.Count + report.Pages.Sum(page => page.ToInterchangeEnvelope().Edges.Count));
@@ -354,8 +354,8 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void HtmlReportEncodesUserTextAndStoresInactivePagesAsText() {
         const string label = "</template><script>alert(1)</script>";
-        var report = TopologyChart.Create().Title(label).AddAutoNode("node", label).PrepareReport();
-        string html = report.ToInteractiveHtmlPage();
+        var report = new TopologyChart().Title(label).Node("node", label).PrepareReport();
+        string html = report.ToInteractiveHtml();
         Assert.DoesNotContain(label, html);
         Assert.Contains("&lt;/template&gt;", html);
         Assert.Contains("page-1", html);
@@ -372,22 +372,22 @@ public sealed class PreparedTopologyTests {
     [Fact]
     public void ReportNavigationUsesOriginalIdsWhenInterchangeRenamesThem() {
         string longId = new string('x', 300);
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Matrix)
-            .AddAutoGroup("shared", "Group")
-            .AddAutoNode("shared", "Shared node", groupId: "shared")
-            .AddAutoNode(longId, "Long ID node")
-            .AddEdge("edge", "shared", longId);
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Matrix)
+            .Group("shared", "Group")
+            .Node("shared", "Shared node", n => n.GroupId("shared"))
+            .Node(longId, "Long ID node")
+            .Edge("edge", "shared", longId);
         var report = chart.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
         Assert.Equal("Shared node", report.NodeLabels["shared"]);
         Assert.Equal("Long ID node", report.NodeLabels[longId]);
         Assert.DoesNotContain(report.Source.ToInterchangeEnvelope().Nodes, node => node.Id == "shared");
-        Assert.Contains("Shared node — Long ID node", report.ToInteractiveHtmlPage());
+        Assert.Contains("Shared node — Long ID node", report.ToInteractiveHtml());
         Assert.Equal("shared", Assert.Single(report.CrossPageLinks).SourceNodeId);
     }
 
     [Fact]
     public void ReadabilityExplainsFittingLossAndRejectsInvalidTargets() {
-        var prepared = TopologyChart.Create().Viewport(new TopologyViewport(3000, 800)).AddNode("a", "A", 80, 100).Prepare();
+        var prepared = new TopologyChart().Viewport(new TopologyViewport(3000, 800)).Node("a", "A", 80, 100).Prepare();
         Assert.True(prepared.AssessReadability(600, 400).NeedsDetailViews);
         Assert.Equal(0.2, prepared.AssessReadability(600, 400).FitScale, 3);
         Assert.Throws<ArgumentOutOfRangeException>(() => prepared.AssessReadability(double.NaN, 400));
@@ -396,10 +396,10 @@ public sealed class PreparedTopologyTests {
 
     [Fact]
     public void ReadabilityIgnoresHiddenAnchorsOutsideTheVisibleViewport() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("visible", "Visible", 80, 140)
-            .AddNode("anchor", "Anchor", 900, 900)
-            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge(null));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("visible", "Visible", 80, 140)
+            .Node("anchor", "Anchor", 900, 900)
+            .UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge((string?)null));
 
         var readability = chart.Prepare().AssessReadability(600, 400);
 

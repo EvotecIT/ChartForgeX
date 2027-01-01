@@ -20,7 +20,7 @@ public static partial class VisualArtifactInterchangeMapping {
 
     internal static JourneyDiagramBlock CreateJourneyDiagramBlock(VisualArtifactInterchangeEnvelope envelope) {
         var source = envelope.Journey!;
-        var block = JourneyDiagramBlock.Create().Title(envelope.Title).Subtitle(envelope.Subtitle)
+        var block = new JourneyDiagramBlock().Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Theme(source.Theme).ThemeMode(source.ThemeMode).TransparentBackground(source.TransparentBackground)
             .ShowCard(source.ShowCard).RasterScale(source.RasterScale);
         block.Options.Padding = source.Padding; block.Options.HostOwnsFrame = source.HostOwnsFrame;
@@ -29,8 +29,8 @@ public static partial class VisualArtifactInterchangeMapping {
         block.Options.Accessibility.Language = envelope.Language;
         block.Options.Accessibility.IsDecorative = envelope.IsDecorative;
 
-        foreach (var section in source.Sections) block.AddSection(section.Id, section.Label);
-        foreach (var item in source.Tasks) block.AddTask(item.Id, item.Label, item.Score, item.Actors, item.SectionId);
+        foreach (var section in source.Sections) block.Section(section.Id, section.Label);
+        foreach (var item in source.Tasks) block.Task(item.Id, item.Label, item.Score, item.Actors, item.SectionId);
         if (envelope.Width.HasValue) block.Options.Size = new ChartSize((int)envelope.Width.Value, (int)envelope.Height!.Value);
         return block;
     }

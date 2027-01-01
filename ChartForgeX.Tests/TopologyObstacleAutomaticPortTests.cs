@@ -44,8 +44,8 @@ public sealed class TopologyObstacleAutomaticPortTests {
         var chart = MiniMap();
         foreach (var edge in chart.Edges) chart.UpdateEdge(edge.Id, e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         if (named) {
-            chart.AddNodePort("domain", "verified", TopologyEdgePort.Left, .25)
-                .AddNodePort("domain", "observed", TopologyEdgePort.Left, .75);
+            chart.NodePort("domain", "verified", TopologyEdgePort.Left, .25)
+                .NodePort("domain", "observed", TopologyEdgePort.Left, .75);
             chart.Edges.Single(edge => edge.Id == "dns-domain").TargetPortId = "verified";
             chart.Edges.Single(edge => edge.Id == "ip-domain").TargetPortId = "observed";
         }
@@ -68,12 +68,10 @@ public sealed class TopologyObstacleAutomaticPortTests {
     [InlineData(false, false)]
     [InlineData(false, true)]
     public void WideAndTallAutomaticCandidatesAndRoutedEndsKeepPhysicalNormals(bool horizontal, bool reversed) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(850, 850)).Legend((TopologyLegend?)null)
-            .AddNode("source", "S", horizontal && reversed ? 600 : 0, !horizontal && reversed ? 600 : 0,
-                width: horizontal ? 200 : 50, height: horizontal ? 50 : 200)
-            .AddNode("target", "T", horizontal ? reversed ? 0 : 400 : 150,
-                horizontal ? 150 : reversed ? 0 : 400, width: horizontal ? 200 : 50, height: horizontal ? 50 : 200)
-            .AddEdge("route", "source", "target", direction: VisualLinkDirection.Forward, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(850, 850)).Legend((TopologyLegend?)null)
+            .Node("source", "S", horizontal && reversed ? 600 : 0, !horizontal && reversed ? 600 : 0, n => n.Width(horizontal ? 200 : 50).Height(horizontal ? 50 : 200))
+            .Node("target", "T", horizontal ? reversed ? 0 : 400 : 150, horizontal ? 150 : reversed ? 0 : 400, n => n.Width(horizontal ? 200 : 50).Height(horizontal ? 50 : 200))
+            .Edge("route", "source", "target", n => n.Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var sourceNode = chart.Nodes.Single(node => node.Id == "source");
         var targetNode = chart.Nodes.Single(node => node.Id == "target");
         var candidate = TopologyRenderPrimitives.ObstacleOrthogonalDefaultPoints(sourceNode, targetNode,
@@ -140,25 +138,25 @@ public sealed class TopologyObstacleAutomaticPortTests {
     }
 
     private static TopologyChart MiniMap() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("visual-mini-correlation-map")
             .Title("Mini Correlation Map")
             .Subtitle("Small dashboard-card relationship map for selected assets.")
             .Viewport(new TopologyViewport(920, 420, 24))
             .Theme(VisualTheme.Graphite())
-            .Legend(TopologyLegend.Create(null)
-                .AddEdgeKind("Verified", TopologyEdgeKind.Mapping, ChartColor.FromHex("#16A34A"), TopologyEdgeLineStyle.Solid)
-                .AddEdgeKind("Observed", TopologyEdgeKind.Link, ChartColor.FromHex("#2563EB"), TopologyEdgeLineStyle.Dashed)
-                .AddEdgeKind("Inferred", TopologyEdgeKind.Dependency, ChartColor.FromHex("#94A3B8"), TopologyEdgeLineStyle.Dotted))
-            .AddNode("dns", "DNS: ad.evotec.xyz\n10.1.4.10", 72, 116, TopologyNodeKind.Network, TopologyHealthStatus.Healthy, subtitle: "internal", width: 178, height: 74, symbol: "DNS", color: ChartColor.FromHex("#0891B2"))
-            .AddNode("ip", "IP: 192.168.2.146\nInternal", 72, 224, TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, subtitle: "observed", width: 178, height: 74, symbol: "IP", color: ChartColor.FromHex("#0891B2"))
-            .AddNode("domain", "ad.evotec.xyz\nCertificate", 372, 170, TopologyNodeKind.Namespace, TopologyHealthStatus.Healthy, subtitle: "selected record", width: 186, height: 82, symbol: "D", color: ChartColor.FromHex("#2563EB"))
-            .AddNode("server", "evotec-web-01\n192.168.2.15", 668, 92, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, subtitle: "hosting", width: 176, height: 74, symbol: "SRV", color: ChartColor.FromHex("#2563EB"))
-            .AddNode("finding", "Finding (7)\n3 Critical + 4 High", 658, 232, TopologyNodeKind.Process, TopologyHealthStatus.Critical, subtitle: "risk evidence", width: 196, height: 80, symbol: "!", color: ChartColor.FromHex("#EF4444"))
-            .AddEdge("dns-domain", "dns", "domain", "verified", TopologyEdgeKind.Mapping, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "DNS")
-            .AddEdge("ip-domain", "ip", "domain", "observed", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "IP")
-            .AddEdge("domain-server", "domain", "server", "inferred", TopologyEdgeKind.Dependency, TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "host")
-            .AddEdge("finding-domain", "domain", "finding", "selected", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "risk")
+            .Legend(new TopologyLegend(null)
+                .EdgeKind("Verified", TopologyEdgeKind.Mapping, ChartColor.FromHex("#16A34A"), TopologyEdgeLineStyle.Solid)
+                .EdgeKind("Observed", TopologyEdgeKind.Link, ChartColor.FromHex("#2563EB"), TopologyEdgeLineStyle.Dashed)
+                .EdgeKind("Inferred", TopologyEdgeKind.Dependency, ChartColor.FromHex("#94A3B8"), TopologyEdgeLineStyle.Dotted))
+            .Node("dns", "DNS: ad.evotec.xyz\n10.1.4.10", 72, 116, n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Healthy).Subtitle("internal").Width(178).Height(74).Symbol("DNS").Color(ChartColor.FromHex("#0891B2")))
+            .Node("ip", "IP: 192.168.2.146\nInternal", 72, 224, n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Subtitle("observed").Width(178).Height(74).Symbol("IP").Color(ChartColor.FromHex("#0891B2")))
+            .Node("domain", "ad.evotec.xyz\nCertificate", 372, 170, n => n.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Healthy).Subtitle("selected record").Width(186).Height(82).Symbol("D").Color(ChartColor.FromHex("#2563EB")))
+            .Node("server", "evotec-web-01\n192.168.2.15", 668, 92, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("hosting").Width(176).Height(74).Symbol("SRV").Color(ChartColor.FromHex("#2563EB")))
+            .Node("finding", "Finding (7)\n3 Critical + 4 High", 658, 232, n => n.Kind(TopologyNodeKind.Process).Status(TopologyHealthStatus.Critical).Subtitle("risk evidence").Width(196).Height(80).Symbol("!").Color(ChartColor.FromHex("#EF4444")))
+            .Edge("dns-domain", "dns", "domain", "verified", n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("DNS"))
+            .Edge("ip-domain", "ip", "domain", "observed", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("IP"))
+            .Edge("domain-server", "domain", "server", "inferred", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("host"))
+            .Edge("finding-domain", "domain", "finding", "selected", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("risk"))
             .UpdateEdge("ip-domain", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))
             .UpdateEdge("domain-server", e => e.LineStyle(TopologyEdgeLineStyle.Dotted))
             .UpdateEdge("finding-domain", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))

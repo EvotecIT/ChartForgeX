@@ -25,19 +25,19 @@ public sealed class TopologyMotionTraversalTests {
         var prepared = Chart(previous, following).Prepare(Options());
         var original = prepared.ToSvg();
         var authored = AuthoredRoute(prepared);
-        var presentation = prepared.WithMotion(Motion());
+        var presentation = prepared.Motion(Motion());
         AssertRoute(reverse ? Enumerable.Reverse(authored).ToArray() : authored, presentation);
         Assert.Equal(original, prepared.ToSvg());
         Assert.Equal(authored, AuthoredRoute(prepared));
         // A second presentation from the same preparation must retain its authored route.
-        AssertRoute(authored, prepared.WithMotion(ExplicitMotion()));
+        AssertRoute(authored, prepared.Motion(ExplicitMotion()));
     }
 
     [Fact]
     public void ExplicitEdgesKeepAuthoredOrderEvenWhenAReverseScenarioIsSelected() {
         var prepared = Chart("b", "a").Prepare(Options());
         var motion = ExplicitMotion(); motion.ScenarioId = "traversal";
-        AssertRoute(AuthoredRoute(prepared), prepared.WithMotion(motion));
+        AssertRoute(AuthoredRoute(prepared), prepared.Motion(motion));
     }
 
     [Fact]
@@ -47,14 +47,14 @@ public sealed class TopologyMotionTraversalTests {
         edge.SourcePort = TopologyEdgePort.Right; edge.TargetPort = TopologyEdgePort.Bottom;
         edge.Waypoints.AddRange(new[] { new ChartPoint(240, 110), new ChartPoint(240, 180), new ChartPoint(60, 180) });
         var prepared = chart.Prepare(Options());
-        AssertRoute(AuthoredRoute(prepared), prepared.WithMotion(Motion()));
+        AssertRoute(AuthoredRoute(prepared), prepared.Motion(Motion()));
     }
 
     [Fact]
     public void ReverseScenarioMovesTheNativePngMarkerInTheSameDirectionAsSvg() {
         var prepared = Chart("b", "a").Prepare(Options());
         var authored = AuthoredRoute(prepared);
-        var presentation = prepared.WithMotion(Motion());
+        var presentation = prepared.Motion(Motion());
         foreach (var progress in new[] { .25, .75 }) {
             var expected = new ChartPoint(authored[^1].X + (authored[0].X - authored[^1].X) * progress,
                 authored[^1].Y + (authored[0].Y - authored[^1].Y) * progress);
@@ -75,16 +75,16 @@ public sealed class TopologyMotionTraversalTests {
     }
 
     private static TopologyChart Chart(string? previous, string? following) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(520, 300, 20)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("a", "First", 20, 80, width: 80, height: 60)
-            .AddNode("b", "Second", 340, 80, width: 80, height: 60)
-            .AddNode("c", "Other", 200, 210, width: 80, height: 60)
-            .AddEdge("route", "a", "b", routing: TopologyEdgeRouting.Straight, color: ChartColor.FromHex("#64748B"));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(520, 300, 20)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("a", "First", 20, 80, n => n.Width(80).Height(60))
+            .Node("b", "Second", 340, 80, n => n.Width(80).Height(60))
+            .Node("c", "Other", 200, 210, n => n.Width(80).Height(60))
+            .Edge("route", "a", "b", n => n.Routing(TopologyEdgeRouting.Straight).Color(ChartColor.FromHex("#64748B")));
         chart.Edges[0].Direction = VisualLinkDirection.Bidirectional;
-        chart.AddScenario("traversal", "Traversal", scenario => {
-            if (previous != null) scenario.AddNodeStep(previous);
-            scenario.AddEdgeStep("route");
-            if (following != null) scenario.AddNodeStep(following);
+        chart.Scenario("traversal", "Traversal", scenario => {
+            if (previous != null) scenario.NodeStep(previous);
+            scenario.EdgeStep("route");
+            if (following != null) scenario.NodeStep(following);
         });
         return chart;
     }

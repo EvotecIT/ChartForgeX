@@ -51,7 +51,7 @@ public sealed class NativeReflowVisibilityTests {
             chart.XAxis(axis => { axis.Scale = ChartScaleKind.Time; axis.TimeSpacing = ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Day)); }); }
         ChartVisibilityView Last() => View(kind, true);
         if (policy == "secondary-slots") { var extra = ChartSeries.CreateBar(new ChartSeriesId("alternate"), "Alternate", new[] { new ChartPoint(1, 200), new ChartPoint(2, 400), new ChartPoint(3, 300) }).SecondaryAxis();
-            extra.ObservationIds(new[] { new ChartObservationId("earlier"), new ChartObservationId("current"), new ChartObservationId("later") }); chart.AddSeries(extra); chart.Options.Bars.MaxWidth = 200; }
+            extra.ObservationIds(new[] { new ChartObservationId("earlier"), new ChartObservationId("current"), new ChartObservationId("later") }); chart.Series(extra); chart.Options.Bars.MaxWidth = 200; }
         var renderer = new HtmlInteractiveChartRenderer(); var from = Section(renderer, chart, View(kind, false));
         var last = policy == "secondary-slots" ? new ChartVisibilityView(new[] { new ChartSeriesId("alternate") }, ChartVisibilityLabelLayering.PreserveOverlay, ChartVisibilityLayout.Reflow) : Last();
         var to = Section(renderer, chart, last); Capture(from, to, VisualSeriesVisibilityCapture.ReflowFrames(from.PreparedVisual, to.PreparedVisual, 5), renderer.PrepareNativeTransitionJson(from, to, new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.LegendVisibility, 5)), policy);
@@ -169,7 +169,7 @@ public sealed class NativeReflowVisibilityTests {
         if (kind == "raw") series = ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), "Delivery", original.Series[0].BoxPlotSourceGroups.Where((_, index) => index != 1));
         else if (kind == "boxes") series = ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), "Delivery", original.Series[0].BoxPlots.Where((_, index) => index != 1));
         else series = new ChartSeries(new ChartSeriesId("delivery"), "Delivery", original.Series[0].Kind, original.Series[0].Points.Where((_, index) => index != 1));
-        return Chart.Create().Size(760, 420).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).AddSeries(series);
+        return new Chart().Size(760, 420).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).Series(series);
     }
     internal static void Capture(HtmlChartSection from, HtmlChartSection to, IReadOnlyList<(PreparedVisual Frame, bool Source, double Opacity)> frames, string payload, string name) {
         NativeReflowVisibilityBeforeControls.Capture(from, "native-reflow-" + name + "-from"); NativeReflowVisibilityBeforeControls.Capture(to, "native-reflow-" + name + "-to");

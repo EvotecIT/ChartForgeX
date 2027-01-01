@@ -13,15 +13,15 @@ public static class MermaidTimelineRendering {
     public static TimelineDiagramBlock ToTimelineDiagramBlock(this MermaidTimelineDocument document, MermaidTimelineRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTimelineRenderOptions();
-        var block = TimelineDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
+        var block = new TimelineDiagramBlock().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Size(options.Width, options.Height);
-        for (var index = 0; index < document.Sections.Count; index++) block.AddSection("section-" + index.ToString(CultureInfo.InvariantCulture), NormalizeBreaks(document.Sections[index].Name));
+        for (var index = 0; index < document.Sections.Count; index++) block.Section("section-" + index.ToString(CultureInfo.InvariantCulture), NormalizeBreaks(document.Sections[index].Name));
         block.Direction = document.Direction == MermaidTimelineDirection.TopDown ? TimelineDiagramDirection.TopToBottom : TimelineDiagramDirection.LeftToRight;
         for (var index = 0; index < document.Periods.Count; index++) {
             var item = document.Periods[index];
             var section = item.Section == null ? -1 : document.Sections.IndexOf(item.Section);
             if (item.Section != null && section < 0) throw new ArgumentException("A timeline item references a section outside its document.", nameof(document));
-            block.AddPeriod("period-" + index.ToString(CultureInfo.InvariantCulture), NormalizeBreaks(item.Text), item.Events.Select(value => NormalizeBreaks(value.Text)), section < 0 ? null : "section-" + section.ToString(CultureInfo.InvariantCulture));
+            block.Period("period-" + index.ToString(CultureInfo.InvariantCulture), NormalizeBreaks(item.Text), item.Events.Select(value => NormalizeBreaks(value.Text)), section < 0 ? null : "section-" + section.ToString(CultureInfo.InvariantCulture));
         }
         return MermaidPresentation.Apply(block, document, options.Presentation);
     }
@@ -32,7 +32,7 @@ public static class MermaidTimelineRendering {
         options ??= new MermaidTimelineRenderOptions();
         var block = document.ToTimelineDiagramBlock(options);
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-timeline" : options.Id!.Trim();
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid; artifact.Title = block.Title; artifact.Subtitle = block.Subtitle;
         artifact.NaturalSize = new VisualSize(block.Options.Size.Width, block.Options.Size.Height);
         artifact.ExportFormats = VisualArtifactExportFormat.Svg | VisualArtifactExportFormat.Png;

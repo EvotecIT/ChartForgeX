@@ -19,7 +19,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TableArtifactDeclaresNativeHostCapabilities() {
-        var table = TableArtifact.Create("services")
+        var table = new TableArtifact("services")
             .Title("Service Inventory")
             .Subtitle("Native-host table contract")
             .Capabilities(TableArtifactCapabilities.Search |
@@ -29,11 +29,11 @@ internal static partial class SmokeTests {
                 TableArtifactCapabilities.Copy |
                 TableArtifactCapabilities.Export |
                 TableArtifactCapabilities.Virtualization)
-            .AddColumn("name", "Name")
-            .AddColumn("status", "Status", TableArtifactColumnType.Status)
-            .AddColumn("latency", "Latency", TableArtifactColumnType.Number, TextAlignment.Right)
-            .AddRow("api", "API", "Healthy", 24)
-            .AddRow("worker", "Worker", "Warning", 91);
+            .Column("name", "Name")
+            .Column("status", "Status", TableArtifactColumnType.Status)
+            .Column("latency", "Latency", TableArtifactColumnType.Number, TextAlignment.Right)
+            .Row("api", "API", "Healthy", 24)
+            .Row("worker", "Worker", "Warning", 91);
 
         table.Columns[1].Metadata["facet"] = "health";
         table.UpdateRow(1, row => {
@@ -60,13 +60,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TableArtifactRendersStaticPreviewThroughVisualBlocks() {
-        var table = TableArtifact.Create("accounts")
+        var table = new TableArtifact("accounts")
             .Title("Accounts")
             .Subtitle("Static table preview")
-            .AddColumn("displayName", "Display name")
-            .AddColumn("state", "State", TableArtifactColumnType.Status)
-            .AddRow("a", "Ada Lovelace", "Enabled")
-            .AddRow("g", "Grace Hopper", "Disabled")
+            .Column("displayName", "Display name")
+            .Column("state", "State", TableArtifactColumnType.Status)
+            .Row("a", "Ada Lovelace", "Enabled")
+            .Row("g", "Grace Hopper", "Disabled")
             .UpdateRow(1, row => {
                 row.Tone = Tone.Danger;
                 row.Cells[1].Tone = Tone.Danger;
@@ -83,22 +83,22 @@ internal static partial class SmokeTests {
 
         var artifact = table.ToVisualArtifact();
         Assert(artifact.ToSvg().Contains("data-cfx-role=\"table-header\"", StringComparison.Ordinal), "VisualArtifact SVG rendering should reuse the shared artifact renderer.");
-        Assert(artifact.ToHtmlPage().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "VisualArtifact HTML rendering should emit a standalone table preview page.");
+        Assert(artifact.ToHtml().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "VisualArtifact HTML rendering should emit a standalone table preview page.");
         Assert(artifact.ToPng().Length > 64, "VisualArtifact PNG rendering should reuse the shared artifact renderer.");
         using var temp = new TemporaryDirectory();
-        artifact.SaveSvg(Path.Combine(temp.Path, "table.svg"));
-        artifact.SaveHtml(Path.Combine(temp.Path, "table.html"));
-        artifact.SavePng(Path.Combine(temp.Path, "table.png"));
+        artifact.Save(Path.Combine(temp.Path, "table.svg"));
+        artifact.Save(Path.Combine(temp.Path, "table.html"));
+        artifact.Save(Path.Combine(temp.Path, "table.png"));
         Assert(File.Exists(Path.Combine(temp.Path, "table.svg")) && File.Exists(Path.Combine(temp.Path, "table.html")) && File.Exists(Path.Combine(temp.Path, "table.png")), "VisualArtifact save helpers should write static output files.");
     }
 
     private static void VisualArtifactWatermarksStayAlignedAcrossStaticFormats() {
-        var table = TableArtifact.Create("watermarked-table")
+        var table = new TableArtifact("watermarked-table")
             .Title("Quarterly Review")
-            .AddColumn("name", "Name")
-            .AddColumn("state", "State")
-            .AddRow("api", "API", "Healthy")
-            .AddRow("worker", "Worker", "Warning");
+            .Column("name", "Name")
+            .Column("state", "State")
+            .Row("api", "API", "Healthy")
+            .Row("worker", "Worker", "Warning");
         var artifact = table.ToVisualArtifact();
         artifact.Accessibility.Language = "pl-PL";
         var watermark = VisualWatermark.FromText("CONFIDENTIAL");
@@ -111,10 +111,10 @@ internal static partial class SmokeTests {
         };
         var plain = RasterImageDecoder.Decode(artifact.ToPng());
         var semantics = artifact.ToInterchangeJson();
-        artifact.AddWatermarks(watermark);
+        artifact.Watermarks(watermark);
 
         var svg = artifact.ToSvg(options);
-        var html = artifact.ToHtmlPage(options);
+        var html = artifact.ToHtml(options);
         var png = artifact.ToPng(options);
         var decorated = RasterImageDecoder.Decode(png);
 
@@ -136,18 +136,18 @@ internal static partial class SmokeTests {
         watermark.OffsetX = 0;
         watermark.Opacity = 0.24;
 
-        var interactiveTopologyArtifact = TopologyChart.Create()
+        var interactiveTopologyArtifact = new TopologyChart()
             .Viewport(new TopologyViewport(320, 180))
             .Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 30, 50)
-            .AddNode("b", "B", 210, 50)
-            .AddEdge("a-b", "a", "b")
+            .Node("a", "A", 30, 50)
+            .Node("b", "B", 210, 50)
+            .Edge("a-b", "a", "b")
             .ToVisualArtifact();
         var interactiveWatermarkOptions = new VisualArtifactRenderOptions {
             Topology = new TopologyRenderOptions { Html = { Interactions = true } }
         };
-        interactiveTopologyArtifact.AddWatermarks(VisualWatermark.FromText("STATIC"));
-        AssertThrows<InvalidOperationException>(() => interactiveTopologyArtifact.ToHtmlPage(interactiveWatermarkOptions), "Watermarked topology HTML should reject interaction requests through the same adapter ownership boundary as ordinary topology HTML.");
+        interactiveTopologyArtifact.Watermarks(VisualWatermark.FromText("STATIC"));
+        AssertThrows<InvalidOperationException>(() => interactiveTopologyArtifact.ToHtml(interactiveWatermarkOptions), "Watermarked topology HTML should reject interaction requests through the same adapter ownership boundary as ordinary topology HTML.");
 
         AssertThrows<ArgumentException>(() => VisualWatermark.FromText(" "), "Text watermarks should reject empty content.");
         AssertThrows<ArgumentOutOfRangeException>(() => watermark.Opacity = 1.1, "Watermarks should reject opacity outside the unit interval.");
@@ -163,7 +163,7 @@ internal static partial class SmokeTests {
         denseWatermark.Repeat = true;
         denseWatermark.RepeatSpacingX = 1;
         denseWatermark.RepeatSpacingY = 1;
-        var denseArtifact = table.ToVisualArtifact().AddWatermarks(denseWatermark);
+        var denseArtifact = table.ToVisualArtifact().Watermarks(denseWatermark);
         AssertThrows<InvalidOperationException>(() => denseArtifact.ToSvg(), "Repeated watermark rendering should reject configurations that exceed the bounded mark count.");
 
         var pixel = new RgbaImage(1, 1, new byte[] { 10, 20, 30, 255 });
@@ -185,7 +185,7 @@ internal static partial class SmokeTests {
         repeatedImage.OffsetX = 7;
         repeatedImage.OffsetY = 9;
         repeatedImage.Opacity = 1;
-        var repeatedImageArtifact = table.ToVisualArtifact().AddWatermarks(repeatedImage);
+        var repeatedImageArtifact = table.ToVisualArtifact().Watermarks(repeatedImage);
         var repeatedImageSvg = repeatedImageArtifact.ToSvg();
         Assert(CountOccurrences(repeatedImageSvg, ";base64,") == 1 && CountOccurrences(repeatedImageSvg, "<use data-cfx-role=\"watermark\"") > 1, "Repeated SVG image watermarks should define their payload once and reuse it for every placement.");
         Assert(repeatedImageSvg.Contains("x=\"12\" y=\"14\"", StringComparison.Ordinal), "Repeated SVG watermark placement should phase its tile grid from anchor, padding, and offsets.");
@@ -204,19 +204,19 @@ internal static partial class SmokeTests {
         portableWatermark.Width = 80;
         portableWatermark.Height = 80;
         portableWatermark.Opacity = 1;
-        var portableSvg = table.ToVisualArtifact().AddWatermarks(portableWatermark).ToSvg();
+        var portableSvg = table.ToVisualArtifact().Watermarks(portableWatermark).ToSvg();
         Assert(portableSvg.Contains("data:image/png;base64,", StringComparison.Ordinal) && !portableSvg.Contains("image/x-portable-pixmap", StringComparison.Ordinal), "SVG watermarks should transcode accepted non-web raster inputs to browser-safe PNG data URIs.");
 
         var contained = VisualWatermarkRendering.ApplyToImage(new RgbaImage(100, 100, new byte[100 * 100 * 4]), new[] { portableWatermark });
         Assert(contained.Pixels[(15 * contained.Width + 50) * 4 + 3] == 0, "PNG watermark rendering should preserve wide-image aspect ratio inside a square target box.");
         Assert(contained.Pixels[(50 * contained.Width + 50) * 4] >= 250 && contained.Pixels[(50 * contained.Width + 50) * 4 + 3] == 255, "PNG watermark rendering should center contained image pixels in the target box.");
 
-        var topology = TopologyChart.Create()
+        var topology = new TopologyChart()
             .Viewport(new TopologyViewport(240, 140, 16))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 24, 44)
-            .AddNode("right", "Right", 152, 44)
-            .AddEdge("left-right", "left", "right");
+            .Node("left", "Left", 24, 44)
+            .Node("right", "Right", 152, 44)
+            .Edge("left-right", "left", "right");
         var topologyArtifact = topology.ToVisualArtifact();
         var scaleWatermark = VisualWatermark.FromText("SCALE");
         scaleWatermark.Anchor = VisualCanvasAnchor.Center;
@@ -226,8 +226,8 @@ internal static partial class SmokeTests {
         var scaleTwoOptions = new VisualArtifactRenderOptions { Topology = new TopologyRenderOptions { IncludeLegend = false, RasterScale = 2 } };
         var scaleOnePlain = RasterImageDecoder.Decode(topologyArtifact.ToPng(scaleOneOptions));
         var scaleTwoPlain = RasterImageDecoder.Decode(topologyArtifact.ToPng(scaleTwoOptions));
-        var scaleOneDecorated = RasterImageDecoder.Decode(topology.ToVisualArtifact().AddWatermarks(scaleOneOptions, scaleWatermark).ToPng(scaleOneOptions));
-        var scaleTwoDecorated = RasterImageDecoder.Decode(topology.ToVisualArtifact().AddWatermarks(scaleTwoOptions, scaleWatermark).ToPng(scaleTwoOptions));
+        var scaleOneDecorated = RasterImageDecoder.Decode(topology.ToVisualArtifact().Watermarks(scaleOneOptions, scaleWatermark).ToPng(scaleOneOptions));
+        var scaleTwoDecorated = RasterImageDecoder.Decode(topology.ToVisualArtifact().Watermarks(scaleTwoOptions, scaleWatermark).ToPng(scaleTwoOptions));
         Assert(scaleWatermark.Scale == 1 && scaleWatermark.FontSize == 20 && scaleWatermark.Opacity == 1
             && scaleWatermark.Anchor == VisualCanvasAnchor.Center && scaleWatermark.OffsetX == 0 && scaleWatermark.OffsetY == 0,
             "Artifact rendering should preserve the caller's watermark sizing and placement options.");
@@ -251,13 +251,13 @@ internal static partial class SmokeTests {
             && scaleTwoExpected.Pixels.SequenceEqual(scaleTwoDecorated.Pixels),
             "Density-two artifact watermarking should match an explicitly doubled text watermark, including placement and alpha.");
 
-        var wideTopology = TopologyChart.Create()
+        var wideTopology = new TopologyChart()
             .Viewport(new TopologyViewport(320, 180, 16))
             .Legend((TopologyLegend?)null)
-            .AddGroup("wide", "Wide", 20, 40, 620, 80)
-            .AddNode("wide-left", "Left", 40, 58, groupId: "wide")
-            .AddNode("wide-right", "Right", 540, 58, groupId: "wide")
-            .AddEdge("wide-edge", "wide-left", "wide-right");
+            .Group("wide", "Wide", 20, 40, 620, 80)
+            .Node("wide-left", "Left", 40, 58, n => n.GroupId("wide"))
+            .Node("wide-right", "Right", 540, 58, n => n.GroupId("wide"))
+            .Edge("wide-edge", "wide-left", "wide-right");
         var fittedTopologyOptions = new TopologyRenderOptions { IncludeLegend = false }.FitContentToViewport();
         var fittedWatermark = VisualWatermark.FromImage(PngWriter.WriteRgba(new RgbaImage(1, 1, new byte[] { 255, 0, 255, 255 })), "image/png");
         fittedWatermark.Anchor = VisualCanvasAnchor.BottomRight;
@@ -271,7 +271,7 @@ internal static partial class SmokeTests {
         var wideArtifact = wideTopology.ToVisualArtifact();
         wideArtifact.NaturalSize = new VisualSize(wideTopology.Viewport.Width, wideTopology.Viewport.Height);
         wideArtifact.PreserveNaturalSize = true;
-        wideArtifact.AddWatermarks(fittedArtifactOptions, fittedWatermark);
+        wideArtifact.Watermarks(fittedArtifactOptions, fittedWatermark);
         var wideDecorated = RasterImageDecoder.Decode(wideArtifact.ToPng(fittedArtifactOptions));
         // Prepared topology already fits its content inside the exported SVG root. Its watermark
         // anchors to that same full canvas; internal diagram fitting is not another image viewport.
@@ -295,13 +295,13 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentException>(() => VisualWatermark.FromImage(pngBytes, "image/jpeg"), "Image watermarks should reject media types that do not match the bytes.");
         AssertThrows<ArgumentException>(() => VisualWatermark.FromImage(new byte[] { 0x52, 0x49, 0x46, 0x46 }, "image/png"), "Image watermarks should reject unsupported image bytes at construction.");
 
-        var mutableChart = Chart.Create().Size(240, 140).Title("Mutable");
+        var mutableChart = new Chart().Size(240, 140).Title("Mutable");
         mutableChart.Accessibility(accessibility => accessibility.TextAlternative("Mutable chart", "A mutable size chart.", "en"));
-        mutableChart.AddBar("Value", new[] { new ChartPoint(1, 2) });
+        mutableChart.Bar("Value", new[] { new ChartPoint(1, 2) });
         var mutableArtifact = mutableChart.ToVisualArtifact();
         Assert(mutableArtifact.Accessibility.Name == "Mutable chart" && mutableArtifact.Accessibility.Description == "A mutable size chart." && mutableArtifact.Accessibility.Language == "en", "Chart artifacts should preserve accessibility metadata for host adapters.");
         mutableChart.Size(480, 280);
-        mutableArtifact.AddWatermarks(VisualWatermark.FromText("CURRENT"));
+        mutableArtifact.Watermarks(VisualWatermark.FromText("CURRENT"));
         var resizedSvg = XDocument.Parse(mutableArtifact.ToSvg());
         var renderedMark = resizedSvg.Descendants().Single(element => string.Equals((string?)element.Attribute("data-cfx-role"), "watermark", StringComparison.Ordinal));
         var renderedX = double.Parse(renderedMark.Attribute("x")!.Value, CultureInfo.InvariantCulture);
@@ -310,15 +310,15 @@ internal static partial class SmokeTests {
     }
 
     private static void CompositeCfxSurfacesShareTheOfficeArtifactHandoff() {
-        var chart = Chart.Create().Size(240, 140).Title("Requests");
-        chart.AddBar("API", new[] { new ChartPoint(1, 4), new ChartPoint(2, 7) });
-        var grid = ChartGrid.Create().Title("Service overview").Columns(1).Add(chart);
-        var canvas = VisualCanvas.Create(320, 180).Title("Release overview");
+        var chart = new Chart().Size(240, 140).Title("Requests");
+        chart.Bar("API", new[] { new ChartPoint(1, 4), new ChartPoint(2, 7) });
+        var grid = new ChartGrid().Title("Service overview").Columns(1).Add(chart);
+        var canvas = new VisualCanvas(320, 180).Title("Release overview");
         canvas.Accessibility.TextAlternative("Release overview", "A fixed-size release summary.");
-        var story = VisualStory.Create("Deployment story").Description("A deployment reaches ready state.").Size(480, 320);
+        var story = new VisualStory("Deployment story").Description("A deployment reaches ready state.").Size(480, 320);
         story.Scene("ready", "Ready").Panel("result", new VisualStoryTextSurface("Ready", emphasized: true));
         story.Outcome("ready", "The deployment is ready", "result");
-        var block = MetricCard.Create().Metric("Ready", "Yes").Size(240, 140);
+        var block = new MetricCard().Metric("Ready", "Yes").Size(240, 140);
 
         VisualArtifact[] artifacts = {
             grid.ToVisualArtifact("grid"),
@@ -333,19 +333,19 @@ internal static partial class SmokeTests {
             Assert(artifact.Kind == kinds[index], "Composite artifacts should preserve their specific CFX surface kind.");
             Assert(artifact.SupportsExport(VisualArtifactExportFormat.Office), "Every static composite CFX surface should declare the Office handoff.");
             Assert(artifact.ToSvg().Contains("<svg", StringComparison.Ordinal), "Composite artifacts should render SVG through the shared artifact pipeline.");
-            Assert(artifact.ToHtmlPage().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "Composite artifacts should render standalone HTML through the shared artifact pipeline.");
+            Assert(artifact.ToHtml().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "Composite artifacts should render standalone HTML through the shared artifact pipeline.");
             Assert(artifact.ToPng().Length > 64, "Composite artifacts should render PNG through the shared artifact pipeline.");
         }
         Assert(canvas.ToVisualArtifact().Accessibility.Description == "A fixed-size release summary.", "Canvas artifacts should preserve accessibility metadata for Office placement.");
         var localizedCanvasArtifact = canvas.ToVisualArtifact();
         localizedCanvasArtifact.Accessibility.Language = "pl-PL";
-        Assert(localizedCanvasArtifact.ToHtmlPage().Contains("<html lang=\"pl-PL\">", StringComparison.OrdinalIgnoreCase), "Artifact HTML should preserve an updated canvas language even without watermarks.");
+        Assert(localizedCanvasArtifact.ToHtml().Contains("<html lang=\"pl-PL\">", StringComparison.OrdinalIgnoreCase), "Artifact HTML should preserve an updated canvas language even without watermarks.");
 
-        var directedTopology = TopologyChart.Create()
+        var directedTopology = new TopologyChart()
             .Viewport(new TopologyViewport(240, 140, 16))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 24, 44)
-            .AddNode("right", "Right", 152, 44);
+            .Node("left", "Left", 24, 44)
+            .Node("right", "Right", 152, 44);
         directedTopology.Edges.Add(new TopologyEdge { Id = "forward", SourceNodeId = "left", TargetNodeId = "right", Direction = VisualLinkDirection.Forward });
         directedTopology.Edges.Add(new TopologyEdge { Id = "backward", SourceNodeId = "left", TargetNodeId = "right", Direction = VisualLinkDirection.Backward });
         directedTopology.Edges.Add(new TopologyEdge { Id = "both", SourceNodeId = "left", TargetNodeId = "right", Direction = VisualLinkDirection.Bidirectional });
@@ -356,14 +356,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TableArtifactRejectsInvalidContractShapes() {
-        AssertThrows<ArgumentNullException>(() => TableArtifact.Create(null!), "TableArtifact should reject null ids.");
-        AssertThrows<ArgumentException>(() => TableArtifact.Create("bad").AddColumn("", "Bad"), "TableArtifact should reject empty column ids.");
-        AssertThrows<ArgumentException>(() => TableArtifact.Create("bad").AddColumn("id", "ID").AddColumn("id", "Duplicate"), "TableArtifact should reject duplicate column ids.");
-        AssertThrows<ArgumentException>(() => TableArtifact.Create("bad").AddColumn("id", "ID").AddRow("row", "a", "b"), "TableArtifact should reject row value count mismatches.");
-        AssertThrows<InvalidOperationException>(() => TableArtifact.Create("bad").AddColumn("id", "ID").AddRow("row", "a").AddColumn("next", "Next"), "TableArtifact should reject adding columns after rows.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TableArtifact.Create("bad").Capabilities((TableArtifactCapabilities)1024), "TableArtifact should reject undefined capability flags.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TableArtifact.Create("bad").Capabilities = (TableArtifactCapabilities)1024, "TableArtifact should reject undefined capability flags through the public setter.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TableArtifact.Create("bad").ExportFormats = (VisualArtifactExportFormat)1024, "TableArtifact should reject undefined export format flags.");
+        AssertThrows<ArgumentNullException>(() => new TableArtifact(null!), "TableArtifact should reject null ids.");
+        AssertThrows<ArgumentException>(() => new TableArtifact("bad").Column("", "Bad"), "TableArtifact should reject empty column ids.");
+        AssertThrows<ArgumentException>(() => new TableArtifact("bad").Column("id", "ID").Column("id", "Duplicate"), "TableArtifact should reject duplicate column ids.");
+        AssertThrows<ArgumentException>(() => new TableArtifact("bad").Column("id", "ID").Row("row", "a", "b"), "TableArtifact should reject row value count mismatches.");
+        AssertThrows<InvalidOperationException>(() => new TableArtifact("bad").Column("id", "ID").Row("row", "a").Column("next", "Next"), "TableArtifact should reject adding columns after rows.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifact("bad").Capabilities((TableArtifactCapabilities)1024), "TableArtifact should reject undefined capability flags.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifact("bad").Capabilities = (TableArtifactCapabilities)1024, "TableArtifact should reject undefined capability flags through the public setter.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifact("bad").ExportFormats = (VisualArtifactExportFormat)1024, "TableArtifact should reject undefined export format flags.");
         AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifactColumn("bad", "Bad", (TableArtifactColumnType)999), "TableArtifactColumn should reject unknown data types.");
         AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifactColumn("bad", "Bad", width: 0), "TableArtifactColumn should reject invalid width hints.");
         AssertThrows<ArgumentOutOfRangeException>(() => new TableArtifactColumn("bad", "Bad").Width = -1, "TableArtifactColumn should reject invalid width hints through the public setter.");
@@ -399,13 +399,13 @@ internal static partial class SmokeTests {
     }
 
     private static void FlowArtifactRendersStaticPreviewAndEnvelope() {
-        var flow = FlowArtifact.Create("approval")
+        var flow = new FlowArtifact("approval")
             .Title("Approval Flow")
             .Width(720).Height(420).Padding(24)
-            .AddLane("ops", "Operations")
-            .AddStep("start", "Start", FlowArtifactStepKind.Start, "ops", Tone.Success)
-            .AddStep("review", "Review", FlowArtifactStepKind.Decision, "ops", Tone.Warning)
-            .AddConnector("start", "review", "handoff", FlowArtifactConnectorKind.Flow, VisualLinkDirection.Forward, Tone.Success, ChartColor.FromHex("#EF4444"));
+            .Lane("ops", "Operations")
+            .Step("start", "Start", FlowArtifactStepKind.Start, "ops", Tone.Success)
+            .Step("review", "Review", FlowArtifactStepKind.Decision, "ops", Tone.Warning)
+            .Connector("start", "review", "handoff", FlowArtifactConnectorKind.Flow, VisualLinkDirection.Forward, Tone.Success, ChartColor.FromHex("#EF4444"));
 
         var artifact = flow.ToVisualArtifact();
         var svg = flow.ToSvg();
@@ -419,22 +419,22 @@ internal static partial class SmokeTests {
         Assert(artifact.Metadata["flow.steps"] == "2" && artifact.Metadata["flow.connectors"] == "1", "FlowArtifact envelope should expose flow counts.");
         Assert(svg.Contains("data-cfx-role=\"topology\"", StringComparison.Ordinal), "FlowArtifact static preview should reuse deterministic topology SVG rendering.");
         Assert(svg.Contains("#EF4444", StringComparison.OrdinalIgnoreCase), "FlowArtifact static preview should preserve explicit connector colors.");
-        Assert(flow.ToHtmlPage().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "FlowArtifact HTML preview should reuse deterministic topology HTML rendering.");
+        Assert(flow.ToHtml().Contains("<!doctype html>", StringComparison.OrdinalIgnoreCase), "FlowArtifact HTML preview should reuse deterministic topology HTML rendering.");
         Assert(png.Length > 64 && png[0] == 0x89 && png[1] == 0x50 && png[2] == 0x4E && png[3] == 0x47, "FlowArtifact PNG preview should emit a valid PNG.");
     }
 
     private static void SequenceArtifactRendersStaticPreviewAndEnvelope() {
-        var sequence = SequenceArtifact.Create("incident")
+        var sequence = new SequenceArtifact("incident")
             .Title("Incident Flow")
             .Subtitle("Native sequence preview")
             .Width(760).Height(420)
-            .AddParticipant("user", "User", SequenceArtifactParticipantKind.Actor)
-            .AddParticipant("api", "API")
-            .AddParticipant("db", "Database", SequenceArtifactParticipantKind.Database)
-            .AddMessage("user", "api", "Request")
-            .AddMessage("api", "db", "Store", SequenceArtifactMessageLineStyle.Dashed)
-            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Processing")
-            .AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
+            .Participant("user", "User", SequenceArtifactParticipantKind.Actor)
+            .Participant("api", "API")
+            .Participant("db", "Database", SequenceArtifactParticipantKind.Database)
+            .Message("user", "api", "Request")
+            .Message("api", "db", "Store", SequenceArtifactMessageLineStyle.Dashed)
+            .Note(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Processing")
+            .Block(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
 
         var artifact = sequence.ToVisualArtifact();
         var svg = sequence.ToSvg();
@@ -447,7 +447,7 @@ internal static partial class SmokeTests {
         Assert(artifact.SupportsExport(VisualArtifactExportFormat.Office), "SequenceArtifact should declare the documented Office handoff.");
         Assert(svg.Contains("data-cfx-role=\"sequence-message\"", StringComparison.Ordinal), "SequenceArtifact SVG should expose message regions.");
         Assert(svg.Contains("data-cfx-role=\"sequence-note\"", StringComparison.Ordinal), "SequenceArtifact SVG should expose note regions.");
-        Assert(artifact.ToHtmlPage().Contains("chartforgex-visual-artifact", StringComparison.Ordinal), "VisualArtifact HTML rendering should wrap sequence previews in a standalone artifact page.");
+        Assert(artifact.ToHtml().Contains("chartforgex-visual-artifact", StringComparison.Ordinal), "VisualArtifact HTML rendering should wrap sequence previews in a standalone artifact page.");
         Assert(png.Length > 64 && png[0] == 0x89 && png[1] == 0x50 && png[2] == 0x4E && png[3] == 0x47, "SequenceArtifact PNG should emit a valid PNG.");
     }
 

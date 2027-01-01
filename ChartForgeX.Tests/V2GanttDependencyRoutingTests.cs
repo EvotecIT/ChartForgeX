@@ -23,9 +23,9 @@ public sealed class V2GanttDependencyRoutingTests {
                 : ChartSeries.CreateGanttTask(new ChartSeriesId("source"), "Source", 1, finish);
             var target = targetMilestone ? ChartSeries.CreateGanttMilestone(new ChartSeriesId("target"), "Target", start)
                 : ChartSeries.CreateGanttTask(new ChartSeriesId("target"), "Target", start, start + 2);
-            var chart = Chart.Create().Size(width, 240).ShowHeader(false).Legend(false).DataLabels(false);
-            if (upward) chart.AddSeries(target).AddSeries(source); else chart.AddSeries(source).AddSeries(target);
-            chart.AddGanttDependency(source, target);
+            var chart = new Chart().Size(width, 240).ShowHeader(false).Legend(false).DataLabels(false);
+            if (upward) chart.Series(target).Series(source); else chart.Series(source).Series(target);
+            chart.GanttDependency(source, target);
             var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(width, 240)))); var scene = prepared.Scene;
             var sourceBounds = scene.Regions.Single(region => region.Id == "series-" + (upward ? 1 : 0) + "-point-0").Bounds;
             var targetBounds = scene.Regions.Single(region => region.Id == "series-" + (upward ? 0 : 1) + "-point-0").Bounds;
@@ -92,8 +92,8 @@ public sealed class V2GanttDependencyRoutingTests {
                 : ChartSeries.CreateGanttTask(new ChartSeriesId("target"), "Target", start, start + 2);
             var middle = milestone == "middle" ? ChartSeries.CreateGanttMilestone(new ChartSeriesId("middle"), "Middle", overlapping ? 3 : 3.5)
                 : ChartSeries.CreateGanttTask(new ChartSeriesId("middle"), "Middle", 2.5, milestone == "long-middle" ? 10 : 4);
-            var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false);
-            chart.AddSeries(upward ? target : source).AddSeries(middle).AddSeries(upward ? source : target).AddGanttDependency(source, target);
+            var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false);
+            chart.Series(upward ? target : source).Series(middle).Series(upward ? source : target).GanttDependency(source, target);
             var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(width, 240)),
                 VisualTheme.Graphite(), upward ? ThemeMode.Dark : ThemeMode.Light, new VisualFrame("", "", showLegend: false), FontSpec.FromFile(font)));
             ScatterBubbleColorRenderingTests.Capture(prepared, $"gantt-skip-row-{upward}-{overlapping}-{milestone}-{width}");
@@ -129,9 +129,9 @@ public sealed class V2GanttDependencyRoutingTests {
 
     [Fact]
     public void ExplicitWindowsKeepAuthoredDatesAndClipConnectorsAtThePlot() {
-        var chart = Chart.Create().Size(400, 240).ShowHeader(false).Legend(false)
-            .AddGanttTask("Source", 1, 5).AddGanttTask("Target", 3, 7);
-        chart.AddGanttDependency(chart.Series[0], chart.Series[1]).XAxis(x => x.Bounds(2, 4));
+        var chart = new Chart().Size(400, 240).ShowHeader(false).Legend(false)
+            .GanttTask("Source", 1, 5).GanttTask("Target", 3, 7);
+        chart.GanttDependency(chart.Series[0], chart.Series[1]).XAxis(x => x.Bounds(2, 4));
         var scene = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(400, 240)))).Scene;
         var schedule = Assert.Single(scene.Nodes.OfType<VisualSceneGroup>(), group => group.Role == "gantt-chart");
         Assert.Equal("2", schedule.Metadata["data-cfx-min"]); Assert.Equal("4", schedule.Metadata["data-cfx-max"]);
@@ -217,9 +217,9 @@ public sealed class V2GanttDependencyRoutingTests {
     public void ClearInteriorRowsRetainADeclaredStrokeWiderThanOneRow() {
         var source = ChartSeries.CreateGanttTask(new ChartSeriesId("source"), "Source", 1, 2);
         var target = ChartSeries.CreateGanttTask(new ChartSeriesId("target"), "Target", 5, 6);
-        var chart = Chart.Create().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
-            .AddGanttTask("Other", 1, 1.5).AddSeries(source).AddGanttTask("Other", 1, 1.5).AddSeries(target).AddGanttTask("Other", 1, 1.5)
-            .AddGanttDependency(source, target);
+        var chart = new Chart().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
+            .GanttTask("Other", 1, 1.5).Series(source).GanttTask("Other", 1, 1.5).Series(target).GanttTask("Other", 1, 1.5)
+            .GanttDependency(source, target);
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font));
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(500, 25), 0),
@@ -245,8 +245,8 @@ public sealed class V2GanttDependencyRoutingTests {
     public void DependenciesStraddlingAnEmptyAuthoredWindowRetainFactsAndPaintOnlyWhenTheyFit(int height, bool paints) {
         var source = ChartSeries.CreateGanttTask(new ChartSeriesId("source"), "Source", 1, 2);
         var target = ChartSeries.CreateGanttTask(new ChartSeriesId("target"), "Target", 5, 6);
-        var chart = Chart.Create().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
-            .AddSeries(source).AddSeries(target).AddGanttDependency(source, target).XAxis(x => x.Bounds(3, 4));
+        var chart = new Chart().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false)
+            .Series(source).Series(target).GanttDependency(source, target).XAxis(x => x.Bounds(3, 4));
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font));
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(500, height), 0),
@@ -282,8 +282,8 @@ public sealed class V2GanttDependencyRoutingTests {
             : ChartSeries.CreateGanttTask(new ChartSeriesId("target"), "Target", 3, 5);
         var middle = milestones ? ChartSeries.CreateGanttMilestone(new ChartSeriesId("middle"), "Middle", 3.5)
             : ChartSeries.CreateGanttTask(new ChartSeriesId("middle"), "Middle", 2.5, 4);
-        var chart = Chart.Create().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false);
-        chart.AddSeries(upward ? target : source).AddSeries(middle).AddSeries(upward ? source : target).AddGanttDependency(source, target);
+        var chart = new Chart().Axes(false).ShowHeader(false).Legend(false).ShowGrid(false).DataLabels(false);
+        chart.Series(upward ? target : source).Series(middle).Series(upward ? source : target).GanttDependency(source, target);
         if (explicitWindow) chart.XAxis(x => x.Bounds(1, 5));
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         Assert.True(File.Exists(font));

@@ -31,9 +31,9 @@ public sealed class NativeTopologyCaptionFootprintTests {
     [InlineData(false, true)]
     [InlineData(true, false)]
     public void DetailedCardFitsItsHeaderAndOnlyPaintsADividerWithACompleteDetailLine(bool preserveSize, bool detailFits) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 260, 20)).Legend((TopologyLegend?)null)
-            .AddNode("small", "A", 40, 40, width: 160, height: 40)
-            .AddNodeDetail("small", "Status", "Ready");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(360, 260, 20)).Legend((TopologyLegend?)null)
+            .Node("small", "A", 40, 40, n => n.Width(160).Height(40))
+            .NodeDetail("small", "Status", "Ready");
         Assert.Single(chart.Nodes).PreserveDisplayModeSize = preserveSize;
         var baseTheme = VisualTheme.Graphite();
         var theme = new VisualTheme(baseTheme.Resolve(ThemeMode.Light).ToTokens(), baseTheme.Resolve(ThemeMode.Dark).ToTokens(),
@@ -52,12 +52,12 @@ public sealed class NativeTopologyCaptionFootprintTests {
     [InlineData(TextMeasurementMode.PortableEstimate)]
     [InlineData(TextMeasurementMode.InstalledFonts)]
     public void LargeThemeIconCaptionReservesItsPaintedPlateForLayoutAndRelationshipLabels(TextMeasurementMode measurement) {
-        var chart = TopologyChart.Create().Id("large-icon-caption").Viewport(new TopologyViewport(700, 380, 20)).Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 40, 130, width: 120, height: 70)
-            .AddNode("right", "Right", 530, 130, width: 120, height: 70)
-            .AddNode("owner", "Payments Platform Owner", 290, 88, width: 48, height: 42)
-            .UpdateNode("owner", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge(null))
-            .AddEdge("link", "left", "right", "64 ms", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Id("large-icon-caption").Viewport(new TopologyViewport(700, 380, 20)).Legend((TopologyLegend?)null)
+            .Node("left", "Left", 40, 130, nodeOptions => nodeOptions.Width(120).Height(70))
+            .Node("right", "Right", 530, 130, nodeOptions => nodeOptions.Width(120).Height(70))
+            .Node("owner", "Payments Platform Owner", 290, 88, nodeOptions => nodeOptions.Width(48).Height(42))
+            .UpdateNode("owner", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge((string?)null))
+            .Edge("link", "left", "right", "64 ms", nodeOptions => nodeOptions.Routing(TopologyEdgeRouting.Straight));
         var baseTheme = VisualTheme.Graphite();
         var theme = new VisualTheme(baseTheme.Resolve(ThemeMode.Light).ToTokens(), baseTheme.Resolve(ThemeMode.Dark).ToTokens(),
             new VisualTypography(dataLabelSize: 28));

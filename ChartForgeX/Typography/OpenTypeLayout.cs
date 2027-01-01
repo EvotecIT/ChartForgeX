@@ -10,7 +10,7 @@ internal sealed partial class OpenTypeLayout {
     private readonly string? _languageTag;
     private readonly FontVariationContext? _variation;
     private readonly ItemVariationStore? _variationStore;
-    private readonly Dictionary<string, LayoutPlan> _plans = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Script, bool Positioning), LayoutPlan> _plans = new();
 
     internal OpenTypeLayout(byte[] data, IReadOnlyDictionary<string, int> tables, IReadOnlyDictionary<string, int> lengths, int glyphCount) {
         _gsub = Table("GSUB"); _gpos = Table("GPOS"); _gdef = Table("GDEF"); _glyphCount = glyphCount;
@@ -54,15 +54,7 @@ internal sealed partial class OpenTypeLayout {
         var table = positioning ? _gpos : _gsub;
         if (!table.HasValue || glyphs.Count == 0) return;
         var plan = Plan(script, positioning);
-        var selected = new SortedDictionary<int, List<string>>();
-        if (required) foreach (var index in plan.Required) selected[index] = new List<string> { "" };
-        foreach (var feature in features) {
-            if (!plan.Features.TryGetValue(feature, out var indexes)) continue;
-            foreach (var index in indexes) {
-                if (!selected.TryGetValue(index, out var tags)) selected[index] = tags = new List<string>();
-                if (!tags.Contains(feature)) tags.Add(feature);
-            }
-        }
+        var selected = plan.Select(features, required);
         var execution = budget ?? new LayoutExecution(glyphs.Count, rightToLeft);
         execution.Prepare(glyphs.Count); var originalCount = glyphs.Count;
         foreach (var lookup in selected) {
@@ -87,7 +79,7 @@ internal sealed partial class OpenTypeLayout {
         return false;
     }
     private LayoutPlan Plan(string script, bool positioning) {
-        var key = (positioning ? "p:" : "s:") + script;
+        var key = (script, positioning);
         lock (_plans) {
             if (_plans.TryGetValue(key, out var cached)) return cached;
             var table = positioning ? _gpos : _gsub;
@@ -212,6 +204,27 @@ internal sealed partial class OpenTypeLayout {
         internal readonly List<int> Required = new();
         internal string? RequiredTag;
         internal readonly Dictionary<string, int[]> Features = new(StringComparer.Ordinal);
+        private readonly Dictionary<(object Stage, bool Required), KeyValuePair<int, List<string>>[]> _selected = new();
+
+        /// <summary>The lookups a feature stage runs, in lookup-list order. Every shaped text reuses the selection, which is kept
+        /// per stage instance, so a stage is a shared array rather than one made for each call.</summary>
+        internal KeyValuePair<int, List<string>>[] Select(IReadOnlyList<string> features, bool required) {
+            lock (_selected) {
+                if (_selected.TryGetValue((features, required), out var known)) return known;
+                var selected = new SortedDictionary<int, List<string>>();
+                if (required) foreach (var index in Required) selected[index] = new List<string> { "" };
+                foreach (var feature in features) {
+                    if (!Features.TryGetValue(feature, out var indexes)) continue;
+                    foreach (var index in indexes) {
+                        if (!selected.TryGetValue(index, out var tags)) selected[index] = tags = new List<string>();
+                        if (!tags.Contains(feature)) tags.Add(feature);
+                    }
+                }
+                var result = new KeyValuePair<int, List<string>>[selected.Count];
+                selected.CopyTo(result, 0);
+                return _selected[(features, required)] = result;
+            }
+        }
     }
     /// <summary>Shares finite lookup work and glyph growth across every feature stage in one font run.</summary>
     internal sealed class LayoutExecution {

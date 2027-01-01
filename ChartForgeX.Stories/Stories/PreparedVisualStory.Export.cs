@@ -16,14 +16,6 @@ public sealed partial class PreparedVisualStory {
         RasterAnimationEncoder.Encode(FrameSource(RasterAnimationFormat.Apng, options), RasterAnimationFormat.Apng,
             new RasterAnimationOptions { PlayCount = Playback.PlayCount }, cancellationToken);
 
-    /// <summary>Writes an animation directly to a caller-owned stream without retaining the encoded file.</summary>
-    public void WriteAnimation(Stream stream, RasterAnimationFormat format, VisualStoryFrameOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        if (format != RasterAnimationFormat.Gif && format != RasterAnimationFormat.Apng) throw new ArgumentOutOfRangeException(nameof(format));
-        RasterAnimationEncoder.WriteTo(stream, FrameSource(format, options),
-            format, new RasterAnimationOptions { PlayCount = Playback.PlayCount }, cancellationToken);
-    }
-
     private RasterAnimationSource GifSource(VisualStoryFrameOptions? options) {
         var sampling = options ?? new VisualStoryFrameOptions();
         if (sampling.FramesPerSecond > 50) throw new ArgumentOutOfRangeException(nameof(options), "GIF supports at most 50 fps to avoid short delays that viewers slow down. Use APNG for higher cadence.");

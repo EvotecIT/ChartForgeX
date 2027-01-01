@@ -52,9 +52,9 @@ edges:
         Assert(!result.HasErrors, "Table topology markup should parse without errors: " + Diagnostics(result));
         var code = MarkupTopologyCSharpEmitter.Emit(result.Document!);
         Assert(code.StartsWith("using ChartForgeX.Primitives;", System.StringComparison.Ordinal), "C# emitter should import the shared link-direction primitives it emits.");
-        Assert(code.Contains("TopologyChart.Create()", System.StringComparison.Ordinal), "C# emitter should create a topology chart.");
-        Assert(code.Contains(".AddGroup(\"emea\", \"EMEA\", 0, 0, 260, 160, TopologyHealthStatus.Warning", System.StringComparison.Ordinal), "C# emitter should include parsed groups.");
-        Assert(code.Contains(".UpdateNode(\"dc-emea\", n => n.Badge(\"GC\"))", System.StringComparison.Ordinal), "C# emitter should include node badges.");
+        Assert(code.Contains("new TopologyChart()", System.StringComparison.Ordinal), "C# emitter should create a topology chart.");
+        Assert(code.Contains(".Group(\"emea\", \"EMEA\", 0, 0, 260, 160, g => g.Status(TopologyHealthStatus.Warning)", System.StringComparison.Ordinal), "C# emitter should include parsed groups.");
+        Assert(code.Contains(".GroupId(\"emea\").Badge(\"GC\"))", System.StringComparison.Ordinal), "C# emitter should include node badges.");
         Assert(code.Contains(".Viewport(new TopologyViewport(", System.StringComparison.Ordinal) && code.Contains(".LayoutMode(TopologyLayoutMode.", System.StringComparison.Ordinal), "C# emitter should set the viewport and layout through the generated methods.");
     }
 

@@ -97,8 +97,8 @@ public sealed class VisualArtifactPaletteInterchangeTests {
         Assert.ThrowsAny<ArgumentException>(() => VisualArtifactInterchangeEnvelope.FromJson(json));
     }
 
-    private static TopologyChart Diagram() => TopologyChart.Create().Viewport(new TopologyViewport(600, 320)).Legend((TopologyLegend?)null)
-        .AddNode("source", "Source", 70, 100)
-        .AddNode("target", "Target", 340, 100)
-        .AddEdge("connection", "source", "target");
+    private static TopologyChart Diagram() => new TopologyChart().Viewport(new TopologyViewport(600, 320)).Legend((TopologyLegend?)null)
+        .Node("source", "Source", 70, 100)
+        .Node("target", "Target", 340, 100)
+        .Edge("connection", "source", "target");
 }

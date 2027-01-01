@@ -68,7 +68,7 @@ public sealed class InteractiveFrameAlignmentBrowserTests {
         var html = renderer.RenderPage(InteractiveDrilldownTests.Quarters(), configured => {
             options = configured;
             options.ExternalAssets = assets;
-            if (onDemand) options.Drilldown.AddOnDemand("Q1");
+            if (onDemand) options.Drilldown.OnDemand("Q1");
             else options.Drilldown.Add("Q1", regions, configure: Align);
         });
         if (onDemand) {

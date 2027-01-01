@@ -36,7 +36,7 @@ public sealed class V2RadialTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SinglePositiveValue_ProducesAFullCircleOrRing(bool donut) {
-        var chart = donut ? Donut(12) : Chart.Create().AddPie("Total", Points(12));
+        var chart = donut ? Donut(12) : new Chart().Pie("Total", Points(12));
         chart.Pie(p => p.ShowCenterLabel(false));
         var scene = Compile(chart);
         var slice = Assert.Single(scene.Nodes.OfType<VisualSceneSlice>());
@@ -87,7 +87,7 @@ public sealed class V2RadialTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AggregatedSliceOffset_LeavesSurvivingGeometryAndVerticalLabelsUnchanged(bool donut) {
-        var chart = (donut ? Donut(9, 3, 1) : Chart.Create().AddPie("Total", Points(9, 3, 1)))
+        var chart = (donut ? Donut(9, 3, 1) : new Chart().Pie("Total", Points(9, 3, 1)))
             .XLabels("A", "B", "C").DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Label).ShowCenterLabel(false));
         chart.Options.Pie.MaxSlices = 2;
         chart.Options.DataLabels.Placement = ChartDataLabelPlacement.Above;
@@ -223,7 +223,7 @@ public sealed class V2RadialTests {
     [InlineData(true, ChartDataLabelPlacement.Above)]
     [InlineData(true, ChartDataLabelPlacement.Below)]
     public void VerticalLabels_EqualSlicesHaveDistinctMeasuredSvgAndNativePositions(bool donut, ChartDataLabelPlacement placement) {
-        var chart = (donut ? Donut(1, 1, 1, 1) : Chart.Create().AddPie("Total", Points(1, 1, 1, 1)))
+        var chart = (donut ? Donut(1, 1, 1, 1) : new Chart().Pie("Total", Points(1, 1, 1, 1)))
             .XLabels("A", "B", "C", "D").DataLabels()
             .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Label).ShowCenterLabel(false));
         chart.Options.DataLabels.Placement = placement;
@@ -295,7 +295,7 @@ public sealed class V2RadialTests {
     [InlineData(ChartDataLabelPlacement.Below, ChartDataLabelConnectorStyle.Curve)]
     public void VerticalLeaders_BypassUnrelatedSlicesAndEndAtLabelEdges(ChartDataLabelPlacement placement, ChartDataLabelConnectorStyle style) {
         foreach (var donut in new[] { false, true }) {
-            var chart = (donut ? Donut(1, 1, 1, 1) : Chart.Create().AddPie("Total", Points(1, 1, 1, 1)))
+            var chart = (donut ? Donut(1, 1, 1, 1) : new Chart().Pie("Total", Points(1, 1, 1, 1)))
                 .XLabels("A", "B", "C", "D").DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.Label).ShowCenterLabel(false)).DataLabels(d => d.ConnectorStyle(style).ConnectorOpacity(1).ConnectorStrokeWidth(2));
             chart.Options.DataLabels.Placement = placement;
             chart.Series[0].PointSliceOffset(0, .25).PointSliceOffset(2, .15);
@@ -356,6 +356,6 @@ public sealed class V2RadialTests {
         return builder.Build();
     }
 
-    private static Chart Donut(params double[] values) => Chart.Create().AddDonut("Total", Points(values));
+    private static Chart Donut(params double[] values) => new Chart().Donut("Total", Points(values));
     private static IEnumerable<ChartPoint> Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value));
 }

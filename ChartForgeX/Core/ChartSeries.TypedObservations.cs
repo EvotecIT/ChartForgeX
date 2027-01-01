@@ -28,7 +28,8 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartBubble ValidateBubble(ChartBubble value) => new ChartBubble(value.X, value.Y, value.Size).WithColorValue(value.ColorValue);
+    // A default struct value skips its constructor, so each value is constructed once more to be checked. The original keeps its other facts.
+    private static ChartBubble ValidateBubble(ChartBubble value) { _ = new ChartBubble(value.X, value.Y, value.Size); return value; }
 
     private IReadOnlyList<ChartCandlestick> _financialValues = Array.Empty<ChartCandlestick>();
     /// <summary>Gets immutable authored financial values, one item per observation in input order.</summary>
@@ -53,7 +54,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartCandlestick ValidateFinancialValue(ChartCandlestick value) => new ChartCandlestick(value.X, value.Open, value.High, value.Low, value.Close);
+    private static ChartCandlestick ValidateFinancialValue(ChartCandlestick value) { _ = new ChartCandlestick(value.X, value.Open, value.High, value.Low, value.Close); return value; }
 
     private IReadOnlyList<ChartRangeBand> _ranges = Array.Empty<ChartRangeBand>();
     /// <summary>Gets immutable authored ranges, one item per observation in input order.</summary>
@@ -78,7 +79,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartRangeBand ValidateRange(ChartRangeBand value) => new ChartRangeBand(value.X, value.Lower, value.Upper, value.BreakBefore).WithMarkOptions(value.MarkOptions);
+    private static ChartRangeBand ValidateRange(ChartRangeBand value) { _ = new ChartRangeBand(value.X, value.Lower, value.Upper, value.BreakBefore); return value; }
 
     private IReadOnlyList<ChartInterval> _intervals = Array.Empty<ChartInterval>();
     /// <summary>Gets immutable authored intervals, one item per observation in input order.</summary>
@@ -103,7 +104,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartInterval ValidateInterval(ChartInterval value) => new ChartInterval(value.X, value.Start, value.End).WithMarkOptions(value.MarkOptions);
+    private static ChartInterval ValidateInterval(ChartInterval value) { _ = new ChartInterval(value.X, value.Start, value.End); return value; }
 
     private IReadOnlyList<ChartErrorBar> _errorBars = Array.Empty<ChartErrorBar>();
     /// <summary>Gets immutable authored error bars, one item per observation in input order.</summary>
@@ -128,7 +129,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartErrorBar ValidateErrorBar(ChartErrorBar value) => new ChartErrorBar(value.X, value.Y, value.XBounds, value.YBounds);
+    private static ChartErrorBar ValidateErrorBar(ChartErrorBar value) { _ = new ChartErrorBar(value.X, value.Y, value.XBounds, value.YBounds); return value; }
 
     private IReadOnlyList<ChartBoxPlot> _boxPlots = Array.Empty<ChartBoxPlot>();
     /// <summary>Gets immutable authored box plots, one item per observation in input order.</summary>
@@ -155,7 +156,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartBoxPlot ValidateBoxPlot(ChartBoxPlot value) => new ChartBoxPlot(value.X, value.Minimum, value.Q1, value.Median, value.Q3, value.Maximum);
+    private static ChartBoxPlot ValidateBoxPlot(ChartBoxPlot value) { _ = new ChartBoxPlot(value.X, value.Minimum, value.Q1, value.Median, value.Q3, value.Maximum); return value; }
 
     private IReadOnlyList<ChartDumbbell> _dumbbells = Array.Empty<ChartDumbbell>();
     /// <summary>Gets immutable authored dumbbells, one item per observation in input order.</summary>
@@ -180,7 +181,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartDumbbell ValidateDumbbell(ChartDumbbell value) => new ChartDumbbell(value.X, value.Start, value.End).WithMarkOptions(value.MarkOptions);
+    private static ChartDumbbell ValidateDumbbell(ChartDumbbell value) { _ = new ChartDumbbell(value.X, value.Start, value.End); return value; }
 
     private IReadOnlyList<ChartDifferencePoint> _differencePoints = Array.Empty<ChartDifferencePoint>();
     /// <summary>Gets immutable authored difference points, one item per observation in input order.</summary>
@@ -207,7 +208,7 @@ public sealed partial class ChartSeries {
         return this;
     }
 
-    private static ChartDifferencePoint ValidateDifferencePoint(ChartDifferencePoint value) => new ChartDifferencePoint(value.X, value.First, value.Second, value.BreakBefore);
+    private static ChartDifferencePoint ValidateDifferencePoint(ChartDifferencePoint value) { _ = new ChartDifferencePoint(value.X, value.First, value.Second, value.BreakBefore); return value; }
 
     private void RequireObservationKind(ChartSeriesKind expected, ChartSeriesKind? alternate = null) {
         if (Kind != expected && Kind != alternate)
@@ -237,7 +238,7 @@ public sealed partial class ChartSeries {
     }
 
     private void ObservationDataChanged(int count) {
-        _renderPoints = null;
+        _renderPoints = null; _readDatePositions = false;
         SourcePointCount = count; SourcePointIndices = Array.Empty<int>(); DecimationMode = null;
         if (Kind == ChartSeriesKind.BoxPlot) ClearBoxPlotRaw();
     }

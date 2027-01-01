@@ -19,16 +19,16 @@ internal static partial class SmokeTests {
         Assert(ReadBigEndianInt32(highDensityPng, 16) == 540 && ReadBigEndianInt32(highDensityPng, 20) == 360, "PNG output scale should multiply emitted dimensions.");
         Assert(ReadBigEndianInt32(presetPng, 16) == 720 && ReadBigEndianInt32(presetPng, 20) == 480, "Named PNG output-scale presets should multiply emitted dimensions.");
         Assert(highDensityPng.Length > normalPng.Length, "High-density PNG output should contain more raster data than a 1x export.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Raster(p => p.OutputScale(0)), "PNG output scale should reject values below one.");
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Options.Raster.OutputScale = 5, "PNG output scale should reject values above four.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Raster(p => p.OutputScale(0)), "PNG output scale should reject values below one.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Options.Raster.OutputScale = 5, "PNG output scale should reject values above four.");
 
-        var normalGrid = ChartGrid.Create().Padding(10).PanelSize(180, 120).Add(BareLineChart());
-        var highDensityGrid = ChartGrid.Create().Padding(10).PanelSize(180, 120).RasterScale((int)ChartRasterScale.Retina).Add(BareLineChart());
+        var normalGrid = new ChartGrid().Padding(10).PanelSize(180, 120).Add(BareLineChart());
+        var highDensityGrid = new ChartGrid().Padding(10).PanelSize(180, 120).RasterScale((int)ChartRasterScale.Retina).Add(BareLineChart());
         var normalGridPng = normalGrid.ToPng();
         var highDensityGridPng = highDensityGrid.ToPng();
         Assert(ReadBigEndianInt32(normalGridPng, 16) == 200 && ReadBigEndianInt32(normalGridPng, 20) == 140, "Default PNG grid output scale should preserve composed dimensions.");
         Assert(ReadBigEndianInt32(highDensityGridPng, 16) == 400 && ReadBigEndianInt32(highDensityGridPng, 20) == 280, "PNG grid output scale should multiply composed dimensions.");
-        AssertThrows<ArgumentOutOfRangeException>(() => ChartGrid.Create().RasterScale(0), "PNG grid output scale should reject values below one.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new ChartGrid().RasterScale(0), "PNG grid output scale should reject values below one.");
     }
 
     private static void PngPrintScaleSurvivesDenseChartStress() {
@@ -46,10 +46,10 @@ internal static partial class SmokeTests {
     }
 
     private static void OverlayPresetEmitsTransparentChromeFreePng() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(220, 90)
             .Overlay()
-            .AddSmoothArea("CPU", Points(28, 34, 31, 45, 72, 66), ChartColor.FromRgb(20, 184, 166));
+            .SmoothArea("CPU", Points(28, 34, 31, 45, 72, 66), ChartColor.FromRgb(20, 184, 166));
 
         Assert(chart.Options.TransparentBackground, "Overlay charts should keep the PNG canvas transparent.");
         Assert(!chart.Options.ShowCard && !chart.Options.ShowPlotBackground, "Overlay charts should not render report card or plot panel surfaces.");
@@ -66,10 +66,10 @@ internal static partial class SmokeTests {
     }
 
     private static Chart BareLineChart() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(180, 120)
             .Raster(p => p.SupersamplingScale(1))
-            .AddLine("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
+            .Line("Diagonal", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) }, ChartColor.FromRgb(96, 165, 250));
         chart.Options.ShowAxes = false;
         chart.Options.ShowCard = false;
         chart.Options.ShowGrid = false;
@@ -81,55 +81,55 @@ internal static partial class SmokeTests {
 
     private static (string Name, Chart Chart, int Width, int Height, int MinimumColorBuckets)[] HighDensityStressCharts() {
         return new[] {
-            ("dense labeled line", Chart.Create()
+            ("dense labeled line", new Chart()
                 .Title("Dense Label Stress")
                 .Subtitle("Long labels, markers, grid, legend")
                 .Theme(VisualTheme.Graphite())
                 .Size(340, 230)
                 .XLabels("Primary domains", "Parked domains", "Regional domains", "Acquired domains", "Delegated domains", "Legacy domains")
                 .DataLabels()
-                .AddLine("Coverage", Points(78, 82, 75, 68, 73, 88), ChartColor.FromRgb(37, 99, 235))
-                .AddLine("Target", Points(90, 90, 90, 90, 90, 90), ChartColor.FromRgb(16, 185, 129)), 340, 230, 18),
-            ("dense heatmap", Chart.Create()
+                .Line("Coverage", Points(78, 82, 75, 68, 73, 88), ChartColor.FromRgb(37, 99, 235))
+                .Line("Target", Points(90, 90, 90, 90, 90, 90), ChartColor.FromRgb(16, 185, 129)), 340, 230, 18),
+            ("dense heatmap", new Chart()
                 .Title("Coverage Matrix Stress")
                 .Subtitle("Compact cell text at print density")
                 .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
                 .Size(360, 240)
                 .XLabels("SPF", "DKIM", "DMARC", "TLS", "DNSSEC")
                 .FormatValuesBy(v => v.ToString("0") + "%")
-                .AddHeatmapRow("Primary", Points(94, 88, 76, 71, 64))
-                .AddHeatmapRow("Regional", Points(82, 75, 68, 61, 54))
-                .AddHeatmapRow("Acquired", Points(68, 52, 44, 37, 31)), 360, 240, 18),
-            ("dense hexbin heatmap", Chart.Create()
+                .HeatmapRow("Primary", Points(94, 88, 76, 71, 64))
+                .HeatmapRow("Regional", Points(82, 75, 68, 61, 54))
+                .HeatmapRow("Acquired", Points(68, 52, 44, 37, 31)), 360, 240, 18),
+            ("dense hexbin heatmap", new Chart()
                 .Title("Attendance Stress")
                 .Subtitle("Honeycomb labels and staggered cells")
                 .Theme(VisualTheme.Graphite())
                 .Size(380, 250)
                 .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
                 .FormatValuesBy(v => v.ToString("0") + "%")
-                .AddHexbinHeatmapRow("09:00", new[] { 68d, 82, 91, 94, 89 })
-                .AddHexbinHeatmapRow("11:00", new[] { 74d, 88, 96, 98, 93 })
-                .AddHexbinHeatmapRow("13:00", new[] { 70d, 84, 92, 95, 91 }), 380, 250, 18),
-            ("dense treemap", Chart.Create()
+                .HexbinHeatmapRow("09:00", new[] { 68d, 82, 91, 94, 89 })
+                .HexbinHeatmapRow("11:00", new[] { 74d, 88, 96, 98, 93 })
+                .HexbinHeatmapRow("13:00", new[] { 70d, 84, 92, 95, 91 }), 380, 250, 18),
+            ("dense treemap", new Chart()
                 .Title("Finding Mix Stress")
                 .Subtitle("Tile labels and fractional borders")
                 .Theme(VisualTheme.Graphite())
                 .Size(360, 240)
                 .FormatValuesBy(v => v.ToString("0") + "%")
-                .AddTreemap("Share", new[] {
+                .Treemap("Share", new[] {
                     new ChartHierarchyItem("Authentication", "Authentication", value: 34),
                     new ChartHierarchyItem("Certificate lifecycle", "Certificate lifecycle", value: 24),
                     new ChartHierarchyItem("DNS hygiene", "DNS hygiene", value: 18),
                     new ChartHierarchyItem("Policy drift", "Policy drift", value: 14),
                     new ChartHierarchyItem("Monitoring", "Monitoring", value: 10)
                 }), 360, 240, 18),
-            ("dense sankey", Chart.Create()
+            ("dense sankey", new Chart()
                 .Title("Flow Stress")
                 .Subtitle("Curves, nodes, and readable labels")
                 .Theme(VisualTheme.Graphite())
                 .Size(380, 250)
                 .DataLabels()
-                .AddSankey("Findings", new[] { new ChartNode("Discovered", "Discovered"), new ChartNode("Validated", "Validated"), new ChartNode("Accepted risk", "Accepted risk"), new ChartNode("Owner remediation", "Owner remediation"), new ChartNode("Monitoring", "Monitoring"), new ChartNode("Closed", "Closed"), new ChartNode("Retesting", "Retesting") }, new[] {
+                .Sankey("Findings", new[] { new ChartNode("Discovered", "Discovered"), new ChartNode("Validated", "Validated"), new ChartNode("Accepted risk", "Accepted risk"), new ChartNode("Owner remediation", "Owner remediation"), new ChartNode("Monitoring", "Monitoring"), new ChartNode("Closed", "Closed"), new ChartNode("Retesting", "Retesting") }, new[] {
                     new ChartFlowLink("flow-1", "Discovered", "Validated", 64),
                     new ChartFlowLink("flow-2", "Discovered", "Accepted risk", 16),
                     new ChartFlowLink("flow-3", "Validated", "Owner remediation", 42),

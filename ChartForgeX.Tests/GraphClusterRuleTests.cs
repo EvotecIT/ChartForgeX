@@ -7,16 +7,16 @@ namespace ChartForgeX.Tests;
 public sealed class GraphClusterRuleTests {
     // Two hubs (dc01 with four sites, dc02 with three) joined by a link, plus a leaf chain hanging off "core".
     private static GraphScene Directory() {
-        var scene = GraphScene.Create("rules", "Directory")
-            .AddNode("dc01", "DC01", node => node.Kind = "domain-controller")
-            .AddNode("dc02", "DC02", node => node.Kind = "domain-controller")
-            .AddNode("core", "Core switch")
-            .AddNode("printer", "Printer", node => node.Kind = "device")
-            .AddNode("scanner", "Scanner", node => node.Kind = "device");
-        foreach (var site in new[] { "s1", "s2", "s3", "s4" }) scene.AddNode(site, "Site " + site).AddEdge("dc01-" + site, "dc01", site);
-        foreach (var site in new[] { "s5", "s6", "s7" }) scene.AddNode(site, "Site " + site).AddEdge("dc02-" + site, "dc02", site);
-        scene.AddEdge("dc01-dc02", "dc01", "dc02").AddEdge("dc02-core", "dc02", "core")
-            .AddEdge("core-printer", "core", "printer").AddEdge("core-scanner", "core", "scanner");
+        var scene = new GraphScene("rules", "Directory")
+            .Node("dc01", "DC01", node => node.Kind = "domain-controller")
+            .Node("dc02", "DC02", node => node.Kind = "domain-controller")
+            .Node("core", "Core switch")
+            .Node("printer", "Printer", node => node.Kind = "device")
+            .Node("scanner", "Scanner", node => node.Kind = "device");
+        foreach (var site in new[] { "s1", "s2", "s3", "s4" }) scene.Node(site, "Site " + site).Edge("dc01-" + site, "dc01", site);
+        foreach (var site in new[] { "s5", "s6", "s7" }) scene.Node(site, "Site " + site).Edge("dc02-" + site, "dc02", site);
+        scene.Edge("dc01-dc02", "dc01", "dc02").Edge("dc02-core", "dc02", "core")
+            .Edge("core-printer", "core", "printer").Edge("core-scanner", "core", "scanner");
         return scene;
     }
 
@@ -67,7 +67,7 @@ public sealed class GraphClusterRuleTests {
     [Fact]
     public void RulesRunInOrderAndNeverShareNodes() {
         var scene = Directory();
-        scene.AddCluster("declared", "Declared", new[] { "printer" });
+        scene.Cluster("declared", "Declared", new[] { "printer" });
         scene.Options.Cluster.Rules.Add(GraphClusterRule.Where("controllers", "Domain controllers", node => node.Kind == "domain-controller"));
         scene.Options.Cluster.Rules.Add(GraphClusterRule.Outliers());
 
@@ -86,8 +86,8 @@ public sealed class GraphClusterRuleTests {
     [Fact]
     public void PredicateRuleIdThatCollidesWithADeclaredClusterGetsASuffix() {
         var scene = Directory();
-        scene.AddCluster("devices", "Declared", new[] { "s1", "s2" });
-        scene.AddCluster("devices-2", "Declared too", new[] { "s3", "s4" });
+        scene.Cluster("devices", "Declared", new[] { "s1", "s2" });
+        scene.Cluster("devices-2", "Declared too", new[] { "s3", "s4" });
         scene.Options.Cluster.Rules.Add(GraphClusterRule.Where("devices", "Devices", node => node.Kind == "device"));
 
         var clusters = scene.GetEffectiveClusters();
@@ -136,7 +136,7 @@ public sealed class GraphClusterRuleTests {
         scene.Options.Cluster.Rules.Add(rule);
 
         var html = scene.ToGraphExplorerHtmlFragment();
-        var svg = scene.ToGraphSvg();
+        var svg = scene.ToSvg();
 
         Assert.Contains("data-cluster-id=\"hub-dc01\"", html, StringComparison.Ordinal);
         Assert.Contains("data-cluster-node-ids=\"dc01,s1,s2,s3,s4\"", html, StringComparison.Ordinal);
@@ -151,7 +151,7 @@ public sealed class GraphClusterRuleTests {
 
     [Fact]
     public void InteractiveRenderingEvaluatesAHostPredicateOncePerNode() {
-        var scene = GraphScene.Create("predicate", "Predicate").AddNode("a", "A").AddNode("b", "B");
+        var scene = new GraphScene("predicate", "Predicate").Node("a", "A").Node("b", "B");
         var calls = 0;
         scene.Options.Cluster.Rules.Add(GraphClusterRule.Where("members", "Members", _ => ++calls <= 2));
 

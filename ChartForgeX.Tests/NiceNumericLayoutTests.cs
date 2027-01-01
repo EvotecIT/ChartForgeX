@@ -102,7 +102,7 @@ public sealed class NiceNumericLayoutTests {
         var exact = ChartHistogramBinLayout.FromWidth(2, 10, 3, roundBounds: false);
         Assert.Equal(2, exact.Minimum); Assert.Equal(10, exact.Maximum);
         Assert.Equal(2, exact.GetUpperBound(2) - exact.GetLowerBound(2));
-        var chart = Chart.Create().AddHistogram("rounded", new[] { 28d, 52d, 98d }, 3);
+        var chart = new Chart().Histogram("rounded", new[] { 28d, 52d, 98d }, 3);
         Assert.Equal(new[] { (25d, 50d), (50d, 75d), (75d, 100d) }, chart.Series[0].HistogramBins.Select(bin => (bin.LowerBound, bin.UpperBound)));
         Assert.Equal(3, chart.Series[0].Points.Sum(point => point.Y));
     }

@@ -41,10 +41,10 @@ depots.MapPointSize(options => {
     options.SizeDimension.Name = "Traffic"; options.SizeDimension.ShowLegend = true;
     options.SizeDimension.ValueFormat = ChartValueFormat.Number("0 'routes'", CultureInfo.InvariantCulture);
 });
-var chart = Chart.Create().Size(390, 600)
+var chart = new Chart().Size(390, 600)
     .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Coverage and delivery routes")
     .Subtitle("Regions show coverage; depot color shows delay and size shows traffic")
-    .Legend().Map(m => m.ShowLabels(false)).DataLabels().AddSeries(coverage).AddSeries(depots);
+    .Legend().Map(m => m.ShowLabels(false)).DataLabels().Series(coverage).Series(depots);
 
 #region Output
 var context = new VisualRenderContext(
@@ -53,7 +53,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class GeographicDatasetsRecipe {

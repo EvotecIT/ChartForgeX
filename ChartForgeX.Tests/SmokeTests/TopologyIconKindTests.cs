@@ -6,14 +6,14 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void TopologyNodesCanApplyIconsByKind() {
         var catalog = TopologyIconCatalog.Default();
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("kind-icons")
             .Viewport(new TopologyViewport(520, 300, 24))
             .Legend((TopologyLegend?)null)
-            .AddNode("cert-a", "Certificate A", 72, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Healthy)
-            .AddNode("cert-b", "Certificate B", 250, 120, TopologyNodeKind.Certificate, TopologyHealthStatus.Warning, symbol: "CRT", color: ChartColor.FromHex("#1D4ED8"))
-            .AddNode("owner", "Owner", 250, 220, TopologyNodeKind.Person, TopologyHealthStatus.Healthy)
-            .AddEdge("cert-owner", "cert-a", "owner", "owned by", TopologyEdgeKind.Ownership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward)
+            .Node("cert-a", "Certificate A", 72, 120, n => n.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Healthy))
+            .Node("cert-b", "Certificate B", 250, 120, n => n.Kind(TopologyNodeKind.Certificate).Status(TopologyHealthStatus.Warning).Symbol("CRT").Color(ChartColor.FromHex("#1D4ED8")))
+            .Node("owner", "Owner", 250, 220, n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy))
+            .Edge("cert-owner", "cert-a", "owner", "owned by", n => n.Kind(TopologyEdgeKind.Ownership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
             .NodesOfKindIcon(TopologyNodeKind.Certificate, "common:certificate", catalog);
 
         Assert(chart.Nodes[0].Symbol == "TLS", "Bulk node-kind icon styling should fill missing node symbols from the icon.");
@@ -30,11 +30,11 @@ internal static partial class SmokeTests {
         Assert(legend.Contains(">TLS Certificate<", StringComparison.Ordinal), "Topology auto legends should keep the inferred icon symbol in the node-kind label.");
         Assert(chart.ToPng(new TopologyRenderOptions { IconCatalog = catalog, IncludeLegend = false }).Length > 64, "Bulk node-kind icons should render as PNG.");
 
-        var generic = TopologyChart.Create()
+        var generic = new TopologyChart()
             .Id("kind-icon-preserve-kind")
             .Viewport(new TopologyViewport(260, 180, 24))
             .Legend((TopologyLegend?)null)
-            .AddNode("generic-owner", "Owner", 70, 80, TopologyNodeKind.Generic, TopologyHealthStatus.Healthy)
+            .Node("generic-owner", "Owner", 70, 80, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Healthy))
             .NodesOfKindIcon(TopologyNodeKind.Generic, "people:owner", catalog);
         Assert(generic.Nodes[0].Kind == TopologyNodeKind.Generic, "Bulk node-kind icon styling should preserve the matched node kind instead of reclassifying by icon catalog metadata.");
         Assert(generic.Nodes[0].IconId == "people:owner", "Bulk node-kind icon styling should still apply the requested icon id.");
@@ -42,11 +42,11 @@ internal static partial class SmokeTests {
 
     private static void TopologyNodesCanApplyCombinedKindStyle() {
         var catalog = TopologyIconCatalog.Default();
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("combined-kind-style")
             .Viewport(new TopologyViewport(520, 300, 24))
-            .AddNode("owner-a", "Owner A", 72, 120, TopologyNodeKind.Generic, TopologyHealthStatus.Healthy)
-            .AddNode("owner-b", "Owner B", 250, 120, TopologyNodeKind.Generic, TopologyHealthStatus.Warning)
+            .Node("owner-a", "Owner A", 72, 120, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Healthy))
+            .Node("owner-b", "Owner B", 250, 120, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Warning))
             .NodesOfKindStyle(TopologyNodeKind.Generic, color: ChartColor.FromHex("#7C3AED"), backgroundColor: ChartColor.FromHex("#F5F3FF"), iconId: "people:owner", catalog: catalog);
 
         Assert(chart.Nodes[0].Kind == TopologyNodeKind.Person, "Combined node-kind styling should apply the icon's generic node kind after matching the original kind.");

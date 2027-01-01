@@ -26,8 +26,8 @@ public sealed class NativeTopologyViewFrameTests {
         Assert.Equal("Focused network", view.Title); Assert.Equal("Selected services", options.View!.Subtitle);
     }
 
-    private static TopologyChart Diagram() => TopologyChart.Create().Id("network").Viewport(new TopologyViewport(480, 300, 20)).Legend((TopologyLegend?)null)
-        .AddNode("left", "Left", 20, 20, width: 100, height: 64)
-        .AddNode("right", "Right", 300, 20, width: 100, height: 64)
-        .AddEdge("link", "left", "right", routing: TopologyEdgeRouting.Straight);
+    private static TopologyChart Diagram() => new TopologyChart().Id("network").Viewport(new TopologyViewport(480, 300, 20)).Legend((TopologyLegend?)null)
+        .Node("left", "Left", 20, 20, n => n.Width(100).Height(64))
+        .Node("right", "Right", 300, 20, n => n.Width(100).Height(64))
+        .Edge("link", "left", "right", n => n.Routing(TopologyEdgeRouting.Straight));
 }

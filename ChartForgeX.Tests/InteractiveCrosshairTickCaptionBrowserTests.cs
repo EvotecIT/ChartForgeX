@@ -29,7 +29,7 @@ public sealed class InteractiveCrosshairTickCaptionBrowserTests {
     public async Task ValuePillsHideOnlyTheTickCaptionsTheyCoverUntilTheGuideLeaves(string shape, double labelAngle, bool dark, int width, HtmlChartRuntime runtime, bool tooltips = true) {
         if (!Enabled) return;
         var chart = shape == "daily-bars" ? DailyBars(labelAngle, dark) : TimeLine(dark);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Runtime = runtime;
             options.Interaction.Features = tooltips ? ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair : ChartInteractionFeatures.Crosshair;
             // The saved core reader has no native text export, so it keeps browser text.
@@ -109,14 +109,14 @@ public sealed class InteractiveCrosshairTickCaptionBrowserTests {
         for (var day = 0; day < 90; day++)
             chart.Options.XAxis.Labels.Add(new ChartAxisLabel(day + 1, Start.AddDays(day).ToString("d MMM", CultureInfo.InvariantCulture)));
         if (labelAngle != 0) chart.Options.XAxis.LabelAngle = labelAngle;
-        return chart.AddSeries(ChartSeries.CreateBar(new ChartSeriesId("changes"), "Changes",
+        return chart.Series(ChartSeries.CreateBar(new ChartSeriesId("changes"), "Changes",
             Enumerable.Range(0, 90).Select(day => new ChartPoint(day + 1, 8 + day * 7 % 30))));
     }
 
-    private static Chart TimeLine(bool dark) => Frame(dark).XAxis(x => x.TimeScale()).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency",
+    private static Chart TimeLine(bool dark) => Frame(dark).XAxis(x => x.TimeScale()).Series(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency",
         Enumerable.Range(0, 90).Select(step => new ChartPoint(Start.AddHours(step * 8), 20 + step * 11 % 30))));
 
-    private static Chart Frame(bool dark) => Chart.Create().Size(900, 380).Legend(false).ShowHeader(false)
+    private static Chart Frame(bool dark) => new Chart().Size(900, 380).Legend(false).ShowHeader(false)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
 
     private static async Task CaptureAsync(HtmlBrowserSession session, string name, JsonElement observation) {

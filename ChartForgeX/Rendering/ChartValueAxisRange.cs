@@ -57,7 +57,9 @@ internal static class ChartValueAxisRange {
         var any = false;
         foreach (var value in values) {
             if (!ChartMath.IsFinite(value)) continue;
-            if (Math.Abs(value - Math.Round(value)) > 1e-9) return false;
+            var whole = Math.Round(value);
+            // A small reading is not a count of zero.
+            if (Math.Abs(value - whole) > 1e-9 || whole == 0 && value != 0) return false;
             any = true;
         }
         return any;

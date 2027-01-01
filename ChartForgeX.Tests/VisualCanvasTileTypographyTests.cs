@@ -10,10 +10,10 @@ namespace ChartForgeX.Tests;
 public sealed class VisualCanvasTileTypographyTests {
     [Fact]
     public void DefaultTileOutputMatchesExplicitCurrentTypography() {
-        var baseline = VisualCanvas.Create(420, 150)
-            .AddInfoTile(12, 12, 396, 126, "PC", "HOSTNAME", "DEV-WKS-01", "Windows workstation");
-        var explicitDefaults = VisualCanvas.Create(420, 150)
-            .AddInfoTile(12, 12, 396, 126, "PC", "HOSTNAME", "DEV-WKS-01", "Windows workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1, labelFontSize: 14,
+        var baseline = new VisualCanvas(420, 150)
+            .InfoTile(12, 12, 396, 126, "PC", "HOSTNAME", "DEV-WKS-01", "Windows workstation");
+        var explicitDefaults = new VisualCanvas(420, 150)
+            .InfoTile(12, 12, 396, 126, "PC", "HOSTNAME", "DEV-WKS-01", "Windows workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1, labelFontSize: 14,
                     valueFontSize: 22, detailFontSize: 13));
 
         Assert.Equal(baseline.ToSvg(), explicitDefaults.ToSvg());
@@ -25,9 +25,9 @@ public sealed class VisualCanvasTileTypographyTests {
     [InlineData(1.25)]
     [InlineData(1.5)]
     public void TileScaleChangesAllTextAndSupportingGeometry(double scale) {
-        var canvas = VisualCanvas.Create(760, 220)
+        var canvas = new VisualCanvas(760, 220)
             .Style(style => style.TileTextScale = scale)
-            .AddInfoTile(12, 12, 736, 196, "CPU", "PROCESSOR", "Intel Xeon", "48 cores",
+            .InfoTile(12, 12, 736, 196, "CPU", "PROCESSOR", "Intel Xeon", "48 cores",
                 miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline,
                 miniChartValues: new[] { 20d, 40d, 30d, 55d });
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
@@ -47,8 +47,8 @@ public sealed class VisualCanvasTileTypographyTests {
     public void PerRoleSizeOverridesThemeAndTileScale() {
         var theme = VisualTheme.Graphite().WithTypography(new VisualTypography(
             tileLabelSize: 16, tileValueSize: 26, tileDetailSize: 15));
-        var canvas = VisualCanvas.Create(440, 160).Theme(theme)
-            .AddInfoTile(12, 12, 416, 136, "OS", "SYSTEM", "Windows 11", "Enterprise", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.8,
+        var canvas = new VisualCanvas(440, 160).Theme(theme)
+            .InfoTile(12, 12, 416, 136, "OS", "SYSTEM", "Windows 11", "Enterprise", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.8,
                     labelFontSize: 18));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
@@ -63,7 +63,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void AScaleThatDoesNotFitIsReducedAndReported() {
-        var canvas = VisualCanvas.Create(300, 100).AddInfoTile(8, 8, 284, 58, "PC", "VERY LONG HOST LABEL", "A workstation value that needs room", "extra detail", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.5));
+        var canvas = new VisualCanvas(300, 100).InfoTile(8, 8, 284, 58, "PC", "VERY LONG HOST LABEL", "A workstation value that needs room", "extra detail", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 1.5));
 
         Assert.Contains(canvas.AnalyzeLayout().Diagnostics,
             diagnostic => diagnostic.Code == "InfoTileTextScaleReduced");
@@ -72,8 +72,8 @@ public sealed class VisualCanvasTileTypographyTests {
     [Fact]
     public void FixedSizeFallbackKeepsTheIconVisibleAndTextAfterItsBox() {
         var accent = ChartColor.FromHex("#38BDF8");
-        var withIcon = VisualCanvas.Create(320, 100).AddInfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", accent, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
-        var withoutIcon = VisualCanvas.Create(320, 100).AddInfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", accent, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
+        var withIcon = new VisualCanvas(320, 100).InfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", accent, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
+        var withoutIcon = new VisualCanvas(320, 100).InfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", accent, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
         var tile = (VisualCanvasInfoTileLayer)withIcon.Layers[0];
         var layout = VisualCanvasInfoTileTextLayout.CalculateLayout(tile,
             withIcon.ResolveStyle());
@@ -122,7 +122,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void NarrowFallbackKeepsTheIconFloorAtNormalPadding() {
-        var canvas = VisualCanvas.Create(64, 72).AddInfoTile(8, 8, 48, 56, string.Empty, "HOSTNAME", "WORKSTATION-01", icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
+        var canvas = new VisualCanvas(64, 72).InfoTile(8, 8, 48, 56, string.Empty, "HOSTNAME", "WORKSTATION-01", icon: VisualCanvasIcons.Computer, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var layout = VisualCanvasInfoTileTextLayout.CalculateLayout(tile,
             canvas.ResolveStyle());
@@ -136,7 +136,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void SmallRequestedScaleKeepsTheSmallIconBoxWithoutFallback() {
-        var canvas = VisualCanvas.Create(320, 100).AddInfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.2));
+        var canvas = new VisualCanvas(320, 100).InfoTile(8, 8, 304, 48, string.Empty, "HOSTNAME", "WORKSTATION-01", "Windows desktop", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.2));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var layout = VisualCanvasInfoTileTextLayout.CalculateLayout(tile,
             canvas.ResolveStyle());
@@ -147,7 +147,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void SmallRequestedScaleKeepsItsIconSizeWhenTextMustShrink() {
-        var canvas = VisualCanvas.Create(320, 80).AddInfoTile(8, 8, 304, 36, string.Empty, "HOSTNAME", "A long host value that needs extra room to fit in the tile", "Windows workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.5));
+        var canvas = new VisualCanvas(320, 80).InfoTile(8, 8, 304, 36, string.Empty, "HOSTNAME", "A long host value that needs extra room to fit in the tile", "Windows workstation", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.5));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var layout = VisualCanvasInfoTileTextLayout.CalculateLayout(tile,
             canvas.ResolveStyle());
@@ -160,7 +160,7 @@ public sealed class VisualCanvasTileTypographyTests {
     [InlineData(1.5)]
     [InlineData(4)]
     public void ShrinkToFitKeepsTextInsideShortTiles(double requestedScale) {
-        var canvas = VisualCanvas.Create(300, 100).AddInfoTile(8, 8, 284, 58, "PC", "VERY LONG HOST LABEL", "A workstation value that needs room", "extra detail", textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
+        var canvas = new VisualCanvas(300, 100).InfoTile(8, 8, 284, 58, "PC", "VERY LONG HOST LABEL", "A workstation value that needs room", "extra detail", textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -175,7 +175,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void ShrinkLoopGoesBelowItsPreferredFloorToPreventVerticalOverflow() {
-        var canvas = VisualCanvas.Create(240, 100).AddInfoTile(8, 8, 224, 84, "PC", "A long label", "A value that cannot fit at scale three", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
+        var canvas = new VisualCanvas(240, 100).InfoTile(8, 8, 224, 84, "PC", "A long label", "A value that cannot fit at scale three", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -189,7 +189,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void ZeroWidthMiniChartDoesNotReserveTextSpace() {
-        var canvas = VisualCanvas.Create(200, 220).AddInfoTile(0, 0, 200, 196, "CPU", "PROCESSOR", "Intel Xeon", miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 1d, 2d, 3d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 2));
+        var canvas = new VisualCanvas(200, 220).InfoTile(0, 0, 200, 196, "CPU", "PROCESSOR", "Intel Xeon", miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 1d, 2d, 3d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 2));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile,
             canvas.ResolveStyle());
@@ -200,7 +200,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void MiniChartWithInsufficientHeightIsSuppressed() {
-        var canvas = VisualCanvas.Create(300, 80).AddInfoTile(8, 8, 284, 56, "CPU", "PROCESSOR", "Intel Xeon", miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 1d, 2d, 3d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
+        var canvas = new VisualCanvas(300, 80).InfoTile(8, 8, 284, 56, "CPU", "PROCESSOR", "Intel Xeon", miniChartKind: VisualCanvasInfoTileMiniChartKind.Sparkline, miniChartValues: new[] { 1d, 2d, 3d }, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile,
             canvas.ResolveStyle());
@@ -209,24 +209,24 @@ public sealed class VisualCanvasTileTypographyTests {
         Assert.True(metrics.TextMax > 20);
         Assert.DoesNotContain("data-cfx-role=\"visual-canvas-info-tile-mini-chart\"",
             canvas.ToSvg());
-        var withoutMiniChart = VisualCanvas.Create(300, 80).AddInfoTile(8, 8, 284, 56, "CPU", "PROCESSOR", "Intel Xeon", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
+        var withoutMiniChart = new VisualCanvas(300, 80).InfoTile(8, 8, 284, 56, "CPU", "PROCESSOR", "Intel Xeon", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 3));
         Assert.Equal(withoutMiniChart.ToPng(), canvas.ToPng());
     }
 
     [Fact]
     public void DefaultLiteralStillBindsToTheExistingDetailParameter() {
-        var canvas = VisualCanvas.Create(320, 100)
-            .AddInfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", default);
+        var canvas = new VisualCanvas(320, 100)
+            .InfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", default);
 
         Assert.Equal(string.Empty, ((VisualCanvasInfoTileLayer)canvas.Layers[0]).Detail);
     }
 
     [Fact]
     public void DefaultLiteralStillBindsToTheExistingAccentParameter() {
-        var coordinateCanvas = VisualCanvas.Create(320, 100)
-            .AddInfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", "detail", default);
-        var placedCanvas = VisualCanvas.Create(320, 100)
-            .AddInfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.TopLeft, 8, 8),
+        var coordinateCanvas = new VisualCanvas(320, 100)
+            .InfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", "detail", default);
+        var placedCanvas = new VisualCanvas(320, 100)
+            .InfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.TopLeft, 8, 8),
                 304, 84, "PC", "HOST", "WORKSTATION", "detail", default);
 
         Assert.Null(((VisualCanvasInfoTileLayer)coordinateCanvas.Layers[0]).Accent);
@@ -235,7 +235,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void NarrowTileGeometryStaysInsideTileAndReportsUnfittedText() {
-        var canvas = VisualCanvas.Create(80, 72).AddInfoTile(5, 8, 60, 56, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 2));
+        var canvas = new VisualCanvas(80, 72).InfoTile(5, 8, 60, 56, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 2));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, canvas.ResolveStyle());
 
@@ -249,7 +249,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void SmallRequestedScaleIsNotRaisedOrReportedAsReduced() {
-        var canvas = VisualCanvas.Create(320, 100).AddInfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.2));
+        var canvas = new VisualCanvas(320, 100).InfoTile(8, 8, 304, 84, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 0.2));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -266,8 +266,8 @@ public sealed class VisualCanvasTileTypographyTests {
     [InlineData(0.5, 4)]
     [InlineData(1.5, 12)]
     public void ProgressRailUsesResolvedTypographyScale(double requestedScale, double expectedHeight) {
-        var canvas = VisualCanvas.Create(460, 220)
-            .AddInfoTile(12, 12, 436, 196, "CPU", "PROCESSOR", "Intel Xeon", progress: 0.45, textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
+        var canvas = new VisualCanvas(460, 220)
+            .InfoTile(12, 12, 436, 196, "CPU", "PROCESSOR", "Intel Xeon", progress: 0.45, textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -288,8 +288,8 @@ public sealed class VisualCanvasTileTypographyTests {
                 System.Globalization.CultureInfo.InvariantCulture), 6);
 
         var image = canvas.ToRgbaImage();
-        var withoutProgress = VisualCanvas.Create(460, 220)
-            .AddInfoTile(12, 12, 436, 196, "CPU", "PROCESSOR", "Intel Xeon", textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
+        var withoutProgress = new VisualCanvas(460, 220)
+            .InfoTile(12, 12, 436, 196, "CPU", "PROCESSOR", "Intel Xeon", textOptions: new VisualCanvasInfoTileTextOptions(textScale: requestedScale));
         var baseline = withoutProgress.ToRgbaImage();
         var trackX = Math.Clamp((int)Math.Round(metrics.TextX + metrics.TextMax * 0.8),
             0, image.Width - 1);
@@ -310,7 +310,7 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void LargeProgressRailScaleStaysInsideShortTileInBothRenderers() {
-        var canvas = VisualCanvas.Create(320, 80).AddInfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", progress: 0.45, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
+        var canvas = new VisualCanvas(320, 80).InfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", progress: 0.45, textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4));
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -330,7 +330,7 @@ public sealed class VisualCanvasTileTypographyTests {
         Assert.InRange(railY, metrics.Y, tileBottom - metrics.ProgressRailHeight);
 
         var image = canvas.ToRgbaImage();
-        var baseline = VisualCanvas.Create(320, 80).AddInfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4)).ToRgbaImage();
+        var baseline = new VisualCanvas(320, 80).InfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", textOptions: new VisualCanvasInfoTileTextOptions(textScale: 4)).ToRgbaImage();
         var railX = Math.Clamp((int)Math.Round(metrics.TextX + metrics.TextMax * 0.8),
             0, image.Width - 1);
         var changedRows = new List<int>();
@@ -354,8 +354,8 @@ public sealed class VisualCanvasTileTypographyTests {
 
     [Fact]
     public void DefaultProgressRailKeepsItsExistingGeometryOnShortTiles() {
-        var canvas = VisualCanvas.Create(320, 80)
-            .AddInfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", progress: 0.45);
+        var canvas = new VisualCanvas(320, 80)
+            .InfoTile(8, 8, 304, 56, "PC", "HOST", "WORKSTATION", progress: 0.45);
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile,
             canvas.ResolveStyle());

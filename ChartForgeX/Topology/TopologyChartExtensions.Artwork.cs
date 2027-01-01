@@ -4,62 +4,6 @@ using System;
 namespace ChartForgeX.Topology;
 
 public static partial class TopologyChartExtensions {
-    /// <summary>
-    /// Adds an auto-placed node with node-specific artwork.
-    /// </summary>
-    /// <param name="chart">The topology chart.</param>
-    /// <param name="id">The node id.</param>
-    /// <param name="label">The node label.</param>
-    /// <param name="artwork">Trusted SVG or image artwork for SVG and HTML renderers.</param>
-    /// <param name="kind">The node kind.</param>
-    /// <param name="status">The node status.</param>
-    /// <param name="groupId">The optional group id.</param>
-    /// <param name="subtitle">The optional subtitle.</param>
-    /// <param name="href">The optional href.</param>
-    /// <param name="tooltip">The optional tooltip.</param>
-    /// <param name="width">The node width.</param>
-    /// <param name="height">The node height.</param>
-    /// <param name="symbol">The optional short visual symbol shown by fallback renderers.</param>
-    /// <param name="cssClass">The optional caller-provided CSS class tokens.</param>
-    /// <param name="color">The optional node accent color, independent from health status.</param>
-    /// <param name="backgroundColor">The optional node surface fill color.</param>
-    /// <param name="displayMode">The display mode to apply with the artwork.</param>
-    /// <returns>The current topology chart.</returns>
-    public static TopologyChart AddAutoArtworkNode(this TopologyChart chart, string id, string label, TopologyIconArtwork artwork, TopologyNodeKind kind = TopologyNodeKind.Generic, TopologyHealthStatus status = TopologyHealthStatus.Unknown, string? groupId = null, string? subtitle = null, string? href = null, string? tooltip = null, double width = 120, double height = 64, string? symbol = null, string? cssClass = null, ChartColor? color = null, ChartColor? backgroundColor = null, TopologyNodeDisplayMode displayMode = TopologyNodeDisplayMode.Artwork) {
-        return AddArtworkNode(chart, id, label, artwork, 0, 0, kind, status, groupId, subtitle, href, tooltip, width, height, symbol, cssClass, color, backgroundColor, displayMode);
-    }
-
-    /// <summary>
-    /// Adds a positioned node with node-specific artwork.
-    /// </summary>
-    /// <param name="chart">The topology chart.</param>
-    /// <param name="id">The node id.</param>
-    /// <param name="label">The node label.</param>
-    /// <param name="artwork">Trusted SVG or image artwork for SVG and HTML renderers.</param>
-    /// <param name="x">The x-coordinate.</param>
-    /// <param name="y">The y-coordinate.</param>
-    /// <param name="kind">The node kind.</param>
-    /// <param name="status">The node status.</param>
-    /// <param name="groupId">The optional group id.</param>
-    /// <param name="subtitle">The optional subtitle.</param>
-    /// <param name="href">The optional href.</param>
-    /// <param name="tooltip">The optional tooltip.</param>
-    /// <param name="width">The node width.</param>
-    /// <param name="height">The node height.</param>
-    /// <param name="symbol">The optional short visual symbol shown by fallback renderers.</param>
-    /// <param name="cssClass">The optional caller-provided CSS class tokens.</param>
-    /// <param name="color">The optional node accent color, independent from health status.</param>
-    /// <param name="backgroundColor">The optional node surface fill color.</param>
-    /// <param name="displayMode">The display mode to apply with the artwork.</param>
-    /// <returns>The current topology chart.</returns>
-    public static TopologyChart AddArtworkNode(this TopologyChart chart, string id, string label, TopologyIconArtwork artwork, double x, double y, TopologyNodeKind kind = TopologyNodeKind.Generic, TopologyHealthStatus status = TopologyHealthStatus.Unknown, string? groupId = null, string? subtitle = null, string? href = null, string? tooltip = null, double width = 120, double height = 64, string? symbol = null, string? cssClass = null, ChartColor? color = null, ChartColor? backgroundColor = null, TopologyNodeDisplayMode displayMode = TopologyNodeDisplayMode.Artwork) {
-        if (chart == null) throw new ArgumentNullException(nameof(chart));
-        ValidateArtwork(artwork);
-        ValidateEnum(typeof(TopologyNodeDisplayMode), displayMode, nameof(displayMode), "Topology node display modes");
-        chart.AddNode(id, label, x, y, kind, status, groupId, subtitle, href, tooltip, width, height, symbol, cssClass, color, iconId: null, backgroundColor: backgroundColor);
-        ApplyArtwork(chart.Nodes[chart.Nodes.Count - 1], artwork, displayMode);
-        return chart;
-    }
 
     /// <summary>
     /// Applies node-specific artwork directly to an existing topology node.

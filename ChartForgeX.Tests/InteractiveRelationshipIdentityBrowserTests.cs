@@ -27,7 +27,7 @@ public sealed class InteractiveRelationshipIdentityBrowserTests {
         if (!Enabled) return;
         var chart = RelationshipIdentityTests.RepeatedLabels(kind).Size(width, width < 500 ? 320 : 460)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("Teams and support").Legend(true);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 450 : 580);
         var page = session.Page;
         await Capture(page, kind.ToString().ToLowerInvariant() + "-" + width + "-" + (dark ? "dark" : "light") + "-static", html);
@@ -71,11 +71,11 @@ public sealed class InteractiveRelationshipIdentityBrowserTests {
     public async Task ParallelFlowsAndRenamedReorderedNodesEmitTheirAuthoredIds() {
         if (!Enabled) return;
         var nodes = new[] { new ChartNode("output", "Support"), new ChartNode("input", "Renamed support") };
-        var chart = Chart.Create().Size(640, 350).AddSankey("Traffic", nodes, new[] {
+        var chart = new Chart().Size(640, 350).Sankey("Traffic", nodes, new[] {
             new ChartFlowLink("priority", "input", "output", 8), new ChartFlowLink("standard", "input", "output", 5)
         });
         chart.Series[0].NodeState("input", ChartSeriesState.Warning);
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         await using var session = await OpenAsync(html);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.selections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.selections.push(event.detail)); }");
@@ -104,10 +104,10 @@ public sealed class InteractiveRelationshipIdentityBrowserTests {
         if (!Enabled) return;
         var series = RelationshipDataLifecycleTests.Create(kind).NodeState("input", ChartSeriesState.Danger)
             .FlowState("received", ChartSeriesState.Danger);
-        var chart = Chart.Create().Size(width, width < 500 ? 320 : 460).AddSeries(series)
+        var chart = new Chart().Size(width, width < 500 ? 320 : 460).Series(series)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("Updated requests");
         series.ReplaceFlowData(RelationshipDataLifecycleTests.Nodes(reversed: true), RelationshipDataLifecycleTests.Flows(9));
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 430 : 570);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.selections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.selections.push(event.detail)); }");
@@ -137,7 +137,7 @@ public sealed class InteractiveRelationshipIdentityBrowserTests {
         if (!Enabled) return;
         var chart = V2GalleryModels.Create(kind, "options").Size(width, width < 500 ? 320 : 460)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("Explicit relationship identities");
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 430 : 570);
         var supports = session.Page.Locator("[data-cfx-target-kind=node][data-cfx-label=Support]");
         Assert.Equal(2, await supports.CountAsync());

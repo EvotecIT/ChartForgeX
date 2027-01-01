@@ -81,7 +81,7 @@ public sealed class RasterTextQualityTests {
     public void VariableFontGlyphsKeepSolidStems() {
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Fonts", "CascadiaMono.ttf");
         if (!File.Exists(path)) return;
-        var style = TextStyle.Create(64, ChartColors.White);
+        var style = new TextStyle(64, ChartColors.White);
         style.Font = FontSpec.FromFile(path);
         var image = ImageComposition.CreateTransparent(80, 100).DrawText(10, 8, 60, "t", style, TextWrapMode.NoWrap).ToRgbaImage();
 
@@ -212,7 +212,7 @@ public sealed class RasterTextQualityTests {
         new(path, null, "Example", null, weight, width, italic);
 
     private static byte[] Draw(string family, int weight) {
-        var style = TextStyle.Create(28, ChartColors.White);
+        var style = new TextStyle(28, ChartColors.White);
         style.Font = FontSpec.FromFamily(family);
         style.Font.Weight = weight;
         return ImageComposition.CreateTransparent(320, 48).DrawText(4, 4, 312, "Hamburgefonstiv 0123", style, TextWrapMode.NoWrap).ToRgbaImage().Pixels;

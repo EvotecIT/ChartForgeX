@@ -26,8 +26,8 @@ public sealed class ChartXZoomSourceAdmissionTests {
         var xs = new[] { ulp ? Math.BitDecrement(3) : 2.99, 3, 7, ulp ? Math.BitIncrement(7) : 7.01 };
         var labels = new[] { "Outside lower", "L", "R", "Outside upper" };
         for (var i = 0; i < xs.Length; i++) {
-            if (step) chart.AddStepLine(labels[i], new[] { new ChartPoint(xs[i], 2 + i * 2, true) }, Blue);
-            else chart.AddLine(labels[i], new[] { new ChartPoint(xs[i], 2 + i * 2, true) }, Blue);
+            if (step) chart.StepLine(labels[i], new[] { new ChartPoint(xs[i], 2 + i * 2, true) }, Blue);
+            else chart.Line(labels[i], new[] { new ChartPoint(xs[i], 2 + i * 2, true) }, Blue);
             chart.Series[i].Markers(marker => { marker.Enabled = true; marker.Radius = 4; });
             chart.Series[i].PointLabel(0, labels[i]);
             chart.Series[i].DataLabelPlacement = (i < 2) != reversed ? ChartDataLabelPlacement.Right : ChartDataLabelPlacement.Left;
@@ -58,7 +58,7 @@ public sealed class ChartXZoomSourceAdmissionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CaptionUsesSourceAnchorWhenOutsideValueRoundsToVisiblePixels(bool reversed) {
-        var chart = Bare().DataLabels().AddLine("Observed", new[] { new ChartPoint(Math.BitDecrement(5 * .173), 5) }, Blue);
+        var chart = Bare().DataLabels().Line("Observed", new[] { new ChartPoint(Math.BitDecrement(5 * .173), 5) }, Blue);
         chart.Options.XAxis.Reversed = reversed; chart.Series[0].Markers.Enabled = false;
         chart.Series[0].PointLabel(0, "Outside");
         chart.Series[0].DataLabelPlacement = reversed ? ChartDataLabelPlacement.Left : ChartDataLabelPlacement.Right;
@@ -74,7 +74,7 @@ public sealed class ChartXZoomSourceAdmissionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void XTickGridAndCaptionKeepRawSourceEligibilityAndFullTickFacts(bool reversed) {
-        var chart = Bare().Axes().ShowGrid().AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue);
+        var chart = Bare().Axes().ShowGrid().Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue);
         chart.GridLineStyle(grid => { grid.ShowVerticalLines = true; grid.ShowHorizontalLines = false; });
         chart.Options.XAxis.Reversed = reversed; chart.Options.YAxis.Visible = false; chart.Series[0].Markers.Enabled = false;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(Math.BitDecrement(5 * .173), "Outside"));
@@ -89,7 +89,7 @@ public sealed class ChartXZoomSourceAdmissionTests {
 
     [Fact]
     public void SuppressedOutsideMarkerCannotHideAFixedCaptionThroughItsClearanceIntervals() {
-        var chart = Bare().AddLine("Observed", new[] { new ChartPoint(2.99, 5) }, Blue).AddHorizontalLine(5, "Fixed");
+        var chart = Bare().Line("Observed", new[] { new ChartPoint(2.99, 5) }, Blue).HorizontalLine(5, "Fixed");
         chart.Series[0].Markers(marker => { marker.Enabled = true; marker.Radius = 20; });
         var view = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2.5)).At(1, .5);
         Assert.Single(view.Regions, region => region.Role == "point");
@@ -105,7 +105,7 @@ public sealed class ChartXZoomSourceAdmissionTests {
         const double pan = .173;
         var minimum = 5 * pan; var maximum = minimum + 5;
         var chart = Bare().DataLabels(); chart.Options.XAxis.Reversed = reversed;
-        chart.AddStepLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8),
+        chart.StepLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8),
             new ChartPoint(minimum - .005, 3, true), new ChartPoint(maximum + .005, 7, true),
             new ChartPoint(minimum, 4, true), new ChartPoint(maximum, 6, true) }, Blue);
         chart.Series[0].Markers(marker => { marker.Enabled = true; marker.Radius = 4; });
@@ -130,16 +130,16 @@ public sealed class ChartXZoomSourceAdmissionTests {
     [InlineData(true)]
     public void RawReferenceLineAndBandAdmissionKeepsFactsAndRejectsOutsideAndTouchingPaint(bool reversed) {
         var chart = Bare(); chart.Options.XAxis.Reversed = reversed;
-        chart.AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue); chart.Series[0].Markers.Enabled = false;
+        chart.Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }, Blue); chart.Series[0].Markers.Enabled = false;
         var context = Context(); var control = chart.PrepareXZoom(context, new ChartXZoomLevels(1, 2.5)).At(1, .5).ToPng();
-        chart.AddVerticalLine(Math.BitDecrement(3), "Outside lower").AddVerticalLine(Math.BitIncrement(7), "Outside upper")
-            .AddVerticalBand(1, 3, "Touch lower").AddVerticalBand(7, 9, "Touch upper");
+        chart.VerticalLine(Math.BitDecrement(3), "Outside lower").VerticalLine(Math.BitIncrement(7), "Outside upper")
+            .VerticalBand(1, 3, "Touch lower").VerticalBand(7, 9, "Touch upper");
         var view = chart.PrepareXZoom(context, new ChartXZoomLevels(1, 2.5)).At(1, .5);
         Assert.Equal(4, Facts(view, "annotation").Length); Assert.Equal(4, view.Regions.Count(region => region.Role == "annotation"));
         Assert.DoesNotContain(view.Scene.Nodes, node => node.Role is "annotation-line" or "annotation-band" or "annotation-label" or "annotation-label-backplate");
         Assert.Equal(control, view.ToPng());
         foreach (var annotation in chart.Annotations.ToArray()) chart.RemoveAnnotation(annotation);
-        chart.AddVerticalLine(3).AddVerticalLine(7).AddVerticalBand(1, 4).AddVerticalBand(6, 9);
+        chart.VerticalLine(3).VerticalLine(7).VerticalBand(1, 4).VerticalBand(6, 9);
         view = chart.PrepareXZoom(context, new ChartXZoomLevels(1, 2.5)).At(1, .5);
         Assert.Equal(2, view.Scene.Nodes.Count(node => node.Role == "annotation-line"));
         Assert.Equal(2, view.Scene.Nodes.Count(node => node.Role == "annotation-band"));
@@ -150,11 +150,11 @@ public sealed class ChartXZoomSourceAdmissionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PartialXRegionsKeepTheirNativeIntersectionAndAnchoredCaptionWhileTouchingRegionsKeepOnlyFacts(bool reversed) {
-        var chart = Bare().AddLine("Observed", new[] { new ChartPoint(0, 5), new ChartPoint(10, 5) }, Blue);
+        var chart = Bare().Line("Observed", new[] { new ChartPoint(0, 5), new ChartPoint(10, 5) }, Blue);
         chart.Series[0].Markers.Enabled = false; chart.Options.XAxis.Reversed = reversed;
-        chart.AddPlotRegion(new(Blue, xMinimum: 1, xMaximum: 3, yMinimum: 1, yMaximum: 3, label: "Touch", opacity: 1))
-            .AddPlotRegion(new(new ChartColor(20, 150, 60), xMinimum: 2, xMaximum: 6, yMinimum: 1, yMaximum: 3, label: "Partial", opacity: 1))
-            .AddPlotRegion(new(new ChartColor(190, 150, 20), yMinimum: 7, yMaximum: 9, label: "Fixed", opacity: 1));
+        chart.PlotRegion(new(Blue, xMinimum: 1, xMaximum: 3, yMinimum: 1, yMaximum: 3, label: "Touch", opacity: 1))
+            .PlotRegion(new(new ChartColor(20, 150, 60), xMinimum: 2, xMaximum: 6, yMinimum: 1, yMaximum: 3, label: "Partial", opacity: 1))
+            .PlotRegion(new(new ChartColor(190, 150, 20), yMinimum: 7, yMaximum: 9, label: "Fixed", opacity: 1));
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2.5)); var view = bank.At(1, .5);
         Assert.Equal(3, Facts(view, "plot-region").Length);
         Assert.Equal(2, view.Scene.Nodes.Count(node => node.Role == "plot-region-fill"));
@@ -170,7 +170,7 @@ public sealed class ChartXZoomSourceAdmissionTests {
         Assert.Equal(png, chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 2.5)).At(1, .5).ToPng());
     }
 
-    private static Chart Bare() => Chart.Create().Axes(false).ShowGrid(false).Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
+    private static Chart Bare() => new Chart().Axes(false).ShowGrid(false).Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(420, 280)), VisualTheme.Graphite(),
         frame: new VisualFrame(showLegend: false), font: FontSpec.FromFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
     private static XElement[] Facts(PreparedVisual visual, string role) => XDocument.Parse(visual.ToSvg()).Descendants()

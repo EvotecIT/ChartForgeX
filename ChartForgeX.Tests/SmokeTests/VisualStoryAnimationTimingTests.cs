@@ -5,11 +5,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void AssertExactAnimatedRasterDuration() {
-        var story = VisualStory.Create("Exact animation duration").Size(480, 320);
+        var story = new VisualStory("Exact animation duration").Size(480, 320);
         story.Scene("result", "Completed", 0.25)
             .Panel("result", new VisualStoryTextSurface("ready", emphasized: true));
         story.Outcome("visible", "The result is visible", "result");
-        var options = VisualStoryAnimationOptions.Create()
+        var options = new VisualStoryAnimationOptions()
             .FramesPerSecond(6)
             .TransitionSeconds(0)
             .EndHoldSeconds(0)

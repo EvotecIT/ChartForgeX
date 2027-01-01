@@ -16,10 +16,10 @@ internal static class VisualFrameSurface {
         if (elevation != null || opacity > 0) {
             var padding = context.Layout.PaddingEdges;
             var paddingRoom = Math.Min(Math.Min(padding.Left, padding.Right), Math.Min(padding.Top, padding.Bottom)) - inset;
-            var room = Math.Max(0, Math.Min(20, Math.Min(paddingRoom, (Math.Min(size.Width, size.Height) - stroke) / 8)));
+            // Half of the padding stays inside the card, so titles keep a margin from its edge and rounded corner.
+            var room = Math.Max(0, Math.Min(20, Math.Min(paddingRoom / 2, (Math.Min(size.Width, size.Height) - stroke) / 8)));
             var reach = elevation == null ? 0 : VisualElevation.Reach(elevation);
-            // Half of the padding stays inside the card, so titles keep a margin from its edge.
-            if (elevation != null) room = Math.Min(Math.Min(room, paddingRoom / 2), reach);
+            if (elevation != null) room = Math.Min(room, reach);
             if (room > 0) {
                 inset += room;
                 if (elevation != null) {

@@ -83,12 +83,12 @@ public sealed class StackedAreaMissingDataTests {
 
     [Fact]
     public void AlignedBreaksCutEveryMemberWhileSignedStacksAndAnEmptyMemberKeepTheirMeaning() {
-        var chart = Chart.Create()
-            .AddSeries(new ChartSeries(new ChartSeriesId("positive"), "Positive", ChartSeriesKind.StackedArea,
+        var chart = new Chart()
+            .Series(new ChartSeries(new ChartSeriesId("positive"), "Positive", ChartSeriesKind.StackedArea,
                 new[] { new ChartPoint(0, 2), new ChartPoint(2, 4, true) }))
-            .AddSeries(new ChartSeries(new ChartSeriesId("negative"), "Negative", ChartSeriesKind.StackedArea,
+            .Series(new ChartSeries(new ChartSeriesId("negative"), "Negative", ChartSeriesKind.StackedArea,
                 new[] { new ChartPoint(0, -3), new ChartPoint(1, -5), new ChartPoint(2, -6) }))
-            .AddSeries(new ChartSeries(new ChartSeriesId("absent"), "Absent", ChartSeriesKind.StackedArea, Array.Empty<ChartPoint>()));
+            .Series(new ChartSeries(new ChartSeriesId("absent"), "Absent", ChartSeriesKind.StackedArea, Array.Empty<ChartPoint>()));
         foreach (var series in chart.Series) series.StackedAreaMissingData(ChartStackedAreaMissingDataPolicy.Zero).NormalizedTo(100);
         var layout = ChartStackLayout.Create(chart, ChartBarCoordinateMap.Create(chart));
         var negative = layout.AreaVertices(1)!; var absent = layout.AreaVertices(2)!;
@@ -107,7 +107,7 @@ public sealed class StackedAreaMissingDataTests {
     [InlineData(ChartStackedAreaMissingDataPolicy.Zero, true)]
     public void AnAreaBelowZeroMeetsZeroInsteadOfThePositiveStack(ChartStackedAreaMissingDataPolicy policy, bool missing) {
         var below = missing ? new[] { new ChartPoint(0, -2), new ChartPoint(2, -2) } : new[] { new ChartPoint(0, -2), new ChartPoint(1, 0), new ChartPoint(2, -2) };
-        var chart = Chart.Create().AddStackedArea("Above", new[] { new ChartPoint(0, 3), new ChartPoint(1, 3), new ChartPoint(2, 3) }).AddStackedArea("Below", below);
+        var chart = new Chart().StackedArea("Above", new[] { new ChartPoint(0, 3), new ChartPoint(1, 3), new ChartPoint(2, 3) }).StackedArea("Below", below);
         foreach (var series in chart.Series) series.StackedAreaMissingData(policy);
         var layout = ChartStackLayout.Create(chart, ChartBarCoordinateMap.Create(chart));
         var outline = layout.AreaVertices(1)?.Select(vertex => vertex.End) ?? Enumerable.Range(0, 3).Select(point => layout.Point(1, point).End);
@@ -117,11 +117,11 @@ public sealed class StackedAreaMissingDataTests {
     }
 
     private static Chart Model(ChartStackedAreaMissingDataPolicy policy) {
-        var chart = Chart.Create().Size(600, 400).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(600, 400).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false).DataLabels(false)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("lower"), "Lower", ChartSeriesKind.StackedArea,
+        chart.Series(new ChartSeries(new ChartSeriesId("lower"), "Lower", ChartSeriesKind.StackedArea,
             new[] { new ChartPoint(0, 2), new ChartPoint(2, 0), new ChartPoint(3, 2) }).StackedAreaMissingData(policy));
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("upper"), "Upper", ChartSeriesKind.StackedArea,
+        chart.Series(new ChartSeries(new ChartSeriesId("upper"), "Upper", ChartSeriesKind.StackedArea,
             new[] { new ChartPoint(0, 3), new ChartPoint(1, 3), new ChartPoint(2, 3), new ChartPoint(3, 3) }).StackedAreaMissingData(policy));
         foreach (var series in chart.Series) series.Markers(markers => markers.Enabled = false).StrokeWidth(1);
         return chart;

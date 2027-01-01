@@ -9,8 +9,8 @@ public static class RadarRecipe {
         var observed = new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.Radar, Observations(variant));
         var expected = new ChartSeries(new ChartSeriesId("expected"), "Expected", ChartSeriesKind.Radar, Observations(variant == "sparse" ? "wide" : variant, 12));
         observed.Radar(options => options.MissingCategoryPolicy = ChartRadarMissingCategoryPolicy.Gap);
-        return Chart.Create().XLabels("Speed", "Coverage", "Capacity", "Quality", "Recovery", "Support")
-            .AddSeries(observed).AddSeries(expected);
+        return new Chart().XLabels("Speed", "Coverage", "Capacity", "Quality", "Recovery", "Support")
+            .Series(observed).Series(expected);
     }
 
     private static Chart Markers() {
@@ -20,8 +20,8 @@ public static class RadarRecipe {
         var target = new ChartSeries(new ChartSeriesId("target"), "Target", ChartSeriesKind.Radar, Points(75, 85, 80, 90, 75, 85))
             .Radar(options => options.Form = ChartLineAreaForm.Line)
             .Markers(markers => { markers.Shape = ChartMarkerShape.Square; markers.Enabled = true; });
-        return Chart.Create().XLabels("Speed", "Coverage", "Capacity", "Quality", "Recovery", "Support")
-            .YAxis(y => y.Bounds(0, 100)).AddSeries(observed).AddSeries(target);
+        return new Chart().XLabels("Speed", "Coverage", "Capacity", "Quality", "Recovery", "Support")
+            .YAxis(y => y.Bounds(0, 100)).Series(observed).Series(target);
     }
 
     private static Chart Reversed() {
@@ -31,8 +31,8 @@ public static class RadarRecipe {
         var target = new ChartSeries(new ChartSeriesId("target"), "Target", ChartSeriesKind.Radar, Points(75, 85, 80, 90))
             .Radar(options => options.Form = ChartLineAreaForm.Line)
             .Markers(markers => { markers.Shape = ChartMarkerShape.Square; markers.Radius = 4; });
-        return Chart.Create().XLabels("North", "East", "South", "West").YAxis(y => y.Bounds(0, 100)).DataLabels(false)
-            .AddSeries(observed).AddSeries(target).XAxis(axis => axis.Reversed());
+        return new Chart().XLabels("North", "East", "South", "West").YAxis(y => y.Bounds(0, 100)).DataLabels(false)
+            .Series(observed).Series(target).XAxis(axis => axis.Reversed());
     }
 
     private static ChartPoint[] Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();

@@ -26,13 +26,13 @@
     const suffix = id => {
       if (!id.startsWith(prefix + '-')) throw new TypeError('Native transition: generated ID prefix mismatch.');
       const value = id.slice(prefix.length + 1);
-      if (!/^(?:title|description|(?:node|clip|gradient|pattern-tile|png-glyph|surface-shadow|retained-mask|retained-outline|retained-bloom|retained-shadow|retained-inner-shadow|procedural-turbulence)-(?:0|[1-9]\d*))$/.test(value))
+      if (!/^(?:title|description|(?:node|clip|gradient|pattern-tile|texture|png-glyph|surface-shadow|retained-mask|retained-outline|retained-bloom|retained-shadow|retained-inner-shadow|procedural-turbulence)-(?:0|[1-9]\d*))$/.test(value))
         throw new TypeError('Native transition: unknown generated resource identity.');
       return value;
     };
     const kind = value => value === 'title' ? 'title' : value === 'description' ? 'desc'
       : value.startsWith('clip-') ? 'clipPath' : value.startsWith('gradient-') ? 'linearGradient'
-      : value.startsWith('pattern-tile-') ? 'pattern' : value.startsWith('png-glyph-') ? 'path'
+      : value.startsWith('pattern-tile-') || value.startsWith('texture-') ? 'pattern' : value.startsWith('png-glyph-') ? 'path'
       : value.startsWith('surface-shadow-') || value.startsWith('retained-outline-') || value.startsWith('retained-bloom-') || value.startsWith('retained-shadow-') || value.startsWith('retained-inner-shadow-') || value.startsWith('procedural-turbulence-')
         ? 'filter' : value.startsWith('retained-mask-') ? 'mask' : null;
     for (const node of [svg, ...svg.querySelectorAll('*')]) if (node.hasAttribute('id')) {
@@ -68,6 +68,10 @@
         if (!match) throw new TypeError('Native transition: native resource reference shape changed.');
         node.setAttribute(attribute, 'url(#' + reference(match[1], allowed) + ')');
       }
+      // The forced-colour rules name the drawing, its textures and its gradients.
+      if (node.getAttribute('data-cfx-textures') === prefix + '-textures') node.setAttribute('data-cfx-textures', 'cfx-native-export-check-textures');
+      if (node.localName === 'style') node.textContent = node.textContent.replace(/(#|data-cfx-textures=")([A-Za-z][\w.-]*)/g, (match, lead, id) =>
+        id === prefix + '-textures' ? lead + 'cfx-native-export-check-textures' : ids.has(id) ? lead + 'cfx-native-export-check-' + ids.get(id).suffix : match);
       if (node.localName === 'use') {
         const value = node.getAttribute('href');
         if (!value?.startsWith('#') || value.length < 2) throw new TypeError('Native transition: captured native glyph reference required.');

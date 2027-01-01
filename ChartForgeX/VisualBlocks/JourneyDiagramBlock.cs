@@ -17,12 +17,10 @@ public sealed class JourneyDiagramBlock : VisualBlock<JourneyDiagramBlock> {
     public IReadOnlyList<JourneySection> Sections => _sectionView;
     /// <summary>Gets tasks in their journey order.</summary>
     public IReadOnlyList<JourneyTask> Tasks => _taskView;
-    /// <summary>Creates an empty journey.</summary>
-    public static JourneyDiagramBlock Create() => new();
     /// <summary>Adds a section with a stable identity independent of its display label.</summary>
-    public JourneyDiagramBlock AddSection(string id, string label) { _sections.Add(new JourneySection(id, label)); return this; }
+    public JourneyDiagramBlock Section(string id, string label) { _sections.Add(new JourneySection(id, label)); return this; }
     /// <summary>Adds a task with a score from one through five and its participating actors.</summary>
-    public JourneyDiagramBlock AddTask(string id, string label, double score, IEnumerable<string>? actors = null, string? sectionId = null) {
+    public JourneyDiagramBlock Task(string id, string label, double score, IEnumerable<string>? actors = null, string? sectionId = null) {
         _tasks.Add(new JourneyTask(id, label, score, actors, sectionId)); return this;
     }
 }

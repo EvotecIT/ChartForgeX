@@ -136,10 +136,10 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [InlineData(false)]
     public async Task NarrowOuterClipPreservesVisibleWideIntervalAndRevealsOffscreenInterval(bool partial) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(650, 338).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
+        var chart = new Chart().Size(650, 338).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 3)).RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
-            .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("css-interval"), "Window", new[] { new ChartInterval(1, 2, 5.5), new ChartInterval(2, 7, 9) }));
-        var html = chart.ToInteractiveHtmlPage(options => {
+            .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("css-interval"), "Window", new[] { new ChartInterval(1, 2, 5.5), new ChartInterval(2, 7, 9) }));
+        var html = chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Features = ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection;
             options.Tooltip.Position.Anchor = HtmlChartTooltipAnchor.Node;

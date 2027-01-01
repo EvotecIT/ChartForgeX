@@ -83,7 +83,7 @@ public sealed class MermaidWebsiteSampleTests {
         if (attachment == "source") edge.SourcePort = TopologyEdgePort.Left;
         if (attachment == "target") edge.TargetPort = TopologyEdgePort.Right;
         if (attachment == "named") {
-            chart.AddNodePort("check", "exit", TopologyEdgePort.Left, .3);
+            chart.NodePort("check", "exit", TopologyEdgePort.Left, .3);
             edge.SourcePortId = "exit";
         }
         if (attachment == "waypoint") edge.Waypoints.Add(new ChartForgeX.Primitives.ChartPoint(100, 300));
@@ -103,14 +103,12 @@ public sealed class MermaidWebsiteSampleTests {
     [InlineData(TopologyEdgePort.Right)]
     public void NativeBranchFansFollowCrossAxisOrderOnEveryPort(TopologyEdgePort port) {
         var acrossX = port is TopologyEdgePort.Top or TopologyEdgePort.Bottom;
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 500, 20))
-            .AddNode("source", "Ready", 250, 220, width: 80, height: 60)
-            .AddNode("first", "First", acrossX ? 140 : port == TopologyEdgePort.Left ? 40 : 480,
-                acrossX ? port == TopologyEdgePort.Top ? 40 : 400 : 90, width: 80, height: 60)
-            .AddNode("second", "Second", acrossX ? 360 : port == TopologyEdgePort.Left ? 40 : 480,
-                acrossX ? port == TopologyEdgePort.Top ? 40 : 400 : 350, width: 80, height: 60)
-            .AddEdge("a", "source", "first")
-            .AddEdge("b", "source", "second");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 500, 20))
+            .Node("source", "Ready", 250, 220, n => n.Width(80).Height(60))
+            .Node("first", "First", acrossX ? 140 : port == TopologyEdgePort.Left ? 40 : 480, acrossX ? port == TopologyEdgePort.Top ? 40 : 400 : 90, n => n.Width(80).Height(60))
+            .Node("second", "Second", acrossX ? 360 : port == TopologyEdgePort.Left ? 40 : 480, acrossX ? port == TopologyEdgePort.Top ? 40 : 400 : 350, n => n.Width(80).Height(60))
+            .Edge("a", "source", "first")
+            .Edge("b", "source", "second");
         var opposite = port switch {
             TopologyEdgePort.Top => TopologyEdgePort.Bottom, TopologyEdgePort.Bottom => TopologyEdgePort.Top,
             TopologyEdgePort.Left => TopologyEdgePort.Right, _ => TopologyEdgePort.Left

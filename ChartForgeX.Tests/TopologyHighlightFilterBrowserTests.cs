@@ -17,10 +17,10 @@ public sealed class TopologyHighlightFilterBrowserTests {
     [InlineData(true, true)]
     public async Task FilterVisibilityRefreshesRetainedNodeAndEdgeHighlights(bool force, bool dark) {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 400, 20)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(900, 400, 20)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddNode("a", "API", 80, 140).AddNode("b", "Worker", 370, 140).AddNode("c", "Queue", 670, 140)
-            .AddEdge("ab", "a", "b", "Dispatch");
+            .Node("a", "API", 80, 140).Node("b", "Worker", 370, 140).Node("c", "Queue", 670, 140)
+            .Edge("ab", "a", "b", "Dispatch");
         if (force) chart.LayoutMode = TopologyLayoutMode.ForceDirected;
         await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart,
             new TopologyRenderOptions { Html = { SelectionPanel = false, ForceGraphControls = force } }), dark ? 390 : 1440, 720);

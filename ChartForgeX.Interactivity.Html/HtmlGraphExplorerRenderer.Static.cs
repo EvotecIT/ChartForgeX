@@ -161,7 +161,7 @@ public sealed partial class HtmlGraphExplorerRenderer {
             ? new HashSet<string>(scene.Nodes.Select(node => node.Id), StringComparer.Ordinal)
             : new HashSet<string>(stage.VisibleNodeIds, StringComparer.Ordinal);
         if (visible.Any(id => scene.Nodes.All(node => !string.Equals(node.Id, id, StringComparison.Ordinal)))) throw new InvalidOperationException("Graph scene stage contains a node that is not present in the rendered scene.");
-        var projected = GraphScene.Create(scene.Id + (stage == null ? "-static" : "-stage-" + stage.Index), stage == null ? scene.Title : scene.Title + " - " + stage.Name);
+        var projected = new GraphScene(scene.Id + (stage == null ? "-static" : "-stage-" + stage.Index), stage == null ? scene.Title : scene.Title + " - " + stage.Name);
         projected.Subtitle = scene.Subtitle;
         CopyDictionary(scene.Metadata, projected.Metadata);
         var frontier = stage == null ? new HashSet<string>(StringComparer.Ordinal) : new HashSet<string>(stage.FrontierNodeIds, StringComparer.Ordinal);

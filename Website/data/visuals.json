@@ -6,7 +6,7 @@
         "ext": "svg",
         "w": 800,
         "h": 463,
-        "kb": 135.2,
+        "kb": 135.6,
         "png": "/site/docs/axis-calendar-month"
       },
       "axis-negative-log": {
@@ -14,7 +14,7 @@
         "ext": "svg",
         "w": 800,
         "h": 463,
-        "kb": 134.2,
+        "kb": 134.5,
         "png": "/site/docs/axis-negative-log"
       },
       "axis-ordinal": {
@@ -22,7 +22,7 @@
         "ext": "svg",
         "w": 800,
         "h": 463,
-        "kb": 134.7,
+        "kb": 135.1,
         "png": "/site/docs/axis-ordinal"
       },
       "axis-positive-log": {
@@ -30,7 +30,7 @@
         "ext": "svg",
         "w": 800,
         "h": 463,
-        "kb": 134.2,
+        "kb": 134.5,
         "png": "/site/docs/axis-positive-log"
       },
       "hierarchy": {
@@ -38,13 +38,13 @@
         "ext": "svg",
         "w": 695,
         "h": 674,
-        "kb": 191.9,
+        "kb": 185.1,
         "pngKb": 40,
         "interactive": false,
         "code": {
           "people": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Topology;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar members = new[] {\n    new TopologyTeamMember(\u0022marta\u0022, \u0022Marta\u0022, \u0022Head of platform\u0022) {\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Standard\n    },\n    new TopologyTeamMember(\u0022jonas\u0022, \u0022Jonas\u0022, \u0022Sales lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical\n    },\n    new TopologyTeamMember(\u0022deniz\u0022, \u0022Deniz\u0022, \u0022Design lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Compact\n    },\n    Reports(\u0022ana\u0022, \u0022Ana\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022pawel\u0022, \u0022Pawel\u0022, \u0022Illustrator\u0022, \u0022deniz\u0022, TopologyHealthStatus.Warning),\n    Reports(\u0022ruben\u0022, \u0022Ruben\u0022, \u0022Brand designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022emre\u0022, \u0022Emre\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022vipul\u0022, \u0022Vipul\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022karan\u0022, \u0022Karan\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022lena\u0022, \u0022Lena\u0022, \u0022Sales engineer\u0022, \u0022jonas\u0022)\n};",
-          "chart": "var chart = TopologyChart.Create()\n    .ThemeMode(mode)\n    .Title(\u0022Platform team\u0022)\n    .Subtitle(\u0022Standard, compact and vertical branches\u0022)\n    .Viewport(new TopologyViewport(1180, 620, 28))\n    .AddTeam(\u0022platform\u0022, \u0022Platform team\u0022, members,\n        new TopologyTeamOptions { MaxLevel = 3 });",
-          "save": "chart.SaveSvg(\u0022platform-team.svg\u0022);\nchart.SavePng(\u0022platform-team.png\u0022);",
+          "chart": "var chart = new TopologyChart()\n    .ThemeMode(mode)\n    .Title(\u0022Platform team\u0022)\n    .Subtitle(\u0022Standard, compact and vertical branches\u0022)\n    .Viewport(new TopologyViewport(1180, 620, 28))\n    .Team(\u0022platform\u0022, \u0022Platform team\u0022, members,\n        new TopologyTeamOptions { MaxLevel = 3 });",
+          "save": "chart.Save(\u0022platform-team.svg\u0022);\nchart.Save(\u0022platform-team.png\u0022);",
           "helpers": "static TopologyTeamMember Reports(string id, string name, string role, string manager,\n    TopologyHealthStatus status = TopologyHealthStatus.Unknown) =\u003E\n    new(id, name, role) { ParentId = manager, Status = status };"
         },
         "source": "/site/examples/organization-hierarchy.csharp.txt"
@@ -54,7 +54,7 @@
         "ext": "svg",
         "w": 800,
         "h": 505,
-        "kb": 14.4,
+        "kb": 14.8,
         "png": "/site/docs/hierarchy-sunburst-engineering"
       },
       "hierarchy-sunburst-full": {
@@ -62,7 +62,7 @@
         "ext": "svg",
         "w": 800,
         "h": 505,
-        "kb": 20.4,
+        "kb": 21.1,
         "png": "/site/docs/hierarchy-sunburst-full"
       },
       "hierarchy-treemap-engineering": {
@@ -70,7 +70,7 @@
         "ext": "svg",
         "w": 800,
         "h": 505,
-        "kb": 9.7,
+        "kb": 10.1,
         "png": "/site/docs/hierarchy-treemap-engineering"
       },
       "hierarchy-treemap-full": {
@@ -78,7 +78,7 @@
         "ext": "svg",
         "w": 800,
         "h": 505,
-        "kb": 11.5,
+        "kb": 11.9,
         "png": "/site/docs/hierarchy-treemap-full"
       },
       "install": {
@@ -86,20 +86,20 @@
         "ext": "svg",
         "w": 760,
         "h": 340,
-        "kb": 7.3
+        "kb": 7.7
       },
       "interactivity": {
         "base": "/site/examples/interactive-topology",
         "ext": "svg",
         "w": 1180,
         "h": 640,
-        "kb": 298.2,
+        "kb": 289.7,
         "interactive": true,
         "code": {
-          "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = GraphScene.Create(\u0022estate\u0022, \u0022Global estate\u0022)\n    .AddNode(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .AddNode(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .AddNode(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddNode(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddEdge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
-          "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.AddNode(id, label, node =\u003E node.ParentId = region)\n        .AddEdge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
+          "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = new GraphScene(\u0022estate\u0022, \u0022Global estate\u0022)\n    .Node(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .Node(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .Node(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Node(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Edge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
+          "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.Node(id, label, node =\u003E node.ParentId = region)\n        .Edge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
           "layout": "graph.Options.SuperTopologyDefaults();\ngraph.Options.Layout.Mode = GraphLayoutMode.Hierarchical;\ngraph.Options.Hierarchy.InitialRootNodeId = \u0022global\u0022;\ngraph.Options.Hierarchy.InitialDepth = 1;",
-          "save": "var html = graph.ToGraphExplorerHtmlPage(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
+          "save": "var html = graph.ToGraphExplorerHtml(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
         },
         "source": "/site/examples/interactive-topology.csharp.txt"
       },
@@ -108,28 +108,28 @@
         "ext": "svg",
         "w": 1032,
         "h": 540,
-        "kb": 169.6
+        "kb": 170.9
       },
       "stories-1": {
         "base": "/site/docs/stories-1",
         "ext": "svg",
         "w": 1280,
         "h": 720,
-        "kb": 6.6
+        "kb": 6.2
       },
       "stories-2": {
         "base": "/site/docs/stories-2",
         "ext": "svg",
         "w": 1280,
         "h": 720,
-        "kb": 5.5
+        "kb": 5
       },
       "stories-3": {
         "base": "/site/docs/stories-3",
         "ext": "svg",
         "w": 1280,
         "h": 720,
-        "kb": 201.7
+        "kb": 200.6
       },
       "topology": {
         "base": "/site/docs/topology",
@@ -145,41 +145,41 @@
         "ext": "svg",
         "w": 584,
         "h": 274,
-        "kb": 5.6
+        "kb": 6.5
       },
       "canvas": {
         "base": "/site/docs/surface-canvas",
         "ext": "svg",
         "w": 1200,
         "h": 630,
-        "kb": 153.7
+        "kb": 154.5
       },
       "chart": {
         "base": "/site/docs/surface-chart",
         "ext": "svg",
         "w": 480,
         "h": 300,
-        "kb": 140.6
+        "kb": 141.2
       },
       "drawio": {
         "base": "/site/docs/surface-drawio",
         "ext": "svg",
         "w": 792,
         "h": 243,
-        "kb": 56.3
+        "kb": 54.9
       },
       "graph": {
         "base": "/site/examples/interactive-topology",
         "ext": "svg",
         "w": 1180,
         "h": 640,
-        "kb": 298.2,
+        "kb": 289.7,
         "interactive": true,
         "code": {
-          "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = GraphScene.Create(\u0022estate\u0022, \u0022Global estate\u0022)\n    .AddNode(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .AddNode(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .AddNode(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddNode(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddEdge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
-          "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.AddNode(id, label, node =\u003E node.ParentId = region)\n        .AddEdge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
+          "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = new GraphScene(\u0022estate\u0022, \u0022Global estate\u0022)\n    .Node(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .Node(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .Node(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Node(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Edge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
+          "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.Node(id, label, node =\u003E node.ParentId = region)\n        .Edge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
           "layout": "graph.Options.SuperTopologyDefaults();\ngraph.Options.Layout.Mode = GraphLayoutMode.Hierarchical;\ngraph.Options.Hierarchy.InitialRootNodeId = \u0022global\u0022;\ngraph.Options.Hierarchy.InitialDepth = 1;",
-          "save": "var html = graph.ToGraphExplorerHtmlPage(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
+          "save": "var html = graph.ToGraphExplorerHtml(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
         },
         "source": "/site/examples/interactive-topology.csharp.txt"
       },
@@ -188,13 +188,13 @@
         "ext": "svg",
         "w": 2064,
         "h": 1184,
-        "kb": 165.2,
+        "kb": 165.5,
         "pngKb": 106,
         "interactive": false,
         "code": {
           "records": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Data;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar samples = ChartDataset\u003CCpuSample\u003E.From(new CpuSample[] {\n    new(\u0022Warsaw\u0022, 1, 35), new(\u0022Warsaw\u0022, 2, 42),\n    new(\u0022Warsaw\u0022, 3, 39), new(\u0022Warsaw\u0022, 4, 51),\n    new(\u0022London\u0022, 1, 48), new(\u0022London\u0022, 2, 61),\n    new(\u0022London\u0022, 3, 57), new(\u0022London\u0022, 4, 66),\n    new(\u0022Berlin\u0022, 1, 22), new(\u0022Berlin\u0022, 2, 28),\n    new(\u0022Berlin\u0022, 3, 31), new(\u0022Berlin\u0022, 4, 36),\n    new(\u0022Madrid\u0022, 1, 51), new(\u0022Madrid\u0022, 2, 47),\n    new(\u0022Madrid\u0022, 3, 44), new(\u0022Madrid\u0022, 4, 39)\n});",
-          "grid": "var report = ChartGrid.FromFacets(\n    samples,\n    sample =\u003E sample.Site,\n    (site, rows) =\u003E Chart.Create()\n        .Title(site)\n        .YAxis(y =\u003E y.Title(\u0022CPU (%)\u0022))\n        .AddLine(\u0022CPU\u0022, rows,\n            sample =\u003E sample.Minute, sample =\u003E sample.Cpu),\n    columns: 2).ThemeMode(mode);",
-          "save": "report.SavePng(\u0022cpu-by-site.png\u0022);\nreport.SaveSvg(\u0022cpu-by-site.svg\u0022);",
+          "grid": "var report = ChartGrid.FromFacets(\n    samples,\n    sample =\u003E sample.Site,\n    (site, rows) =\u003E new Chart()\n        .Title(site)\n        .YAxis(y =\u003E y.Title(\u0022CPU (%)\u0022))\n        .Line(\u0022CPU\u0022, rows,\n            sample =\u003E sample.Minute, sample =\u003E sample.Cpu),\n    columns: 2).ThemeMode(mode);",
+          "save": "report.Save(\u0022cpu-by-site.png\u0022);\nreport.Save(\u0022cpu-by-site.svg\u0022);",
           "record": "/// \u003Csummary\u003EOne CPU observation from a named site.\u003C/summary\u003E\npublic sealed record CpuSample(string Site, double Minute, double Cpu);"
         },
         "source": "/site/examples/report-grid.csharp.txt"
@@ -202,9 +202,9 @@
       "markup": {
         "base": "/site/docs/surface-markup",
         "ext": "svg",
-        "w": 548,
-        "h": 264,
-        "kb": 15.4
+        "w": 524,
+        "h": 258,
+        "kb": 13.3
       },
       "topology": {
         "base": "/site/docs/topology",
@@ -220,7 +220,7 @@
     "ext": "svg",
     "w": 792,
     "h": 243,
-    "kb": 56.3,
+    "kb": 54.9,
     "source": "\u003Cmxfile host=\u0022Electron\u0022\u003E\n  \u003Cdiagram id=\u0022release-review\u0022 name=\u0022Release review\u0022\u003E\n    \u003CmxGraphModel grid=\u00221\u0022 gridSize=\u002210\u0022 guides=\u00221\u0022 tooltips=\u00221\u0022 connect=\u00221\u0022 arrows=\u00221\u0022 fold=\u00221\u0022 page=\u00220\u0022 pageScale=\u00221\u0022 pageWidth=\u0022850\u0022 pageHeight=\u00221100\u0022 background=\u0022#ffffff\u0022 math=\u00220\u0022 shadow=\u00220\u0022\u003E\n      \u003Croot\u003E\n        \u003CmxCell id=\u00220\u0022 /\u003E\n        \u003CmxCell id=\u00221\u0022 parent=\u00220\u0022 /\u003E\n        \u003CmxCell id=\u0022lane\u0022 value=\u0022Release review\u0022 style=\u0022swimlane;startSize=30;html=1;fillColor=#f1f5f9;strokeColor=#475569;fontColor=#0f172a;fontSize=14;fontStyle=1;\u0022 parent=\u00221\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u002220\u0022 y=\u002220\u0022 width=\u0022760\u0022 height=\u0022210\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022start\u0022 value=\u0022Pull request\u0022 style=\u0022ellipse;whiteSpace=wrap;html=1;fillColor=#dbeafe;strokeColor=#1d4ed8;fontColor=#172554;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u002220\u0022 y=\u002260\u0022 width=\u0022100\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022build\u0022 value=\u0022Build and test\u0022 style=\u0022rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#334155;fontColor=#0f172a;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022170\u0022 y=\u002260\u0022 width=\u0022120\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022check\u0022 value=\u0022Checks pass?\u0022 style=\u0022rhombus;whiteSpace=wrap;html=1;fillColor=#fef3c7;strokeColor=#b45309;fontColor=#451a03;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022340\u0022 y=\u002250\u0022 width=\u0022130\u0022 height=\u002280\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022publish\u0022 value=\u0022\u0026lt;b\u0026gt;Publish\u0026lt;/b\u0026gt;\u0026lt;br\u0026gt;packages\u0022 style=\u0022rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#15803d;fontColor=#14532d;\u0022 parent=\u0022lane\u0022 vertex=\u00221\u0022\u003E\n          \u003CmxGeometry x=\u0022580\u0022 y=\u002260\u0022 width=\u0022140\u0022 height=\u002260\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e1\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#334155;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022start\u0022 target=\u0022build\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e2\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#334155;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022build\u0022 target=\u0022check\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e3\u0022 value=\u0022Yes\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classic;strokeColor=#15803d;fontColor=#14532d;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;\u0022 parent=\u0022lane\u0022 source=\u0022check\u0022 target=\u0022publish\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022 /\u003E\n        \u003C/mxCell\u003E\n        \u003CmxCell id=\u0022e4\u0022 value=\u0022No\u0022 style=\u0022edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=classicThin;strokeColor=#b91c1c;fontColor=#7f1d1d;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;\u0022 parent=\u0022lane\u0022 source=\u0022check\u0022 target=\u0022build\u0022 edge=\u00221\u0022\u003E\n          \u003CmxGeometry relative=\u00221\u0022 as=\u0022geometry\u0022\u003E\n            \u003CArray as=\u0022points\u0022\u003E\n              \u003CmxPoint x=\u0022405\u0022 y=\u0022170\u0022 /\u003E\n              \u003CmxPoint x=\u0022230\u0022 y=\u0022170\u0022 /\u003E\n            \u003C/Array\u003E\n          \u003C/mxGeometry\u003E\n        \u003C/mxCell\u003E\n      \u003C/root\u003E\n    \u003C/mxGraphModel\u003E\n  \u003C/diagram\u003E\n\u003C/mxfile\u003E\n",
     "file": "release-review.drawio",
     "download": "/site/pages/drawio-release-review.drawio"
@@ -231,13 +231,13 @@
       "ext": "svg",
       "w": 1180,
       "h": 640,
-      "kb": 298.2,
+      "kb": 289.7,
       "interactive": true,
       "code": {
-        "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = GraphScene.Create(\u0022estate\u0022, \u0022Global estate\u0022)\n    .AddNode(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .AddNode(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .AddNode(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddNode(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .AddEdge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .AddEdge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
-        "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.AddNode(id, label, node =\u003E node.ParentId = region)\n        .AddEdge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
+        "estate": "using System.IO;\nusing ChartForgeX.Interactivity;\nusing ChartForgeX.Interactivity.Html;\n\nvar graph = new GraphScene(\u0022estate\u0022, \u0022Global estate\u0022)\n    .Node(\u0022global\u0022, \u0022Global\u0022, node =\u003E node.BadgeText = \u002242\u0022)\n    .Node(\u0022europe\u0022, \u0022Europe\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00224 sites \u00B7 18 workloads\u0022;\n        node.Status = \u0022warning\u0022;\n    })\n    .Node(\u0022americas\u0022, \u0022Americas\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00223 sites \u00B7 14 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Node(\u0022apac\u0022, \u0022Asia Pacific\u0022, node =\u003E {\n        node.ParentId = \u0022global\u0022;\n        node.SecondaryLabel = \u00222 sites \u00B7 10 workloads\u0022;\n        node.Status = \u0022healthy\u0022;\n    })\n    .Edge(\u0022global-europe\u0022, \u0022global\u0022, \u0022europe\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-americas\u0022, \u0022global\u0022, \u0022americas\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022global-apac\u0022, \u0022global\u0022, \u0022apac\u0022,\n        configure: edge =\u003E edge.Directed = true)\n    .Edge(\u0022europe-apac\u0022, \u0022europe\u0022, \u0022apac\u0022, \u0022replication\u0022,\n        edge =\u003E edge.Status = \u0022warning\u0022);",
+        "sites": "foreach (var (id, label, region) in new[] {\n    (\u0022warsaw\u0022, \u0022Warsaw\u0022, \u0022europe\u0022), (\u0022london\u0022, \u0022London\u0022, \u0022europe\u0022),\n    (\u0022frankfurt\u0022, \u0022Frankfurt\u0022, \u0022europe\u0022), (\u0022new-york\u0022, \u0022New York\u0022, \u0022americas\u0022),\n    (\u0022toronto\u0022, \u0022Toronto\u0022, \u0022americas\u0022), (\u0022sydney\u0022, \u0022Sydney\u0022, \u0022apac\u0022),\n    (\u0022singapore\u0022, \u0022Singapore\u0022, \u0022apac\u0022)\n}) {\n    graph.Node(id, label, node =\u003E node.ParentId = region)\n        .Edge(region \u002B \u0022-\u0022 \u002B id, region, id,\n            configure: edge =\u003E edge.Directed = true);\n}",
         "layout": "graph.Options.SuperTopologyDefaults();\ngraph.Options.Layout.Mode = GraphLayoutMode.Hierarchical;\ngraph.Options.Hierarchy.InitialRootNodeId = \u0022global\u0022;\ngraph.Options.Hierarchy.InitialDepth = 1;",
-        "save": "var html = graph.ToGraphExplorerHtmlPage(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
+        "save": "var html = graph.ToGraphExplorerHtml(options =\u003E {\n    options.RenderBackend = HtmlGraphRenderBackend.Svg;\n    options.ThemeMode = ThemeMode.Auto;\n    options.IncludeThemeToggle = true;\n});\n\nFile.WriteAllText(\u0022estate.html\u0022, html);"
       },
       "source": "/site/examples/interactive-topology.csharp.txt"
     },
@@ -246,13 +246,13 @@
       "ext": "svg",
       "w": 695,
       "h": 674,
-      "kb": 191.9,
+      "kb": 185.1,
       "pngKb": 40,
       "interactive": false,
       "code": {
         "people": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Topology;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar members = new[] {\n    new TopologyTeamMember(\u0022marta\u0022, \u0022Marta\u0022, \u0022Head of platform\u0022) {\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Standard\n    },\n    new TopologyTeamMember(\u0022jonas\u0022, \u0022Jonas\u0022, \u0022Sales lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Vertical\n    },\n    new TopologyTeamMember(\u0022deniz\u0022, \u0022Deniz\u0022, \u0022Design lead\u0022) {\n        ParentId = \u0022marta\u0022,\n        LayoutPolicy = TopologyHierarchyLayoutPolicy.Compact\n    },\n    Reports(\u0022ana\u0022, \u0022Ana\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022pawel\u0022, \u0022Pawel\u0022, \u0022Illustrator\u0022, \u0022deniz\u0022, TopologyHealthStatus.Warning),\n    Reports(\u0022ruben\u0022, \u0022Ruben\u0022, \u0022Brand designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022emre\u0022, \u0022Emre\u0022, \u0022Product designer\u0022, \u0022deniz\u0022),\n    Reports(\u0022vipul\u0022, \u0022Vipul\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022karan\u0022, \u0022Karan\u0022, \u0022Account manager\u0022, \u0022jonas\u0022),\n    Reports(\u0022lena\u0022, \u0022Lena\u0022, \u0022Sales engineer\u0022, \u0022jonas\u0022)\n};",
-        "chart": "var chart = TopologyChart.Create()\n    .ThemeMode(mode)\n    .Title(\u0022Platform team\u0022)\n    .Subtitle(\u0022Standard, compact and vertical branches\u0022)\n    .Viewport(new TopologyViewport(1180, 620, 28))\n    .AddTeam(\u0022platform\u0022, \u0022Platform team\u0022, members,\n        new TopologyTeamOptions { MaxLevel = 3 });",
-        "save": "chart.SaveSvg(\u0022platform-team.svg\u0022);\nchart.SavePng(\u0022platform-team.png\u0022);",
+        "chart": "var chart = new TopologyChart()\n    .ThemeMode(mode)\n    .Title(\u0022Platform team\u0022)\n    .Subtitle(\u0022Standard, compact and vertical branches\u0022)\n    .Viewport(new TopologyViewport(1180, 620, 28))\n    .Team(\u0022platform\u0022, \u0022Platform team\u0022, members,\n        new TopologyTeamOptions { MaxLevel = 3 });",
+        "save": "chart.Save(\u0022platform-team.svg\u0022);\nchart.Save(\u0022platform-team.png\u0022);",
         "helpers": "static TopologyTeamMember Reports(string id, string name, string role, string manager,\n    TopologyHealthStatus status = TopologyHealthStatus.Unknown) =\u003E\n    new(id, name, role) { ParentId = manager, Status = status };"
       },
       "source": "/site/examples/organization-hierarchy.csharp.txt"
@@ -262,13 +262,13 @@
       "ext": "svg",
       "w": 2064,
       "h": 1184,
-      "kb": 165.2,
+      "kb": 165.5,
       "pngKb": 106,
       "interactive": false,
       "code": {
         "records": "using System;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Data;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar samples = ChartDataset\u003CCpuSample\u003E.From(new CpuSample[] {\n    new(\u0022Warsaw\u0022, 1, 35), new(\u0022Warsaw\u0022, 2, 42),\n    new(\u0022Warsaw\u0022, 3, 39), new(\u0022Warsaw\u0022, 4, 51),\n    new(\u0022London\u0022, 1, 48), new(\u0022London\u0022, 2, 61),\n    new(\u0022London\u0022, 3, 57), new(\u0022London\u0022, 4, 66),\n    new(\u0022Berlin\u0022, 1, 22), new(\u0022Berlin\u0022, 2, 28),\n    new(\u0022Berlin\u0022, 3, 31), new(\u0022Berlin\u0022, 4, 36),\n    new(\u0022Madrid\u0022, 1, 51), new(\u0022Madrid\u0022, 2, 47),\n    new(\u0022Madrid\u0022, 3, 44), new(\u0022Madrid\u0022, 4, 39)\n});",
-        "grid": "var report = ChartGrid.FromFacets(\n    samples,\n    sample =\u003E sample.Site,\n    (site, rows) =\u003E Chart.Create()\n        .Title(site)\n        .YAxis(y =\u003E y.Title(\u0022CPU (%)\u0022))\n        .AddLine(\u0022CPU\u0022, rows,\n            sample =\u003E sample.Minute, sample =\u003E sample.Cpu),\n    columns: 2).ThemeMode(mode);",
-        "save": "report.SavePng(\u0022cpu-by-site.png\u0022);\nreport.SaveSvg(\u0022cpu-by-site.svg\u0022);",
+        "grid": "var report = ChartGrid.FromFacets(\n    samples,\n    sample =\u003E sample.Site,\n    (site, rows) =\u003E new Chart()\n        .Title(site)\n        .YAxis(y =\u003E y.Title(\u0022CPU (%)\u0022))\n        .Line(\u0022CPU\u0022, rows,\n            sample =\u003E sample.Minute, sample =\u003E sample.Cpu),\n    columns: 2).ThemeMode(mode);",
+        "save": "report.Save(\u0022cpu-by-site.png\u0022);\nreport.Save(\u0022cpu-by-site.svg\u0022);",
         "record": "/// \u003Csummary\u003EOne CPU observation from a named site.\u003C/summary\u003E\npublic sealed record CpuSample(string Site, double Minute, double Cpu);"
       },
       "source": "/site/examples/report-grid.csharp.txt"
@@ -278,12 +278,12 @@
       "ext": "svg",
       "w": 800,
       "h": 434,
-      "kb": 143.4,
+      "kb": 143.9,
       "pngKb": 25,
       "interactive": false,
       "code": {
-        "chart": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar chart = Chart.Create()\n    .ThemeMode(mode)\n    .Title(\u0022Deployment health\u0022)\n    .XAxis(x =\u003E x.Title(\u0022Run\u0022))\n    .YAxis(y =\u003E y.Title(\u0022Checks\u0022))\n    .Size(800, 434)\n    .XLabels(\u0022Mon\u0022, \u0022Tue\u0022, \u0022Wed\u0022, \u0022Thu\u0022, \u0022Fri\u0022)\n    .AddSmoothArea(\u0022Passed\u0022, Points(820, 940, 980, 1040, 1120))\n    .AddSmoothLine(\u0022Failed\u0022, Points(22, 30, 28, 21, 18),\n        ChartColor.FromRgb(248, 113, 113));",
-        "save": "chart.SaveSvg(\u0022deployment-health.svg\u0022);\nchart.SaveHtml(\u0022deployment-health.html\u0022);\nchart.SavePng(\u0022deployment-health.png\u0022);",
+        "chart": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nvar chart = new Chart()\n    .ThemeMode(mode)\n    .Title(\u0022Deployment health\u0022)\n    .XAxis(x =\u003E x.Title(\u0022Run\u0022))\n    .YAxis(y =\u003E y.Title(\u0022Checks\u0022))\n    .Size(800, 434)\n    .XLabels(\u0022Mon\u0022, \u0022Tue\u0022, \u0022Wed\u0022, \u0022Thu\u0022, \u0022Fri\u0022)\n    .SmoothArea(\u0022Passed\u0022, Points(820, 940, 980, 1040, 1120))\n    .SmoothLine(\u0022Failed\u0022, Points(22, 30, 28, 21, 18),\n        ChartColor.FromRgb(248, 113, 113));",
+        "save": "chart.Save(\u0022deployment-health.svg\u0022);\nchart.Save(\u0022deployment-health.html\u0022);\nchart.Save(\u0022deployment-health.png\u0022);",
         "points": "static IEnumerable\u003CChartPoint\u003E Points(params double[] values) {\n    for (var index = 0; index \u003C values.Length; index\u002B\u002B) {\n        yield return new ChartPoint(index \u002B 1, values[index]);\n    }\n}"
       },
       "source": "/site/examples/static-chart.csharp.txt"
@@ -291,17 +291,17 @@
     "native-hierarchy": {
       "code": {
         "views": "// Uses post-3.0.1 hierarchy-view APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Rendering;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Typography;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var kind in new[] { ChartSeriesKind.Treemap, ChartSeriesKind.Sunburst }) {\n    var chart = CreateChart(kind, mode);\n    foreach (var rootId in new string?[] { null, \u0022engineering\u0022 }) {\n        var id = kind.ToString().ToLowerInvariant() \u002B \u0022-\u0022 \u002B (rootId ?? \u0022full\u0022);\n        var prepared = chart.PrepareHierarchy(Context(mode), rootId == null ? null : new ChartHierarchyView(rootId));\n        File.WriteAllText(id \u002B \u0022.svg\u0022, prepared.ToSvg(id));\n        File.WriteAllBytes(id \u002B \u0022.png\u0022, prepared.ToPng());\n    }\n}",
-        "helpers": "static Chart CreateChart(ChartSeriesKind kind, ThemeMode mode) {\n    if (kind is not (ChartSeriesKind.Treemap or ChartSeriesKind.Sunburst)) throw new ArgumentOutOfRangeException(nameof(kind));\n    // This existing recipe owns every ID, parent and value. Its null group values are valid for both families.\n    var sunburst = SunburstRecipe.Create(\u0022wide\u0022, mode).Size(800, 505);\n    if (kind == ChartSeriesKind.Sunburst) return sunburst.Sunburst(options =\u003E {\n        options.SectorGap = 6;\n        options.MinimumLabelFontSize = 10;\n        options.CornerRadius = 4;\n    });\n    var source = sunburst.Series[0];\n    var treemap = ChartSeries.CreateTreemap(source.Id, source.Name, source.HierarchyItems);\n    treemap.PointColors.AddRange(source.PointColors);\n    treemap.PointFillPatterns.AddRange(source.PointFillPatterns);\n    foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);\n    return Chart.Create().Size(800, 505).DataLabels().AddSeries(treemap)\n        .ValueFormat(sunburst.Options.ValueFormat);\n}\n\nstatic VisualRenderContext Context(ThemeMode mode) =\u003E new(\n    new VisualLayoutOptions(new VisualSize(800, 505)), VisualTheme.Graphite(), mode,\n    new VisualFrame(\u0022Team allocation\u0022, \u0022Same source hierarchy; full view or Engineering as the visible root\u0022, showLegend: false),\n    FontSpec.FromFamily(\u0022Carlito\u0022));"
+        "helpers": "static Chart CreateChart(ChartSeriesKind kind, ThemeMode mode) {\n    if (kind is not (ChartSeriesKind.Treemap or ChartSeriesKind.Sunburst)) throw new ArgumentOutOfRangeException(nameof(kind));\n    // This existing recipe owns every ID, parent and value. Its null group values are valid for both families.\n    var sunburst = SunburstRecipe.Create(\u0022wide\u0022, mode).Size(800, 505);\n    if (kind == ChartSeriesKind.Sunburst) return sunburst.Sunburst(options =\u003E {\n        options.SectorGap = 6;\n        options.MinimumLabelFontSize = 10;\n        options.CornerRadius = 4;\n    });\n    var source = sunburst.Series[0];\n    var treemap = ChartSeries.CreateTreemap(source.Id, source.Name, source.HierarchyItems);\n    treemap.PointColors.AddRange(source.PointColors);\n    treemap.PointFillPatterns.AddRange(source.PointFillPatterns);\n    foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);\n    return new Chart().Size(800, 505).DataLabels().Series(treemap)\n        .ValueFormat(sunburst.Options.ValueFormat);\n}\n\nstatic VisualRenderContext Context(ThemeMode mode) =\u003E new(\n    new VisualLayoutOptions(new VisualSize(800, 505)), VisualTheme.Graphite(), mode,\n    new VisualFrame(\u0022Team allocation\u0022, \u0022Same source hierarchy; full view or Engineering as the visible root\u0022, showLegend: false),\n    FontSpec.FromFamily(\u0022Carlito\u0022));"
       },
-      "program": "// Uses post-3.0.1 hierarchy-view APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Rendering;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Typography;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var kind in new[] { ChartSeriesKind.Treemap, ChartSeriesKind.Sunburst }) {\n    var chart = CreateChart(kind, mode);\n    foreach (var rootId in new string?[] { null, \u0022engineering\u0022 }) {\n        var id = kind.ToString().ToLowerInvariant() \u002B \u0022-\u0022 \u002B (rootId ?? \u0022full\u0022);\n        var prepared = chart.PrepareHierarchy(Context(mode), rootId == null ? null : new ChartHierarchyView(rootId));\n        File.WriteAllText(id \u002B \u0022.svg\u0022, prepared.ToSvg(id));\n        File.WriteAllBytes(id \u002B \u0022.png\u0022, prepared.ToPng());\n    }\n}\n\nstatic Chart CreateChart(ChartSeriesKind kind, ThemeMode mode) {\n    if (kind is not (ChartSeriesKind.Treemap or ChartSeriesKind.Sunburst)) throw new ArgumentOutOfRangeException(nameof(kind));\n    // This existing recipe owns every ID, parent and value. Its null group values are valid for both families.\n    var sunburst = SunburstRecipe.Create(\u0022wide\u0022, mode).Size(800, 505);\n    if (kind == ChartSeriesKind.Sunburst) return sunburst.Sunburst(options =\u003E {\n        options.SectorGap = 6;\n        options.MinimumLabelFontSize = 10;\n        options.CornerRadius = 4;\n    });\n    var source = sunburst.Series[0];\n    var treemap = ChartSeries.CreateTreemap(source.Id, source.Name, source.HierarchyItems);\n    treemap.PointColors.AddRange(source.PointColors);\n    treemap.PointFillPatterns.AddRange(source.PointFillPatterns);\n    foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);\n    return Chart.Create().Size(800, 505).DataLabels().AddSeries(treemap)\n        .ValueFormat(sunburst.Options.ValueFormat);\n}\n\nstatic VisualRenderContext Context(ThemeMode mode) =\u003E new(\n    new VisualLayoutOptions(new VisualSize(800, 505)), VisualTheme.Graphite(), mode,\n    new VisualFrame(\u0022Team allocation\u0022, \u0022Same source hierarchy; full view or Engineering as the visible root\u0022, showLegend: false),\n    FontSpec.FromFamily(\u0022Carlito\u0022));\n\n/// \u003Csummary\u003ECreates a sunburst showing allocation through a team hierarchy.\u003C/summary\u003E\npublic static class SunburstRecipe {\n    /// \u003Csummary\u003ECreates the source model for a gallery variant without choosing an export backend.\u003C/summary\u003E\n    public static Chart Create(string variant = \u0022wide\u0022, ThemeMode mode = ThemeMode.Light) {\n        if (variant is not (\u0022wide\u0022 or \u0022compact\u0022 or \u0022sparse\u0022 or \u0022options\u0022 or \u0022compact-options\u0022\n            or \u0022authored-total\u0022 or \u0022compact-authored-total\u0022))\n            throw new ArgumentOutOfRangeException(nameof(variant));\n\n        var inclusive = variant is \u0022authored-total\u0022 or \u0022compact-authored-total\u0022;\n        var configured = inclusive || variant is \u0022options\u0022 or \u0022compact-options\u0022;\n        var items = new[] {\n            new ChartHierarchyItem(\u0022all\u0022, \u0022All teams\u0022, value: configured ? 140 : null, colorValue: configured ? -10 : null),\n            new ChartHierarchyItem(\u0022engineering\u0022, \u0022Engineering\u0022, \u0022all\u0022, configured ? 80 : null, configured ? 12 : null),\n            new ChartHierarchyItem(\u0022operations\u0022, \u0022Operations\u0022, \u0022all\u0022, colorValue: configured ? 0 : null),\n            new ChartHierarchyItem(\u0022platform\u0022, \u0022Platform\u0022, \u0022engineering\u0022, 35, configured ? -4 : null),\n            new ChartHierarchyItem(\u0022engineering-support\u0022, \u0022Support\u0022, \u0022engineering\u0022, 25, configured ? 5 : null),\n            new ChartHierarchyItem(\u0022operations-support\u0022, \u0022Support\u0022, \u0022operations\u0022, 40),\n            new ChartHierarchyItem(\u0022reserve\u0022, \u0022Reserve\u0022, \u0022operations\u0022, 0)\n        };\n        var allocation = ChartSeries.CreateSunburst(new ChartSeriesId(\u0022allocation-source\u0022), \u0022Allocated work\u0022, items);\n        var chart = Chart.Create().DataLabels().AddSeries(allocation);\n        if (configured) {\n            var colors = VisualTheme.Graphite().Resolve(mode);\n            var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);\n            var high = mode == ThemeMode.Dark ? ChartColor.FromRgb(238, 157, 98) : ChartColor.FromRgb(191, 92, 34);\n            chart.Sunburst(options =\u003E {\n                options.CornerRadius = 6;\n                options.SecondaryLabelFormatter = context =\u003E context.Item.Id == \u0022all\u0022 ? \u0022Allocation\u0022 : context.Item.Id == \u0022engineering\u0022 ? \u0022Delivery teams\u0022\n                    : context.Item.Id == \u0022operations-support\u0022 ? \u0022Shared service\u0022 : null;\n                options.ParentValuePolicy = inclusive ? ChartHierarchyValuePolicy.AuthoredTotal : ChartHierarchyValuePolicy.LeafAggregate;\n                options.ColorDimension.Name = \u0022Change (%)\u0022;\n                options.ColorScale = ChartColorScale.Diverging(low, colors.Border, high, 0).WithValueRange(-10, 15)\n                    .WithLabels(\u0022Decrease\u0022, \u0022No change\u0022, \u0022Increase\u0022).WithNoDataColor(colors.Surface);\n            });\n            allocation.NodeState(\u0022engineering-support\u0022, ChartSeriesState.Warning);\n            allocation.PointFillPattern(4, ChartFillPattern.DiagonalForward);\n        }\n        return chart;\n    }\n}\n",
+      "program": "// Uses post-3.0.1 hierarchy-view APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Rendering;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Typography;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var kind in new[] { ChartSeriesKind.Treemap, ChartSeriesKind.Sunburst }) {\n    var chart = CreateChart(kind, mode);\n    foreach (var rootId in new string?[] { null, \u0022engineering\u0022 }) {\n        var id = kind.ToString().ToLowerInvariant() \u002B \u0022-\u0022 \u002B (rootId ?? \u0022full\u0022);\n        var prepared = chart.PrepareHierarchy(Context(mode), rootId == null ? null : new ChartHierarchyView(rootId));\n        File.WriteAllText(id \u002B \u0022.svg\u0022, prepared.ToSvg(id));\n        File.WriteAllBytes(id \u002B \u0022.png\u0022, prepared.ToPng());\n    }\n}\n\nstatic Chart CreateChart(ChartSeriesKind kind, ThemeMode mode) {\n    if (kind is not (ChartSeriesKind.Treemap or ChartSeriesKind.Sunburst)) throw new ArgumentOutOfRangeException(nameof(kind));\n    // This existing recipe owns every ID, parent and value. Its null group values are valid for both families.\n    var sunburst = SunburstRecipe.Create(\u0022wide\u0022, mode).Size(800, 505);\n    if (kind == ChartSeriesKind.Sunburst) return sunburst.Sunburst(options =\u003E {\n        options.SectorGap = 6;\n        options.MinimumLabelFontSize = 10;\n        options.CornerRadius = 4;\n    });\n    var source = sunburst.Series[0];\n    var treemap = ChartSeries.CreateTreemap(source.Id, source.Name, source.HierarchyItems);\n    treemap.PointColors.AddRange(source.PointColors);\n    treemap.PointFillPatterns.AddRange(source.PointFillPatterns);\n    foreach (var state in source.NodeStates) treemap.NodeState(state.Key, state.Value);\n    return new Chart().Size(800, 505).DataLabels().Series(treemap)\n        .ValueFormat(sunburst.Options.ValueFormat);\n}\n\nstatic VisualRenderContext Context(ThemeMode mode) =\u003E new(\n    new VisualLayoutOptions(new VisualSize(800, 505)), VisualTheme.Graphite(), mode,\n    new VisualFrame(\u0022Team allocation\u0022, \u0022Same source hierarchy; full view or Engineering as the visible root\u0022, showLegend: false),\n    FontSpec.FromFamily(\u0022Carlito\u0022));\n\n/// \u003Csummary\u003ECreates a sunburst showing allocation through a team hierarchy.\u003C/summary\u003E\npublic static class SunburstRecipe {\n    /// \u003Csummary\u003ECreates the source model for a gallery variant without choosing an export backend.\u003C/summary\u003E\n    public static Chart Create(string variant = \u0022wide\u0022, ThemeMode mode = ThemeMode.Light) {\n        if (variant is not (\u0022wide\u0022 or \u0022compact\u0022 or \u0022sparse\u0022 or \u0022options\u0022 or \u0022compact-options\u0022\n            or \u0022authored-total\u0022 or \u0022compact-authored-total\u0022))\n            throw new ArgumentOutOfRangeException(nameof(variant));\n\n        var inclusive = variant is \u0022authored-total\u0022 or \u0022compact-authored-total\u0022;\n        var configured = inclusive || variant is \u0022options\u0022 or \u0022compact-options\u0022;\n        var items = new[] {\n            new ChartHierarchyItem(\u0022all\u0022, \u0022All teams\u0022, value: configured ? 140 : null, colorValue: configured ? -10 : null),\n            new ChartHierarchyItem(\u0022engineering\u0022, \u0022Engineering\u0022, \u0022all\u0022, configured ? 80 : null, configured ? 12 : null),\n            new ChartHierarchyItem(\u0022operations\u0022, \u0022Operations\u0022, \u0022all\u0022, colorValue: configured ? 0 : null),\n            new ChartHierarchyItem(\u0022platform\u0022, \u0022Platform\u0022, \u0022engineering\u0022, 35, configured ? -4 : null),\n            new ChartHierarchyItem(\u0022engineering-support\u0022, \u0022Support\u0022, \u0022engineering\u0022, 25, configured ? 5 : null),\n            new ChartHierarchyItem(\u0022operations-support\u0022, \u0022Support\u0022, \u0022operations\u0022, 40),\n            new ChartHierarchyItem(\u0022reserve\u0022, \u0022Reserve\u0022, \u0022operations\u0022, 0)\n        };\n        var allocation = ChartSeries.CreateSunburst(new ChartSeriesId(\u0022allocation-source\u0022), \u0022Allocated work\u0022, items);\n        var chart = new Chart().DataLabels().Series(allocation);\n        if (configured) {\n            var colors = VisualTheme.Graphite().Resolve(mode);\n            var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);\n            var high = mode == ThemeMode.Dark ? ChartColor.FromRgb(238, 157, 98) : ChartColor.FromRgb(191, 92, 34);\n            chart.Sunburst(options =\u003E {\n                options.CornerRadius = 6;\n                options.SecondaryLabelFormatter = context =\u003E context.Item.Id == \u0022all\u0022 ? \u0022Allocation\u0022 : context.Item.Id == \u0022engineering\u0022 ? \u0022Delivery teams\u0022\n                    : context.Item.Id == \u0022operations-support\u0022 ? \u0022Shared service\u0022 : null;\n                options.ParentValuePolicy = inclusive ? ChartHierarchyValuePolicy.AuthoredTotal : ChartHierarchyValuePolicy.LeafAggregate;\n                options.ColorDimension.Name = \u0022Change (%)\u0022;\n                options.ColorScale = ChartColorScale.Diverging(low, colors.Border, high, 0).WithValueRange(-10, 15)\n                    .WithLabels(\u0022Decrease\u0022, \u0022No change\u0022, \u0022Increase\u0022).WithNoDataColor(colors.Surface);\n            });\n            allocation.NodeState(\u0022engineering-support\u0022, ChartSeriesState.Warning);\n            allocation.PointFillPattern(4, ChartFillPattern.DiagonalForward);\n        }\n        return chart;\n    }\n}\n",
       "source": "/site/examples/native-hierarchy.csharp.txt"
     },
     "native-axis": {
       "code": {
-        "views": "// Uses post-3.0.1 logarithmic/time-spacing APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var variant in new[] { \u0022positive-log\u0022, \u0022negative-log\u0022, \u0022ordinal\u0022, \u0022calendar-month\u0022 }) {\n    var chart = CreateChart(variant, mode);\n    chart.SaveSvg(\u0022axis-\u0022 \u002B variant \u002B \u0022.svg\u0022);\n    chart.SavePng(\u0022axis-\u0022 \u002B variant \u002B \u0022.png\u0022);\n}",
-        "helpers": "static Chart CreateChart(string variant, ThemeMode mode) {\n    var chart = Chart.Create().Size(800, 463).ThemeMode(mode).Legend(false);\n    if (variant is \u0022positive-log\u0022 or \u0022negative-log\u0022) {\n        var negative = variant == \u0022negative-log\u0022;\n        var magnitudes = new[] { 1d, 8, 64 };\n        var values = negative ? magnitudes.AsEnumerable().Reverse().Select(value =\u003E -value) : magnitudes.AsEnumerable();\n        return chart.Title(negative ? \u0022Negative logarithmic domain\u0022 : \u0022Positive logarithmic domain\u0022)\n            .Subtitle(\u0022Base two; the authored sign remains part of the data\u0022)\n            .AddLine(negative ? \u0022Loss\u0022 : \u0022Capacity\u0022, values.Select((value, index) =\u003E new ChartPoint(index \u002B 1, value)))\n            .YAxis(axis =\u003E axis.LogarithmicScale(2, negative ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive)\n                .Bounds(negative ? -64 : 1, negative ? -1 : 64));\n    }\n    if (variant is not (\u0022ordinal\u0022 or \u0022calendar-month\u0022)) throw new ArgumentOutOfRangeException(nameof(variant));\n    return chart.Title(variant == \u0022ordinal\u0022 ? \u0022Ordinal observations\u0022 : \u0022Calendar-month bands\u0022)\n        .Subtitle(variant == \u0022ordinal\u0022 ? \u0022January and March are adjacent supplied observations\u0022 : \u0022An empty February band remains visible\u0022)\n        .AddBar(\u0022Orders\u0022, new[] {\n            new ChartPoint(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), 18),\n            new ChartPoint(new DateTime(2026, 3, 30, 0, 0, 0, DateTimeKind.Utc), 27)\n        })\n        .XAxis(axis =\u003E axis.TimeScale(TimeZoneInfo.Utc).TimeSpacing(variant == \u0022ordinal\u0022\n            ? ChartTimeSpacing.Ordinal : ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month))));\n}"
+        "views": "// Uses post-3.0.1 logarithmic/time-spacing APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var variant in new[] { \u0022positive-log\u0022, \u0022negative-log\u0022, \u0022ordinal\u0022, \u0022calendar-month\u0022 }) {\n    var chart = CreateChart(variant, mode);\n    chart.Save(\u0022axis-\u0022 \u002B variant \u002B \u0022.svg\u0022);\n    chart.Save(\u0022axis-\u0022 \u002B variant \u002B \u0022.png\u0022);\n}",
+        "helpers": "static Chart CreateChart(string variant, ThemeMode mode) {\n    var chart = new Chart().Size(800, 463).ThemeMode(mode).Legend(false);\n    if (variant is \u0022positive-log\u0022 or \u0022negative-log\u0022) {\n        var negative = variant == \u0022negative-log\u0022;\n        var magnitudes = new[] { 1d, 8, 64 };\n        var values = negative ? magnitudes.AsEnumerable().Reverse().Select(value =\u003E -value) : magnitudes.AsEnumerable();\n        return chart.Title(negative ? \u0022Negative logarithmic domain\u0022 : \u0022Positive logarithmic domain\u0022)\n            .Subtitle(\u0022Base two; the authored sign remains part of the data\u0022)\n            .Line(negative ? \u0022Loss\u0022 : \u0022Capacity\u0022, values.Select((value, index) =\u003E new ChartPoint(index \u002B 1, value)))\n            .YAxis(axis =\u003E axis.LogarithmicScale(2, negative ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive)\n                .Bounds(negative ? -64 : 1, negative ? -1 : 64));\n    }\n    if (variant is not (\u0022ordinal\u0022 or \u0022calendar-month\u0022)) throw new ArgumentOutOfRangeException(nameof(variant));\n    return chart.Title(variant == \u0022ordinal\u0022 ? \u0022Ordinal observations\u0022 : \u0022Calendar-month bands\u0022)\n        .Subtitle(variant == \u0022ordinal\u0022 ? \u0022January and March are adjacent supplied observations\u0022 : \u0022An empty February band remains visible\u0022)\n        .Bar(\u0022Orders\u0022, new[] {\n            new ChartPoint(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), 18),\n            new ChartPoint(new DateTime(2026, 3, 30, 0, 0, 0, DateTimeKind.Utc), 27)\n        })\n        .XAxis(axis =\u003E axis.TimeScale(TimeZoneInfo.Utc).TimeSpacing(variant == \u0022ordinal\u0022\n            ? ChartTimeSpacing.Ordinal : ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month))));\n}"
       },
-      "program": "// Uses post-3.0.1 logarithmic/time-spacing APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var variant in new[] { \u0022positive-log\u0022, \u0022negative-log\u0022, \u0022ordinal\u0022, \u0022calendar-month\u0022 }) {\n    var chart = CreateChart(variant, mode);\n    chart.SaveSvg(\u0022axis-\u0022 \u002B variant \u002B \u0022.svg\u0022);\n    chart.SavePng(\u0022axis-\u0022 \u002B variant \u002B \u0022.png\u0022);\n}\n\nstatic Chart CreateChart(string variant, ThemeMode mode) {\n    var chart = Chart.Create().Size(800, 463).ThemeMode(mode).Legend(false);\n    if (variant is \u0022positive-log\u0022 or \u0022negative-log\u0022) {\n        var negative = variant == \u0022negative-log\u0022;\n        var magnitudes = new[] { 1d, 8, 64 };\n        var values = negative ? magnitudes.AsEnumerable().Reverse().Select(value =\u003E -value) : magnitudes.AsEnumerable();\n        return chart.Title(negative ? \u0022Negative logarithmic domain\u0022 : \u0022Positive logarithmic domain\u0022)\n            .Subtitle(\u0022Base two; the authored sign remains part of the data\u0022)\n            .AddLine(negative ? \u0022Loss\u0022 : \u0022Capacity\u0022, values.Select((value, index) =\u003E new ChartPoint(index \u002B 1, value)))\n            .YAxis(axis =\u003E axis.LogarithmicScale(2, negative ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive)\n                .Bounds(negative ? -64 : 1, negative ? -1 : 64));\n    }\n    if (variant is not (\u0022ordinal\u0022 or \u0022calendar-month\u0022)) throw new ArgumentOutOfRangeException(nameof(variant));\n    return chart.Title(variant == \u0022ordinal\u0022 ? \u0022Ordinal observations\u0022 : \u0022Calendar-month bands\u0022)\n        .Subtitle(variant == \u0022ordinal\u0022 ? \u0022January and March are adjacent supplied observations\u0022 : \u0022An empty February band remains visible\u0022)\n        .AddBar(\u0022Orders\u0022, new[] {\n            new ChartPoint(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), 18),\n            new ChartPoint(new DateTime(2026, 3, 30, 0, 0, 0, DateTimeKind.Utc), 27)\n        })\n        .XAxis(axis =\u003E axis.TimeScale(TimeZoneInfo.Utc).TimeSpacing(variant == \u0022ordinal\u0022\n            ? ChartTimeSpacing.Ordinal : ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month))));\n}\n",
+      "program": "// Uses post-3.0.1 logarithmic/time-spacing APIs. Build current source or use a later package containing them.\n// Exact documentation typography uses Carlito regular/bold installed or registered on the host; other hosts retain normal font fallback.\nusing System;\nusing System.IO;\nusing System.Linq;\nusing ChartForgeX;\nusing ChartForgeX.Core;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\n\nvar mode = args.Contains(\u0022--dark\u0022)\n    ? ThemeMode.Dark : ThemeMode.Light;\n\nforeach (var variant in new[] { \u0022positive-log\u0022, \u0022negative-log\u0022, \u0022ordinal\u0022, \u0022calendar-month\u0022 }) {\n    var chart = CreateChart(variant, mode);\n    chart.Save(\u0022axis-\u0022 \u002B variant \u002B \u0022.svg\u0022);\n    chart.Save(\u0022axis-\u0022 \u002B variant \u002B \u0022.png\u0022);\n}\n\nstatic Chart CreateChart(string variant, ThemeMode mode) {\n    var chart = new Chart().Size(800, 463).ThemeMode(mode).Legend(false);\n    if (variant is \u0022positive-log\u0022 or \u0022negative-log\u0022) {\n        var negative = variant == \u0022negative-log\u0022;\n        var magnitudes = new[] { 1d, 8, 64 };\n        var values = negative ? magnitudes.AsEnumerable().Reverse().Select(value =\u003E -value) : magnitudes.AsEnumerable();\n        return chart.Title(negative ? \u0022Negative logarithmic domain\u0022 : \u0022Positive logarithmic domain\u0022)\n            .Subtitle(\u0022Base two; the authored sign remains part of the data\u0022)\n            .Line(negative ? \u0022Loss\u0022 : \u0022Capacity\u0022, values.Select((value, index) =\u003E new ChartPoint(index \u002B 1, value)))\n            .YAxis(axis =\u003E axis.LogarithmicScale(2, negative ? ChartLogarithmicDomain.Negative : ChartLogarithmicDomain.Positive)\n                .Bounds(negative ? -64 : 1, negative ? -1 : 64));\n    }\n    if (variant is not (\u0022ordinal\u0022 or \u0022calendar-month\u0022)) throw new ArgumentOutOfRangeException(nameof(variant));\n    return chart.Title(variant == \u0022ordinal\u0022 ? \u0022Ordinal observations\u0022 : \u0022Calendar-month bands\u0022)\n        .Subtitle(variant == \u0022ordinal\u0022 ? \u0022January and March are adjacent supplied observations\u0022 : \u0022An empty February band remains visible\u0022)\n        .Bar(\u0022Orders\u0022, new[] {\n            new ChartPoint(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), 18),\n            new ChartPoint(new DateTime(2026, 3, 30, 0, 0, 0, DateTimeKind.Utc), 27)\n        })\n        .XAxis(axis =\u003E axis.TimeScale(TimeZoneInfo.Utc).TimeSpacing(variant == \u0022ordinal\u0022\n            ? ChartTimeSpacing.Ordinal : ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month))));\n}\n",
       "source": "/site/examples/native-axis.csharp.txt"
     }
   },
@@ -310,7 +310,7 @@
     "ext": "svg",
     "w": 560,
     "h": 300,
-    "kb": 159.7,
+    "kb": 161.6,
     "total": 65
   },
   "generatedBy": "Website/tools/SiteVisuals",
@@ -319,9 +319,9 @@
       "agentflow": {
         "base": "/site/atlas/agentflow",
         "ext": "svg",
-        "w": 700,
-        "h": 357,
-        "kb": 21.9,
+        "w": 880,
+        "h": 383,
+        "kb": 20.6,
         "source": "---\ntitle: Review workflow\n---\nagentflow-beta LR\nconnector store[\u0022Object store\u0022]\nstore@{ endpoint: \u0022https://example.invalid/data\u0022, protocol: http }\nglobal\n  shared[\u0022Policy guide\u0022]@{ shape: refdoc }\nend\nflow team[\u0022Review team\u0022]\n  brief[\u0022Request\u0022]@{ shape: input }\n  flow worker[\u0022Worker\u0022]\n    read[\u0022Read input\u0022]@{\n      shape: tool\n      connectorRef: store.read\n      policy:\n        retries: 2\n        enabled: true\n        tags: [safe, deterministic]\n        constructor: ignored\n      instruction: \u0022Display data, never execute it.\u0022\n    }\n    gate[\u0022Ready?\u0022]@{ shape: decision }\n    read edge1@--\u003E gate\n    gate -- no --\u003E read\n    read -.- shared\n  end\n  worker@{ view: collapsed }\n  publish[\u0022Publish\u0022]@{ shape: action }\n  brief --\u003E read\n  gate --x publish\nend\nedge1@{ instruction: \u0022Only after validation\u0022 }",
         "lines": 33,
         "warnings": 0
@@ -331,17 +331,17 @@
         "ext": "svg",
         "w": 714,
         "h": 472,
-        "kb": 26.1,
+        "kb": 25.2,
         "source": "---\ntitle: Report platform\n---\narchitecture-beta\ngroup edge(cloud)[Edge]\ngroup core(cloud)[Platform]\ngroup data(database)[Data] in core\nservice web(internet)[Web] in edge\nservice api(server)[API] in core\nservice renderer(server)[Renderer] in core\nservice sql(database)[SQL] in data\nservice blob(disk)[Cache] in data\nweb:R --\u003E L:api\napi:R --\u003E L:renderer\nrenderer:B --\u003E T:blob\napi:B --\u003E T:sql",
         "lines": 16,
-        "warnings": 2
+        "warnings": 0
       },
       "block": {
         "base": "/site/atlas/block",
         "ext": "svg",
         "w": 741,
         "h": 556,
-        "kb": 6.2,
+        "kb": 6.8,
         "source": "---\ntitle: Render pipeline\n---\nblock-beta\ncolumns 3\ncollect[\u0022Collect\u0022] model[\u0022Typed model\u0022] render[\u0022Render\u0022]\nspace:2 svg[\u0022SVG\u0022]\nspace:2 png[\u0022PNG\u0022]\ncollect --\u003E model\nmodel --\u003E render\nrender --\u003E svg\nrender --\u003E png",
         "lines": 12,
         "warnings": 0
@@ -349,9 +349,9 @@
       "c4": {
         "base": "/site/atlas/c4",
         "ext": "svg",
-        "w": 729,
-        "h": 651,
-        "kb": 27.7,
+        "w": 753,
+        "h": 720,
+        "kb": 28.8,
         "source": "C4Container\ntitle Checkout platform\nPerson(customer, \u0022Customer\u0022, \u0022Places an order\u0022)\nEnterprise_Boundary(company, \u0022Company\u0022) {\n  System_Boundary(shop, \u0022Store\u0022) {\n    Container(web, \u0022Web app\u0022, \u0022Browser\u0022, \u0022Browse products and complete checkout\u0022)\n    Container(api, \u0022Order service\u0022, \u0022.NET\u0022, \u0022Validate orders and coordinate payment\u0022)\n    ContainerDb(db, \u0022Orders\u0022, \u0022SQL\u0022, \u0022Store orders and their fulfilment state\u0022)\n  }\n}\nRel(customer, web, \u0022Places an order\u0022)\nRel(web, api, \u0022Submits checkout\u0022, \u0022HTTPS\u0022)\nRel(api, db, \u0022Stores the order\u0022)",
         "lines": 13,
         "warnings": 1
@@ -359,9 +359,9 @@
       "class": {
         "base": "/site/atlas/class",
         "ext": "svg",
-        "w": 224,
-        "h": 423,
-        "kb": 17.4,
+        "w": 386,
+        "h": 399,
+        "kb": 16.7,
         "source": "---\ntitle: Chart model\n---\nclassDiagram\n  class Chart {\n    \u002Bstring Title\n    \u002BWithSize(width, height)\n    \u002BToSvg() string\n  }\n  class ChartSeries {\n    \u002Bstring Name\n    \u002BChartPoint[] Points\n  }\n  class VisualTheme {\n    \u002BVisualTypography Typography\n  }\n  Chart \u00221\u0022 *-- \u0022many\u0022 ChartSeries : contains\n  Chart --\u003E VisualTheme : uses",
         "lines": 18,
         "warnings": 0
@@ -371,7 +371,7 @@
         "ext": "svg",
         "w": 943,
         "h": 691,
-        "kb": 21.8,
+        "kb": 21.1,
         "source": "cynefin-beta\ntitle Service decisions\ncomplex\n \u0022Discover demand\u0022\ncomplicated\n \u0022Analyze capacity\u0022\nchaotic\n \u0022Contain outage\u0022\nclear\n \u0022Run checklist\u0022\nconfusion\n \u0022Investigate context\u0022\ncomplex --\u003E complicated : \u0022Learn\u0022",
         "lines": 13,
         "warnings": 0
@@ -379,9 +379,9 @@
       "er": {
         "base": "/site/atlas/er",
         "ext": "svg",
-        "w": 425,
-        "h": 585,
-        "kb": 34.8,
+        "w": 388,
+        "h": 633,
+        "kb": 33.4,
         "source": "---\ntitle: Orders schema\n---\nerDiagram\n  CUSTOMER ||--o{ ORDER : places\n  ORDER ||--|{ LINE_ITEM : contains\n  PRODUCT ||--o{ LINE_ITEM : \u0022ordered in\u0022\n  CUSTOMER {\n    string id PK\n    string name\n    string email\n  }\n  ORDER {\n    string id PK\n    string customerId FK\n    date placed\n  }",
         "lines": 17,
         "warnings": 0
@@ -391,7 +391,7 @@
         "ext": "svg",
         "w": 1536,
         "h": 980,
-        "kb": 29.9,
+        "kb": 29,
         "source": "---\ntitle: Shopping cart events\n---\neventmodeling\ntf 01 ui CartUI\ntf 02 cmd AddItem\ntf 03 evt Cart.ItemAdded [[ItemAdded01]]\ntf 04 rmo Cart.CartView -\u003E\u003E 03\nrf 05 pcr InventoryProcessor\ntimeframe 06 event Inventory.Reserved\ndata ItemAdded01 \u0060json\u0060{\n  \u0022sku\u0022: \u0022ABC\u0022,\n  \u0022quantity\u0022: 1\n}",
         "lines": 14,
         "warnings": 0
@@ -399,9 +399,9 @@
       "flowchart": {
         "base": "/site/atlas/flowchart",
         "ext": "svg",
-        "w": 375,
-        "h": 641,
-        "kb": 29.2,
+        "w": 361,
+        "h": 623,
+        "kb": 25.1,
         "source": "---\ntitle: Incident response\n---\nflowchart TD\n  alert([Alert raised]) --\u003E triage{Known issue?}\n  triage --\u003E|yes| runbook[Run the runbook]\n  triage --\u003E|no| owner[Page the\u003Cbr/\u003Eservice owner]\n  runbook --\u003E verify[Verify recovery]\n  owner --\u003E fix[Ship a fix]\n  fix --\u003E verify",
         "lines": 10,
         "warnings": 0
@@ -411,7 +411,7 @@
         "ext": "svg",
         "w": 760,
         "h": 327,
-        "kb": 20.4,
+        "kb": 21.9,
         "source": "gantt\n  title Release train\n  dateFormat YYYY-MM-DD\n  section Engine\n  Layout pass      :done,    l1, 2026-09-01, 12d\n  Label placement  :active,  l2, after l1, 10d\n  section Surfaces\n  PNG parity       :         s1, 2026-09-10, 14d\n  Email preview    :         s2, after s1, 7d\n  section Release\n  Ship 2.0         :milestone, m1, after l2 s2, 0d",
         "lines": 11,
         "warnings": 0
@@ -419,9 +419,9 @@
       "gitgraph": {
         "base": "/site/atlas/gitgraph",
         "ext": "svg",
-        "w": 554,
+        "w": 564,
         "h": 265,
-        "kb": 8.3,
+        "kb": 8.7,
         "source": "---\ntitle: Release 2.0 branch\n---\ngitGraph\n  commit id: \u0022init\u0022\n  branch feature\n  checkout feature\n  commit id: \u0022renderer\u0022\n  commit id: \u0022tests\u0022\n  checkout main\n  commit id: \u0022docs\u0022\n  merge feature id: \u0022merge\u0022 tag: \u0022v2.0\u0022",
         "lines": 12,
         "warnings": 0
@@ -429,9 +429,9 @@
       "ishikawa": {
         "base": "/site/atlas/ishikawa",
         "ext": "svg",
-        "w": 741,
-        "h": 556,
-        "kb": 9.4,
+        "w": 742,
+        "h": 557,
+        "kb": 9.7,
         "source": "---\ntitle: Why the release slipped\n---\nishikawa-beta\nDelayed release\n  People\n    Handoffs\n      Timezone gaps\n  Process\n    Late review\n  Platform\n    Slow build",
         "lines": 12,
         "warnings": 0
@@ -441,7 +441,7 @@
         "ext": "svg",
         "w": 760,
         "h": 570,
-        "kb": 9.8,
+        "kb": 10.3,
         "source": "journey\ntitle Support journey\nsection Contact\nOpen ticket: 2: Customer, Agent\nsection Resolve\nDiagnose: 4: Agent\nsection Contact\nConfirm recovery: 5: Customer, Agent",
         "lines": 8,
         "warnings": 0
@@ -451,7 +451,7 @@
         "ext": "svg",
         "w": 771,
         "h": 570,
-        "kb": 14.3,
+        "kb": 14.5,
         "source": "---\ntitle: Playground launch\n---\nkanban\n  todo[To do]\n    docs[Write playground docs]\n    share[Share links]\n  doing[In progress]\n    engine[WebAssembly engine]@{ priority: \u0022High\u0022 }\n  done[Done]\n    site[chartforgex.com]",
         "lines": 11,
         "warnings": 0
@@ -461,7 +461,7 @@
         "ext": "svg",
         "w": 1008,
         "h": 546,
-        "kb": 58.6,
+        "kb": 53.5,
         "source": "---\ntitle: What ChartForgeX covers\n---\nmindmap\n  root((ChartForgeX))\n    Outputs\n      SVG\n      PNG\n      HTML\n    Authoring\n      Fluent C#\n      Markdown fences\n      Mermaid\n    Hosts\n      Reports\n      Email\n      Dashboards",
         "lines": 17,
         "warnings": 0
@@ -471,7 +471,7 @@
         "ext": "svg",
         "w": 740,
         "h": 555,
-        "kb": 7.7,
+        "kb": 8.2,
         "source": "---\ntitle: TCP header\n---\npacket-beta\n0-15: \u0022Source Port\u0022\n16-31: \u0022Destination Port\u0022\n32-63: \u0022Sequence Number\u0022\n\u002B32: \u0022Acknowledgment Number\u0022",
         "lines": 8,
         "warnings": 0
@@ -481,7 +481,7 @@
         "ext": "svg",
         "w": 728,
         "h": 546,
-        "kb": 13.7,
+        "kb": 14.9,
         "source": "pie showData\n  title Sign-ins by method\n  \u0022Passkey\u0022 : 8900\n  \u0022Authenticator app\u0022 : 6200\n  \u0022SMS code\u0022 : 1300\n  \u0022Password only\u0022 : 1500",
         "lines": 6,
         "warnings": 0
@@ -491,7 +491,7 @@
         "ext": "svg",
         "w": 743,
         "h": 557,
-        "kb": 17.5,
+        "kb": 19.6,
         "source": "quadrantChart\n  title Feature priorities\n  x-axis Low effort --\u003E High effort\n  y-axis Low impact --\u003E High impact\n  quadrant-1 Plan carefully\n  quadrant-2 Do now\n  quadrant-3 Maybe later\n  quadrant-4 Avoid\n  Dark theme: [0.25, 0.85]\n  PNG export: [0.7, 0.8]\n  Tooltips: [0.35, 0.4]\n  Custom fonts: [0.8, 0.3]",
         "lines": 12,
         "warnings": 0
@@ -501,7 +501,7 @@
         "ext": "svg",
         "w": 691,
         "h": 518,
-        "kb": 17.9,
+        "kb": 19,
         "source": "radar-beta\n  title Security posture\n  axis mail[\u0022Mail auth\u0022], dnssec[\u0022DNSSEC\u0022], tls[\u0022TLS\u0022], ct[\u0022CT\u0022], policy[\u0022Policy\u0022]\n  curve current[\u0022Current\u0022]{91, 72, 88, 95, 79}\n  curve target[\u0022Target\u0022]{95, 90, 95, 95, 90}\n  min 0\n  max 100",
         "lines": 7,
         "warnings": 0
@@ -511,7 +511,7 @@
         "ext": "svg",
         "w": 848,
         "h": 636,
-        "kb": 18.7,
+        "kb": 19.1,
         "source": "railroad-beta\ntitle \u0022Expression grammar\u0022\nexpression = sequence(nonterminal(\u0022term\u0022), zeroOrMore(sequence(choice(terminal(\u0022\u002B\u0022), terminal(\u0022-\u0022)), nonterminal(\u0022term\u0022)))) ;\nterm = sequence(optional(terminal(\u0022-\u0022)), oneOrMore(nonterminal(\u0022digit\u0022))) ;\ndigit = choice(terminal(\u00220\u0022), terminal(\u00221\u0022), special(\u0022another decimal digit\u0022)) ;",
         "lines": 5,
         "warnings": 0
@@ -519,9 +519,9 @@
       "requirement": {
         "base": "/site/atlas/requirement",
         "ext": "svg",
-        "w": 541,
-        "h": 406,
-        "kb": 28.3,
+        "w": 697,
+        "h": 416,
+        "kb": 27.9,
         "source": "---\ntitle: Sign-in requirements\n---\nrequirementDiagram\ndirection LR\nfunctionalRequirement mfa_req {\n  id: \u0022SEC-1\u0022\n  text: Every account signs in with a strong method.\n  risk: High\n  verifymethod: Test\n}\nperformanceRequirement report_req {\n  id: \u0022OPS-4\u0022\n  text: The weekly report renders in under a second.\n  risk: Low\n  verifymethod: Analysis\n}\nelement auth_service {\n  type: service\n  docref: \u0022Identity provider\u0022\n}\nelement report_job {\n  type: job\n  docref: \u0022ChartForgeX report\u0022\n}\nauth_service - satisfies -\u003E mfa_req\nreport_job - verifies -\u003E mfa_req\nreport_job - satisfies -\u003E report_req",
         "lines": 28,
         "warnings": 0
@@ -531,7 +531,7 @@
         "ext": "svg",
         "w": 745,
         "h": 559,
-        "kb": 17.5,
+        "kb": 18.2,
         "source": "---\ntitle: Sign-ins by network and method\n---\nsankey-beta\nOffice network,Passkey,5200\nOffice network,Authenticator app,3100\nRemote,Passkey,3700\nRemote,Authenticator app,3100\nRemote,SMS code,1300\nRemote,Password only,1500",
         "lines": 10,
         "warnings": 0
@@ -541,7 +541,7 @@
         "ext": "svg",
         "w": 952,
         "h": 923,
-        "kb": 21,
+        "kb": 22.1,
         "source": "---\ntitle: Dashboard sign-in\n---\nsequenceDiagram\n  autonumber\n  actor User\n  participant App\n  participant IdP as Identity provider\n  participant API\n  User-\u003E\u003EApp: Open dashboard\n  App-\u003E\u003EIdP: Authorization request\n  IdP--\u003E\u003EApp: ID token \u002B access token\n  App-\u003E\u003EAPI: GET /reports (Bearer token)\n  alt token valid\n    API--\u003E\u003EApp: 200 report data\n  else token expired\n    API--\u003E\u003EApp: 401 Unauthorized\n  end\n  Note over App,API: Tokens refresh silently before expiry\n  App--\u003E\u003EUser: Render charts",
         "lines": 20,
         "warnings": 0
@@ -549,9 +549,9 @@
       "state": {
         "base": "/site/atlas/state",
         "ext": "svg",
-        "w": 1368,
-        "h": 430,
-        "kb": 23.8,
+        "w": 1166,
+        "h": 440,
+        "kb": 22.4,
         "source": "---\ntitle: Document review\n---\nstateDiagram-v2\ndirection LR\nclassDef marked fill:#fef9c3,stroke:#92400e,color:#78350f\nReady --\u003E Review:::marked: submit\nclass Ready marked\nstyle Review fill:#dbeafe,color:#1e3a8a\nstate Processing {\n  direction TB\n  InnerReady --\u003E InnerDone: finish\n}\nReview --\u003E Processing: accept\nProcessing --\u003E Done: complete",
         "lines": 15,
         "warnings": 0
@@ -561,7 +561,7 @@
         "ext": "svg",
         "w": 1243,
         "h": 632,
-        "kb": 22.7,
+        "kb": 20.4,
         "source": "---\ntitle: Pull request flow\n---\nswimlane-beta LR\nsubgraph Author\n A[Write source] --\u003E B[Open pull request]\nend\nsubgraph Build\n C{Checks pass?} --\u003E D[Render report]\nend\nsubgraph Reader\n E[Read in email]\nend\nB --\u003E C\nD --\u003E E",
         "lines": 15,
         "warnings": 0
@@ -571,7 +571,7 @@
         "ext": "svg",
         "w": 758,
         "h": 569,
-        "kb": 9.4,
+        "kb": 10.1,
         "source": "timeline\ntitle Delivery history\nsection Discovery\nBefore launch: Interview users\n : Review findings\nsection Delivery\nLaunch: Ship product\u003Cbr\u003Eand docs : Invite users\nsection Discovery\nAfter launch: Learn and improve",
         "lines": 9,
         "warnings": 0
@@ -581,7 +581,7 @@
         "ext": "svg",
         "w": 760,
         "h": 570,
-        "kb": 13.3,
+        "kb": 13.7,
         "source": "---\ntitle: Device inventory\n---\ntreemap-beta\n\u0022Infrastructure\u0022\n    \u0022Identity\u0022: 42\n    \u0022Messaging\u0022: 18\n    \u0022Endpoints\u0022\n        \u0022Windows\u0022: 24\n        \u0022macOS\u0022: 9\n        \u0022Linux\u0022: 6",
         "lines": 11,
         "warnings": 0
@@ -591,7 +591,7 @@
         "ext": "svg",
         "w": 352,
         "h": 264,
-        "kb": 7.1,
+        "kb": 7.3,
         "source": "---\ntitle: Repository layout\n---\ntreeView-beta\n    \u0022src\u0022\n        \u0022ChartForgeX\u0022\n            \u0022VisualBlocks\u0022\n        \u0022ChartForgeX.Mermaid\u0022\n            \u0022MermaidParser.cs\u0022\n            \u0022MermaidTreeViewParser.cs\u0022\n    \u0022README.md\u0022",
         "lines": 11,
         "warnings": 0
@@ -601,7 +601,7 @@
         "ext": "svg",
         "w": 960,
         "h": 426,
-        "kb": 18.3,
+        "kb": 17.3,
         "source": "---\ntitle: Online store\n---\nusecase-beta\ndirection LR\nactor Customer\nsystemBoundary Store[Online store]\n Browse(\u0022Browse products\u0022)\n Pay(\u0022Pay for order\u0022)\n Authenticate(\u0022Authenticate\u0022)\nend\nCustomer --\u003E Browse\nBrowse ..\u003E : include Authenticate\nPay --|\u003E Browse",
         "lines": 14,
         "warnings": 0
@@ -619,9 +619,9 @@
       "wardley": {
         "base": "/site/atlas/wardley",
         "ext": "svg",
-        "w": 723,
-        "h": 542,
-        "kb": 14.6,
+        "w": 724,
+        "h": 543,
+        "kb": 15.2,
         "source": "wardley-beta\ntitle Platform map\nsize [900, 600]\nevolution Genesis -\u003E Custom Built -\u003E Product -\u003E Commodity\nanchor User [0.95, 0.05]\ncomponent Portal [0.80, 0.35] inertia\ncomponent API [0.70, 0.45] (build)\ncomponent Identity [0.55, 0.65] label [-12, 18]\nUser -\u003E Portal\nPortal \u002B\u0027uses\u0027\u003E API\nAPI -.-\u003E Identity;optional\nevolve API 0.75\nnote \u0022Operational pressure\u0022 [0.35, 0.75]\nannotations [0.12, 0.88]\nannotation 1, [0.60, 0.50] \u0022Improve automation\u0022\naccelerator Faster [0.42, 0.62]\ndeaccelerator Risk [0.48, 0.68]\npipeline API {\n  component Build [0.30]\n  component Buy [0.55]\n  component Commodity [0.80]\n}",
         "lines": 22,
         "warnings": 0
@@ -631,7 +631,7 @@
         "ext": "svg",
         "w": 744,
         "h": 558,
-        "kb": 22.4,
+        "kb": 22.9,
         "source": "xychart-beta\n  title \u0022Tickets closed per sprint\u0022\n  x-axis [S1, S2, S3, S4, S5, S6, S7, S8]\n  y-axis \u0022Tickets\u0022 0 --\u003E 120\n  bar [48, 61, 57, 72, 80, 77, 94, 103]\n  line [48, 61, 57, 72, 80, 77, 94, 103]",
         "lines": 6,
         "warnings": 0
@@ -640,8 +640,8 @@
         "base": "/site/atlas/zenuml",
         "ext": "svg",
         "w": 920,
-        "h": 1374,
-        "kb": 33.2,
+        "h": 1375,
+        "kb": 37.1,
         "source": "zenuml\ntitle Checkout occurrences\ngroup \u0022Application\u0022 {\n  @Actor User\n  @Control Service\n}\n@Database Store\n@Queue Bus\n@Starter(User)\n// Accept the request\nService.checkout(order) {\n  if (valid \u0026\u0026 !cancelled) {\n    String receipt = new Receipt(order) {\n      Store.save(order)\n      return saved\n    }\n  } else {\n    return declined\n  }\n  loop (retries \u003C 3) {\n    Store.retry(order)\n  }\n  par {\n    Bus: ready(order)\n  }\n  critical (commitLock) {\n    Store.commit()\n  }\n  opt (notify) {\n    Bus: notify(order)\n  }\n  try {\n    Store.flush()\n  } catch (StorageError error) {\n    Store.recover(error)\n  } finally {\n    Store.close()\n  }\n  return accepted\n}\nService --\u003E User: confirmed",
         "lines": 41,
         "warnings": 0
@@ -654,9 +654,9 @@
       "api": {
         "base": "/site/nav/api",
         "ext": "svg",
-        "w": 482,
-        "h": 161,
-        "kb": 11.1
+        "w": 167,
+        "h": 307,
+        "kb": 10.1
       },
       "docs": {
         "base": "/site/docs/topology",
@@ -670,35 +670,35 @@
         "ext": "svg",
         "w": 792,
         "h": 243,
-        "kb": 56.3
+        "kb": 54.9
       },
       "examples": {
         "base": "/site/nav/examples",
         "ext": "svg",
         "w": 240,
         "h": 150,
-        "kb": 18.1
+        "kb": 18.5
       },
       "gallery": {
         "base": "/site/nav/gallery",
         "ext": "svg",
         "w": 240,
         "h": 150,
-        "kb": 30.9
+        "kb": 32.7
       },
       "mermaid": {
         "base": "/site/nav/mermaid",
         "ext": "svg",
-        "w": 566,
-        "h": 264,
-        "kb": 15.4
+        "w": 542,
+        "h": 258,
+        "kb": 13.4
       },
       "playground": {
         "base": "/site/nav/playground",
         "ext": "svg",
         "w": 820,
         "h": 460,
-        "kb": 10.5
+        "kb": 11.4
       },
       "powershell": {
         "base": "/site/nav/powershell",
@@ -714,6 +714,6 @@
     "ext": "svg",
     "w": 560,
     "h": 300,
-    "kb": 134.7
+    "kb": 135
   }
 }

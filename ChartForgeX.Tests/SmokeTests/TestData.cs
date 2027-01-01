@@ -14,7 +14,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static Chart SampleChart() {
-        return Chart.Create()
+        return new Chart()
             .Title("A < B & C")
             .Subtitle("No JS, no CDN")
             .XAxis(x => x.Title("Run"))
@@ -22,8 +22,8 @@ internal static partial class SmokeTests {
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
             .Size(640, 360)
             .XLabels("Mon", "Tue", "Wed")
-            .AddSmoothArea("Passed", Points(100, 180, 260))
-            .AddSmoothLine("Failed", Points(20, 14, 9), ChartColor.FromRgb(248, 113, 113));
+            .SmoothArea("Passed", Points(100, 180, 260))
+            .SmoothLine("Failed", Points(20, 14, 9), ChartColor.FromRgb(248, 113, 113));
     }
 
     private static IEnumerable<ChartPoint> Points(params double[] y) {

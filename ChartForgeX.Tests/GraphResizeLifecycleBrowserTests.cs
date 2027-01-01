@@ -164,12 +164,12 @@ public sealed class GraphResizeLifecycleBrowserTests {
     }
 
     private static string Page(HtmlGraphRenderBackend backend) {
-        var graph = GraphScene.Create("resize-lifecycle", "Services")
-            .AddNode("a", "Source", node => { node.Fixed = true; node.X = 200; node.Y = 170; node.Size = 24; })
-            .AddNode("b", "Singleton destination", node => { node.Fixed = true; node.X = 500; node.Y = 170; node.Size = 24; })
-            .AddEdge("connection", "a", "b");
+        var graph = new GraphScene("resize-lifecycle", "Services")
+            .Node("a", "Source", node => { node.Fixed = true; node.X = 200; node.Y = 170; node.Size = 24; })
+            .Node("b", "Singleton destination", node => { node.Fixed = true; node.X = 500; node.Y = 170; node.Size = 24; })
+            .Edge("connection", "a", "b");
         graph.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Selection | GraphSceneFeatures.Search;
-        return graph.ToGraphExplorerHtmlPage(options => {
+        return graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Light; options.PersistThemePreference = false;
         });
     }

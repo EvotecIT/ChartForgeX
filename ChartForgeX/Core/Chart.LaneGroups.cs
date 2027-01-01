@@ -15,7 +15,7 @@ public sealed partial class Chart {
     /// <param name="parentId">The enclosing group's ID, which must already be registered, or null for a top-level group.</param>
     /// <param name="collapsed">Whether the interactive HTML adapter starts with the group collapsed. Static output lists every lane.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddLaneGroup(string id, string label, string? parentId = null, bool collapsed = false) {
+    public Chart LaneGroup(string id, string label, string? parentId = null, bool collapsed = false) {
         var group = new ChartLaneGroup(id, label, parentId, collapsed);
         var groups = Options.StateTimeline.Groups;
         if (groups.Any(existing => string.Equals(existing.Id, id, StringComparison.Ordinal)))

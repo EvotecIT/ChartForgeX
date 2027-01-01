@@ -12,20 +12,20 @@ public sealed class AggregateSemanticExtentTests {
     [InlineData(ChartSeriesKind.BoxPlot, 1)]
     public void RawAggregatesDescribeTheirRenderedExtentsAndRetainTypedSourceFacts(ChartSeriesKind kind, int extents) {
         var observations = Enumerable.Range(0, 4096).Select(index => new ChartPoint(index % 10 + .5, index % 7 - 3)).ToArray();
-        var chart = Chart.Create().Axes(false).ShowGrid(false);
+        var chart = new Chart().Axes(false).ShowGrid(false);
         switch (kind) {
             case ChartSeriesKind.Bar:
-                chart.AddHistogram("Measurements", observations,
+                chart.Histogram("Measurements", observations,
                     ChartHistogramBinLayout.FromBoundaries(Enumerable.Range(0, 11).Select(value => (double)value)), ChartHistogramAggregation.Sum);
                 Assert.Equal(observations, chart.Series[0].HistogramSourcePoints);
                 Assert.Equal(Enumerable.Range(0, observations.Length), chart.Series[0].HistogramBins.SelectMany(bin => bin.SourceIndices).OrderBy(index => index));
                 break;
             case ChartSeriesKind.TrendLine:
-                chart.AddTrendLine("Regression", observations);
+                chart.TrendLine("Regression", observations);
                 Assert.Equal(observations, chart.Series[0].TrendLineSourcePoints);
                 break;
             case ChartSeriesKind.BoxPlot:
-                chart.AddBoxPlot("Distribution", 1, observations.Select(point => point.Y));
+                chart.BoxPlot("Distribution", 1, observations.Select(point => point.Y));
                 Assert.Equal(observations.Select(point => point.Y), chart.Series[0].BoxPlotSourceSamples);
                 break;
         }

@@ -81,7 +81,7 @@ public sealed class TileMapLabelFittingTests : IDisposable {
     public void GeneratedThumbnailAxesRetainReadableTypeAcrossCrowdedFamilies(string family) {
         IVisualRenderable model = family switch {
             "cartesian" => V2Examples.Create("cartesian", "wide"),
-            "chart-grid" => ChartGrid.Create().Add(Chart.Create().AddLine("Requests", new[] { new ChartPoint(1, 5), new ChartPoint(2, 10) })),
+            "chart-grid" => new ChartGrid().Add(new Chart().Line("Requests", new[] { new ChartPoint(1, 5), new ChartPoint(2, 10) })),
             "histogram" => V2GalleryModels.CreateHistogram("wide"),
             _ => V2GalleryModels.Create(Enum.Parse<ChartSeriesKind>(family, true), "wide", ThemeMode.Light)
         };
@@ -109,7 +109,7 @@ public sealed class TileMapLabelFittingTests : IDisposable {
         var longCode = new string('W', 256);
         var definition = new ChartTileMapDefinition("identities", "Identities", new[] {
             new ChartTileMapRegion(longCode, "Long name", 0, 0), new ChartTileMapRegion("OK", "Other name", 1, 0) });
-        var chart = Chart.Create().AddTileMap("Samples", definition, new[] { new ChartRegionMapItem(longCode, 0) })
+        var chart = new Chart().TileMap("Samples", definition, new[] { new ChartRegionMapItem(longCode, 0) })
             .Map(map => map.ColorDimension(options => options.ShowLegend = false)).Map(m => m.ShowSurface(false));
         var scene = Compile(chart, 120, 70);
         Assert.DoesNotContain(scene.Nodes.OfType<VisualSceneText>(), text => text.Id == "series-0-point-0-label");
@@ -133,7 +133,7 @@ public sealed class TileMapLabelFittingTests : IDisposable {
 
     [Fact]
     public void AuthoredSmallTypeAndExplicitInkArePreservedWithoutChangingSharedTickStyle() {
-        var chart = Chart.Create().AddTileMap("Samples", new ChartTileMapDefinition("small", "Small", new[] {
+        var chart = new Chart().TileMap("Samples", new ChartTileMapDefinition("small", "Small", new[] {
             new ChartTileMapRegion("OK", "Other name", 0, 0) }), new[] { new ChartRegionMapItem("OK", 10) })
             .Map(map => map.ColorDimension(options => options.ShowLegend = false)).Map(m => m.ShowSurface(false));
         var ink = ChartColor.FromHex("#1234AB");
@@ -150,7 +150,7 @@ public sealed class TileMapLabelFittingTests : IDisposable {
 
     [Fact]
     public void OversizedAuthoredCodesFitWithoutCrossingTheReadableFloorOrChangingTheRequest() {
-        var chart = Chart.Create().AddTileMap("Samples", new ChartTileMapDefinition("large", "Large", new[] {
+        var chart = new Chart().TileMap("Samples", new ChartTileMapDefinition("large", "Large", new[] {
             new ChartTileMapRegion("OK", "Other name", 0, 0) }), new[] { new ChartRegionMapItem("OK", 10) })
             .Map(map => map.ColorDimension(options => options.ShowLegend = false)).Map(m => m.ShowSurface(false));
         chart.Options.TickLabelStyle.FontSize = 40;

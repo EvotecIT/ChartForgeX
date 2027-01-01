@@ -17,7 +17,7 @@ public sealed class BrushBoxPaintBrowserTests {
     [InlineData(true, true)]
     public async Task AFinishedBrushTintsTheChartBehindAVisibleBorder(bool dark, bool forcedColors) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(SeverityBars(dark).ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.Brush | ChartInteractionFeatures.Selection), 900, 560);
+        await using var session = await OpenAsync(SeverityBars(dark).ToInteractiveHtml(options => options.Interaction.Features = ChartInteractionFeatures.Brush | ChartInteractionFeatures.Selection), 900, 560);
         var page = session.Page;
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = dark ? ColorScheme.Dark : ColorScheme.Light, ForcedColors = forcedColors ? ForcedColors.Active : ForcedColors.None });
         await page.Locator(".cfx-stage").HoverAsync();

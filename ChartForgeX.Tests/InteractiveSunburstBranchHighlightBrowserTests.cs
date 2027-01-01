@@ -33,7 +33,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
                 options.SecondaryLabelFormatter = context => context.Item.Id == "engineering-support" ? "Delivery team" : context.Item.Id == "engineering" ? "Delivery" : null;
             });
         }
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             Configure(options);
             if (composed) {
                 options.Tooltip.DelayMilliseconds = 60;
@@ -117,7 +117,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     [InlineData(true)]
     public async Task PendingPointerExitRestoresTheExistingKeyboardReadoutWithoutWaitingForPointerDelay(bool pointerAlreadyOverOtherTarget) {
         if (!Enabled) return;
-        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtmlPage(options => {
+        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtml(options => {
             Configure(options);
             options.Tooltip.DelayMilliseconds = 1000;
         });
@@ -162,7 +162,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     [InlineData("primitive-opacity", false, HtmlChartTooltipAnchor.Pointer)]
     public async Task CurrentHostHiddenPaintStaysUnavailableAfterHighlightAndRecovers(string hidden, bool keyboard, HtmlChartTooltipAnchor anchor) {
         if (!Enabled) return;
-        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtmlPage(options => {
+        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtml(options => {
             Configure(options);
             options.Tooltip.Position.Anchor = anchor;
             if (!keyboard) options.Interaction.Disable(ChartInteractionFeatures.KeyboardNavigation);
@@ -214,9 +214,9 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     public async Task SynchronizedDashboardResolvesLocalBranchesAndMixedFamiliesKeepTheirOwnEmphasis() {
         if (!Enabled) return;
         var first = SunburstBranchHighlightExamples.CreateChart(360);
-        var second = Chart.Create().Size(360, 360).AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Renamed allocation", first.Series[0].HierarchyItems.Reverse()));
+        var second = new Chart().Size(360, 360).Series(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Renamed allocation", first.Series[0].HierarchyItems.Reverse()));
         var line = StatusLines(false);
-        var html = new[] { first, second, line }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { first, second, line }.ToInteractiveHtmlDashboard(options => {
             options.Highlight.Mode = HtmlChartHighlightMode.RootBranch;
             options.Highlight.UnhighlightedBranch.Opacity = 0;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
@@ -251,7 +251,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     public async Task DefaultBranchStylesAndLegendTargetsKeepTheirPresentation(bool graphite) {
         if (!Enabled) return;
         var chart = SunburstBranchHighlightExamples.CreateChart(graphite: graphite).Legend().Sunburst(options => options.ColorDimension.ShowLegend = false);
-        var html = chart.ToInteractiveHtmlPage(options => options.Highlight.Mode = HtmlChartHighlightMode.RootBranch);
+        var html = chart.ToInteractiveHtml(options => options.Highlight.Mode = HtmlChartHighlightMode.RootBranch);
         await using var session = await OpenAsync(html, 850, 650);
         var page = session.Page;
         await page.Locator(Node("platform")).FocusAsync();
@@ -270,7 +270,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
         if (!Enabled) return;
         var chart = SunburstBranchHighlightExamples.CreateChart();
         var html = externalAssets
-            ? chart.ToInteractiveHtmlPage(options => { Configure(options); options.ExternalAssets = new HtmlAssetReferences("https://assets.example.test/"); })
+            ? chart.ToInteractiveHtml(options => { Configure(options); options.ExternalAssets = new HtmlAssetReferences("https://assets.example.test/"); })
             : "<!doctype html><html><head><style>" + HtmlInteractiveChartRenderer.StyleSheet + "</style></head><body>"
                 + chart.ToInteractiveHtmlFragmentWithoutAssets(Configure) + "<script>" + HtmlInteractiveChartRenderer.Script + "</script></body></html>";
         await using var session = await OpenAsync("<!doctype html><html><body></body></html>", 850, 650);
@@ -291,7 +291,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     [BrowserFact]
     public async Task MovingWithinOneNativeSectorRetainsOutlinesAndDoesNotRepublishHover() {
         if (!Enabled) return;
-        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtmlPage(options => {
+        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtml(options => {
             Configure(options);
             options.Interaction.GroupName = "branch-hover";
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.FocusTrail);
@@ -336,7 +336,7 @@ public sealed class InteractiveSunburstBranchHighlightBrowserTests {
     [BrowserFact]
     public async Task DelayedPointerReadoutsDoNotObserveTheirOwnNativePaintProbe() {
         if (!Enabled) return;
-        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtmlPage(options => { Configure(options); options.Tooltip.DelayMilliseconds = 60; });
+        var html = SunburstBranchHighlightExamples.CreateChart().ToInteractiveHtml(options => { Configure(options); options.Tooltip.DelayMilliseconds = 60; });
         await using var session = await OpenAsync(html, 850, 650);
         await session.Page.EvaluateAsync("""
             () => {

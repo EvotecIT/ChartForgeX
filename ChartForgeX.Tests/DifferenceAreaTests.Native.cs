@@ -74,7 +74,7 @@ public sealed partial class DifferenceAreaTests {
     [Fact]
     public void SecondaryLinearScaleAndClippingKeepTheUnclampedCrossing() {
         var chart = Model(new(0, 600, 100), new(1, 100, 500));
-        chart.AddLine("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        chart.Line("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         chart.Series[0].SecondaryAxis().StrokeWidth(1);
         chart.Options.XAxis.Bounds(.2, .8); chart.Options.YAxis.Bounds(0, 3);
         chart.Options.SecondaryYAxis.Bounds(150, 450);
@@ -89,7 +89,7 @@ public sealed partial class DifferenceAreaTests {
         AssertPaint(image, Sample(first, second, .7), Blue, 128);
         Assert.Equal("secondary", Group(prepared, "series-0-point-0")["data-cfx-axis"]);
         var automatic = Model(new(0, 600, 100), new(1, 100, 500)); automatic.Series[0].SecondaryAxis();
-        automatic.AddLine("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        automatic.Line("Primary", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var primary = ChartRange.FromChart(automatic); var secondary = ChartRange.FromSecondaryValueAxis(automatic, primary);
         Assert.True(primary.MaxY < 10); Assert.True(secondary.MaxY >= 600 && secondary.MinY <= 100);
     }

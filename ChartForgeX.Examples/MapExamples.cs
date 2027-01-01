@@ -23,13 +23,13 @@ internal static class MapExamples {
     }
 
     private static Chart CreateCalendarHeatmap() {
-        return Chart.Create()
+        return new Chart()
             .Title("Developer Consistency Calendar")
             .Subtitle("Contribution-style day grid with named SVG regions and native hover titles")
             .Theme(VisualTheme.Graphite())
             .Size(800, 270)
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture))
-            .AddCalendarHeatmap("Commits", CalendarActivity(), ChartColor.FromRgb(34, 197, 94));
+            .CalendarHeatmap("Commits", CalendarActivity(), ChartColor.FromRgb(34, 197, 94));
     }
 
     private static IEnumerable<ChartCalendarHeatmapItem> CalendarActivity() {
@@ -49,7 +49,7 @@ internal static class MapExamples {
 
 
     private static Chart CreateSeaRouteMap() {
-        return Chart.Create()
+        return new Chart()
             .Title("Sea Route Alternatives")
             .Subtitle("Ordered waypoint routes compare Suez Canal and Cape of Good Hope paths")
             .Theme(VisualTheme.Graphite())
@@ -57,11 +57,11 @@ internal static class MapExamples {
             .Legend(false)
             .DataLabels()
             .Map(m => m.Viewport(ChartMapViewport.World()))
-            .AddDottedMap("Ports", new[] {
+            .DottedMap("Ports", new[] {
                 new ChartMapPoint("Rotterdam", 4.4792, 51.9244, ChartColor.FromRgb(37, 99, 235)),
                 new ChartMapPoint("Singapore", 103.8198, 1.3521, ChartColor.FromRgb(14, 165, 233))
             })
-            .AddMapConnector("Via Suez Canal", new[] {
+            .MapConnector("Via Suez Canal", new[] {
                 new ChartMapPoint("Rotterdam", 4.4792, 51.9244),
                 new ChartMapPoint("English Channel", -1.2, 50.0),
                 new ChartMapPoint("Gibraltar", -5.6, 35.9),
@@ -72,7 +72,7 @@ internal static class MapExamples {
                 new ChartMapPoint("Malacca Strait", 98.0, 5.6),
                 new ChartMapPoint("Singapore", 103.8198, 1.3521)
             }, ChartColor.FromRgb(37, 99, 235))
-            .AddMapConnector("Via Cape of Good Hope", new[] {
+            .MapConnector("Via Cape of Good Hope", new[] {
                 new ChartMapPoint("Rotterdam", 4.4792, 51.9244),
                 new ChartMapPoint("English Channel", -1.2, 50.0),
                 new ChartMapPoint("Gibraltar", -5.6, 35.9),
@@ -86,7 +86,7 @@ internal static class MapExamples {
     }
 
     private static ChartGrid CreateMapViewportShowcaseGrid() {
-        var grid = ChartGrid.Create()
+        var grid = new ChartGrid()
             .Title("Map Viewport Showcase")
             .Subtitle("The same dotted map layer can focus on continents, Europe, Poland, or custom longitude/latitude windows")
             .Theme(VisualTheme.Graphite())
@@ -188,7 +188,7 @@ internal static class MapExamples {
     }
 
     private static Chart CreateViewportMap(string title, ChartMapViewport viewport, IEnumerable<ChartMapPoint> points, MapRouteSpec route, int width, int height, string subtitle) {
-        return Chart.Create()
+        return new Chart()
             .Title(title)
             .Subtitle(subtitle)
             .Theme(VisualTheme.Graphite())
@@ -196,12 +196,12 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.Viewport(viewport))
             .DataLabels()
-            .AddDottedMap("Cities", points, ChartColor.FromRgb(37, 99, 235))
-            .AddMapConnectorBetweenPoints(route.Label, route.FromPointLabel, route.ToPointLabel, ChartColor.FromRgb(37, 99, 235));
+            .DottedMap("Cities", points, ChartColor.FromRgb(37, 99, 235))
+            .MapConnectorBetweenPoints(route.Label, route.FromPointLabel, route.ToPointLabel, ChartColor.FromRgb(37, 99, 235));
     }
 
     private static Chart CreateEuropeRevenueDottedMap() {
-        return Chart.Create()
+        return new Chart()
             .Title("Revenue by European Market")
             .Subtitle("Weighted country markers with route overlays for regional revenue")
             .Theme(VisualTheme.Graphite())
@@ -211,26 +211,26 @@ internal static class MapExamples {
             .DataLabels()
             .DataLabelStyle(style => style.FontSize(11.5))
             .FormatValuesBy(value => "$" + value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k")
-            .AddDottedMap("Revenue", new[] {
+            .DottedMap("Revenue", new[] {
                 new ChartMapPoint("United Kingdom", -1.1743, 52.3555, 188, ChartColor.FromRgb(37, 99, 235)),
                 new ChartMapPoint("Poland", 19.1451, 51.9194, 142, ChartColor.FromRgb(220, 38, 38)),
                 new ChartMapPoint("Spain", -3.7038, 40.4168, 96, ChartColor.FromRgb(245, 158, 11)),
                 new ChartMapPoint("Germany", 10.4515, 51.1657, 214, ChartColor.FromRgb(34, 197, 94)),
                 new ChartMapPoint("Norway", 8.4689, 60.4720, 74, ChartColor.FromRgb(14, 165, 233))
             }, ChartColor.FromRgb(37, 99, 235))
-            .AddMapConnectorBetweenPoints("United Kingdom to Poland", "United Kingdom", "Poland", ChartColor.FromRgb(37, 99, 235))
-            .AddMapConnectorBetweenPoints("Spain to Germany", "Spain", "Germany", ChartColor.FromRgb(34, 197, 94));
+            .MapConnectorBetweenPoints("United Kingdom to Poland", "United Kingdom", "Poland", ChartColor.FromRgb(37, 99, 235))
+            .MapConnectorBetweenPoints("Spain to Germany", "Spain", "Germany", ChartColor.FromRgb(34, 197, 94));
     }
 
     private static Chart CreateTileMap() {
-        return Chart.Create()
+        return new Chart()
             .Title("Revenue Tile Map")
             .Subtitle("Catalog-backed tile geography for compact regional comparison")
             .Theme(VisualTheme.Graphite())
             .Size(800, 408)
             .Legend(false)
             .FormatValuesBy(value => "$" + value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k")
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), StateRevenue(), ChartColor.FromRgb(37, 99, 235));
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), StateRevenue(), ChartColor.FromRgb(37, 99, 235));
     }
 
     private static Chart CreateTargetTileMap() {
@@ -245,7 +245,7 @@ internal static class MapExamples {
             .WithLabels("70%", "Target", "130%");
         var states = StateRevenue().Select(item => new ChartRegionMapItem(item.Region, 70 + (item.Value * 7 % 61))).ToArray();
 
-        return Chart.Create()
+        return new Chart()
             .Title("Attainment Against Target")
             .Subtitle("Every step of a seven-colour diverging ramp, on the map and in the legend")
             .Theme(VisualTheme.Graphite())
@@ -253,7 +253,7 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ColorScale(scale))
             .FormatValuesBy(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "%")
-            .AddTileMap("Attainment", ChartTileMapCatalog.Get("us-states"), states);
+            .TileMap("Attainment", ChartTileMapCatalog.Get("us-states"), states);
     }
 
     private static Chart CreateBandedTileMap() {
@@ -262,7 +262,7 @@ internal static class MapExamples {
             new ChartColorBand(100, ChartColor.FromHex("#6F9ECE"), "50–100k"),
             new ChartColorBand(null, ChartColor.FromHex("#1C5CAB"), "100k and above")
         }).WithNoDataColor(ChartColor.FromHex("#E2E4E7"));
-        return Chart.Create()
+        return new Chart()
             .Title("Revenue Bands by State")
             .Subtitle("Fixed exclusive thresholds keep the same bands across reporting periods")
             .Theme(VisualTheme.Graphite())
@@ -270,11 +270,11 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ColorScale(scale).ScaleLegendPosition(ChartMapScaleLegendPosition.Right))
             .FormatValuesBy(value => "$" + value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k")
-            .AddTileMap("Revenue", ChartTileMapCatalog.Get("us-states"), StateRevenue());
+            .TileMap("Revenue", ChartTileMapCatalog.Get("us-states"), StateRevenue());
     }
 
     private static Chart CreateRegionMap() {
-        return Chart.Create()
+        return new Chart()
             .Title("Revenue Region Map")
             .Subtitle("Catalog-backed SVG geometry with named regions")
             .Theme(VisualTheme.Graphite())
@@ -282,7 +282,7 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ShowLabels(false))
             .FormatValuesBy(value => "$" + value.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + "k")
-            .AddRegionMap("Revenue", ChartMapCatalog.Get("us-states"), StateRevenue(), ChartColor.FromRgb(37, 99, 235));
+            .RegionMap("Revenue", ChartMapCatalog.Get("us-states"), StateRevenue(), ChartColor.FromRgb(37, 99, 235));
     }
 
     private static Chart CreateIndustrialBirthsRegionMap() {
@@ -292,7 +292,7 @@ internal static class MapExamples {
             .WithLabels("0", "3.2 median", ">10")
             .WithNoDataColor(ChartColor.FromHex("#E5E7EB"));
 
-        return Chart.Create()
+        return new Chart()
             .Title("Where Industrial Firms Are Being Born")
             .Subtitle("Births per 10,000 residents with a diverging choropleth scale")
             .Theme(VisualTheme.Graphite())
@@ -300,7 +300,7 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ShowLabels(false).ColorScale(colorScale))
             .FormatValuesBy(value => value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))
-            .AddRegionHeatmap("Births", ChartMapCatalog.Get("us-states"), StateIndustrialBirths());
+            .RegionHeatmap("Births", ChartMapCatalog.Get("us-states"), StateIndustrialBirths());
     }
 
     private static IEnumerable<ChartRegionMapItem> StateRevenue() {
@@ -360,7 +360,7 @@ internal static class MapExamples {
         var countries = ChartMapCatalog.Load("eu-nuts0-2021", assets, options => options.MinimumLongitude(-12).MaximumLongitude(42).MinimumLatitude(34).MaximumLatitude(72).IncludeFeaturesIntersectingCoordinateBounds(false));
         var scale = IndustrialBirthsScale();
 
-        return Chart.Create()
+        return new Chart()
             .Title("Where new industrial firms are being born across EU regions")
             .Subtitle("Catalog-loaded EU NUTS3 geometry with per-region heatmap values")
             .Theme(VisualTheme.Graphite())
@@ -371,9 +371,9 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.FromRgba(255, 255, 255, 165)).RegionStrokeWidth(0.75).ScaleLegendPosition(ChartMapScaleLegendPosition.Right))
             .RegionMapCoordinateBounds(-12, 42, 34, 72)
-            .AddMapBaseLayer(countries, ChartColor.FromHex("#E8E8E8"), ChartColor.FromHex("#D3D3D3"), 0.75)
-            .AddRegionHeatmap("Births per 10,000 residents", nuts3, EuNuts3IndustrialBirthsValues(nuts3), scale)
-            .AddMapBoundaryLayer(countries, ChartColor.FromRgba(17, 24, 39, 230), 0.78);
+            .MapBaseLayer(countries, ChartColor.FromHex("#E8E8E8"), ChartColor.FromHex("#D3D3D3"), 0.75)
+            .RegionHeatmap("Births per 10,000 residents", nuts3, EuNuts3IndustrialBirthsValues(nuts3), scale)
+            .MapBoundaryLayer(countries, ChartColor.FromRgba(17, 24, 39, 230), 0.78);
     }
 
     private static Chart CreateNuts3CountryIndustrialBirthsMap(string assets, CatalogCountryMapExample example) {
@@ -383,7 +383,7 @@ internal static class MapExamples {
         });
         var scale = IndustrialBirthsScale();
 
-        return Chart.Create()
+        return new Chart()
             .Title(example.Country + " NUTS3 Industrial Births")
             .Subtitle("Catalog-loaded EU NUTS3 geometry filtered by CNTR_CODE=" + example.CountryCode)
             .Theme(VisualTheme.Graphite())
@@ -394,7 +394,7 @@ internal static class MapExamples {
             .Legend(false)
             .Map(m => m.ShowLabels(false).RegionStrokeColor(ChartColor.FromRgba(255, 255, 255, 170)).RegionStrokeWidth(0.75).ScaleLegendPosition(ChartMapScaleLegendPosition.Right))
             .RegionMapCoordinateBounds(example.MinimumLongitude, example.MaximumLongitude, example.MinimumLatitude, example.MaximumLatitude)
-            .AddRegionHeatmap("Births per 10,000 residents", definition, CatalogCountryValues(definition, example.CountryCode), scale);
+            .RegionHeatmap("Births per 10,000 residents", definition, CatalogCountryValues(definition, example.CountryCode), scale);
     }
 
     private static ChartColorScale IndustrialBirthsScale() {
@@ -452,16 +452,16 @@ internal static class MapExamples {
 
     private static void Save(Chart chart, string output, string name, ChartRasterScale pngOutputScale) {
         chart.Raster(p => p.OutputScale((int)pngOutputScale));
-        chart.SaveSvg(Path.Combine(output, name + ".svg"));
-        chart.SaveHtml(Path.Combine(output, name + ".html"));
-        chart.SavePng(Path.Combine(output, name + ".png"));
+        chart.Save(Path.Combine(output, name + ".svg"));
+        chart.Save(Path.Combine(output, name + ".html"));
+        chart.Save(Path.Combine(output, name + ".png"));
     }
 
     private static void SaveGrid(ChartGrid grid, string output, string name, ChartRasterScale pngOutputScale) {
         grid.RasterScale((int)pngOutputScale);
-        grid.SaveSvg(Path.Combine(output, name + ".svg"));
-        grid.SaveHtml(Path.Combine(output, name + ".html"));
-        grid.SavePng(Path.Combine(output, name + ".png"));
+        grid.Save(Path.Combine(output, name + ".svg"));
+        grid.Save(Path.Combine(output, name + ".html"));
+        grid.Save(Path.Combine(output, name + ".png"));
     }
 
     private readonly struct MapViewportExample {

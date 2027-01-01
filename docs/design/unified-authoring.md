@@ -1,10 +1,8 @@
 # One authoring convention for the Evotec engines
 
-Design, 4 November 2026. This document sets one authoring convention for ChartForgeX, ConsoleMonster, CanopyX and CodeGlyphX. Their main consumers, ImagePlayground, PowerBGInfo, HtmlForgeX, OfficeIMO and TestimoX, use several of them in the same code and the same scripts, so they should read alike. The [ChartForgeX next-major design](next-major-api.md) applies this convention to charts and diagrams; where the two differ, this document wins.
+Design, 4 November 2026. This document sets one authoring convention for ChartForgeX, ConsoleMonster, CanopyX and CodeGlyphX. Their main consumers, ImagePlayground, PowerBGInfo, HtmlForgeX, OfficeIMO and TestimoX, use several of them in the same code and the same scripts, so they should read alike.
 
-It replaces the separate-builder design in `next-major-api.md` and changes ConsoleMonster, CanopyX and CodeGlyphX in their next major or minor versions.
-
-Status, 16 November 2026: the shared generator and vocabulary ship in `PowerForge.Generators` (PSPublishModule 3.0.190 and later), and ConsoleMonster 3.0 is the first engine on them. [What the ConsoleMonster pilot settled](#what-the-consolemonster-pilot-settled) records the rules the pilot had to add or correct; they apply to every engine that follows. ChartForgeX has adopted the shared vocabulary (`ThemeMode`, `Tone`, `Icon`) but not yet the generated fluent methods; CanopyX and CodeGlyphX are not converted yet.
+Status, 31 December 2026: the shared generator and vocabulary ship in `PowerForge.Generators`. ConsoleMonster 3.0 was the first engine on them, and [what its pilot settled](#what-the-consolemonster-pilot-settled) applies to every engine that follows. ChartForgeX 5.0 moved its settings to generated methods, and ChartForgeX 5.8 finishes the convention: children without `Add`, titled factories and one output vocabulary. [What ChartForgeX 5.8 settled](#what-chartforgex-58-settled) records the cases this document had left open. CodeGlyphX is not converted yet.
 
 ## Where the four libraries stand
 
@@ -39,7 +37,7 @@ ConsoleMonster's generator already proves the shape I want: methods named after 
 
 ## Why the model carries the fluent methods
 
-`next-major-api.md` proposed a generated `LineChartBuilder` that edits a transactional copy of `LineChart` and installs it after the lambda succeeds. ConsoleMonster generates the same methods directly on the model. I am choosing ConsoleMonster's shape.
+An earlier ChartForgeX proposal had a generated `LineChartBuilder` that edits a transactional copy of `LineChart` and installs it after the lambda succeeds. ConsoleMonster generates the same methods directly on the model. I am choosing ConsoleMonster's shape.
 
 - **One type to learn.** `chart.Title("x")`, `c.Title("x")` inside the factory lambda and `new LineChart { Title = "x" }` all touch the same type. A builder doubles the public surface and its documentation.
 - **Retained handles stay simple.** `var s = chart.Series[0]; s.Name = "Renamed";` edits the real child. The builder design needed `Edit`, ID reconciliation, builder expiry and candidate copies to keep handles valid. All of that disappears.
@@ -85,7 +83,7 @@ Collisions are build errors with a located diagnostic, not silent skips. This co
 
 | Library | Facade | Examples |
 | --- | --- | --- |
-| ChartForgeX | `Chart`, `Diagram` | `Chart.Line("Orders", c => ...)`, `Chart.Mixed(...)`, `Diagram.Topology("Services", d => ...)` |
+| ChartForgeX | `Chart`, `Diagram`, `Visual`, `Story`, `Graph` | `Chart.Line("Orders", c => ...)`, `Chart.Create("Orders and target", c => ...)`, `Diagram.Topology("Services", d => ...)`, `Visual.Metric("Uptime", m => ...)` |
 | ConsoleMonster | `Ui` | `Ui.Panel("Build", p => ...)`, `Ui.Table(rows, t => ...)`; `Ui.Panel()` stays for an untitled panel |
 | CanopyX | `Canopy` | `Canopy.TreeView("files", "Project files", t => ...)`, `Canopy.Board(...)` |
 | CodeGlyphX | `QR`, `Barcode`, `DataMatrixCode`, `Pdf417Code`, `AztecCode` | `QR.Create("payload", q => q.ModuleSize(8).Foreground("#111827"))` |
@@ -133,9 +131,9 @@ ChartForgeX generates the three types into its core `ChartForgeX` namespace, so 
 
 Today ChartForgeX ships 16 complete theme presets besides Graphite: Report (the classic pre-Graphite look), Executive, Editorial, Dashboard, Product, Minimal, Aurora, Candy, PeopleInfographic, SaasDashboard, RestaurantDashboard, Accessible, Colorblind, Terminal and TransparentOverlay. Each carries its own typography scale, title weight, card radius, shadows and surfaces. In the current gallery about 170 example charts use one of them (118 use Report), and about 144 places set fonts or sizes by hand. ImagePlayground exposes 14 preset names on top. The result is charts that look like they come from different products, and a user can still produce them.
 
-The next major removes that choice:
+A later release removes that choice:
 
-| Today | Next major |
+| Today | Then |
 | --- | --- |
 | Graphite | `Theme.Default`, built from the shared token export, light and dark |
 | Accessible, Colorblind | Palette variants of `Theme.Default`: `Theme.Default.Palette(Palette.Accessible)`; typography and geometry unchanged |
@@ -183,7 +181,7 @@ Rules for every module:
 | Library | Change | Size |
 | --- | --- | --- |
 | ConsoleMonster | Done in 3.0: PowerForge generator with explicit `[Fluent]`; `AddX`/`AddXs` became `X`/`Xs`; `Configure(...)` became declared verbs; `Export` became `Save`/`Render`/`ToX`; `ThemePreference` became `ThemeMode` and `ThemePalette`; `Tone` and `Icon` adopted | The pilot. See below. |
-| ChartForgeX | Everything in [next-major-api.md](next-major-api.md), with the generated methods on the models instead of on builders; remove the theme presets except palette variants | Largest |
+| ChartForgeX | Settings done in 5.0; children without `Add`, titled factories and the output vocabulary done in 5.8. See [what it settled](#what-chartforgex-58-settled). | Largest |
 | CanopyX | Add `[Fluent]` to its models and a `Canopy` facade; `CanopyTone` becomes `Tone`, `CanopyTheme` becomes `ThemeMode`, `string` colours become a colour type; `SaveHtmlPage`/`SaveHtmlBundle` become `Save` with options | Small. It is still 0.x. |
 | CodeGlyphX | Builders become models; `With*` become property methods; adopt `ThemeMode` only if it gains themed output | Medium |
 | ImagePlayground | `New-Cfx*` commands; migrate chart, QR and console commands to the new libraries; keep its own image commands | Large |
@@ -203,21 +201,33 @@ ConsoleMonster went first: 211 generated model types across six assemblies, 64 d
 - **Bool setters take an optional value.** `Visible(bool value = true)` replaces the separate `Visible()` and `Visible(bool)`; callers do not change.
 - **Titled factories only where no other string is the identity.** `Ui.Panel("Build", p => ...)` works; live widgets whose factory already takes a string widget ID keep that signature, because a titled overload would be ambiguous.
 
+## What ChartForgeX 5.8 settled
+
+- **The factory and the child can share a name.** `Chart.Line("CPU", c => ...)` is static and `chart.Line("web-01", points)` is an instance method; the data argument tells them apart, so both keep the noun. A factory fixes the series kind, and `Series(name, points)` inside it adds a series of that kind: `Chart.Line("CPU", c => c.Series("web-01", points))`. On a chart without a fixed kind, `Series(name, points)` throws and names the alternatives, because guessing a kind would draw the wrong chart.
+- **Settings and children can share a name too.** `chart.Sankey(s => s.NodeWidth(18))` configures the family and `chart.Sankey("Flow", nodes, links)` adds one. The arguments never overlap, and one name per family is easier to find than two.
+- **Combinations start from `Chart.Create`.** `Chart.Create("Sales and target", c => c.Bar("Sales", sales).Line("Target", target))` declares no kind. It is also the start for families whose data is not a list of points, such as Gantt, Sankey and maps. A chart without a title is `new Chart()`.
+- **One facade per kind of thing.** `Chart` makes charts and chart grids, `Diagram` diagrams, `Visual` cards, tables, lists, grids and canvases, `Story` animated stories and `Graph` explorer scenes. A model type has no static `Create()` of its own, so there is one way in besides the constructor. Values keep theirs (`ChartSeries.CreateLine(id, ...)`, `StoryReplay.Create(...)`), because they build one immutable or identified thing rather than a document.
+- **Children with many settings take a callback.** `AddNode` had eighteen parameters. `topology.Node("db", "Orders", n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))` sets the same properties by name. The node joins the diagram only after the callback succeeds.
+- **`ToGif` and `ToApng` stay on animated models**, because their options (cadence, scale, loop) have no meaning for other formats. Everything else that is not SVG, HTML or PNG goes through `Render(format)` and `Save`.
+- **`Render(format)` is an instance method.** PowerShell cannot call extension methods, so `$chart.Render('Png').Save('cpu.png')` works from a script without a wrapper.
+- **Files are UTF-8 without a byte order mark**, and saving creates a missing folder, as in CanopyX and HtmlForgeX.
+- **`void` methods on live and parsed state keep their verbs**, as decision 3 allows.
+
 ## Order of work
 
 1. **Clean bases.** Finish the open HtmlForgeX, CanopyX and ConsoleMonster merges, and land the ChartForgeX visual and token work, so that each library starts from a settled default branch and visual baselines that are not moving.
 2. **Generator and vocabulary in PowerForge.** Done: `PowerForge.Generators` (PSPublishModule #1244) ports ConsoleMonster's generator with the attributes, the PFF001-PFF009 diagnostics, the delegate-verb rule, `[FluentCmdlet]` and the shared `ThemeMode`/`Tone`/`Icon` definition.
 3. **ConsoleMonster pilot.** Done for ConsoleMonster 3.0. It proved the generator on a library that already worked this way, before the large ChartForgeX change.
-4. **ChartForgeX 4.0.** Follow the implementation sequence in `next-major-api.md`: Line/Bar vertical slice, then every family, diagrams, Visuals and Stories, then removal of the old surface. The gallery must produce the same images before and after, which is only a useful check because step 1 froze the visuals.
+4. **ChartForgeX.** Done in two breaking releases: 5.0 generated the settings methods, and 5.8 renamed the children and added the facades and one output vocabulary.
 5. **CanopyX and CodeGlyphX.** Apply the generator and vocabulary.
-6. **Consumers, once each.** ConsoleMonster.Graphics, then OfficeIMO, the HtmlForgeX bridges, PowerBGInfo, ImagePlayground with `New-Cfx*`, and TestimoX last through HtmlForgeX. They move straight from the ChartForgeX package each one references today (between 1.8.1 and 3.1.0, depending on the consumer) to the new major of every engine, without stopping at ChartForgeX 3.x.
+6. **Consumers, once each.** ConsoleMonster.Graphics, then OfficeIMO, the HtmlForgeX bridges, PowerBGInfo, ImagePlayground with `New-Cfx*`, and TestimoX last through HtmlForgeX. They move straight from the ChartForgeX package each one references today (between 1.8.1 and 3.1.0, depending on the consumer) to the release of every engine that has the convention, without stopping at ChartForgeX 3.x.
 
-Each library ships one breaking release with a short migration note. There are no compatibility shims or obsolete forwarding methods. PowerShell keeps parameter aliases for one major version because scripts cannot be recompiled.
+Each library ships one breaking release with a short migration note. It does not have to be a new major version: our own products are the main users, so a minor release may break the API when its notes say so at the top, every package of the library moves together and consumers rebuild. There are no compatibility shims or obsolete forwarding methods. PowerShell keeps parameter aliases for one major version because scripts cannot be recompiled.
 
 ## Choices still open
 
 | Choice | Recommendation |
 | --- | --- |
-| ChartForgeX model granularity | Typed models per family group rather than per series kind: `CartesianChart` (Line, Area, Bar, Scatter, Bubble, financial, range and statistical series), `RadialChart`, `HierarchyChart`, `RelationshipChart` (Sankey, Chord, Tree), `ScheduleChart` (Gantt, Timeline, StateTimeline), `MapChart`, `GaugeChart`, `ProportionChart` (Pie, Donut, Funnel, Pyramid). `Chart.Line(...)` returns a `CartesianChart` whose first series is a `LineSeries`, so `Mixed` is just a `CartesianChart` with several series types. That is about eight root models instead of 54, and no irrelevant option bags. |
+| ChartForgeX model granularity (5.8 keeps one `Chart` model; the factories do not depend on this choice) | Typed models per family group rather than per series kind: `CartesianChart` (Line, Area, Bar, Scatter, Bubble, financial, range and statistical series), `RadialChart`, `HierarchyChart`, `RelationshipChart` (Sankey, Chord, Tree), `ScheduleChart` (Gantt, Timeline, StateTimeline), `MapChart`, `GaugeChart`, `ProportionChart` (Pie, Donut, Funnel, Pyramid). `Chart.Line(...)` returns a `CartesianChart` whose first series is a `LineSeries`, so `Mixed` is just a `CartesianChart` with several series types. That is about eight root models instead of 54, and no irrelevant option bags. |
 | ConsoleMonster factory titles | Add titled overloads (`Ui.Panel("Build", ...)`) and keep the parameterless ones, because many ConsoleMonster widgets have no natural title. |
 | CodeGlyphX theme | Leave `Theme` and `ThemeMode` out until it renders anything mode-dependent; this is the one exception to the root-model rule above. |

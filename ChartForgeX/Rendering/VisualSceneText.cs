@@ -16,6 +16,8 @@ internal sealed class VisualSceneTextFace {
     private readonly bool _strictPrimary;
     private readonly TextShaper.CapturedClusters? _capturedClusters;
     private readonly Action<VisualScenePreparedText>? _record;
+    private double _measuredSize;
+    private double _measuredLineHeight;
 
     internal VisualSceneTextFace(FontSpec font, int weight) : this(new TextStyle {
         Font = WithWeight(font, weight), LineHeight = 1
@@ -56,22 +58,50 @@ internal sealed class VisualSceneTextFace {
     internal VisualScenePreparedText Prepare(string text, double size) => PrepareCore(text, size, alreadyDisplayed: false);
     /// <summary>The plain layout owner already applied its display transform once before slicing candidate lines.</summary>
     internal VisualScenePreparedText PrepareDisplayed(string text, double size) => PrepareCore(text, size, alreadyDisplayed: true);
+
+    /// <summary>The metrics of <see cref="Prepare"/> without the glyph and style copies that only painting needs.</summary>
+    internal TextMetrics Measure(string text, double size) {
+        if (_record != null) return Prepare(text, size).Metrics;
+        if (text == null) throw new ArgumentNullException(nameof(text));
+        ChartGuards.Finite(size, nameof(size));
+        if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
+        if (size != _measuredSize) { _measuredLineHeight = LineHeight(SizedStyle(size), size); _measuredSize = size; }
+        var displayed = TextCaseTransformer.Apply(text, _style.TextCase, CultureInfo.InvariantCulture);
+        var lines = 0; var width = 0d;
+        foreach (var slice in TextLineScanner.Enumerate(displayed)) {
+            width = Math.Max(width, ShapeLine(slice.Read(displayed), size, out _));
+            lines++;
+        }
+        return new TextMetrics(width, Math.Max(1, lines) * _measuredLineHeight, _measuredLineHeight);
+    }
+
+    private TextStyle SizedStyle(double size) {
+        var style = _style.Clone(); style.Font = style.Font.WithoutCapturedText(); style.FontSize = size; style.Baseline = TextBaseline.Normal;
+        return style;
+    }
+
+    private double LineHeight(TextStyle style, double size) => _face.Font == null ? TinyFont.Height * FallbackScale(size) * style.LineHeight
+        : TextLayoutEngine.ResolveLineHeight(style, _face.Font);
+
+    private double ShapeLine(string value, double size, out IReadOnlyList<ShapedGlyph> glyphs) {
+        glyphs = _face.Font == null ? Array.Empty<ShapedGlyph>() : TextShaper.ShapeWithLetterSpacing(_face.Font, value, size, _style.LetterSpacing, _strictPrimary, _capturedClusters);
+        var width = _face.Font == null ? FallbackWidth(value, size, _style.LetterSpacing) : TrueTypeFont.MeasureGlyphs(glyphs, size);
+        if (_style.Font.Italic && value.Length > 0) width += TrueTypeFont.ItalicOverhang(size);
+        if (_face.SynthesizeBold && value.Length > 0 && (_face.Font == null || _face.Font.NeedsSyntheticBold(glyphs)))
+            width += RgbaCanvas.EmphasisOffset(size);
+        return width;
+    }
+
     private VisualScenePreparedText PrepareCore(string text, double size, bool alreadyDisplayed) {
         if (text == null) throw new ArgumentNullException(nameof(text));
         ChartGuards.Finite(size, nameof(size));
         if (size <= 0) throw new ArgumentOutOfRangeException(nameof(size));
         var displayed = alreadyDisplayed ? text : TextCaseTransformer.Apply(text, _style.TextCase, CultureInfo.InvariantCulture);
-        var style = _style.Clone(); style.Font = style.Font.WithoutCapturedText(); style.FontSize = size; style.Baseline = TextBaseline.Normal;
-        var lineHeight = _face.Font == null ? TinyFont.Height * FallbackScale(size) * style.LineHeight
-            : TextLayoutEngine.ResolveLineHeight(style, _face.Font);
+        var style = SizedStyle(size); var lineHeight = LineHeight(style, size);
         var lines = new List<VisualSceneTextLine>(); var width = 0d;
         foreach (var slice in TextLineScanner.Enumerate(displayed)) {
             var value = slice.Read(displayed);
-            var glyphs = _face.Font == null ? Array.Empty<ShapedGlyph>() : TextShaper.ShapeWithLetterSpacing(_face.Font, value, size, _style.LetterSpacing, _strictPrimary, _capturedClusters);
-            var measuredWidth = _face.Font == null ? FallbackWidth(value, size, _style.LetterSpacing) : TrueTypeFont.MeasureGlyphs(glyphs, size);
-            if (style.Font.Italic && value.Length > 0) measuredWidth += TrueTypeFont.ItalicOverhang(size);
-            if (_face.SynthesizeBold && value.Length > 0 && (_face.Font == null || _face.Font.NeedsSyntheticBold(glyphs)))
-                measuredWidth += RgbaCanvas.EmphasisOffset(size);
+            var measuredWidth = ShapeLine(value, size, out var glyphs);
             width = Math.Max(width, measuredWidth);
             lines.Add(new VisualSceneTextLine(value, measuredWidth, glyphs));
         }

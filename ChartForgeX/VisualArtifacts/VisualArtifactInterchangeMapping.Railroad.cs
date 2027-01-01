@@ -17,7 +17,7 @@ public static partial class VisualArtifactInterchangeMapping {
         if (envelope.Family != VisualArtifactInterchangeFamily.Railroad || envelope.Railroad == null)
             throw new NotSupportedException("Only a typed railroad envelope can rebuild a railroad diagram.");
         var source = envelope.Railroad;
-        var block = RailroadDiagramBlock.Create().Title(envelope.Title).Subtitle(envelope.Subtitle)
+        var block = new RailroadDiagramBlock().Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Theme(source.Theme).ThemeMode(source.ThemeMode).TransparentBackground(source.TransparentBackground)
             .ShowCard(source.ShowCard).RasterScale(source.RasterScale);
         block.TerminalFill = source.TerminalFill; block.ReferenceFill = source.ReferenceFill; block.LineColor = source.LineColor;
@@ -27,7 +27,7 @@ public static partial class VisualArtifactInterchangeMapping {
         block.Options.Accessibility.Description = envelope.AccessibleDescription;
         block.Options.Accessibility.Language = envelope.Language;
         block.Options.Accessibility.IsDecorative = envelope.IsDecorative;
-        foreach (var rule in source.Rules) block.AddRule(rule.Id, rule.Expression, rule.Label);
+        foreach (var rule in source.Rules) block.Rule(rule.Id, rule.Expression, rule.Label);
         if (envelope.Width.HasValue) block.Options.Size = new ChartSize((int)envelope.Width.Value, (int)envelope.Height!.Value);
         else block.NaturalSize();
         return block;

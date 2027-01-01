@@ -125,10 +125,10 @@ public sealed class CompactWidthSetTests {
 
     [Fact]
     public void RepeatedHoursKeepTheirOffset() {
-        var chart = Chart.Create().Size(800, 260).StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromRgb(29, 138, 82)));
+        var chart = new Chart().Size(800, 260).StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromRgb(29, 138, 82)));
         chart.Options.XAxis.TimeScale(Warsaw(), true, ZoneName);
         var first = new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc);
-        chart.AddStateTimelineLane("dc", Enumerable.Range(0, 2).Select(index => new ChartStateTimelineSegment(first.AddHours(index), first.AddHours(index + 1), "up", "Hour " + index)));
+        chart.StateTimelineLane("dc", Enumerable.Range(0, 2).Select(index => new ChartStateTimelineSegment(first.AddHours(index), first.AddHours(index + 1), "up", "Hour " + index)));
         var titles = Titles(Drawings(new HtmlChartRenderer().RenderWidths(chart, "dst"))[0]);
         Assert.Contains("dc · Up · 2026-10-25 02:30 +02:00 – 2026-10-25 02:30 +01:00 (1h) · Hour 0", titles);
         Assert.Contains("dc · Up · 2026-10-25 02:30 +01:00 – 2026-10-25 03:30 (1h) · Hour 1", titles);
@@ -223,21 +223,21 @@ public sealed class CompactWidthSetTests {
             Assert.NotEmpty(classes);
             Assert.All(classes, name => Assert.Contains("." + name + "{", styles, StringComparison.Ordinal));
         }
-        // A stylesheet file would resolve a paint server against itself, so those references stay attributes.
-        Assert.DoesNotContain("url(#", sheet, StringComparison.Ordinal);
+        // The drawing's own paint servers stay attributes. Only forced-colours rules name one, in browsers that look for it in the page.
+        Assert.DoesNotContain("url(#", Regex.Replace(sheet, @"@media \(forced-colors:active\)\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}", string.Empty), StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--cfx-auto-", sheet, StringComparison.Ordinal);
     }
 
     [Fact]
     public void PaintsThatCouldEndARuleStayAttributes() {
-        var chart = Chart.Create().Title("Fonts").Size(600, 260).XLabels("a", "b", "c")
-            .Theme(VisualTheme.Graphite().WithFontFamily("x}body{color:red")).AddLine("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(3, 1) });
+        var chart = new Chart().Title("Fonts").Size(600, 260).XLabels("a", "b", "c")
+            .Theme(VisualTheme.Graphite().WithFontFamily("x}body{color:red")).Line("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(3, 1) });
         Assert.DoesNotContain("body{color:red", Regex.Match(new HtmlChartRenderer().RenderWidths(chart, "fonts"), "<style>.*?</style>", RegexOptions.Singleline).Value, StringComparison.Ordinal);
     }
 
     [Fact]
     public void FontsAreWrittenOncePerFragment() {
-        var chart = Chart.Create().Title("Checks").Size(800, 300).XLabels("a", "b", "c").AddLine("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(3, 1) });
+        var chart = new Chart().Title("Checks").Size(800, 300).XLabels("a", "b", "c").Line("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3), new ChartPoint(3, 1) });
         var fonts = Regex.Matches(chart.ToSvg("fonts"), "@font-face").Count;
         Assert.NotEqual(0, fonts);
         Assert.Equal(fonts, Regex.Matches(new HtmlChartRenderer().RenderWidths(chart, "fonts"), "@font-face").Count);
@@ -264,33 +264,33 @@ public sealed class CompactWidthSetTests {
     private static TimeZoneInfo Warsaw() => TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
 
     internal static Chart Timeline(int lanes, int segments) {
-        var chart = Chart.Create().Title("Targets").Size(800, 384).StateCategories(
+        var chart = new Chart().Title("Targets").Size(800, 384).StateCategories(
             new ChartStateCategory("up", "Up", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Pass.Fill, emphasis: ChartStateEmphasis.Quiet),
             new ChartStateCategory("down", "Down", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Critical.Fill),
             new ChartStateCategory("unobserved", "Not observable", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Neutral.Fill, ChartStatePattern.Hatched));
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily("Segoe UI, system-ui, sans-serif");
         chart.Options.XAxis.TimeScale(Warsaw(), true, ZoneName);
         for (var lane = 0; lane < lanes; lane++)
-            chart.AddStateTimelineLane("corp-dc00" + (lane + 1), Enumerable.Range(0, segments).Select(index => new ChartStateTimelineSegment(
+            chart.StateTimelineLane("corp-dc00" + (lane + 1), Enumerable.Range(0, segments).Select(index => new ChartStateTimelineSegment(
                 Start.AddMinutes(15 * index), Start.AddMinutes(15 * index + 15), index % 17 == 3 ? "down" : index % 29 == 7 ? "unobserved" : "up", "Bucket " + index.ToString(CultureInfo.InvariantCulture))));
         return chart;
     }
 
     internal static Chart Line(int points) {
-        var chart = Chart.Create().Title("Response").Size(800, 320);
+        var chart = new Chart().Title("Response").Size(800, 320);
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily("Segoe UI, system-ui, sans-serif");
         chart.Options.XAxis.TimeScale(Warsaw(), true, ZoneName);
-        return chart.AddLine("Median", Enumerable.Range(0, points).Select(index => new ChartPoint(Start.AddDays(index * 2d / points).ToOADate(), 8 + index * 7919 % 13 / 10d)).ToArray());
+        return chart.Line("Median", Enumerable.Range(0, points).Select(index => new ChartPoint(Start.AddDays(index * 2d / points).ToOADate(), 8 + index * 7919 % 13 / 10d)).ToArray());
     }
 
     internal static Chart Heatmap(int rows, int columns) {
-        var chart = Chart.Create().Title("Days").Size(800, 520).StateCategories(
+        var chart = new Chart().Title("Days").Size(800, 520).StateCategories(
             new ChartStateCategory("up", "Up", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Pass.Fill, emphasis: ChartStateEmphasis.Quiet),
             new ChartStateCategory("unobserved", "Not observable", VisualTheme.Graphite().Resolve(ThemeMode.Light).Status.Neutral.Fill, ChartStatePattern.Hatched))
             .XLabels(Enumerable.Range(1, columns).Select(column => column.ToString("00", CultureInfo.InvariantCulture)).ToArray());
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily("Segoe UI, system-ui, sans-serif");
         for (var row = 0; row < rows; row++)
-            chart.AddHeatmapCategoryRow("corp-dc" + (row + 1).ToString("000", CultureInfo.InvariantCulture), Enumerable.Range(0, columns).Select(column => (row * 5 + column) % 7 == 1
+            chart.HeatmapCategoryRow("corp-dc" + (row + 1).ToString("000", CultureInfo.InvariantCulture), Enumerable.Range(0, columns).Select(column => (row * 5 + column) % 7 == 1
                 ? (ChartHeatmapCell?)null : new ChartHeatmapCell((row + column) % 11 == 4 ? "unobserved" : "up", null, "99.5%", "#target-" + row)));
         return chart;
     }
@@ -308,7 +308,7 @@ public sealed class CompactWidthSetTests {
     }
 
     private static IReadOnlyList<XElement> Drawings(string html) =>
-        Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
+        Regex.Matches(html, "<svg xmlns.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
 
     internal static string[] Titles(XElement drawing) => drawing.Descendants(Svg + "title").Where(title => title.Attribute("id") == null).Select(title => title.Value).Order(StringComparer.Ordinal).ToArray();
 

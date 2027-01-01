@@ -19,12 +19,12 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var mono = Convert.ToBase64String(ProductFont("JetBrainsMono", "woff2"));
         var chart = Model("Archivo");
         foreach (var (name, html) in new[] {
-            ("chart", chart.ToInteractiveHtmlPage()),
+            ("chart", chart.ToInteractiveHtml()),
             ("dashboard", new HtmlInteractiveDashboardRenderer().RenderPage(new[] { chart, Model("Archivo") })),
-            ("drill-down", chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", Model("Archivo")))),
-            ("topology", PageTopology().ToInteractiveHtmlPage()),
-            ("report", PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage()),
-            ("sequence", PageSequence().ToInteractiveHtmlPage())
+            ("drill-down", chart.ToInteractiveHtml(options => options.Drilldown.Add("H", Model("Archivo")))),
+            ("topology", PageTopology().ToInteractiveHtml()),
+            ("report", PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtml()),
+            ("sequence", PageSequence().ToInteractiveHtml())
         }) {
             Assert.False(html.Contains(captured, StringComparison.Ordinal), name + " repeats the captured face.");
             Assert.True(html.Split(web).Length == 2, name + " should register the web face once.");
@@ -34,32 +34,32 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         Assert.Contains(captured, chart.ToInteractiveHtmlFragment(), StringComparison.Ordinal);
         Assert.Contains(captured, new HtmlInteractiveChartRenderer().PrepareSection(chart).Html, StringComparison.Ordinal);
 
-        Assert.Contains(mono, Model("'JetBrains Mono', Archivo").ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.Contains(mono, Model("'JetBrains Mono', Archivo").ToInteractiveHtml(), StringComparison.Ordinal);
         var topology = PageTopology();
         topology.Scenarios.Add(new TopologyScenario { Id = "call", Label = "Call", Steps = { new TopologyScenarioStep { Id = "a", Payload = "{ }" } } });
-        Assert.Contains(mono, topology.ToInteractiveHtmlPage(), StringComparison.Ordinal);
+        Assert.Contains(mono, topology.ToInteractiveHtml(), StringComparison.Ordinal);
         // A label may mention a font without using it.
-        Assert.DoesNotContain(mono, Model("Archivo").Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(mono, PageSequence().AddMessage("a", "b", "JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(mono, PageTopology().Title("JetBrains Mono").ToInteractiveHtmlPage(), StringComparison.Ordinal);
-        Assert.DoesNotContain(mono, new HtmlGraphExplorerRenderer().RenderPage(GraphScene.Create("map", "Map").AddNode("a", "JetBrains Mono")), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, Model("Archivo").Title("JetBrains Mono").ToInteractiveHtml(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, PageSequence().Message("a", "b", "JetBrains Mono").ToInteractiveHtml(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, PageTopology().Title("JetBrains Mono").ToInteractiveHtml(), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, new HtmlGraphExplorerRenderer().RenderPage(new GraphScene("map", "Map").Node("a", "JetBrains Mono")), StringComparison.Ordinal);
         // The controls around a drawing with fixed glyphs still take the theme's font.
         Assert.Contains(mono, new HtmlInteractiveTopologyRenderer { TextPresentation = HtmlChartTextPresentation.NativeContours }
             .RenderPage(PageTopology().Theme(VisualTheme.Graphite().WithFontFamily("JetBrains Mono"))), StringComparison.Ordinal);
         // So do the tooltips of drill-down children and diagrams.
         foreach (var family in new[] { "'JetBrains Mono', Archivo", "\"JetBrains Mono\", Archivo", "\"Archivo\", \"JetBrains Mono\"" })
-            Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => options.Drilldown.Add("H", Model(family), configure: child => child.TextPresentation = HtmlChartTextPresentation.NativeContours)), StringComparison.Ordinal);
-        Assert.Contains(mono, FlowArtifact.Create("page-fonts").AddStep("a", "Gateway").ToInteractiveHtmlPage(new VisualRenderContext(
+            Assert.Contains(mono, chart.ToInteractiveHtml(options => options.Drilldown.Add("H", Model(family), configure: child => child.TextPresentation = HtmlChartTextPresentation.NativeContours)), StringComparison.Ordinal);
+        Assert.Contains(mono, new FlowArtifact("page-fonts").Step("a", "Gateway").ToInteractiveHtml(new VisualRenderContext(
             theme: VisualTheme.Graphite().WithFontFamily("JetBrains Mono"), font: new FontSpec { Family = "Archivo" })), StringComparison.Ordinal);
         // Browser text carries no captured record, also when the drawing around it does.
         void AddChild(HtmlChartInteractionOptions options, string family) => options.Drilldown.Add("H", Model(family),
             configure: child => child.TextPresentation = HtmlChartTextPresentation.Browser);
-        Assert.Contains(mono, chart.ToInteractiveHtmlPage(options => AddChild(options, "'JetBrains Mono', Archivo")), StringComparison.Ordinal);
-        Assert.DoesNotContain(mono, chart.ToInteractiveHtmlPage(options => AddChild(options, "Archivo")), StringComparison.Ordinal);
+        Assert.Contains(mono, chart.ToInteractiveHtml(options => AddChild(options, "'JetBrains Mono', Archivo")), StringComparison.Ordinal);
+        Assert.DoesNotContain(mono, chart.ToInteractiveHtml(options => AddChild(options, "Archivo")), StringComparison.Ordinal);
 
         // Another file registered under a bundled name is not the page's face.
         FontRegistry.Register("Archivo", ProductFont("JetBrainsMono", "ttf"));
-        var overridden = Model("Archivo").ToInteractiveHtmlPage();
+        var overridden = Model("Archivo").ToInteractiveHtml();
         Assert.DoesNotContain("data-cfx-font-family=\"Archivo\"", overridden, StringComparison.Ordinal);
         Assert.DoesNotContain(web, overridden, StringComparison.Ordinal);
     }
@@ -74,9 +74,9 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         if (!InteractiveChartBrowser.Enabled) return;
         const string Frames = "for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);";
         const string Card = "return document.querySelector('.cfx-frame').style.cssText+document.querySelector('.cfx-responsive-heading').style.cssText;";
-        var chart = Chart.Create().Title("Checks").Size(640, 360).XLabels("Mon", "Tue").AddLine("Passed", ChartPoints.FromValues(4, 6));
+        var chart = new Chart().Title("Checks").Size(640, 360).XLabels("Mon", "Tue").Line("Passed", ChartPoints.FromValues(4, 6));
         // The host serves the page font, and it arrives after the chart has been placed.
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.TextPresentation = text; options.IncludeResetButton = true; options.HostFontHashes = ChartFontAssets.WebFontHashes;
         }).Replace("</head>", "<style>@font-face{font-family:Archivo;font-weight:100 900;src:url(http://127.0.0.1/archivo.woff2)}</style></head>", StringComparison.Ordinal);
         var early = string.Empty;
@@ -106,16 +106,16 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         chart.Series[0].PointDataLabelStyles.Add(role);
         var topology = PageTopology();
         if (kind == "topology") topology.Nodes[0].TextStyle = role;
-        else topology.AddEdgeChip("ab", "12 ms");
+        else topology.EdgeChip("ab", "12 ms");
         var sequence = PageSequence();
         sequence.Typography = new SequenceTypography(message: role);
         var html = kind switch {
-            "chart" => chart.ToInteractiveHtmlPage(),
+            "chart" => chart.ToInteractiveHtml(),
             "dashboard" => new HtmlInteractiveDashboardRenderer().RenderPage(new[] { Model("Archivo"), chart }),
-            "report" => topology.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 2 }).ToInteractiveHtmlPage(),
-            "sequence" => sequence.ToInteractiveHtmlPage(),
-            "flow" => FlowArtifact.Create("page-fonts").AddStep("a", "Gateway").ToInteractiveHtmlPage(new VisualRenderContext(font: new FontSpec { Family = "JetBrains Mono" })),
-            _ => topology.ToInteractiveHtmlPage()
+            "report" => topology.PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 2 }).ToInteractiveHtml(),
+            "sequence" => sequence.ToInteractiveHtml(),
+            "flow" => new FlowArtifact("page-fonts").Step("a", "Gateway").ToInteractiveHtml(new VisualRenderContext(font: new FontSpec { Family = "JetBrains Mono" })),
+            _ => topology.ToInteractiveHtml()
         };
         // Reports keep their drawings as escaped text.
         Assert.Matches("data-cfx-font-family=[^>]{1,8}JetBrains Mono", html);
@@ -168,7 +168,7 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
     [BrowserFact]
     public async Task APageWhoseHostDoesNotServeThePromisedFontKeepsTheDrawnGlyphs() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var html = Model("Archivo").ToInteractiveHtmlPage(options => options.HostFontHashes = ChartFontAssets.WebFontHashes);
+        var html = Model("Archivo").ToInteractiveHtml(options => options.HostFontHashes = ChartFontAssets.WebFontHashes);
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 1000, 760, waitForOwnedFonts: false);
         await session.Page.EvaluateAsync("async()=>{await document.fonts.ready;await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))}");
         var faces = await session.Page.EvaluateAsync<JsonElement>(TextFaces);
@@ -197,19 +197,19 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
     }
 
     private static string PageHtml(string kind) => kind switch {
-        "chart" => Model("Archivo").ToInteractiveHtmlPage(),
+        "chart" => Model("Archivo").ToInteractiveHtml(),
         "dashboard" => new HtmlInteractiveDashboardRenderer().RenderPage(new[] { Model("Archivo"), Model("Archivo") }),
-        "topology" => PageTopology().ToInteractiveHtmlPage(),
-        "report" => PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage(),
-        "sequence" => PageSequence().ToInteractiveHtmlPage(),
+        "topology" => PageTopology().ToInteractiveHtml(),
+        "report" => PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtml(),
+        "sequence" => PageSequence().ToInteractiveHtml(),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
-    private static TopologyChart PageTopology() => TopologyChart.Create().Id("page-fonts").Title("Page fonts").Viewport(new TopologyViewport(720, 420, 24))
-        .AddNode("a", "Gateway", 40, 60, width: 180, height: 72).AddNode("b", "Archive", 400, 60, width: 180, height: 72).AddEdge("ab", "a", "b");
+    private static TopologyChart PageTopology() => new TopologyChart().Id("page-fonts").Title("Page fonts").Viewport(new TopologyViewport(720, 420, 24))
+        .Node("a", "Gateway", 40, 60, n => n.Width(180).Height(72)).Node("b", "Archive", 400, 60, n => n.Width(180).Height(72)).Edge("ab", "a", "b");
 
-    private static GraphScene PageGraph() => GraphScene.Create("page-fonts", "Page fonts").AddNode("a", "Gateway");
+    private static GraphScene PageGraph() => new GraphScene("page-fonts", "Page fonts").Node("a", "Gateway");
 
-    private static SequenceArtifact PageSequence() => SequenceArtifact.Create("page-fonts").AddParticipant("a", "Gateway")
-        .AddParticipant("b", "Archive").AddMessage("a", "b", "Save");
+    private static SequenceArtifact PageSequence() => new SequenceArtifact("page-fonts").Participant("a", "Gateway")
+        .Participant("b", "Archive").Message("a", "b", "Save");
 }

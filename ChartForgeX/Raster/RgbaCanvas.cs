@@ -329,35 +329,6 @@ internal sealed partial class RgbaCanvas {
         return outside + inside - radius;
     }
 
-    private void DrawSoftCirclePixels(double cx, double cy, double radius, ChartColor color) {
-        var feather = 1.0;
-        var x1 = Math.Max(0, (int)Math.Floor(cx - radius - feather));
-        var y1 = Math.Max(0, (int)Math.Floor(cy - radius - feather));
-        var x2 = Math.Min(_pixelWidth - 1, (int)Math.Ceiling(cx + radius + feather));
-        var y2 = Math.Min(_pixelHeight - 1, (int)Math.Ceiling(cy + radius + feather));
-        for (var y = y1; y <= y2; y++) for (var x = x1; x <= x2; x++) {
-            var dx = x + 0.5 - cx;
-            var dy = y + 0.5 - cy;
-            var distance = Math.Sqrt(dx * dx + dy * dy);
-            if (distance <= radius) {
-                BlendPixel(x, y, color);
-            } else if (distance < radius + feather) {
-                BlendPixel(x, y, WithOpacity(color, radius + feather - distance));
-            }
-        }
-    }
-
-    private static bool PointInPolygon(double px, double py, IReadOnlyList<ChartPoint> points) {
-        var inside = false;
-        for (int i = 0, j = points.Count - 1; i < points.Count; j = i++) {
-            var a = points[i];
-            var b = points[j];
-            if ((a.Y > py) != (b.Y > py) && px < (b.X - a.X) * (py - a.Y) / (b.Y - a.Y) + a.X) inside = !inside;
-        }
-
-        return inside;
-    }
-
     // The contours of the fill that is running. Every fill of a canvas uses them in turn.
     private RasterContours? _contours;
 
@@ -500,15 +471,6 @@ internal sealed partial class RgbaCanvas {
             Blue = blue;
             Alpha = alpha;
         }
-    }
-
-    private static ChartColor GradientColor(ChartColor topColor, ChartColor bottomColor, double amount) {
-        amount = Math.Max(0, Math.Min(1, amount));
-        return ChartColor.FromRgba(
-            (byte)Math.Round(topColor.R + (bottomColor.R - topColor.R) * amount),
-            (byte)Math.Round(topColor.G + (bottomColor.G - topColor.G) * amount),
-            (byte)Math.Round(topColor.B + (bottomColor.B - topColor.B) * amount),
-            (byte)Math.Round(topColor.A + (bottomColor.A - topColor.A) * amount));
     }
 
     private void BlendPixel(int x, int y, ChartColor src) {

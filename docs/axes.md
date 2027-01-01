@@ -93,9 +93,9 @@ bands and reference lines turn with it, and hover and brushing in the browser st
 `Transpose()` puts a complete chart on its side:
 
 ```csharp
-var chart = Chart.Create()
+var chart = new Chart()
     .XLabels("Search", "Orders", "Billing")
-    .AddBar("Requests", points)
+    .Bar("Requests", points)
     .YAxis(axis => axis.Title("Requests per second"))
     .Transpose();                         // categories down the left side, values across
 ```
@@ -157,18 +157,18 @@ A vertical chart has a primary value axis on the left and a secondary one on the
 needs more scales than that, add value axes that stack outward on either side:
 
 ```csharp
-var chart = Chart.Create().YAxis(y => y.Title("IT load (kW)")).SecondaryYAxis(s => s.Title("Supply air (°C)"))
-    .AddArea("IT load", load)
-    .AddLine("Supply air", temperature);
+var chart = new Chart().YAxis(y => y.Title("IT load (kW)")).SecondaryYAxis(s => s.Title("Supply air (°C)"))
+    .Area("IT load", load)
+    .Line("Supply air", temperature);
 chart.Series[1].SecondaryAxis();
 
-var humidity = chart.AddValueAxis(ChartAxisPlacement.End, "Humidity (%)",
+var humidity = chart.ValueAxis(ChartAxisPlacement.End, "Humidity (%)",
     axis => axis.Bounds(30, 70).TickStep(10));
-chart.AddLine("Humidity", readings);
+chart.Line("Humidity", readings);
 chart.Series[2].ValueAxis(humidity);
 ```
 
-`AddValueAxis` returns a `ChartAdditionalValueAxis`, the typed reference series bind to with
+`ValueAxis` returns a `ChartAdditionalValueAxis`, the typed reference series bind to with
 `ValueAxis`. `ChartAxisPlacement.Start` stacks the axis outside the primary axis, `End` outside
 the secondary one. Axes on one side stack in the order they were added, each in its own column with
 the same gap, rule and caption spacing. An axis that no series uses draws nothing.
@@ -199,12 +199,12 @@ Lines and ranges on an axis value already exist as annotations and plot regions,
 optional label:
 
 ```csharp
-chart.AddHorizontalLine(80, "Latency objective")
-     .AddVerticalBand(9, 17, "Business hours", opacity: .08)
-     .AddPlotRegion(new(ChartColor.FromHex("#AC9148"), yMinimum: 65, yMaximum: 80, label: "High load", showLabel: true));
+chart.HorizontalLine(80, "Latency objective")
+     .VerticalBand(9, 17, "Business hours", opacity: .08)
+     .PlotRegion(new(ChartColor.FromHex("#AC9148"), yMinimum: 65, yMaximum: 80, label: "High load", showLabel: true));
 ```
 
-`AddHorizontalLine`, `AddVerticalLine`, `AddHorizontalBand` and `AddVerticalBand` follow the
+`HorizontalLine`, `VerticalLine`, `HorizontalBand` and `VerticalBand` follow the
 physical axes. Horizontal lines and bands use the primary Y axis unless an overload with
 `ChartAxisSide.Secondary` places them on the secondary one; vertical lines and bands also accept
 `DateTime` values on a time axis. Plot regions take any combination of X and Y ranges. Both have

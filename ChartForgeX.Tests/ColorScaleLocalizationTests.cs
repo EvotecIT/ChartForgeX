@@ -20,7 +20,7 @@ public sealed class ColorScaleLocalizationTests {
     [InlineData(ChartSeriesKind.Sunburst)]
     public void NamedDimensionsKeepLocalizedIntervalWordsAndCultureInCapturedExports(ChartSeriesKind kind) {
         var chart = kind == ChartSeriesKind.Sunburst
-            ? Chart.Create().AddSunburst("Samples", new[] {
+            ? new Chart().Sunburst("Samples", new[] {
                 new ChartHierarchyItem("root", "Root"),
                 new ChartHierarchyItem("measured", "Measured", "root", 9, 7.125),
                 new ChartHierarchyItem("zero", "Zero", "root", 4, 0),
@@ -93,14 +93,14 @@ public sealed class ColorScaleLocalizationTests {
             ? new[] { new ChartColorBand(null, ChartColor.FromHex("#6F9ECE"), "Zakres") }
             : new[] { new ChartColorBand(10, ChartColor.FromHex("#DAE8F8"), "Niski"),
                 new ChartColorBand(20, ChartColor.FromHex("#6F9ECE"), "Średni"), new ChartColorBand(null, ChartColor.FromHex("#1C5CAB"), "Wysoki") });
-        var chart = Chart.Create().Size(800, 460).Raster(p => p.SupersamplingScale(1));
-        if (family == "sunburst") chart.AddSunburst("Podział", new[] {
+        var chart = new Chart().Size(800, 460).Raster(p => p.SupersamplingScale(1));
+        if (family == "sunburst") chart.Sunburst("Podział", new[] {
             new ChartHierarchyItem("root", "Wszystko"),
             new ChartHierarchyItem("low", "Niski", "root", 4, 0),
             new ChartHierarchyItem("middle", "Średni", "root", 2, 10),
             new ChartHierarchyItem("high", "Wysoki", "root", 1, 20)
         }).Sunburst(options => options.ColorScale = scale);
-        else if (family == "treemap") chart.AddTreemap("Podział", new[] {
+        else if (family == "treemap") chart.Treemap("Podział", new[] {
             new ChartHierarchyItem("low", "Niski", value: 4, colorValue: 0),
             new ChartHierarchyItem("middle", "Średni", value: 2, colorValue: 10),
             new ChartHierarchyItem("high", "Wysoki", value: 1, colorValue: 20)
@@ -108,8 +108,8 @@ public sealed class ColorScaleLocalizationTests {
         else {
             chart.Map(m => m.ShowLabels(false).ColorScale(scale).ScaleLegendPosition(ChartMapScaleLegendPosition.Right));
             var items = new[] { new ChartRegionMapItem("CA", 0), new ChartRegionMapItem("NY", 10), new ChartRegionMapItem("TX", 20) };
-            if (family == "region-map") chart.AddRegionMap("Pomiar", ChartMapCatalog.Get("us-states"), items);
-            else chart.AddTileMap("Pomiar", ChartTileMapCatalog.Get("us-states"), items);
+            if (family == "region-map") chart.RegionMap("Pomiar", ChartMapCatalog.Get("us-states"), items);
+            else chart.TileMap("Pomiar", ChartTileMapCatalog.Get("us-states"), items);
         }
         var suffix = family + (oneBand ? "-single" : "-interior");
         Capture(chart.Prepare(VisualExportRequest.ForChart(chart).Context), suffix + "-english");

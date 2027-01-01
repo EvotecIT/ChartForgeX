@@ -12,8 +12,8 @@ public sealed class RelativeMapScaleTests {
     [InlineData(true)]
     public void RegionAndTileScalesAgreeWithRelativeCellColorsAndDeclaredSemantics(bool semantic) {
         var values = new[] { new ChartRegionMapItem("CA", 1), new ChartRegionMapItem("NY", 2) };
-        var region = Chart.Create().AddRegionHeatmap("Regions", ChartMapCatalog.Get("us-states"), values);
-        var tile = Chart.Create().AddTileHeatmap("Tiles", ChartTileMapCatalog.Get("us-states"), values);
+        var region = new Chart().RegionHeatmap("Regions", ChartMapCatalog.Get("us-states"), values);
+        var tile = new Chart().TileHeatmap("Tiles", ChartTileMapCatalog.Get("us-states"), values);
         foreach (var chart in new[] { region, tile }) {
             chart.Options.Heatmap.RelativeScale = true;
             chart.Options.Heatmap.Scale = semantic ? ChartHeatmapScale.Semantic : ChartHeatmapScale.Sequential;

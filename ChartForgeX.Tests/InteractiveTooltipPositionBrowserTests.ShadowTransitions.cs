@@ -11,7 +11,7 @@ public sealed partial class InteractiveTooltipPositionBrowserTests {
     [BrowserFact]
     public async Task ClosedShadowHostTransformTransitionDismissesFullyClippedPin() {
         if (!Enabled) return;
-        var html = StatusLines(true).ToInteractiveHtmlPage(options => {
+        var html = StatusLines(true).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.StateBookmarks;
         });

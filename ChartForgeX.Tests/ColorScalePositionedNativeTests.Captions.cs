@@ -107,8 +107,8 @@ public sealed partial class ColorScalePositionedNativeTests {
             new ChartColorScaleCaption(-2, "Outside low"), new ChartColorScaleCaption(7, "Observed"), new ChartColorScaleCaption(12, "Outside high")
         });
         if (fixedDomain) scale = scale.WithValueRange(0, 10);
-        var chart = Chart.Create().Size(800, 480).Heatmap(h => h.ColorScale(scale))
-            .AddHeatmapRows(new[] { ChartHeatmapRow.CreateMasked("Observations", allMissing ? new double?[] { null, null } : new double?[] { 7, 7 }) });
+        var chart = new Chart().Size(800, 480).Heatmap(h => h.ColorScale(scale))
+            .HeatmapRows(new[] { ChartHeatmapRow.CreateMasked("Observations", allMissing ? new double?[] { null, null } : new double?[] { 7, 7 }) });
         chart.Heatmap(heatmap => heatmap.ColorDimension(options => options.LegendStyle = ChartColorLegendStyle.Gradient));
         var prepared = Prepare(chart); var document = XDocument.Parse(prepared.ToSvg()); var source = CaptionSources(document, "heatmap");
         var key = Assert.Single(Role(document, "heatmap-scale"));

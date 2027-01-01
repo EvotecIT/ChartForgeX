@@ -23,7 +23,7 @@ public sealed class DottedMapPointLegendBrowserTests {
         var initial = DottedMapPointLegendTests.Create(dark, width: width);
         var reversed = DottedMapPointLegendTests.Create(dark, reversed: true, width: width);
         var northFacts = initial.Series[0].MapPoints[0];
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Fit), width + 24, 650);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Fit), width + 24, 650);
         var page = session.Page;
         var pageErrors = new List<string>();
         page.PageError += (_, error) => pageErrors.Add(error);
@@ -129,9 +129,9 @@ public sealed class DottedMapPointLegendBrowserTests {
         var series = ChartSeries.CreateDottedMap(new ChartSeriesId("locations"), "Locations", new[] {
             new ChartMapPoint("North", 21, 52), new ChartMapPoint("South", -3.7, 40.4, 0)
         }).ObservationId(0, new ChartObservationId("north")).ObservationId(1, new ChartObservationId("south"));
-        var chart = Chart.Create().Size(380, 420).Map(m => m.Viewport(ChartMapViewport.Europe()))
-            .Legend(l => l.ShowPoints()).DataLabels(false).AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Fit), 404, 650);
+        var chart = new Chart().Size(380, 420).Map(m => m.Viewport(ChartMapViewport.Europe()))
+            .Legend(l => l.ShowPoints()).DataLabels(false).Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Fit), 404, 650);
         var page = session.Page;
         var pageErrors = new List<string>();
         page.PageError += (_, error) => pageErrors.Add(error);

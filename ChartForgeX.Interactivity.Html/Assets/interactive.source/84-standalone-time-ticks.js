@@ -9,8 +9,6 @@
   const standaloneTimeRank = ([unit]) => 'smhdwMy'.indexOf(unit);
   const standaloneTimeChoose = target => standaloneTimeLadder.find(interval => standaloneTimeDays(interval) >= target)
     || ['y', target / 365.25 <= 1 ? 1 : Math.min(1e4, Math.ceil(standaloneNiceStep(target / 365.25, false)))];
-  // OLE Automation days and UTC milliseconds, rounded to whole milliseconds as DateTime does.
-  const standaloneTimeMs = value => Math.round(value * 864e5) - 2209161600000;
   const standaloneTimeOa = ms => (ms + 2209161600000) / 864e5;
   const standaloneTimeCaptured = axis => axis?.captions === 'calendar' && (axis.timeZone === undefined || Array.isArray(axis.timeZone) && axis.timeZone.length > 0
     && axis.timeZone.every(entry => Array.isArray(entry) && entry.length === 2 && entry.every(Number.isFinite)));
@@ -51,7 +49,7 @@
       : ms + step * standaloneTimeUnitMs[unit];
   };
   const standaloneTimeInterval = (minimum, maximum, interval, calendar) => {
-    const subDay = standaloneTimeRank(interval) < 3, first = calendar.wall(standaloneTimeMs(minimum)), last = calendar.wall(standaloneTimeMs(maximum));
+    const subDay = standaloneTimeRank(interval) < 3, first = calendar.wall(oaMilliseconds(minimum)), last = calendar.wall(oaMilliseconds(maximum));
     const end = last + calendar.repeated(last), margin = standaloneTimeDays(interval) * 1.5, candidates = [];
     for (let wall = standaloneTimeFloor(first - calendar.repeated(first), interval), steps = 0; wall <= end && candidates.length < 2000 && steps < 1e5; wall = standaloneTimeNext(wall, interval), steps++) {
       if (new Date(wall).getUTCFullYear() < 100) continue;
@@ -96,7 +94,7 @@
     return text;
   };
   // ChartTimeScale.Format rounds the display time to whole seconds: midnight reads as a date, other instants as a clock.
-  const standaloneTimeDisplay = (value, calendar) => new Date(Math.round(calendar.wall(standaloneTimeMs(value)) / 1e3) * 1e3);
+  const standaloneTimeDisplay = (value, calendar) => new Date(Math.round(calendar.wall(oaMilliseconds(value)) / 1e3) * 1e3);
   const standaloneTimeText = (value, ticks, calendar) => {
     const date = standaloneTimeDisplay(value, calendar), culture = calendar.culture, seconds = date.getUTCSeconds();
     const midnight = !date.getUTCHours() && !date.getUTCMinutes() && !seconds;
@@ -111,7 +109,7 @@
   const standaloneTimeCaption = (value, ticks, calendar) => {
     const text = standaloneTimeText(value, ticks, calendar), shown = standaloneTimeDisplay(value, calendar).getTime();
     if (ticks.format || !ticks.some(tick => Math.abs(tick - value) > 1 / 86400 && standaloneTimeDisplay(tick, calendar).getTime() === shown)) return text;
-    const instant = standaloneTimeMs(value), minutes = (calendar.wall(instant) - instant) / 6e4, size = Math.abs(minutes);
+    const instant = oaMilliseconds(value), minutes = (calendar.wall(instant) - instant) / 6e4, size = Math.abs(minutes);
     return text + ' ' + (minutes < 0 ? '-' : '+') + standaloneTimePad(Math.floor(size / 60)) + ':' + standaloneTimePad(Math.floor(size % 60));
   };
   const standaloneTimeKeep = (source, values) => Object.assign(values, { format: source.format });
@@ -136,7 +134,7 @@
     if (!ticks || ticks.length < 2 || ticks.length >= limit) return ticks;
     const midnight = value => standaloneTimeDisplay(value, calendar).getTime() % 864e5 === 0;
     if (ticks.some((value, index) => !midnight(value) || (index && value - ticks[index - 1] > 14.5))) return ticks;
-    const instant = calendar.resolve(Math.floor(calendar.wall(standaloneTimeMs(maximum)) / 864e5) * 864e5, false)[0];
+    const instant = calendar.resolve(Math.floor(calendar.wall(oaMilliseconds(maximum)) / 864e5) * 864e5, false)[0];
     const final = instant === undefined ? NaN : standaloneTimeOa(instant);
     if (!(final >= minimum && final <= maximum) || final <= ticks[ticks.length - 1]) return ticks;
     const extended = standaloneTimeKeep(ticks, [...ticks, final]);

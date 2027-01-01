@@ -83,11 +83,13 @@ internal static partial class VisualCartesianCompiler {
             var displayed = TextCaseTransformer.Apply(text, style.TextCase, System.Globalization.CultureInfo.InvariantCulture);
             var id = "stack-total-" + total.Axis.ToString().ToLowerInvariant() + "-" + Number(ordinal++);
             builder.AddRegion(new VisualSemanticRegion(id, "stack-total", new ChartRect(anchor.X, anchor.Y, 0, 0), displayed));
-            using (builder.PushGroup(id, "stack-total", new Dictionary<string, string> {
+            var facts = new Dictionary<string, string> {
                 ["data-cfx-x"] = Number(total.Coordinate), ["data-cfx-y"] = Number(value), ["data-cfx-label"] = displayed,
                 ["data-cfx-source-total"] = Number(total.SourceValue), ["data-cfx-stack-group"] = total.Group ?? string.Empty,
                 ["data-cfx-axis"] = total.Axis.ToString().ToLowerInvariant()
-            })) { }
+            };
+            ChartStackLayout.AddPosition(facts, total.Position);
+            using (builder.PushGroup(id, "stack-total", facts)) { }
             labels.Add(new LabelPlacementRequest(text, anchor, style, new[] {
                 new LabelCandidate(0, positive ? -context.Theme.Spacing : context.Theme.Spacing, .5, positive ? 1 : 0),
                 new LabelCandidate(right - anchor.X + context.Theme.Spacing, 0, 0, positive ? 0 : 1),

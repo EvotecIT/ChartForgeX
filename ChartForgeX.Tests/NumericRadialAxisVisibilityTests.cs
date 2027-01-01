@@ -28,7 +28,7 @@ public sealed class NumericRadialAxisVisibilityTests {
 
     private static VisualScene Scene(bool bars, string hidden, bool longText) {
         var text = longText ? "Hidden caption that must not reserve any plotted radius" : "x";
-        var chart = NumericRadialSeriesTests.Add(Chart.Create().Size(460, 460).Legend(false)
+        var chart = NumericRadialSeriesTests.Add(new Chart().Size(460, 460).Legend(false)
             .FontFamily("Carlito").XLabels(hidden == "category" ? text : "North", "South"), bars, "Requests", new(1, 1200), new(2, 800));
         NumericRadialSeriesTests.Add(chart, bars, "Follow-ups", new(1, 600), new(2, 400));
         chart.Series[1].SecondaryAxis();

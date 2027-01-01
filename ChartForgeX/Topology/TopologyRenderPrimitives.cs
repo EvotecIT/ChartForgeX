@@ -25,7 +25,7 @@ internal static partial class TopologyRenderPrimitives {
 
     public static double EdgeStrokeWidth(TopologyEdge edge, bool selected, TopologyRenderOptions options) {
         if (edge.StrokeWidth.HasValue) return selected ? edge.StrokeWidth.Value * 1.25 : edge.StrokeWidth.Value;
-        if (options.UseForceGraphPresentation) return selected ? 2.1 : edge.Emphasis == TopologyEdgeEmphasis.Strong ? 1.25 : edge.IsMuted || edge.Emphasis == TopologyEdgeEmphasis.Subtle ? MinimumReadableFineStrokeWidth : ForceGraphNormalEdgeStrokeWidth;
+        if (options.ForceGraphPresentation) return selected ? 2.1 : edge.Emphasis == TopologyEdgeEmphasis.Strong ? 1.25 : edge.IsMuted || edge.Emphasis == TopologyEdgeEmphasis.Subtle ? MinimumReadableFineStrokeWidth : ForceGraphNormalEdgeStrokeWidth;
         var units = TopologyPreparedEdgePlan.Units(edge);
         if (!IsMonitoringDashboardStyle(options)) return (selected ? 3.4 : edge.IsMuted ? 1.45 : 2.2) * units;
         if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !selected) return 1.05 * units;
@@ -35,7 +35,7 @@ internal static partial class TopologyRenderPrimitives {
 
     public static double EdgeOpacity(TopologyEdge edge, TopologyRenderOptions options) {
         if (edge.Opacity.HasValue) return edge.Opacity.Value;
-        if (options.UseForceGraphPresentation) return edge.Emphasis == TopologyEdgeEmphasis.Strong ? 0.66 : edge.IsMuted || edge.Emphasis == TopologyEdgeEmphasis.Subtle ? 0.14 : 0.26;
+        if (options.ForceGraphPresentation) return edge.Emphasis == TopologyEdgeEmphasis.Strong ? 0.66 : edge.IsMuted || edge.Emphasis == TopologyEdgeEmphasis.Subtle ? 0.14 : 0.26;
         if (!IsMonitoringDashboardStyle(options)) return edge.IsMuted ? 0.72 : 0.94;
         if (edge.Emphasis == TopologyEdgeEmphasis.Subtle) return edge.IsMuted ? 0.42 : 0.48;
         if (edge.Emphasis == TopologyEdgeEmphasis.Strong) return 0.98;

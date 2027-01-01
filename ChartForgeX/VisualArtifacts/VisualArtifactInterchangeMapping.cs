@@ -88,7 +88,7 @@ public static partial class VisualArtifactInterchangeMapping {
     }
 
     internal static VisualArtifactInterchangeEnvelope FromPreparedTopology(TopologyChart prepared, TopologyRenderOptions options) {
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(prepared.Id) ? "topology" : prepared.Id!, VisualArtifactKind.Topology, prepared);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(prepared.Id) ? "topology" : prepared.Id!, VisualArtifactKind.Topology, prepared);
         artifact.SourceLanguage = prepared.SourceLanguage;
         artifact.Accessibility.Name = prepared.Accessibility.Name;
         artifact.Accessibility.Description = prepared.Accessibility.Description;
@@ -511,20 +511,6 @@ public static partial class VisualArtifactInterchangeMapping {
             }
         }
         return mapped.Steps.Count == 0 ? null : mapped;
-    }
-
-    private static string InvariantNumber(double value) => value.ToString("G17", CultureInfo.InvariantCulture);
-
-    private static string InvariantNumbers(IEnumerable<double> values) {
-        var parts = new List<string>();
-        foreach (double value in values) parts.Add(InvariantNumber(value));
-        return string.Join(",", parts);
-    }
-
-    private static string InvariantWaypoints(TopologyEdge edge) {
-        var parts = new List<string>();
-        foreach (var point in edge.Waypoints) parts.Add(InvariantNumber(point.X) + "," + InvariantNumber(point.Y));
-        return string.Join(";", parts);
     }
 
     private static Dictionary<string, string> Copy(IEnumerable<KeyValuePair<string, string>> source, IDictionary<string, string> target) {

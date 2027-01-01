@@ -116,7 +116,7 @@ public sealed class DataRendererRangeBrowserTests {
     [BrowserFact]
     public async Task LimitsStayOnTheirValueWhenLiveDataMovesTheScale() {
         if (!Enabled) return;
-        var chart = Chart.Create().Title("Queue").XLabels("A", "B", "C").AddLine("Mail", ChartPoints.FromValues(10, 20, 30)).AddHorizontalLine(40, "Limit");
+        var chart = new Chart().Title("Queue").XLabels("A", "B", "C").Line("Mail", ChartPoints.FromValues(10, 20, 30)).HorizontalLine(40, "Limit");
         await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(chart, new HtmlWidthSetOptions(), "queue")), 700, 600);
         var page = session.Page;
         Assert.Contains("Limit", await page.Locator("#queue svg").TextContentAsync(), StringComparison.Ordinal);

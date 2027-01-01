@@ -16,12 +16,12 @@ public static partial class MermaidTreemapRendering {
     public static Chart ToChart(this MermaidTreemapDocument document, MermaidTreemapRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTreemapRenderOptions();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
             .DataLabels()
-            .AddTreemap(string.IsNullOrWhiteSpace(options.SeriesName) ? "Treemap" : options.SeriesName!, ToItems(document));
+            .Treemap(string.IsNullOrWhiteSpace(options.SeriesName) ? "Treemap" : options.SeriesName!, ToItems(document));
         MermaidPresentation.Apply(chart, document, options.Presentation);
         document.Configuration.Treemap?.Apply(chart);
         if (options.ShowValues.HasValue) chart.Options.Treemap.ShowValues = options.ShowValues.Value;

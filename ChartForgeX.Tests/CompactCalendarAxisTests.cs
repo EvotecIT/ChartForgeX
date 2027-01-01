@@ -59,9 +59,9 @@ public sealed class CompactCalendarAxisTests {
     [InlineData(420, ThemeMode.Light)]
     public void NarrowFullIsoDatesUseARegularSourceDayStrideBeforeFallingBackToTwoLabels(int width, ThemeMode mode) {
         var start = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(width, 260).TransparentBackground().ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(width, 260).TransparentBackground().ShowHeader(false).Legend(false)
             .Padding(64, 14, 20, 46).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc, showTimeZone: true, label: "UTC")).ThemeMode(mode).Raster(p => p.FontPath(Font()))
-            .AddLine("Score", Enumerable.Range(0, 19).Select(index => new ChartPoint(start.AddDays(index), 50 + index % 5 * 4)));
+            .Line("Score", Enumerable.Range(0, 19).Select(index => new ChartPoint(start.AddDays(index), 50 + index % 5 * 4)));
         var prepared = Prepare(chart); var labels = Captions(prepared, "axis-x-label");
         Assert.InRange(labels.Length, 4, 8);
         Assert.All(labels, label => Assert.Matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", label.Text.Lines.Single().Text));
@@ -79,11 +79,11 @@ public sealed class CompactCalendarAxisTests {
     [InlineData(720, ThemeMode.Light)]
     public void ADateBesideAClockCaptionUsesTheirMeasuredMeanAndKeepsSixHourBoundaries(int width, ThemeMode mode) {
         var start = new DateTime(2026, 10, 13, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(width, 160).TransparentBackground().ShowHeader(false).Padding(0, 10, 16, 0)
+        var chart = new Chart().Size(width, 160).TransparentBackground().ShowHeader(false).Padding(0, 10, 16, 0)
             .XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc, showTimeZone: true, label: "UTC")).ThemeMode(mode).Raster(p => p.FontPath(Font()))
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#2E7D32")));
-        chart.AddStateTimelineLane("Nightly run", new[] { new ChartStateTimelineSegment(start, start.AddHours(24), "up") });
-        chart.AddStateTimelineLane("Weekly run", new[] { new ChartStateTimelineSegment(start, start.AddHours(24), "up") });
+        chart.StateTimelineLane("Nightly run", new[] { new ChartStateTimelineSegment(start, start.AddHours(24), "up") });
+        chart.StateTimelineLane("Weekly run", new[] { new ChartStateTimelineSegment(start, start.AddHours(24), "up") });
         var prepared = Prepare(chart); var labels = Captions(prepared, "schedule-tick-label");
         Assert.Equal(new[] { "2026-10-13", "06:00", "12:00", "18:00", "2026-10-14" }, labels.Select(label => label.Text.Lines.Single().Text));
         for (var index = 2; index < labels.Length; index++) Assert.Equal(labels[1].X - labels[0].X, labels[index].X - labels[index - 1].X, 7);
@@ -93,8 +93,8 @@ public sealed class CompactCalendarAxisTests {
     [Fact]
     public void WideMonthWindowRetainsWeeklyFullIsoLabelsRatherThanFillingEveryAvailableSlot() {
         var start = new DateTime(2026, 9, 13, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(1440, 420).XAxis(x => x.TimeScale())
-            .AddLine("Health", Enumerable.Range(0, 30).Select(index => new ChartPoint(start.AddDays(index), 75 + index % 7)));
+        var chart = new Chart().Size(1440, 420).XAxis(x => x.TimeScale())
+            .Line("Health", Enumerable.Range(0, 30).Select(index => new ChartPoint(start.AddDays(index), 75 + index % 7)));
         var prepared = Prepare(chart); var labels = Captions(prepared, "axis-x-label");
         Assert.Equal(new[] { "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12" }, labels.Select(label => label.Text.Lines.Single().Text));
         AssertPortable(prepared, labels, "axis-x-label", "compact-calendar-wide-weekly");
@@ -107,8 +107,8 @@ public sealed class CompactCalendarAxisTests {
     [InlineData(true, ThemeMode.Dark)]
     public void UnresolvedFontsKeepNonMidnightTasksAndRegularDayCaptionsInTheSameMeasuredProjection(bool fixedDays, ThemeMode mode) {
         var start = new DateTime(2026, 3, 2, 10, 0, 0, DateTimeKind.Utc); var end = start.AddDays(17);
-        var chart = Chart.Create().Size(900, 300).ShowHeader(false).Legend(false)
-            .ThemeMode(mode).GridLineStyle(style => style.ShowVerticalLines = true).AddGanttTask("Project", start, end);
+        var chart = new Chart().Size(900, 300).ShowHeader(false).Legend(false)
+            .ThemeMode(mode).GridLineStyle(style => style.ShowVerticalLines = true).GanttTask("Project", start, end);
         if (fixedDays) chart.Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Day)));
         var request = VisualExportRequest.ForChart(chart).Context;
         var context = new VisualRenderContext(request.Layout, request.Theme, request.ThemeMode, request.Frame,

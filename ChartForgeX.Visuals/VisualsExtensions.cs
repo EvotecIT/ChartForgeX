@@ -66,7 +66,7 @@ public static partial class VisualsExtensions {
     /// </summary>
     /// <param name="grid">The visual grid to render.</param>
     /// <returns>An HTML page.</returns>
-    public static string ToHtmlPage(this VisualGrid grid) => new HtmlVisualGridRenderer().RenderPage(grid);
+    public static string ToHtml(this VisualGrid grid) => new HtmlVisualGridRenderer().RenderPage(grid);
 
     /// <summary>
     /// Renders a visual grid to PNG bytes.
@@ -74,27 +74,6 @@ public static partial class VisualsExtensions {
     /// <param name="grid">The visual grid to render.</param>
     /// <returns>A PNG image.</returns>
     public static byte[] ToPng(this VisualGrid grid) => new PngVisualGridRenderer().Render(grid);
-
-    /// <summary>
-    /// Saves a visual grid as an SVG file.
-    /// </summary>
-    /// <param name="grid">The visual grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveSvg(this VisualGrid grid, string path) => File.WriteAllText(path, grid.ToSvg(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual grid as a complete HTML file.
-    /// </summary>
-    /// <param name="grid">The visual grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveHtml(this VisualGrid grid, string path) => File.WriteAllText(path, grid.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual grid as a PNG file.
-    /// </summary>
-    /// <param name="grid">The visual grid to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SavePng(this VisualGrid grid, string path) => File.WriteAllBytes(path, grid.ToPng());
 
     /// <summary>
     /// Renders a visual canvas to SVG markup.
@@ -123,65 +102,27 @@ public static partial class VisualsExtensions {
     /// </summary>
     /// <param name="canvas">The visual canvas to render.</param>
     /// <returns>An HTML page.</returns>
-    public static string ToHtmlPage(this VisualCanvas canvas) {
+    public static string ToHtml(this VisualCanvas canvas) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var title = WebUtility.HtmlEncode(canvas.Title.Length == 0 ? "ChartForgeX visual canvas" : canvas.Title);
         return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>" + title + "</title><style>html,body{margin:0;min-height:100%;background:#020617}body{display:grid;place-items:center;padding:24px;box-sizing:border-box;background:linear-gradient(180deg,#020617,#0b1120);font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision}.chartforgex-visual-canvas{max-width:100%;height:auto}.chartforgex-visual-canvas svg{display:block;max-width:100%;height:auto;overflow:visible}@media print{html,body{background:transparent}body{padding:0}.chartforgex-visual-canvas{max-width:none}}</style></head><body><div class=\"chartforgex-visual-canvas\">" + canvas.ToSvg("html-page") + "</div></body></html>";
     }
 
     /// <summary>
-    /// Saves a visual canvas as an SVG file.
-    /// </summary>
-    /// <param name="canvas">The visual canvas to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveSvg(this VisualCanvas canvas, string path) => File.WriteAllText(path, canvas.ToSvg(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual canvas as a complete HTML file.
-    /// </summary>
-    /// <param name="canvas">The visual canvas to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SaveHtml(this VisualCanvas canvas, string path) => File.WriteAllText(path, canvas.ToHtmlPage(), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves a visual canvas as a PNG file.
-    /// </summary>
-    /// <param name="canvas">The visual canvas to render.</param>
-    /// <param name="path">The output file path.</param>
-    public static void SavePng(this VisualCanvas canvas, string path) => File.WriteAllBytes(path, canvas.ToPng());
-
-    /// <summary>
     /// Creates a visual canvas from decoded RGBA pixels with the image as the first layer.
     /// </summary>
     public static VisualCanvas ToVisualCanvas(this RgbaImage image, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch) {
         VisualCanvas.ValidateEnum(fit, nameof(fit));
-        return VisualCanvas.Create(image.Width, image.Height)
+        return new VisualCanvas(image.Width, image.Height)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddRasterImage(0, 0, image.Width, image.Height, image, fit);
-    }
-
-    /// <summary>
-    /// Adds an independent snapshot of decoded RGBA pixels as an image layer to a visual canvas.
-    /// </summary>
-    public static VisualCanvas AddRasterImage(this VisualCanvas canvas, double x, double y, double width, double height, RgbaImage image, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
-        if (canvas == null) throw new ArgumentNullException(nameof(canvas));
-        return canvas.AddImage(image, x, y, width, height, opacity, fit);
-    }
-
-    /// <summary>
-    /// Adds decoded RGBA pixels as an image layer using anchor-based placement.
-    /// </summary>
-    public static VisualCanvas AddRasterImage(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, RgbaImage image, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
-        if (canvas == null) throw new ArgumentNullException(nameof(canvas));
-        var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddRasterImage(bounds.X, bounds.Y, bounds.Width, bounds.Height, image, fit, opacity);
+            .Image(image, 0, 0, image.Width, image.Height, fit: fit);
     }
 
     /// <summary>
     /// Decodes image bytes and adds them as an image layer to a visual canvas.
     /// </summary>
     /// <remarks>SVG preserves original static PNG and JPEG containers. Animated PNG and other decoded formats are embedded as a static PNG. PNG output uses the decoded pixels; both representations are captured during this call.</remarks>
-    public static VisualCanvas AddImageBytes(this VisualCanvas canvas, double x, double y, double width, double height, byte[] data, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas ImageBytes(this VisualCanvas canvas, double x, double y, double width, double height, byte[] data, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         if (data == null) throw new ArgumentNullException(nameof(data));
         var image = RasterImageDecoder.Decode(data, options);
@@ -191,17 +132,17 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Decodes image bytes and adds them as an image layer using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddImageBytes(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, byte[] data, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas ImageBytes(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, byte[] data, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddImageBytes(bounds.X, bounds.Y, bounds.Width, bounds.Height, data, fit, opacity, options);
+        return canvas.ImageBytes(bounds.X, bounds.Y, bounds.Width, bounds.Height, data, fit, opacity, options);
     }
 
     /// <summary>
     /// Decodes an image file and adds it as an image layer to a visual canvas.
     /// </summary>
     /// <remarks>The file is read within the requested decode limits. SVG preserves original static PNG and JPEG containers; other inputs are embedded as a static PNG. PNG output uses the decoded pixels.</remarks>
-    public static VisualCanvas AddImageFile(this VisualCanvas canvas, double x, double y, double width, double height, string path, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas ImageFile(this VisualCanvas canvas, double x, double y, double width, double height, string path, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         if (path == null) throw new ArgumentNullException(nameof(path));
         var image = RasterImageDecoder.Read(path, options, out var data);
@@ -211,36 +152,36 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Decodes an image file and adds it as an image layer using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddImageFile(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, string path, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas ImageFile(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, string path, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddImageFile(bounds.X, bounds.Y, bounds.Width, bounds.Height, path, fit, opacity, options);
+        return canvas.ImageFile(bounds.X, bounds.Y, bounds.Width, bounds.Height, path, fit, opacity, options);
     }
 
     /// <summary>
     /// Decodes an image file and adds it as the content of a hero badge.
     /// </summary>
     /// <remarks>The file is read within the requested decode limits. SVG preserves original static PNG and JPEG containers; other inputs are embedded as a static PNG. PNG output uses the decoded pixels.</remarks>
-    public static VisualCanvas AddHeroBadgeImageFile(this VisualCanvas canvas, double x, double y, double width, double height, string path, string symbol = "", ChartColor? accent = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Contain, double padding = 10, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas HeroBadgeImageFile(this VisualCanvas canvas, double x, double y, double width, double height, string path, string symbol = "", ChartColor? accent = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Contain, double padding = 10, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         if (path == null) throw new ArgumentNullException(nameof(path));
         var image = RasterImageDecoder.Read(path, options, out var data);
-        return canvas.AddHeroBadge(x, y, width, height, symbol, accent, EmbeddedRasterDataUri(data, image), image.Pixels, image.Width, image.Height, fit, padding, opacity);
+        return canvas.HeroBadge(x, y, width, height, symbol, accent, EmbeddedRasterDataUri(data, image), image.Pixels, image.Width, image.Height, fit, padding, opacity);
     }
 
     /// <summary>
     /// Decodes an image file and adds it as the content of a hero badge using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddHeroBadgeImageFile(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, string path, string symbol = "", ChartColor? accent = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Contain, double padding = 10, double opacity = 1, RasterDecodeOptions? options = null) {
+    public static VisualCanvas HeroBadgeImageFile(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, string path, string symbol = "", ChartColor? accent = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Contain, double padding = 10, double opacity = 1, RasterDecodeOptions? options = null) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddHeroBadgeImageFile(bounds.X, bounds.Y, bounds.Width, bounds.Height, path, symbol, accent, fit, padding, opacity, options);
+        return canvas.HeroBadgeImageFile(bounds.X, bounds.Y, bounds.Width, bounds.Height, path, symbol, accent, fit, padding, opacity, options);
     }
 
     /// <summary>
     /// Adds a rendered chart layer to a visual canvas.
     /// </summary>
-    public static VisualCanvas AddChart(this VisualCanvas canvas, double x, double y, double width, double height, Chart chart, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas Chart(this VisualCanvas canvas, double x, double y, double width, double height, Chart chart, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         return AddRenderedImage(canvas, x, y, width, height, RasterRenderer.RenderImage(chart), SvgDataUri(chart.ToSvg("visual-canvas-chart")), fit, opacity);
     }
@@ -248,16 +189,16 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Adds a rendered chart layer to a visual canvas using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddChart(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, Chart chart, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas Chart(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, Chart chart, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddChart(bounds.X, bounds.Y, bounds.Width, bounds.Height, chart, fit, opacity);
+        return canvas.Chart(bounds.X, bounds.Y, bounds.Width, bounds.Height, chart, fit, opacity);
     }
 
     /// <summary>
     /// Adds a rendered chart grid layer to a visual canvas.
     /// </summary>
-    public static VisualCanvas AddChartGrid(this VisualCanvas canvas, double x, double y, double width, double height, ChartGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas ChartGrid(this VisualCanvas canvas, double x, double y, double width, double height, ChartGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (grid == null) throw new ArgumentNullException(nameof(grid));
         return AddRenderedImage(canvas, x, y, width, height, grid.ToRgbaImage(), SvgDataUri(grid.ToSvg()), fit, opacity);
     }
@@ -265,16 +206,16 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Adds a rendered chart grid layer to a visual canvas using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddChartGrid(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, ChartGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas ChartGrid(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, ChartGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddChartGrid(bounds.X, bounds.Y, bounds.Width, bounds.Height, grid, fit, opacity);
+        return canvas.ChartGrid(bounds.X, bounds.Y, bounds.Width, bounds.Height, grid, fit, opacity);
     }
 
     /// <summary>
     /// Adds a rendered visual block layer to a visual canvas.
     /// </summary>
-    public static VisualCanvas AddVisualBlock(this VisualCanvas canvas, double x, double y, double width, double height, IVisualBlock block, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas VisualBlock(this VisualCanvas canvas, double x, double y, double width, double height, IVisualBlock block, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (block == null) throw new ArgumentNullException(nameof(block));
         return AddRenderedImage(canvas, x, y, width, height, RasterRenderer.RenderImage(block), SvgDataUri(block.ToSvg()), fit, opacity);
     }
@@ -282,16 +223,16 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Adds a rendered visual block layer to a visual canvas using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddVisualBlock(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, IVisualBlock block, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas VisualBlock(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, IVisualBlock block, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddVisualBlock(bounds.X, bounds.Y, bounds.Width, bounds.Height, block, fit, opacity);
+        return canvas.VisualBlock(bounds.X, bounds.Y, bounds.Width, bounds.Height, block, fit, opacity);
     }
 
     /// <summary>
     /// Adds a rendered visual grid layer to a visual canvas.
     /// </summary>
-    public static VisualCanvas AddVisualGrid(this VisualCanvas canvas, double x, double y, double width, double height, VisualGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas VisualGrid(this VisualCanvas canvas, double x, double y, double width, double height, VisualGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (grid == null) throw new ArgumentNullException(nameof(grid));
         return AddRenderedImage(canvas, x, y, width, height, grid.ToRgbaImage(), SvgDataUri(grid.ToSvg()), fit, opacity);
     }
@@ -299,16 +240,16 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Adds a rendered visual grid layer to a visual canvas using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddVisualGrid(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, VisualGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas VisualGrid(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, VisualGrid grid, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddVisualGrid(bounds.X, bounds.Y, bounds.Width, bounds.Height, grid, fit, opacity);
+        return canvas.VisualGrid(bounds.X, bounds.Y, bounds.Width, bounds.Height, grid, fit, opacity);
     }
 
     /// <summary>
     /// Adds a rendered topology chart layer to a visual canvas.
     /// </summary>
-    public static VisualCanvas AddTopology(this VisualCanvas canvas, double x, double y, double width, double height, TopologyChart topology, TopologyRenderOptions? options = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas Topology(this VisualCanvas canvas, double x, double y, double width, double height, TopologyChart topology, TopologyRenderOptions? options = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (topology == null) throw new ArgumentNullException(nameof(topology));
         return AddRenderedImage(canvas, x, y, width, height, TopologyRasterRenderer.RenderImage(topology, options), SvgDataUri(topology.ToSvg(options)), fit, opacity);
     }
@@ -316,16 +257,16 @@ public static partial class VisualsExtensions {
     /// <summary>
     /// Adds a rendered topology chart layer to a visual canvas using anchor-based placement.
     /// </summary>
-    public static VisualCanvas AddTopology(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, TopologyChart topology, TopologyRenderOptions? options = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
+    public static VisualCanvas Topology(this VisualCanvas canvas, VisualCanvasPlacement placement, double width, double height, TopologyChart topology, TopologyRenderOptions? options = null, VisualCanvasImageFit fit = VisualCanvasImageFit.Stretch, double opacity = 1) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         var bounds = canvas.ResolvePlacement(placement, width, height);
-        return canvas.AddTopology(bounds.X, bounds.Y, bounds.Width, bounds.Height, topology, options, fit, opacity);
+        return canvas.Topology(bounds.X, bounds.Y, bounds.Width, bounds.Height, topology, options, fit, opacity);
     }
 
     private static VisualCanvas AddRenderedImage(VisualCanvas canvas, double x, double y, double width, double height, RgbaImage image, string href, VisualCanvasImageFit fit, double opacity) {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         VisualCanvas.ValidateEnum(fit, nameof(fit));
-        return canvas.AddImage(x, y, width, height, href, image.Pixels, image.Width, image.Height, opacity, fit);
+        return canvas.Image(x, y, width, height, href, image.Pixels, image.Width, image.Height, opacity, fit);
     }
 
     private static string SvgDataUri(string svg) {

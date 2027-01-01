@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SharedTypographyMeasuresAndWrapsDeterministically() {
-        var style = TextStyle.Create(18, ChartColor.Black);
+        var style = new TextStyle(18, ChartColor.Black);
         style.Font = FontSpec.FromFamily("Segoe UI, Arial, sans-serif");
         style.LineHeight = 1.25;
 
@@ -26,7 +26,7 @@ internal static partial class SmokeTests {
     }
 
     private static void SharedTypographyTrimsAtConfiguredLineLimit() {
-        var style = TextStyle.Create(16, ChartColor.Black);
+        var style = new TextStyle(16, ChartColor.Black);
         var layout = TextLayoutEngine.Layout("one two three four five six seven eight", 72, style, maximumLines: 2, trimming: TextTrimming.Ellipsis);
 
         Assert(layout.Trimmed, "Text layout should report content removed by the line limit.");
@@ -54,7 +54,7 @@ internal static partial class SmokeTests {
     }
 
     private static void TextStyleOverridesResolveWithoutASecondStyleBrain() {
-        var fallback = TextStyle.Create(16, ChartColor.Black);
+        var fallback = new TextStyle(16, ChartColor.Black);
         fallback.Font = FontSpec.FromFamily("system-ui, sans-serif");
         var overrides = new TextStyleOverride()
             .Color(ChartColor.FromHex("#7C3AED"))
@@ -83,7 +83,7 @@ internal static partial class SmokeTests {
         Assert(TextCaseTransformer.Apply("hELLO. wORLD!", TextCaseTransform.SentenceCase) == "Hello. World!", "Sentence case should capitalize sentence starts.");
         Assert(TextCaseTransformer.Apply("AbC 12", TextCaseTransform.ToggleCase) == "aBc 12", "Toggle case should swap uppercase and lowercase characters.");
 
-        var style = TextStyle.Create(16, ChartColor.Black);
+        var style = new TextStyle(16, ChartColor.Black);
         style.TextCase = TextCaseTransform.Uppercase;
         var layout = TextLayoutEngine.Layout("measured output", 300, style);
         Assert(layout.Lines.Single().Text == "MEASURED OUTPUT", "Shared layout should measure and return the transformed display text.");
@@ -97,7 +97,7 @@ internal static partial class SmokeTests {
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
             Assert(TextCaseTransformer.Apply("indigo i", TextCaseTransform.Uppercase) == "İNDİGO İ", "The public casing helper should remain culture-aware by default.");
-            var invariantStyle = TextStyle.Create(16, ChartColor.Black);
+            var invariantStyle = new TextStyle(16, ChartColor.Black);
             invariantStyle.TextCase = TextCaseTransform.Uppercase;
             Assert(TextLayoutEngine.Layout("indigo i", 300, invariantStyle).Lines.Single().Text == "INDIGO I", "Renderer-owned layout should use invariant casing so output does not vary with the host culture.");
         } finally {
@@ -121,7 +121,7 @@ internal static partial class SmokeTests {
     }
 
     private static void ImageCompositionUsesSharedTypographyContract() {
-        var style = TextStyle.Create(20, ChartColor.FromHex("#F8FAFC"));
+        var style = new TextStyle(20, ChartColor.FromHex("#F8FAFC"));
         style.Font = FontSpec.FromFamily("Consolas, monospace");
         style.Font.Weight = 700;
         style.Alignment = TextAlignment.Center;
@@ -150,7 +150,7 @@ internal static partial class SmokeTests {
 
         var variants = new[] { TextDecorationStyle.Single, TextDecorationStyle.Double, TextDecorationStyle.Dotted, TextDecorationStyle.Dashed, TextDecorationStyle.Wavy }
             .Select(decoration => {
-                var variant = TextStyle.Create(22, ChartColor.Black);
+                var variant = new TextStyle(22, ChartColor.Black);
                 variant.UnderlineStyle = decoration;
                 return ImageComposition.CreateTransparent(180, 60).DrawText(6, 6, 168, "Variant", variant).ToRgbaImage().Pixels;
             }).ToArray();
@@ -158,7 +158,7 @@ internal static partial class SmokeTests {
     }
 
     private static void RasterTypographyRendersItalicAcrossOutlineAndFallbackFonts() {
-        var regular = TextStyle.Create(24, ChartColor.Black);
+        var regular = new TextStyle(24, ChartColor.Black);
         regular.Font = FontSpec.FromFamily("Segoe UI, Arial, sans-serif");
         var italic = regular.Clone();
         italic.Font.Italic = true;

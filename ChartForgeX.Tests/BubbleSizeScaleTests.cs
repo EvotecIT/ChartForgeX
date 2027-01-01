@@ -13,7 +13,7 @@ namespace ChartForgeX.Tests;
 public sealed class BubbleSizeScaleTests {
     [Fact]
     public void OverlappingBubblesArePartedBySurfaceRingsWhileSeparateBubblesAreNot() {
-        var chart = Bare().AddBubble("Samples", new[] { new ChartBubble(1, 30, 40), new ChartBubble(1.05, 31, 12), new ChartBubble(9, 60, 20) });
+        var chart = Bare().Bubble("Samples", new[] { new ChartBubble(1, 30, 40), new ChartBubble(1.05, 31, 12), new ChartBubble(9, 60, 20) });
         var prepared = Prepare(chart);
         var rings = prepared.Scene.Nodes.OfType<VisualSceneEllipse>().Where(node => node.Role == "bubble-separator").ToArray();
         var marks = Marks(prepared);
@@ -30,8 +30,8 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void EqualRawSizesUseTheSameRadiusAcrossDifferentSeriesDomains() {
-        var chart = Bare().AddBubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
-            .AddBubble("Second", new[] { new ChartBubble(5, 40, 1), new ChartBubble(7, 50, 100), new ChartBubble(9, 60, 400) });
+        var chart = Bare().Bubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
+            .Bubble("Second", new[] { new ChartBubble(5, 40, 1), new ChartBubble(7, 50, 100), new ChartBubble(9, 60, 400) });
         var prepared = Prepare(chart);
         var marks = Marks(prepared);
         Capture(prepared, "automatic-shared");
@@ -46,10 +46,10 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void ExplicitDomainAndRadiiKeepSizeMeaningAcrossSeriesAxesAndViewportChanges() {
-        var chart = Bare().AddBubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
+        var chart = Bare().Bubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
             .Bubble(bubble => { bubble.SizeDomain(0, 400); bubble.MinimumRadius = 2; bubble.MaximumRadius = 30; });
         var before = Marks(Prepare(chart));
-        chart.AddBubble("Second", new[] { new ChartBubble(5, 40, 100), new ChartBubble(7, 50, 1000) });
+        chart.Bubble("Second", new[] { new ChartBubble(5, 40, 100), new ChartBubble(7, 50, 1000) });
         chart.Series[1].SecondaryAxis();
         chart.Options.SecondaryYAxis.Bounds(0, 100);
         chart.Size(340, 240);
@@ -63,10 +63,10 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void AutomaticDomainIncludesHiddenAndSecondarySeriesButNotEmptyTuples() {
-        var chart = Bare().AddBubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
-            .AddBubble("Hidden", new[] { new ChartBubble(5, 40, 400) });
+        var chart = Bare().Bubble("First", new[] { new ChartBubble(1, 20, 1), new ChartBubble(3, 30, 100) })
+            .Bubble("Hidden", new[] { new ChartBubble(5, 40, 400) });
         chart.Series[1].SecondaryAxis().Markers(marker => marker.Enabled = false);
-        chart.AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("empty"), "Empty", Array.Empty<ChartBubble>()));
+        chart.Series(ChartSeries.CreateBubble(new ChartSeriesId("empty"), "Empty", Array.Empty<ChartBubble>()));
         chart.Bubble(bubble => { bubble.MinimumRadius = 2; bubble.MaximumRadius = 30; });
         var automatic = Marks(Prepare(chart));
         Assert.Equal(2, automatic.Length);
@@ -91,7 +91,7 @@ public sealed class BubbleSizeScaleTests {
     [InlineData(true, 50, 2)]
     [InlineData(true, 100, 2)]
     public void ExplicitSizeDomainClampsGeometryAndRetainsRawFacts(bool reversed, double size, double expectedRadius) {
-        var chart = Bare().AddBubble("Sample", new[] { new ChartBubble(3, 30, size) })
+        var chart = Bare().Bubble("Sample", new[] { new ChartBubble(3, 30, size) })
             .Bubble(bubble => {
                 bubble.SizeDomain(10, 50); bubble.MinimumRadius = 2; bubble.MaximumRadius = 18; bubble.Reversed = reversed;
             });
@@ -106,8 +106,8 @@ public sealed class BubbleSizeScaleTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ConstantAutomaticDomainUsesTheRadiusMidpoint(bool reversed) {
-        var chart = Bare().AddBubble("First", new[] { new ChartBubble(1, 20, 40) })
-            .AddBubble("Second", new[] { new ChartBubble(3, 30, 40) });
+        var chart = Bare().Bubble("First", new[] { new ChartBubble(1, 20, 40) })
+            .Bubble("Second", new[] { new ChartBubble(3, 30, 40) });
         chart.Bubble(bubble => { bubble.MinimumRadius = 2; bubble.MaximumRadius = 30; bubble.Reversed = reversed; });
         Assert.All(Marks(Prepare(chart)), mark => Assert.Equal(16, mark.Rx));
     }
@@ -116,7 +116,7 @@ public sealed class BubbleSizeScaleTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LargeFiniteSourceDomainsKeepFiniteRadiiAndUnchangedRawSizes(bool reversed) {
-        var chart = Bare().AddBubble("Samples", new[] { new ChartBubble(1, 20, double.MaxValue / 4), new ChartBubble(3, 30, double.MaxValue) })
+        var chart = Bare().Bubble("Samples", new[] { new ChartBubble(1, 20, double.MaxValue / 4), new ChartBubble(3, 30, double.MaxValue) })
             .Bubble(bubble => {
                 bubble.SizeDomain(0, double.MaxValue); bubble.MinimumRadius = 2; bubble.MaximumRadius = 30; bubble.Reversed = reversed;
             });
@@ -129,7 +129,7 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void FixedZeroRadiusKeepsFactsAndLegendTextWithoutPaintedGlyphs() {
-        var chart = Bare().Legend().AddBubble("Source facts", new[] { new ChartBubble(1, 20, 40) })
+        var chart = Bare().Legend().Bubble("Source facts", new[] { new ChartBubble(1, 20, 40) })
             .Bubble(bubble => { bubble.MinimumRadius = 0; bubble.MaximumRadius = 0; });
         var prepared = Prepare(chart);
         Assert.Empty(Marks(prepared));
@@ -146,7 +146,7 @@ public sealed class BubbleSizeScaleTests {
     [InlineData(700, 440)]
     public void DisabledGlyphUsesPointBoundsAndTheSameLabelAnchorAsAZeroRadius(int width, int height) {
         var chart = Bare().Size(width, height).DataLabels(true)
-            .AddBubble("Retained observation", new[] { new ChartBubble(5, 50, 200) })
+            .Bubble("Retained observation", new[] { new ChartBubble(5, 50, 200) })
             .Bubble(bubble => { bubble.SizeDomain(0, 100); bubble.MinimumRadius = 3; bubble.MaximumRadius = 48; });
         chart.Series[0].Markers(marker => marker.Enabled = false);
         var disabled = Prepare(chart);
@@ -167,7 +167,7 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void PreparedScaleAndExportsAreDetachedFromLaterConfigurationAndSourceMutations() {
-        var chart = Bare().Legend().AddBubble("Samples", new[] { new ChartBubble(1, 20, 25), new ChartBubble(3, 30, 100) })
+        var chart = Bare().Legend().Bubble("Samples", new[] { new ChartBubble(1, 20, 25), new ChartBubble(3, 30, 100) })
             .Bubble(bubble => { bubble.SizeDomain(0, 100); bubble.MinimumRadius = 2; bubble.MaximumRadius = 30; });
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         chart.Bubble(bubble => { bubble.SizeDomain(0, 200); bubble.MinimumRadius = 4; bubble.MaximumRadius = 40; bubble.Reversed = true; });
@@ -180,7 +180,7 @@ public sealed class BubbleSizeScaleTests {
 
     [Fact]
     public void BubbleOptionsInstallDetachedConfigurationAndRejectContradictoryPublicValues() {
-        var chart = Bare().AddBubble("Samples", new[] { new ChartBubble(1, 20, 40) });
+        var chart = Bare().Bubble("Samples", new[] { new ChartBubble(1, 20, 40) });
         var initial = chart.Options.Bubble;
         ChartBubbleOptions? candidate = null;
         Assert.Same(chart, chart.Bubble(bubble => { candidate = bubble; bubble.MaximumRadius = 24; }));
@@ -211,7 +211,7 @@ public sealed class BubbleSizeScaleTests {
     [InlineData(1)]
     [InlineData(2)]
     public void BubbleSeriesRejectConflictingRadiusAliasesAtPreparation(int route) {
-        var chart = Bare().AddBubble("Samples", new[] { new ChartBubble(1, 20, 40) });
+        var chart = Bare().Bubble("Samples", new[] { new ChartBubble(1, 20, 40) });
         var series = chart.Series[0];
         if (route == 0) series.Markers.Radius = 8;
         else if (route == 1) series.Markers(markers => markers.Radius = 8);
@@ -223,7 +223,7 @@ public sealed class BubbleSizeScaleTests {
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(960, 600).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(960, 600).ShowHeader(false).Legend(false).DataLabels(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100));
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
         return chart;

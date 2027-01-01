@@ -72,12 +72,12 @@ public sealed class StatePresentationTests {
         Assert.True(chart.ToPng().Length > 64);
 
         // A chart whose first row is empty is still categorical, and one with only empty rows still renders.
-        var emptyFirst = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 380).Legend(true).StateCategories(new ChartStateCategory("pass", "Passed", Pass))
+        var emptyFirst = new Chart().Theme(VisualTheme.Graphite()).Size(640, 380).Legend(true).StateCategories(new ChartStateCategory("pass", "Passed", Pass))
             .XLabels("One", "Two")
-            .AddHeatmapCategoryRow("Nothing", new ChartHeatmapCell?[] { null, null })
-            .AddHeatmapCategoryRow("Something", new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"));
+            .HeatmapCategoryRow("Nothing", new ChartHeatmapCell?[] { null, null })
+            .HeatmapCategoryRow("Something", new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"));
         Assert.Equal(new[] { "Passed", "No data" }, ByRole(XDocument.Parse(emptyFirst.ToSvg()), "legend-label").Select(text => text.Value).ToArray());
-        var onlyEmpty = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 260).XLabels("One", "Two").AddHeatmapCategoryRow("Nothing", new ChartHeatmapCell?[] { null, null });
+        var onlyEmpty = new Chart().Theme(VisualTheme.Graphite()).Size(640, 260).XLabels("One", "Two").HeatmapCategoryRow("Nothing", new ChartHeatmapCell?[] { null, null });
         Assert.Empty(ByRole(XDocument.Parse(onlyEmpty.ToSvg()), "heatmap-cell"));
         Assert.True(onlyEmpty.ToPng().Length > 64);
     }
@@ -187,7 +187,7 @@ public sealed class StatePresentationTests {
         }
 
         // The default keeps the undrawn theme background: it stands for the page under a transparent chart.
-        Assert.Equal(ChartMarkBackdrop.Layered, Chart.Create().Theme(VisualTheme.Graphite()).Options.MarkBackdrop);
+        Assert.Equal(ChartMarkBackdrop.Layered, new Chart().Theme(VisualTheme.Graphite()).Options.MarkBackdrop);
         Assert.Equal("#F2F3F4", Stroke(Transparent(null)));
         Assert.Equal("#FFFFFF", Stroke(Transparent(ChartMarkBackdrop.Card)));
         Assert.Equal("#F8F9FA", Stroke(Transparent(ChartMarkBackdrop.Plot)));
@@ -201,7 +201,7 @@ public sealed class StatePresentationTests {
         bare.ShowCard(false).ShowPlotBackground(false);
         bare.Options.Theme = bare.Options.Theme.Configure(builder => { builder.Light.Background = builder.Dark.Background = ChartColor.FromHex("#EEF0F2"); });
         Assert.Equal(bare.Options.Theme.Resolve(bare.Options.ThemeMode).Background.ToCss(), Stroke(bare));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().Theme(VisualTheme.Graphite()).MarkBackdrop((ChartMarkBackdrop)42));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().Theme(VisualTheme.Graphite()).MarkBackdrop((ChartMarkBackdrop)42));
     }
 
     [Fact]
@@ -218,9 +218,9 @@ public sealed class StatePresentationTests {
 
     [Fact]
     public void CategoricalHeatmap_ManyGroupsInAShortChart_KeepRowsInsideThePlot() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(640, 300).StateCategories(new ChartStateCategory("pass", "Passed", Pass)).XLabels("One", "Two");
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(640, 300).StateCategories(new ChartStateCategory("pass", "Passed", Pass)).XLabels("One", "Two");
         chart.Options.Legend.Visible = false;
-        for (var row = 0; row < 24; row++) chart.AddHeatmapCategoryRow("R" + row, new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass") }, "Group " + (row / 2));
+        for (var row = 0; row < 24; row++) chart.HeatmapCategoryRow("R" + row, new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass") }, "Group " + (row / 2));
         var svg = XDocument.Parse(chart.ToSvg());
         var cells = ByRole(svg, "heatmap-cell");
         var columnLabels = ByRole(svg, "heatmap-column-label").Min(label => Number(label, "y"));
@@ -231,9 +231,9 @@ public sealed class StatePresentationTests {
 
     [Fact]
     public void GanttLanes_SummaryHeaderAndNowLabel_SitInsideThePlotFrame() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ShowPlotBackground(true).Size(760, 420).XAxis(x => x.TimeScale(showTimeZone: true)).GanttLaneNow(Day.AddHours(10))
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ShowPlotBackground(true).Size(760, 420).XAxis(x => x.TimeScale(showTimeZone: true)).GanttLaneNow(Day.AddHours(10))
             .StateCategories(new ChartStateCategory("up", "Up", Pass))
-            .AddGanttLane("A", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, "North", "1");
+            .GanttLane("A", new[] { new ChartGanttLaneItem(Day, Day.AddHours(6), "up") }, "North", "1");
         chart.Options.StateTimeline.SummaryHeader = "Items";
         var svg = XDocument.Parse(chart.ToSvg());
         var frameTop = Number(ByRole(svg, "content-surface").Single(), "y");
@@ -272,14 +272,14 @@ public sealed class StatePresentationTests {
             new ChartStateCategory("unknown", "Unknown", Neutral, ChartStatePattern.CrossHatched),
             new ChartStateCategory("skipped", "Skipped", Neutral, ChartStatePattern.Outlined)
         };
-        var timeline = XDocument.Parse(Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 320).StateCategories(states)
-            .AddStateTimelineLane("A", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(4), "up"), new ChartStateTimelineSegment(Day.AddHours(4), Day.AddHours(8), "unknown"), new ChartStateTimelineSegment(Day.AddHours(8), Day.AddHours(12), "skipped") }).ToSvg());
+        var timeline = XDocument.Parse(new Chart().Theme(VisualTheme.Graphite()).Size(720, 320).StateCategories(states)
+            .StateTimelineLane("A", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(4), "up"), new ChartStateTimelineSegment(Day.AddHours(4), Day.AddHours(8), "unknown"), new ChartStateTimelineSegment(Day.AddHours(8), Day.AddHours(12), "skipped") }).ToSvg());
         Assert.Equal(new string?[] { null, "cross-hatched", "outlined" }, ByRole(timeline, "state-timeline-segment").Select(segment => (string?)segment.Attribute("data-cfx-pattern")).ToArray());
         Assert.Equal("quiet", (string?)ByRole(timeline, "state-timeline-segment")[0].Attribute("data-cfx-emphasis"));
         Assert.Equal(new string?[] { null, "cross-hatched", "outlined" }, ByRole(timeline, "state-legend-swatch").Select(swatch => (string?)swatch.Attribute("data-cfx-pattern")).ToArray());
 
-        var lanes = Chart.Create().Theme(VisualTheme.Graphite()).Size(720, 320).StateCategories(states)
-            .AddGanttLane("A", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "up"), new ChartGanttLaneItem(Day.AddHours(5), Day.AddHours(8), "unknown"), new ChartGanttLaneItem(Day.AddHours(9), Day.AddHours(12), "skipped") });
+        var lanes = new Chart().Theme(VisualTheme.Graphite()).Size(720, 320).StateCategories(states)
+            .GanttLane("A", new[] { new ChartGanttLaneItem(Day, Day.AddHours(4), "up"), new ChartGanttLaneItem(Day.AddHours(5), Day.AddHours(8), "unknown"), new ChartGanttLaneItem(Day.AddHours(9), Day.AddHours(12), "skipped") });
         var gantt = XDocument.Parse(lanes.ToSvg());
         Assert.Equal(new string?[] { null, "cross-hatched", "outlined" }, ByRole(gantt, "gantt-lane-item").Select(item => (string?)item.Attribute("data-cfx-pattern")).ToArray());
         Assert.NotEmpty(ByRole(gantt, "gantt-lane-item-shape-hatch"));
@@ -303,18 +303,18 @@ public sealed class StatePresentationTests {
     }
 
     private static Chart Timeline(bool grouped = true) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(760, 420).XAxis(x => x.TimeScale(showTimeZone: true))
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(760, 420).XAxis(x => x.TimeScale(showTimeZone: true))
             .StateCategories(new ChartStateCategory("up", "Up", Pass), new ChartStateCategory("down", "Down", Critical));
         chart.Options.StateTimeline.SummaryHeader = "Available";
         ChartStateTimelineSegment[] Segments() => new[] { new ChartStateTimelineSegment(Day, Day.AddHours(18), "up"), new ChartStateTimelineSegment(Day.AddHours(18), Day.AddHours(24), "down") };
         return chart
-            .AddStateTimelineLane("A1", Segments(), grouped ? "North" : null, "75%")
-            .AddStateTimelineLane("A2", Segments(), grouped ? "North" : null, "75%")
-            .AddStateTimelineLane("B1", Segments(), grouped ? "South" : null, "75%")
-            .AddStateTimelineLane("Spare", Segments(), summary: "75%");
+            .StateTimelineLane("A1", Segments(), grouped ? "North" : null, "75%")
+            .StateTimelineLane("A2", Segments(), grouped ? "North" : null, "75%")
+            .StateTimelineLane("B1", Segments(), grouped ? "South" : null, "75%")
+            .StateTimelineLane("Spare", Segments(), summary: "75%");
     }
 
-    private static Chart Matrix(bool grouped = true) => Chart.Create().Theme(VisualTheme.Graphite()).Size(760, 440)
+    private static Chart Matrix(bool grouped = true) => new Chart().Theme(VisualTheme.Graphite()).Size(760, 440)
         .StateCategories(
             new ChartStateCategory("pass", "Passed", Pass, emphasis: ChartStateEmphasis.Quiet),
             new ChartStateCategory("critical", "Critical", Critical),
@@ -322,10 +322,10 @@ public sealed class StatePresentationTests {
             new ChartStateCategory("unknown", "Unknown", Neutral, ChartStatePattern.CrossHatched),
             new ChartStateCategory("couldNotEvaluate", "Could not evaluate", Neutral, ChartStatePattern.Outlined))
         .XLabels("One", "Two", "Three")
-        .AddHeatmapCategoryRow("A1", new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), new ChartHeatmapCell("critical"), new ChartHeatmapCell("notEvaluated") }, grouped ? "North" : null)
-        .AddHeatmapCategoryRow("A2", new ChartHeatmapCell?[] { new ChartHeatmapCell("unknown"), new ChartHeatmapCell("critical", tooltip: "Backup is 9 days old"), new ChartHeatmapCell("couldNotEvaluate") }, grouped ? "North" : null)
-        .AddHeatmapCategoryRow("B1", new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), null, null }, grouped ? "South" : null)
-        .AddHeatmapCategoryRow("Empty", new ChartHeatmapCell?[] { null, null, null }, grouped ? "South" : null);
+        .HeatmapCategoryRow("A1", new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), new ChartHeatmapCell("critical"), new ChartHeatmapCell("notEvaluated") }, grouped ? "North" : null)
+        .HeatmapCategoryRow("A2", new ChartHeatmapCell?[] { new ChartHeatmapCell("unknown"), new ChartHeatmapCell("critical", tooltip: "Backup is 9 days old"), new ChartHeatmapCell("couldNotEvaluate") }, grouped ? "North" : null)
+        .HeatmapCategoryRow("B1", new ChartHeatmapCell?[] { new ChartHeatmapCell("pass"), null, null }, grouped ? "South" : null)
+        .HeatmapCategoryRow("Empty", new ChartHeatmapCell?[] { null, null, null }, grouped ? "South" : null);
 
     private static int InkCount(RgbaImage image, XElement cell, double scale, ChartColor color) {
         var count = 0;

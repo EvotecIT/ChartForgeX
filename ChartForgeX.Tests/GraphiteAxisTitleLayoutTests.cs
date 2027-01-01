@@ -14,10 +14,10 @@ public sealed class GraphiteAxisTitleLayoutTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void RequestedYAxisTitleSurvivesHeaderAndTopLegendInSvgAndPng(bool dark, bool legend) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Size(900, 520).Title("Mermaid XY chart").Subtitle("xychart")
             .YAxis(yAxis => yAxis.Title("Revenue").Bounds(0, 50)).XLabels("Jan", "Feb", "Mar")
-            .AddLine("Revenue", new[] { new ChartPoint(1, 10), new ChartPoint(2, 25), new ChartPoint(3, 40) });
+            .Line("Revenue", new[] { new ChartPoint(1, 10), new ChartPoint(2, 25), new ChartPoint(3, 40) });
         chart.Legend(legend).Legend(l => l.Position(ChartLegendPosition.Top));
         var request = VisualExportRequest.ForChart(chart); var prepared = chart.Prepare(request.Context);
         var title = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), text => text.Role == "axis-y-title");

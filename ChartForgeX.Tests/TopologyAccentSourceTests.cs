@@ -62,9 +62,9 @@ public sealed class TopologyAccentSourceTests {
     [InlineData(true)]
     public void IconConstructorsKeepCatalogueColorSeparateFromExplicitPalettePaint(bool automatic) {
         var options = Options(TopologyAccentSource.Explicit);
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 200, 20)).Legend((TopologyLegend?)null);
-        if (automatic) chart.AddAutoIconNode("node", "Service", "accent-proof:certificate", width:180,height:80,catalog:options.IconCatalog);
-        else chart.AddIconNode("node", "Service", "accent-proof:certificate", 60,70,width:180,height:80,catalog:options.IconCatalog);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 200, 20)).Legend((TopologyLegend?)null);
+        if (automatic) chart.Node("node", "Service", n => n.Icon("accent-proof:certificate", options.IconCatalog).Width(180).Height(80));
+        else chart.Node("node", "Service", 60, 70, n => n.Icon("accent-proof:certificate", options.IconCatalog).Width(180).Height(80));
         Assert.Null(chart.Nodes[0].Color);
         chart.Nodes[0].PaletteIndex = 1;
         var reference = Chart(); reference.Nodes[0].PaletteIndex = 1;
@@ -97,8 +97,8 @@ public sealed class TopologyAccentSourceTests {
     }
 
     internal static TopologyChart Chart() {
-        var chart = TopologyChart.Create().Id("status-accent").Viewport(new TopologyViewport(420, 200, 20)).Legend((TopologyLegend?)null)
-            .AddNode("node", "Service", 60, 70, width: 180, height: 80, status: TopologyHealthStatus.Critical);
+        var chart = new TopologyChart().Id("status-accent").Viewport(new TopologyViewport(420, 200, 20)).Legend((TopologyLegend?)null)
+            .Node("node", "Service", 60, 70, n => n.Status(TopologyHealthStatus.Critical).Width(180).Height(80));
         chart.NodeIcon("node", "accent-proof:certificate", Options(TopologyAccentSource.Auto).IconCatalog);
         return chart;
     }
@@ -107,7 +107,7 @@ public sealed class TopologyAccentSourceTests {
         var icon = new TopologyIconDefinition("accent-proof", "certificate", "Certificate", TopologyNodeKind.Service, TopologyIconShape.Application) { Color = ChartColor.FromHex("#2468AC") };
         return new TopologyRenderOptions { AccentSource = source, IncludeLegend = false,
             NodeSurfaceStyle = TopologyNodeSurfaceStyle.Card,
-            IconCatalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("accent-proof", "Common").AddIcon(icon)) };
+            IconCatalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("accent-proof", "Common").Icon(icon)) };
     }
 
     internal static string Surface(string svg) => (string)XDocument.Parse(svg).Descendants()

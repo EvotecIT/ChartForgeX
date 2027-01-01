@@ -24,9 +24,9 @@ var rendered = page.Render();
 foreach (var finding in rendered.Diagnostics)
     Console.WriteLine($"{finding.PageId}/{finding.CellId} {finding.Code}: {finding.Message}");
 
-rendered.Artifact.SaveSvg("workflow.svg");
-rendered.Artifact.SavePng("workflow.png");
-rendered.Artifact.SaveHtml("workflow.html");
+rendered.Artifact.Save("workflow.svg");
+rendered.Artifact.Save("workflow.png");
+rendered.Artifact.Save("workflow.html");
 ```
 
 Pages keep their source order, names and IDs, and cell IDs are local to a page. Every diagnostic names the page and, where it can, the cell it is about. Pass `new DrawioRenderOptions { RequireLossless = true }` to reject a page that would be approximated or drawn with omissions; `DrawioFidelityException` then carries the first finding and the full list. The diagram above renders in strict mode.
@@ -47,7 +47,7 @@ File.WriteAllText("workflow.drawio.svg", preview.ToEditableSvg());
 File.WriteAllBytes("workflow.drawio.png", preview.ToEditablePng());
 ```
 
-Open any of these files in draw.io and keep editing. The ordinary `SaveSvg`, `SavePng` and `SaveHtml` methods write static output without the source.
+Open any of these files in draw.io and keep editing. The ordinary `Save` method writes static output without the source.
 
 ## Stencils and shape palettes
 

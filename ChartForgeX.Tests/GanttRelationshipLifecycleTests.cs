@@ -9,7 +9,7 @@ public sealed class GanttRelationshipLifecycleTests {
     [Fact]
     public void MovingDuplicateNamesPreservesStableRelationshipsAndRemovalPrunesOnlyIncidentLinks() {
         var first = Task("first", 1, 3); var other = Task("other", 2, 4); var last = Task("last", 4, 6);
-        var chart = Chart.Create().Legend(false).AddSeries(first).AddSeries(other).AddSeries(last).AddGanttDependency(first, last);
+        var chart = new Chart().Legend(false).Series(first).Series(other).Series(last).GanttDependency(first, last);
         var original = Prepare(chart); var svg = original.ToSvg(); var png = original.ToPng(new VisualRenderOptions(supersampling: 1));
         var links = chart.GanttDependencies;
         chart.MoveSeries(first, 1);
@@ -29,9 +29,9 @@ public sealed class GanttRelationshipLifecycleTests {
         var remaining = Prepare(chart);
         Assert.DoesNotContain(remaining.Scene.Nodes, node => node.Role == "gantt-dependency");
         Assert.NotEmpty(remaining.ToPng(new VisualRenderOptions(supersampling: 1)));
-        chart.AddSeries(first);
+        chart.Series(first);
         Assert.Empty(chart.GanttDependencies);
-        chart.AddGanttDependency(first, last).ClearSeries().AddLine("Reused", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        chart.GanttDependency(first, last).ClearSeries().Line("Reused", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         Assert.Empty(chart.GanttDependencies); Assert.NotEmpty(chart.ToSvg()); Assert.NotEmpty(chart.ToPng());
         Assert.Equal("first", Assert.Single(links).PredecessorId.Value);
     }
@@ -42,8 +42,8 @@ public sealed class GanttRelationshipLifecycleTests {
         var first = Task("first", 1, 3);
         var emptyBetween = Task("between", 3, 5).ReplaceGanttItems(Array.Empty<ChartGanttItem>());
         var last = Task("last", 5, 7);
-        var chart = Chart.Create().Legend(false).AddSeries(emptyBefore).AddSeries(first).AddSeries(emptyBetween).AddSeries(last)
-            .AddGanttDependency(first, last).AddGanttDependency(first, emptyBetween).AddGanttDependency(emptyBetween, last);
+        var chart = new Chart().Legend(false).Series(emptyBefore).Series(first).Series(emptyBetween).Series(last)
+            .GanttDependency(first, last).GanttDependency(first, emptyBetween).GanttDependency(emptyBetween, last);
         var links = chart.GanttDependencies;
         var sparse = Prepare(chart); var svg = sparse.ToSvg(); var png = sparse.ToPng(new VisualRenderOptions(supersampling: 1));
         Assert.Equal(new[] { "1", "3" }, sparse.Scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "gantt-task").Select(group => group.Metadata["data-cfx-series"]));

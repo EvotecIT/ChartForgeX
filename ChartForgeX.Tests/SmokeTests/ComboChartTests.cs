@@ -7,10 +7,10 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void ComboHelpersRenderMixedSeries() {
-        var areaCombo = Chart.Create().Theme(VisualTheme.Graphite())
+        var areaCombo = new Chart().Theme(VisualTheme.Graphite())
             .Size(640, 360)
             .XLabels("Q1", "Q2", "Q3")
-            .AddBarAreaCombo("Actual", Points(42, 64, 58), "Projected", Points(46, 68, 62), ChartColor.FromRgb(14, 165, 233), ChartColor.FromRgb(37, 99, 235));
+            .BarAreaCombo("Actual", Points(42, 64, 58), "Projected", Points(46, 68, 62), ChartColor.FromRgb(14, 165, 233), ChartColor.FromRgb(37, 99, 235));
 
         var areaSvg = areaCombo.ToSvg();
         Assert(areaCombo.Series.Count == 2, "Column-area combos should add exactly two series.");
@@ -20,9 +20,9 @@ internal static partial class SmokeTests {
         Assert(areaSvg.Contains("data-cfx-role=\"area\"", StringComparison.Ordinal), "Column-area combos should render an area path.");
         Assert(areaCombo.ToPng().Length > 64, "Column-area combos should render PNG output.");
 
-        var scatterCombo = Chart.Create().Theme(VisualTheme.Graphite())
+        var scatterCombo = new Chart().Theme(VisualTheme.Graphite())
             .Size(640, 360)
-            .AddScatterLineCombo(
+            .ScatterLineCombo(
                 "Observed",
                 Points(12, 18, 17),
                 "Target",

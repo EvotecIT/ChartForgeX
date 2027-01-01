@@ -152,14 +152,14 @@ public sealed partial class VisualArtifact {
     public List<VisualArtifactLegendItem> Legend { get; } = new();
 
     /// <summary>Creates a visual artifact envelope for a model.</summary>
-    public static VisualArtifact Create(string id, VisualArtifactKind kind, object model) {
-        if (model == null) throw new ArgumentNullException(nameof(model));
-        return new VisualArtifact {
-            Id = id ?? throw new ArgumentNullException(nameof(id)),
-            Kind = kind,
-            Model = model
-        };
+    public VisualArtifact(string id, VisualArtifactKind kind, object model) {
+        Id = id;
+        Kind = kind;
+        Model = model ?? throw new ArgumentNullException(nameof(model));
     }
+
+    /// <summary>Creates an empty envelope.</summary>
+    public VisualArtifact() { }
 
     /// <summary>Returns true when the requested formats are declared and an explicitly queried prepared JSON handoff fits its portable contract.</summary>
     /// <remarks>Prepared JSON qualification counts the current complete source/presentation without encoding or copying mask pixels.

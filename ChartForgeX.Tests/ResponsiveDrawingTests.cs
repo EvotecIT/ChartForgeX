@@ -105,20 +105,20 @@ public sealed class ResponsiveDrawingTests {
         yield return ("linked heatmap", LinkedHeatmap(labels: false));
         yield return ("linked heatmap with labels", LinkedHeatmap(labels: true));
         foreach (var kind in new[] { ChartFillPattern.DiagonalForward, ChartFillPattern.DiagonalBackward, ChartFillPattern.Crosshatch }) {
-            yield return ("hatched bars " + kind, Hatched(Sized().AddBar("Bars", Values(3, 8, 5)), kind));
-            yield return ("hatched area " + kind, Hatched(Sized().AddArea("Area", Values(3, 8, 5)), kind));
-            yield return ("hatched slices " + kind, Hatched(Sized().AddPie("Slices", Values(3, 8, 5)), kind));
-            yield return ("hatched rings " + kind, Hatched(Sized().AddDonut("Rings", Values(3, 8, 5)), kind));
+            yield return ("hatched bars " + kind, Hatched(Sized().Bar("Bars", Values(3, 8, 5)), kind));
+            yield return ("hatched area " + kind, Hatched(Sized().Area("Area", Values(3, 8, 5)), kind));
+            yield return ("hatched slices " + kind, Hatched(Sized().Pie("Slices", Values(3, 8, 5)), kind));
+            yield return ("hatched rings " + kind, Hatched(Sized().Donut("Rings", Values(3, 8, 5)), kind));
         }
 
-        yield return ("points outside the plot", Sized().AddLine("Line", Values(3, 80, 5, -40, 6)).AddScatter("Points", Values(3, 80, 5, -40, 6)).YAxis(axis => axis.Bounds(0, 10)));
+        yield return ("points outside the plot", Sized().Line("Line", Values(3, 80, 5, -40, 6)).Scatter("Points", Values(3, 80, 5, -40, 6)).YAxis(axis => axis.Bounds(0, 10)));
         yield return ("effects", Sized().Theme(VisualTheme.Graphite().WithEffects(VisualThemeEffects.Frosted(ThemeMode.Light), VisualThemeEffects.Elevated(ThemeMode.Dark)))
-            .AddLine("Line", Values(3, 8, 5)).AddBar("Bars", Values(3, 8, 5)));
-        yield return ("markup in names", Sized().Title("Up & <running>\t\"now\"\nand later").AddLine("Line \"a\" & 'b'\r\nsecond", Values(3, 8, 5)).XLabels("<a>", "b\nc", "d & e"));
-        yield return ("empty", Sized().AddLine("Nothing", Array.Empty<ChartPoint>()));
+            .Line("Line", Values(3, 8, 5)).Bar("Bars", Values(3, 8, 5)));
+        yield return ("markup in names", Sized().Title("Up & <running>\t\"now\"\nand later").Line("Line \"a\" & 'b'\r\nsecond", Values(3, 8, 5)).XLabels("<a>", "b\nc", "d & e"));
+        yield return ("empty", Sized().Line("Nothing", Array.Empty<ChartPoint>()));
     }
 
-    private static Chart Sized() => Chart.Create().Size(480, 300).Title("Checks").Subtitle("Every hour").Legend();
+    private static Chart Sized() => new Chart().Size(480, 300).Title("Checks").Subtitle("Every hour").Legend();
 
     private static Chart Hatched(Chart chart, ChartFillPattern pattern) {
         chart.Series[0].FillPattern = pattern;
@@ -131,11 +131,11 @@ public sealed class ResponsiveDrawingTests {
             new ChartStateCategory("up", "Up", ChartColor.FromHex("#2F9E44")),
             new ChartStateCategory("slow", "Slow", ChartColor.FromHex("#E8A317"), ChartStatePattern.Hatched),
             new ChartStateCategory("down", "Down", ChartColor.FromHex("#D6336C"), ChartStatePattern.CrossHatched))
-        .AddHeatmapCategoryRow("West", new[] {
+        .HeatmapCategoryRow("West", new[] {
             new ChartHeatmapCell("up", tooltip: "Up & running\nsince \"May\"", href: "#one"),
             new ChartHeatmapCell("down", tooltip: "Down\tnow", href: "#two"), new ChartHeatmapCell("slow", tooltip: "No link")
         })
-        .AddHeatmapCategoryRow("East", new[] {
+        .HeatmapCategoryRow("East", new[] {
             new ChartHeatmapCell("up"), new ChartHeatmapCell("slow", tooltip: "Slow <again>", href: "#four"), new ChartHeatmapCell("down")
         });
 }

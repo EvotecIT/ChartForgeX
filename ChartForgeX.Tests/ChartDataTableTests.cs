@@ -27,11 +27,11 @@ public sealed class ChartDataTableTests {
 
     [Fact]
     public void TextsMatchTheReadoutsMarksCarryButWriteLargeAutomaticValuesInFull() {
-        var currency = Chart.Create().XLabels("A", "B", "C").AddBar("Cost", Values(12.5, 1250000, -3)).AddLine("Rate", Values(.25, .5, .75));
+        var currency = new Chart().XLabels("A", "B", "C").Bar("Cost", Values(12.5, 1250000, -3)).Line("Rate", Values(.25, .5, .75));
         currency.Options.ValueFormat = ChartValueFormat.Number("#,0.00", CultureInfo.GetCultureInfo("pl-PL"));
         currency.Options.ValueUnit = "zł";
-        var plain = Chart.Create().AddArea("Plain", Values(1, 20000, .0001));
-        var horizontal = Chart.Create().AddHorizontalBar("Rows", Values(3, 4));
+        var plain = new Chart().Area("Plain", Values(1, 20000, .0001));
+        var horizontal = new Chart().HorizontalBar("Rows", Values(3, 4));
         horizontal.Options.XAxis.LabelFormatter = value => value.ToString("0.0", CultureInfo.InvariantCulture) + " GB";
         // The automatic format shortens a large readout (20k); the table writes it in full.
         foreach (var (chart, full) in new (Chart Chart, Dictionary<string, string>? Full)[] { (Lines(2, 12), null), (currency, null), (plain, new Dictionary<string, string> { ["20k"] = "20,000" }), (horizontal, null) }) {
@@ -50,9 +50,9 @@ public sealed class ChartDataTableTests {
     [Fact]
     public void AGapIsAnExplicitNullAndAMissingInstantIsNoSample() {
         var x = Enumerable.Range(0, 5).Select(index => Start.AddHours(index).ToOADate()).ToArray();
-        var chart = Chart.Create()
-            .AddLine("Gap", ChartPoints.FromXY(x, new double?[] { 1, null, 3, 4, null }))
-            .AddLine("Break", new[] { new ChartPoint(x[0], 1), new ChartPoint(x[2], 2, breakBefore: true), new ChartPoint(x[4], 3) });
+        var chart = new Chart()
+            .Line("Gap", ChartPoints.FromXY(x, new double?[] { 1, null, 3, 4, null }))
+            .Line("Break", new[] { new ChartPoint(x[0], 1), new ChartPoint(x[2], 2, breakBefore: true), new ChartPoint(x[4], 3) });
         chart.Options.XAxis.TimeScale();
         var table = chart.ToDataTable();
         ChartDataCellKind[] Kinds(int column) => table.Rows.Reverse().Select(row => row.Cells[column].Kind).ToArray();
@@ -70,7 +70,7 @@ public sealed class ChartDataTableTests {
     [Fact]
     public void ASeriesWithNoFiniteObservationsRetainsItsExplicitSlots() {
         var values = ChartPoints.FromXY(new[] { 2d, 4 }, new double?[] { null, null });
-        var chart = Chart.Create().AddLine("Unavailable", values).AddLine("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
+        var chart = new Chart().Line("Unavailable", values).Line("Observed", new[] { new ChartPoint(1, 3), new ChartPoint(2, 4), new ChartPoint(3, 5) });
         Assert.Empty(chart.Series[0].Points);
         Assert.Equal(new[] { 1d, 2, 3, 4 }, chart.ToDataTable().Rows.Select(row => row.X));
         Assert.Equal(new[] { ChartDataCellKind.None, ChartDataCellKind.Gap, ChartDataCellKind.None, ChartDataCellKind.Gap },
@@ -83,7 +83,7 @@ public sealed class ChartDataTableTests {
     public void DecimationRetainsMissingSlotsEvenWhenTheirNeighboursAreDropped() {
         var points = ChartPoints.FromXY(Enumerable.Range(0, 8).Select(index => (double)index),
             new double?[] { 1, 50, 1, null, 1, 1, 1, 1 }, ChartMissingDataPolicy.Connect);
-        var chart = Chart.Create().AddDecimatedLine("Samples", points, 3, ChartDecimationMode.MinMax);
+        var chart = new Chart().DecimatedLine("Samples", points, 3, ChartDecimationMode.MinMax);
         Assert.Equal(new[] { 0d, 1, 7 }, chart.Series[0].Points.Select(point => point.X));
         var gap = Assert.Single(chart.ToDataTable().Rows, row => row.X == 3);
         Assert.Equal(ChartDataCellKind.Gap, gap.Cells[0].Kind);
@@ -101,7 +101,7 @@ public sealed class ChartDataTableTests {
         Assert.Empty(chart.ToDataTable(0).Rows);
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.ToDataTable(-1));
         // Categories keep their order, and the limit keeps the first ones.
-        var bars = Chart.Create().XLabels("A", "B", "C").AddBar("Bars", Values(1, 2, 3));
+        var bars = new Chart().XLabels("A", "B", "C").Bar("Bars", Values(1, 2, 3));
         Assert.Equal(new[] { "A", "B" }, bars.ToDataTable(2).Rows.Select(row => row.Text));
         Assert.False(bars.ToDataTable().IsTime);
     }
@@ -147,7 +147,7 @@ public sealed class ChartDataTableTests {
         Assert.All(notUp.Periods, period => Assert.Equal("down", period.State.Key));
         Assert.Equal(notUp.Periods.Select(period => period.Start).OrderByDescending(start => start), notUp.Periods.Select(period => period.Start));
         // Equal neighbouring segments are one period, as they are drawn.
-        var merged = Chart.Create().AddStateTimelineLane("lane", Enumerable.Range(0, 3).Select(index => new ChartStateTimelineSegment(Start.AddHours(index), Start.AddHours(index + 1), "up")));
+        var merged = new Chart().StateTimelineLane("lane", Enumerable.Range(0, 3).Select(index => new ChartStateTimelineSegment(Start.AddHours(index), Start.AddHours(index + 1), "up")));
         Assert.Equal("3h", Assert.Single(merged.ToDataTable().Periods).DurationText);
     }
 
@@ -161,12 +161,12 @@ public sealed class ChartDataTableTests {
             Assert.Empty(table.Rows);
             Assert.Empty(table.Periods);
         }
-        var pie = Chart.Create().AddPie("Share", Values(1, 2)).ToDataTable();
+        var pie = new Chart().Pie("Share", Values(1, 2)).ToDataTable();
         Assert.Equal((ChartSeriesKind.Pie, "Share"), (Assert.Single(pie.Unsupported).Kind, pie.Unsupported[0].Name));
-        var mixed = Chart.Create().AddLine("Line", Values(1, 2)).AddRangeBand("Band", new[] { new ChartRangeBand(1, 0, 2), new ChartRangeBand(2, 1, 3) }).ToDataTable();
+        var mixed = new Chart().Line("Line", Values(1, 2)).RangeBand("Band", new[] { new ChartRangeBand(1, 0, 2), new ChartRangeBand(2, 1, 3) }).ToDataTable();
         Assert.Equal(ChartDataTableKind.Series, mixed.Kind);
         Assert.Equal("Band", Assert.Single(mixed.Unsupported).Name);
-        Assert.Equal(ChartDataTableKind.Series, Chart.Create().ToDataTable().Kind);
+        Assert.Equal(ChartDataTableKind.Series, new Chart().ToDataTable().Kind);
     }
 
     private static ChartPoint[] Values(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();

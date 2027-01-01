@@ -7,20 +7,20 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyMonitoringStyleUsesSoftWorldMapSilhouette() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("monitoring-map")
             .Viewport(new TopologyViewport(720, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddNode("amer", "AMER", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 56, height: 44, symbol: "H")
-            .AddNode("emea", "EMEA", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 56, height: 44, symbol: "H")
-            .AddNode("apac", "APAC", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Critical, width: 56, height: 44, symbol: "H")
+            .Node("amer", "AMER", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(56).Height(44).Symbol("H"))
+            .Node("emea", "EMEA", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(56).Height(44).Symbol("H"))
+            .Node("apac", "APAC", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).Width(56).Height(44).Symbol("H"))
             .UpdateNode("amer", n => n.Longitude(-98.5795).Latitude(39.8283))
             .UpdateNode("emea", n => n.Longitude(10).Latitude(50))
             .UpdateNode("apac", n => n.Longitude(103.8198).Latitude(1.3521))
-            .AddEdge("amer-emea", "amer", "emea", "68 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved)
-            .AddEdge("emea-apac", "emea", "apac", "92 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved);
+            .Edge("amer-emea", "amer", "emea", "68 ms", node => node.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved))
+            .Edge("emea-apac", "emea", "apac", "92 ms", node => node.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, IncludeGroups = false, IncludeEdgeLabelBackplates = false }
             .MonitoringDashboardStyle();
@@ -34,21 +34,21 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyGeographicCalloutsPrioritizeSelectedGroupsAndMapEdges() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("monitoring-map-callouts")
             .Viewport(new TopologyViewport(720, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("AMER", "AMER", 0, 0, 100, 80, TopologyHealthStatus.Healthy, "47 sites")
-            .AddGroup("EMEA", "EMEA", 0, 0, 100, 80, TopologyHealthStatus.Warning, "56 sites")
-            .AddGroup("APAC", "APAC", 0, 0, 100, 80, TopologyHealthStatus.Critical, "39 sites")
+            .Group("AMER", "AMER", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites"))
+            .Group("EMEA", "EMEA", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Warning).Subtitle("56 sites"))
+            .Group("APAC", "APAC", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Critical).Subtitle("39 sites"))
             .UpdateGroup("AMER", g => g.Longitude(-98.5795).Latitude(39.8283))
             .UpdateGroup("EMEA", g => g.Longitude(10).Latitude(50))
             .UpdateGroup("APAC", g => g.Longitude(103.8198).Latitude(1.3521))
-            .AddNode("amer-hub", "AMER Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "AMER", width: 56, height: 44, symbol: "H")
-            .AddNode("emea-hub", "EMEA Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "EMEA", width: 56, height: 44, symbol: "H")
-            .AddNode("apac-hub", "APAC Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Critical, "APAC", width: 56, height: 44, symbol: "H")
+            .Node("amer-hub", "AMER Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Width(56).Height(44).Symbol("H"))
+            .Node("emea-hub", "EMEA Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("EMEA").Width(56).Height(44).Symbol("H"))
+            .Node("apac-hub", "APAC Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).GroupId("APAC").Width(56).Height(44).Symbol("H"))
             .UpdateNode("amer-hub", n => n.Longitude(-74.006).Latitude(40.7128))
             .UpdateNode("emea-hub", n => n.Longitude(0.1276).Latitude(51.5072))
             .UpdateNode("apac-hub", n => n.Longitude(103.8198).Latitude(1.3521));
@@ -65,21 +65,21 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyGeographicCalloutsUseDashboardSlots() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("monitoring-map-callout-slots")
             .Viewport(new TopologyViewport(960, 520, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("AMER", "AMER", 0, 0, 100, 80, TopologyHealthStatus.Healthy, "47 sites")
-            .AddGroup("EMEA", "EMEA", 0, 0, 100, 80, TopologyHealthStatus.Warning, "56 sites")
-            .AddGroup("APAC", "APAC", 0, 0, 100, 80, TopologyHealthStatus.Critical, "39 sites")
+            .Group("AMER", "AMER", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Healthy).Subtitle("47 sites"))
+            .Group("EMEA", "EMEA", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Warning).Subtitle("56 sites"))
+            .Group("APAC", "APAC", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Critical).Subtitle("39 sites"))
             .UpdateGroup("AMER", g => g.Longitude(-98.5795).Latitude(39.8283))
             .UpdateGroup("EMEA", g => g.Longitude(10).Latitude(50))
             .UpdateGroup("APAC", g => g.Longitude(103.8198).Latitude(1.3521))
-            .AddNode("amer-hub", "AMER Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "AMER", width: 56, height: 44, symbol: "H")
-            .AddNode("emea-hub", "EMEA Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Warning, "EMEA", width: 56, height: 44, symbol: "H")
-            .AddNode("apac-hub", "APAC Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Critical, "APAC", width: 56, height: 44, symbol: "H")
+            .Node("amer-hub", "AMER Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Width(56).Height(44).Symbol("H"))
+            .Node("emea-hub", "EMEA Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Warning).GroupId("EMEA").Width(56).Height(44).Symbol("H"))
+            .Node("apac-hub", "APAC Hub", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).GroupId("APAC").Width(56).Height(44).Symbol("H"))
             .UpdateNode("amer-hub", n => n.Longitude(-74.006).Latitude(40.7128))
             .UpdateNode("emea-hub", n => n.Longitude(0.1276).Latitude(51.5072))
             .UpdateNode("apac-hub", n => n.Longitude(103.8198).Latitude(1.3521));
@@ -95,25 +95,25 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyGeographicCalloutsAvoidRouteObstacles() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("monitoring-map-callout-routes")
             .Viewport(new TopologyViewport(820, 440, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("AMER", "AMER", 0, 0, 100, 80, TopologyHealthStatus.Healthy)
-            .AddGroup("EMEA", "EMEA", 0, 0, 100, 80, TopologyHealthStatus.Healthy)
-            .AddGroup("APAC", "APAC", 0, 0, 100, 80, TopologyHealthStatus.Critical)
+            .Group("AMER", "AMER", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Healthy))
+            .Group("EMEA", "EMEA", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Healthy))
+            .Group("APAC", "APAC", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Critical))
             .UpdateGroup("AMER", g => g.Longitude(-98.5795).Latitude(39.8283))
             .UpdateGroup("EMEA", g => g.Longitude(10).Latitude(50))
             .UpdateGroup("APAC", g => g.Longitude(103.8198).Latitude(1.3521))
-            .AddNode("amer-hub", "AMER", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "AMER", width: 64, height: 44, symbol: "H")
-            .AddNode("emea-hub", "EMEA", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "EMEA", width: 64, height: 44, symbol: "H")
-            .AddNode("apac-hub", "APAC", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Critical, "APAC", width: 64, height: 44, symbol: "H")
+            .Node("amer-hub", "AMER", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("AMER").Width(64).Height(44).Symbol("H"))
+            .Node("emea-hub", "EMEA", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("EMEA").Width(64).Height(44).Symbol("H"))
+            .Node("apac-hub", "APAC", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).GroupId("APAC").Width(64).Height(44).Symbol("H"))
             .UpdateNode("amer-hub", n => n.Longitude(-98.5795).Latitude(39.8283))
             .UpdateNode("emea-hub", n => n.Longitude(10).Latitude(50))
             .UpdateNode("apac-hub", n => n.Longitude(103.8198).Latitude(1.3521))
-            .AddEdge("wan", "amer-hub", "apac-hub", "142 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.Curved, "backup")
+            .Edge("wan", "amer-hub", "apac-hub", "142 ms", node => node.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.Curved).SecondaryLabel("backup"))
             .UpdateEdge("wan", e => e.LabelOffsetX(120).LabelOffsetY(58));
 
         var options = new TopologyRenderOptions { IncludeLegend = false, IncludeGroups = false, Geography = { IncludeCallouts = true, CalloutMaxItems = 3 }, IncludeEdgeLabelBackplates = false }.MonitoringDashboardStyle();
@@ -131,16 +131,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyMonitoringRegionHullsUseTighterDefaults() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("monitoring-region-hulls")
             .Viewport(new TopologyViewport(720, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Geographic)
             .MapViewport(ChartMapViewport.World())
-            .AddGroup("APAC", "APAC", 0, 0, 100, 80, TopologyHealthStatus.Critical)
+            .Group("APAC", "APAC", 0, 0, 100, 80, node => node.Status(TopologyHealthStatus.Critical))
             .UpdateGroup("APAC", g => g.Longitude(103.8198).Latitude(1.3521))
-            .AddNode("sin", "Singapore", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "APAC", width: 52, height: 40, symbol: "H")
-            .AddNode("syd", "Sydney", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "APAC", width: 52, height: 40, symbol: "S")
+            .Node("sin", "Singapore", 0, 0, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("APAC").Width(52).Height(40).Symbol("H"))
+            .Node("syd", "Sydney", 0, 0, node => node.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("APAC").Width(52).Height(40).Symbol("S"))
             .UpdateNode("sin", n => n.Longitude(103.8198).Latitude(1.3521))
             .UpdateNode("syd", n => n.Longitude(151.2093).Latitude(-33.8688));
 

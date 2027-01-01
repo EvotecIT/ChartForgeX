@@ -81,15 +81,15 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     [InlineData(true, 390)]
     public async Task ScenarioRevealLabelsSeparateNearbyNativeTargetsWithoutDimmingChartStructure(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(width < 500 ? 350 : 600, 360).Title("Nearby observations")
+        var chart = new Chart().Size(width < 500 ? 350 : 600, 360).Title("Nearby observations")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Legend(false)
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed",
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observations"), "Observed",
                 new[] { new ChartPoint(4.98, 5), new ChartPoint(5.02, 5), new ChartPoint(8, 1) }));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.RevealLabels | ChartInteractionFeatures.FocusTrail;
-            options.Interaction.AddScenario("neighbors", "Nearby measurements", scenario => scenario
-                .FocusMode(ChartInteractionScenarioFocusMode.Spotlight).AddRoleStep("point", "5", "Both measured observations"));
+            options.Interaction.Scenario("neighbors", "Nearby measurements", scenario => scenario
+                .FocusMode(ChartInteractionScenarioFocusMode.Spotlight).RoleStep("point", "5", "Both measured observations"));
         });
         await using var session = await OpenAsync(html, width, 820);
         var page = session.Page;
@@ -139,21 +139,21 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     private static string ScenarioFixture(bool dark, int width) {
         var chart = PassiveChart().Size(width < 500 ? 350 : 600, 360).Legend(true)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.RevealLabels | ChartInteractionFeatures.FocusTrail;
-            options.Interaction.AddScenario("element-route", "Element route", scenario => scenario
-                .AddElementStep("observed-detail", "Observed detail")
-                .AddPointStep("observations:1", "Second observation")
-                .AddSeriesStep("observations", "Observed series")
-                .AddElementStep("legend-detail", "Legend detail")
-                .AddElementStep("host-control", "Host control"));
-            options.Interaction.AddScenario("passive-route", "Passive route", scenario => scenario
+            options.Interaction.Scenario("element-route", "Element route", scenario => scenario
+                .ElementStep("observed-detail", "Observed detail")
+                .PointStep("observations:1", "Second observation")
+                .SeriesStep("observations", "Observed series")
+                .ElementStep("legend-detail", "Legend detail")
+                .ElementStep("host-control", "Host control"));
+            options.Interaction.Scenario("passive-route", "Passive route", scenario => scenario
                 .FocusMode(ChartInteractionScenarioFocusMode.Spotlight)
-                .AddElementStep("guidance-group", "Guidance group")
-                .AddElementStep("guidance-caption", "Guidance caption")
-                .AddRoleStep("plot-region", Guidance, "Guidance role")
-                .AddRoleStep("plot-region-caption", Guidance, "Caption role")
-                .AddPointStep("observations:0", "Observed point"));
+                .ElementStep("guidance-group", "Guidance group")
+                .ElementStep("guidance-caption", "Guidance caption")
+                .RoleStep("plot-region", Guidance, "Guidance role")
+                .RoleStep("plot-region-caption", Guidance, "Caption role")
+                .PointStep("observations:0", "Observed point"));
         });
         // Hosts may address SVG children by ID through AddElementStep. Retain actual
         // renderer geometry and metadata, adding only host IDs and a text alternative.

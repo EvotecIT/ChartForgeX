@@ -160,7 +160,7 @@ public sealed partial class ImageComposition {
     /// <summary>Draws text inside a fixed-width region.</summary>
     public ImageComposition DrawText(double x, double y, double width, string text, double fontSize, ChartColor color, TextAlignment alignment = TextAlignment.Left, bool emphasized = false) {
         VisualCanvas.ValidateEnum(alignment, nameof(alignment));
-        var style = TextStyle.Create(fontSize, color);
+        var style = new TextStyle(fontSize, color);
         style.Alignment = alignment;
         style.Font.Weight = emphasized ? 700 : 400;
         return DrawText(x, y, width, text, style, TextWrapMode.NoWrap, null, TextTrimming.None);
@@ -297,29 +297,7 @@ public sealed partial class ImageComposition {
     public byte[] ToPng() => PngWriter.WriteRgba(ToRgbaImage());
 
     /// <summary>Encodes the composition to PNG bytes using dependency-free raster options.</summary>
-    public byte[] ToPng(RasterImageOptions? options) => RasterImageEncoder.Encode(ToRgbaImage(), RasterImageFormat.Png, options);
-
-    /// <summary>Encodes the composition to JPEG bytes.</summary>
-    public byte[] ToJpeg(RasterImageOptions? options = null) => RasterImageEncoder.Encode(ToRgbaImage(), RasterImageFormat.Jpeg, options);
-
-    /// <summary>Encodes the composition to a static dependency-free raster format.</summary>
-    /// <remarks>GIF output is provided by ChartForgeX.Stories over <see cref="ToRgbaImage"/>.</remarks>
-    public byte[] ToRasterImage(RasterImageFormat format, RasterImageOptions? options = null) => RasterImageEncoder.Encode(ToRgbaImage(), format, options);
-
-    /// <summary>Writes the composition to a raster stream.</summary>
-    public void Write(Stream stream, RasterImageFormat format, RasterImageOptions? options = null) => RasterImageEncoder.WriteTo(stream, ToRgbaImage(), format, options);
-
-    /// <summary>Saves the composition to a raster file using an explicit format.</summary>
-    public void Save(string path, RasterImageFormat format, RasterImageOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        File.WriteAllBytes(path, ToRasterImage(format, options));
-    }
-
-    /// <summary>Saves the composition to a raster file using the output extension to choose the format.</summary>
-    public void Save(string path, RasterImageOptions? options = null) {
-        if (path == null) throw new ArgumentNullException(nameof(path));
-        Save(path, RasterImageFormatExtensions.FromFileExtension(path), options);
-    }
+    public byte[] ToPng(RasterImageOptions? options) => RasterImageEncoder.Encode(ToRgbaImage(), OutputFormat.Png, options);
 
     private static ChartPoint NearestPointOnRectangle(double x, double y, double rectX, double rectY, double rectWidth, double rectHeight) {
         var left = Math.Abs(x - rectX);

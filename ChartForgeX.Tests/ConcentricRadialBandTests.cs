@@ -19,8 +19,8 @@ public sealed class ConcentricRadialBandTests {
         var outer = new ChartSeries(new ChartSeriesId("current"), "Current", ChartSeriesKind.Pie,
             new[] { new ChartPoint(1, 1), new ChartPoint(2, 1) }).RadialBand(new ChartRadialBand(.65, 1))
             .ObservationIds(new[] { new ChartObservationId("A"), new ChartObservationId("B") });
-        var chart = Chart.Create().Size(800, 500).Legend(false).XLabels("A", "B");
-        return outerFirst ? chart.AddSeries(outer).AddSeries(inner) : chart.AddSeries(inner).AddSeries(outer);
+        var chart = new Chart().Size(800, 500).Legend(false).XLabels("A", "B");
+        return outerFirst ? chart.Series(outer).Series(inner) : chart.Series(inner).Series(outer);
     }
 
     [Theory]
@@ -53,8 +53,8 @@ public sealed class ConcentricRadialBandTests {
     public void ClearingAnExplicitSingleBandRestoresTheOrdinaryDefaultExports(ChartSeriesKind kind, ThemeMode mode) {
         var series = new ChartSeries(new ChartSeriesId("observed"), "Observed", kind,
             new[] { new ChartPoint(1, 3), new ChartPoint(2, 1) });
-        var chart = Chart.Create().Size(520, 360).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .Legend(false).ShowHeader(false).AddSeries(series);
+        var chart = new Chart().Size(520, 360).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .Legend(false).ShowHeader(false).Series(series);
         var baseline = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = baseline.ToSvg(); var png = baseline.ToPng();
         series.RadialBand(new ChartRadialBand(.1, .7));

@@ -18,7 +18,7 @@ public sealed class TimeAxisDensityTests {
     [InlineData(800, 19, true, 5, ThemeMode.Dark)]
     public void MeasuredTimeScaleKeepsDailyOrIntermediateDayTicksWhenTheyFit(int width, int days, bool authoredCount, int minimumLabels, ThemeMode mode) {
         var first = authoredCount ? new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc) : Start;
-        var chart = Create(width).ThemeMode(mode).AddLine("Readings", Enumerable.Range(0, days).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 5)));
+        var chart = Create(width).ThemeMode(mode).Line("Readings", Enumerable.Range(0, days).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 5)));
         if (authoredCount) chart.Options.XAxis.TickCount = 6;
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, $"time-density-{width}-{days}-{mode}");
@@ -36,7 +36,7 @@ public sealed class TimeAxisDensityTests {
     public void NarrowDateScaleKeepsCalendarBoundariesInsteadOfPaddedEndpointTimes(bool bars, ThemeMode mode) {
         var chart = Create(360).ThemeMode(mode).Padding(64, 14, 20, 46);
         var points = Enumerable.Range(0, bars ? 15 : 30).Select(day => new ChartPoint(Start.AddDays(day * (bars ? 2 : 1)), 40 + day % 5));
-        if (bars) chart.AddBar("Readings", points); else chart.AddLine("Readings", points);
+        if (bars) chart.Bar("Readings", points); else chart.Line("Readings", points);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, $"time-narrow-{(bars ? "bar" : "line")}-{mode}");
         AssertDateLabels(prepared);
@@ -59,7 +59,7 @@ public sealed class TimeAxisDensityTests {
     public void NarrowDateWindowUsesCalendarDayStepsAndCaptionsTheFinalDayWhenItFits(int width, int days, bool finalDayFits) {
         // A Thursday start puts the final data day off the weekly phase.
         var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Create(width).AddLine("Readings", Enumerable.Range(0, days + 1).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 5)));
+        var chart = Create(width).Line("Readings", Enumerable.Range(0, days + 1).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 5)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         AssertDateLabels(prepared);
         AssertAnchoredAndPainted(prepared);
@@ -75,7 +75,7 @@ public sealed class TimeAxisDensityTests {
     [Fact]
     public void AuthoredTimeTickCountRemainsAnUpperBoundAndSurvivesDetachedConfiguration() {
         var chart = Create(640)
-            .AddLine("Readings", Enumerable.Range(0, 7).Select(day => new ChartPoint(Start.AddDays(day), 40 + day % 5)));
+            .Line("Readings", Enumerable.Range(0, 7).Select(day => new ChartPoint(Start.AddDays(day), 40 + day % 5)));
         var automaticLabels = Captions(chart.Prepare(VisualExportRequest.ForChart(chart).Context)).Select(node => node.Text.Lines.Single().Text).ToArray();
         chart.XAxis(axis => axis.TickCount = 2);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -94,7 +94,7 @@ public sealed class TimeAxisDensityTests {
         Assert.Equal(new[] { Start, Start.AddDays(14), Start.AddDays(28) }, ticks.Select(DateTime.FromOADate));
     }
 
-    private static Chart Create(int width) => Chart.Create().Size(width, 320).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
+    private static Chart Create(int width) => new Chart().Size(width, 320).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
         .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
 
     private static VisualSceneText[] Captions(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualSceneText>()

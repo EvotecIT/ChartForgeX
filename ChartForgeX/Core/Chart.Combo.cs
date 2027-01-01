@@ -16,7 +16,7 @@ public sealed partial class Chart {
     /// <param name="smoothLine">True to render the line as a smoothed curve; otherwise false.</param>
     /// <param name="lineAxis">The y-axis used by the line series.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBarLineCombo(
+    public Chart BarLineCombo(
         string barName,
         IEnumerable<ChartPoint> barPoints,
         string lineName,
@@ -25,9 +25,9 @@ public sealed partial class Chart {
         ChartColor? lineColor = null,
         bool smoothLine = false,
         ChartAxisSide lineAxis = ChartAxisSide.Primary) {
-        AddBar(barName, barPoints, barColor);
-        if (smoothLine) AddSmoothLine(lineName, linePoints, lineColor);
-        else AddLine(lineName, linePoints, lineColor);
+        Bar(barName, barPoints, barColor);
+        if (smoothLine) SmoothLine(lineName, linePoints, lineColor);
+        else Line(lineName, linePoints, lineColor);
         Series[Series.Count - 1].ValueAxis = lineAxis;
         return this;
     }
@@ -44,7 +44,7 @@ public sealed partial class Chart {
     /// <param name="smoothArea">True to render the area boundary as a smoothed curve; otherwise false.</param>
     /// <param name="areaAxis">The y-axis used by the area series.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBarAreaCombo(
+    public Chart BarAreaCombo(
         string barName,
         IEnumerable<ChartPoint> barPoints,
         string areaName,
@@ -53,9 +53,9 @@ public sealed partial class Chart {
         ChartColor? areaColor = null,
         bool smoothArea = true,
         ChartAxisSide areaAxis = ChartAxisSide.Primary) {
-        AddBar(barName, barPoints, barColor);
-        if (smoothArea) AddSmoothArea(areaName, areaPoints, areaColor);
-        else AddArea(areaName, areaPoints, areaColor);
+        Bar(barName, barPoints, barColor);
+        if (smoothArea) SmoothArea(areaName, areaPoints, areaColor);
+        else Area(areaName, areaPoints, areaColor);
         Series[Series.Count - 1].ValueAxis = areaAxis;
         return this;
     }
@@ -72,7 +72,7 @@ public sealed partial class Chart {
     /// <param name="smoothLine">True to render the line as a smoothed curve; otherwise false.</param>
     /// <param name="lineAxis">The y-axis used by the line series.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddScatterLineCombo(
+    public Chart ScatterLineCombo(
         string scatterName,
         IEnumerable<ChartPoint> scatterPoints,
         string lineName,
@@ -81,9 +81,9 @@ public sealed partial class Chart {
         ChartColor? lineColor = null,
         bool smoothLine = false,
         ChartAxisSide lineAxis = ChartAxisSide.Primary) {
-        AddScatter(scatterName, scatterPoints, scatterColor);
-        if (smoothLine) AddSmoothLine(lineName, linePoints, lineColor);
-        else AddLine(lineName, linePoints, lineColor);
+        Scatter(scatterName, scatterPoints, scatterColor);
+        if (smoothLine) SmoothLine(lineName, linePoints, lineColor);
+        else Line(lineName, linePoints, lineColor);
         Series[Series.Count - 1].ValueAxis = lineAxis;
         return this;
     }

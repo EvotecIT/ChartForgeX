@@ -126,7 +126,9 @@ public sealed partial class VisualStory {
     private readonly List<VisualStoryScene> _scenes = new();
     private readonly List<VisualStoryOutcome> _outcomes = new();
 
-    private VisualStory(string title) {
+    /// <summary>Creates a story with a title.</summary>
+    /// <param name="title">The story heading.</param>
+    public VisualStory(string title) {
         Title = VisualStorySurface.RequireHeading(title, nameof(title));
     }
 
@@ -183,9 +185,6 @@ public sealed partial class VisualStory {
 
     /// <summary>Gets declared outcomes that must be visible in the completed scene.</summary>
     public IReadOnlyList<VisualStoryOutcome> Outcomes => _outcomes;
-
-    /// <summary>Creates a visual story.</summary>
-    public static VisualStory Create(string title) => new(title);
 
     /// <summary>Captures a detached presentation for deterministic seeking and repeated exports.</summary>
     public PreparedVisualStory Prepare(VisualStoryPlaybackOptions? playback = null) => new(this, playback ?? new VisualStoryPlaybackOptions());

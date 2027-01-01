@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion
 
 /// <summary>Creates a native sequence with aligned multiline captions and independently measured number badges.</summary>
@@ -31,11 +31,11 @@ public static class SequenceMessagePresentationRecipe {
     /// <summary>Creates compact or wide native message presentation through the shared preparation owner.</summary>
     public static SequenceArtifact Create(string variant="wide",ThemeMode mode=ThemeMode.Light) {
         if(variant is not ("compact" or "wide"))throw new ArgumentOutOfRangeException(nameof(variant));
-        var model=SequenceArtifact.Create("sequence-message-presentation").Width(variant=="compact"?390:1000).Height(820)
+        var model=new SequenceArtifact("sequence-message-presentation").Width(variant=="compact"?390:1000).Height(820)
             .Title("Message presentation").Subtitle("Measured number badges and independent message/note alignment")
-            .AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Save\nFact")
-            .AddMessage("B","A","Ready\nNext",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return).AddMessage("B","B","Check\nSelf")
-            .AddNote(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Review\nNote");
+            .Participant("A","Review").Participant("B","Archive").Message("A","B","Save\nFact")
+            .Message("B","A","Ready\nNext",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return).Message("B","B","Check\nSelf")
+            .Note(SequenceArtifactNotePlacement.Over,new[]{"A","B"},"Review\nNote");
         model.Notes[0].StepIndex=1;model.Metadata["mermaid.autonumber"]="true";model.Metadata["mermaid.autonumber.start"]="1000";
         model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:64,participantMinimumHeight:60,participantSpacing:8,wrapPadding:8,
             messageAlignment:TextAlignment.Right,noteAlignment:TextAlignment.Center,numberPresentation:SequenceNumberPresentation.Badge);

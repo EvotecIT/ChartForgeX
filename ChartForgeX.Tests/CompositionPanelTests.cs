@@ -25,7 +25,7 @@ public sealed class CompositionPanelTests {
 
     [Fact]
     public void MeasuredTextRetainsLineSpacingAlignmentAndOneTimeCasing() {
-        var style = TextStyle.Create(18, ChartColor.FromHex("#DDEEFF"));
+        var style = new TextStyle(18, ChartColor.FromHex("#DDEEFF"));
         style.TextCase = TextCaseTransform.ToggleCase;
         style.Alignment = TextAlignment.Right;
         style.UnderlineStyle = TextDecorationStyle.Single;
@@ -51,7 +51,7 @@ public sealed class CompositionPanelTests {
 
     [Fact]
     public void OversizedMeasuredTextDoesNotMoveBeforeItsRegion() {
-        var style = TextStyle.Create(24, ChartColor.White);
+        var style = new TextStyle(24, ChartColor.White);
         var layout = TextLayoutEngine.Layout("Wide", 100, style, TextWrapMode.NoWrap);
         var expected = ImageComposition.CreateTransparent(160, 50)
             .DrawTextLayout(12, 8, 100, layout, style).ToRgbaImage();
@@ -64,7 +64,7 @@ public sealed class CompositionPanelTests {
     [Fact]
     public void HeaderKeepsNoteCaseAndReservesItsWidthBeforeTrimmingTitle() {
         const double width = 260;
-        var style = TextStyle.Create(18, ChartColor.FromRgba(220, 235, 255, 200));
+        var style = new TextStyle(18, ChartColor.FromRgba(220, 235, 255, 200));
         style.TextCase = TextCaseTransform.ToggleCase;
         var noteStyle = style.Clone();
         noteStyle.TextCase = TextCaseTransform.None;

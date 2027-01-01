@@ -15,15 +15,15 @@ public sealed class CompositionImageDecodeLimitTests {
             var placement = new VisualCanvasPlacement(VisualCanvasAnchor.Center);
             var composition = ImageComposition.Create(32, 32, ChartColor.FromHex("#ff0000"));
             var before = composition.ToRgbaImage().Pixels;
-            var canvas = VisualCanvas.Create(32, 32);
+            var canvas = new VisualCanvas(32, 32);
             Assert.Throws<InvalidDataException>(() => ImageComposition.FromFile(path, options));
             Assert.False(ImageComposition.TryFromFile(path, out _, options));
             Assert.Throws<InvalidDataException>(() => composition.DrawImageFile(path, 0, 0, 20, 20, options: options));
             Assert.Throws<InvalidDataException>(() => composition.DrawImageFile(path, placement, 20, 20, options: options));
-            Assert.Throws<InvalidDataException>(() => canvas.AddImageFile(0, 0, 20, 20, path, options: options));
-            Assert.Throws<InvalidDataException>(() => canvas.AddImageFile(placement, 20, 20, path, options: options));
-            Assert.Throws<InvalidDataException>(() => canvas.AddHeroBadgeImageFile(0, 0, 20, 20, path, options: options));
-            Assert.Throws<InvalidDataException>(() => canvas.AddHeroBadgeImageFile(placement, 20, 20, path, options: options));
+            Assert.Throws<InvalidDataException>(() => canvas.ImageFile(0, 0, 20, 20, path, options: options));
+            Assert.Throws<InvalidDataException>(() => canvas.ImageFile(placement, 20, 20, path, options: options));
+            Assert.Throws<InvalidDataException>(() => canvas.HeroBadgeImageFile(0, 0, 20, 20, path, options: options));
+            Assert.Throws<InvalidDataException>(() => canvas.HeroBadgeImageFile(placement, 20, 20, path, options: options));
             Assert.Equal(before, composition.ToRgbaImage().Pixels);
             Assert.Empty(canvas.Layers);
         } finally {
@@ -45,7 +45,7 @@ public sealed class CompositionImageDecodeLimitTests {
             options.MaximumPixels = 3;
             Assert.Throws<InvalidDataException>(() => ImageComposition.FromBytes(encoded, options));
             Assert.Throws<InvalidDataException>(() => ImageComposition.FromFile(path, options));
-            Assert.Throws<InvalidDataException>(() => VisualCanvas.Create(4, 4).AddImageBytes(0, 0, 4, 4, encoded, options: options));
+            Assert.Throws<InvalidDataException>(() => new VisualCanvas(4, 4).ImageBytes(0, 0, 4, 4, encoded, options: options));
         } finally {
             File.Delete(path);
         }

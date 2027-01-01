@@ -6,12 +6,12 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void FishboneDiagramBlockRendersStaticSvgAndPng() {
-        var block = FishboneDiagramBlock.Create("Delayed release")
+        var block = new FishboneDiagramBlock("Delayed release")
             .Title("Release Root Cause")
             .Size(840, 460);
-        block.AddCause("People").AddChild("Handoffs").AddChild("Timezone");
-        block.AddCause("Process").AddChild("Late review");
-        block.AddCause("Platform").AddChild("Slow build");
+        block.Cause("People").Child("Handoffs").Child("Timezone");
+        block.Cause("Process").Child("Late review");
+        block.Cause("Platform").Child("Slow build");
 
         var svg = block.ToSvg();
         var png = block.ToPng();
@@ -23,8 +23,8 @@ internal static partial class SmokeTests {
     }
 
     private static void FishboneDiagramBlockRejectsEmptyEffect() {
-        var block = FishboneDiagramBlock.Create("");
-        block.AddCause("Process");
+        var block = new FishboneDiagramBlock("");
+        block.Cause("Process");
 
         AssertThrows<InvalidOperationException>(() => block.ToSvg(), "Fishbone diagrams should reject an empty effect instead of rendering a misleading artifact.");
     }

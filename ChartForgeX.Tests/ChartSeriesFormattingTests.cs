@@ -108,8 +108,8 @@ public sealed class ChartSeriesFormattingTests {
 
     [Fact]
     public void NullFallsBackEmptySuppressesAndDetachedExportsNeverReinvokeCallbacks() {
-        var chart = Chart.Create().Size(900, 500).Legend(false).DataLabels()
-            .AddBar("Orders", new[] { new ChartPoint(1, 11), new ChartPoint(2, 22), new ChartPoint(3, 33) });
+        var chart = new Chart().Size(900, 500).Legend(false).DataLabels()
+            .Bar("Orders", new[] { new ChartPoint(1, 11), new ChartPoint(2, 22), new ChartPoint(3, 33) });
         var series = chart.Series[0]; series.PointLabel(0, "authored");
         var prefix = "first"; var calls = 0;
         series.DataLabelBy(context => { calls++; return context.Index == 0 ? null : context.Index == 1 ? "" : prefix; })
@@ -135,7 +135,7 @@ public sealed class ChartSeriesFormattingTests {
 
     [Fact]
     public void ContextUsesScalarFractionsAndCompleteTypedCompoundObservations() {
-        var pie = Chart.Create().XLabels("Small", "Large").AddPie("Share", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3) });
+        var pie = new Chart().XLabels("Small", "Large").Pie("Share", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3) });
         var seen = new List<ChartValueContext>();
         pie.Series[0].DataLabelBy(context => { seen.Add(context); return null; });
         _ = pie.Prepare(VisualExportRequest.ForChart(pie).Context);
@@ -156,7 +156,7 @@ public sealed class ChartSeriesFormattingTests {
         Assert.Equal(8, compound.GetDatum<ChartInterval>().Start);
         Assert.Equal(18, compound.GetDatum<ChartInterval>().End);
 
-        var hierarchy = Chart.Create().AddSunburst("Totals", new[] {
+        var hierarchy = new Chart().Sunburst("Totals", new[] {
             new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("leaf", "Leaf", "root", 9)
         });
         var sizes = new List<double?>();
@@ -164,22 +164,22 @@ public sealed class ChartSeriesFormattingTests {
         _ = hierarchy.Prepare(VisualExportRequest.ForChart(hierarchy).Context);
         Assert.Equal(new double?[] { 9, 9 }, sizes);
 
-        var box = Chart.Create().XLabels(new[] { new ChartAxisLabel(42, "Budget") })
-            .AddBoxPlot("Boxes", new[] { new ChartBoxPlot(42, 1, 2, 3, 4, 5) });
+        var box = new Chart().XLabels(new[] { new ChartAxisLabel(42, "Budget") })
+            .BoxPlot("Boxes", new[] { new ChartBoxPlot(42, 1, 2, 3, 4, 5) });
         var boxed = CaptureContext(box);
         Assert.Equal("Budget", boxed.Category);
         Assert.Null(boxed.Value);
         Assert.Equal(42, boxed.GetDatum<ChartBoxPlot>().X);
 
-        var progress = Chart.Create().Progress(p => p.Max(200)).AddSeries(new ChartSeries(new ChartSeriesId("p"), "M",
+        var progress = new Chart().Progress(p => p.Max(200)).Series(new ChartSeries(new ChartSeriesId("p"), "M",
             ChartSeriesKind.ProgressBar, new[] { new ChartPoint(1, 30) }));
         Assert.Equal(.15, CaptureContext(progress).Percent);
-        var ring = Chart.Create().Progress(p => p.Max(200)).AddProgressRing("M", new[] { new ChartPoint(1, 30) });
+        var ring = new Chart().Progress(p => p.Max(200)).ProgressRing("M", new[] { new ChartPoint(1, 30) });
         Assert.Equal(.3, CaptureContext(ring).Percent);
-        var independent = Chart.Create().AddProgressBars("M", new[] { new ChartProgressItem("A", 30, 20, 60) }, 200);
+        var independent = new Chart().ProgressBars("M", new[] { new ChartProgressItem("A", 30, 20, 60) }, 200);
         Assert.Equal(.25, CaptureContext(independent).Percent!.Value, 12);
 
-        var waterfall = Chart.Create().AddWaterfall("Balances", new[] {
+        var waterfall = new Chart().Waterfall("Balances", new[] {
             ChartWaterfallItem.OpeningBalance(1, 40), ChartWaterfallItem.Delta(2, -5), ChartWaterfallItem.Total(3)
         });
         var balances = new List<double?>();
@@ -210,7 +210,7 @@ public sealed class ChartSeriesFormattingTests {
         var series = new ChartSeries(id, "Orders", ChartSeriesKind.Bar,
             new[] { new ChartPoint(1, 10), new ChartPoint(2, 20) })
             .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("second") });
-        var chart = Chart.Create().Legend(false).DataLabels().AddSeries(series);
+        var chart = new Chart().Legend(false).DataLabels().Series(series);
         var labels = 0; var tooltips = 0; var hiddenText = "hidden-a";
         series.DataLabelBy(context => { labels++; return context.Index == 0 ? hiddenText : "retained"; })
             .TooltipBy(context => { tooltips++; return "tip-" + context.Index; });
@@ -269,7 +269,7 @@ public sealed class ChartSeriesFormattingTests {
     [InlineData("schedule")]
     public void PresentationCopiesKeepSeriesOrdinalsForLegendPaintAndLabelIdentity(string family) {
         var chart = family == "difference"
-            ? Chart.Create().AddDifferenceArea("Compared", new[] { new ChartDifferencePoint(1, 30, 20), new ChartDifferencePoint(2, 10, 20) })
+            ? new Chart().DifferenceArea("Compared", new[] { new ChartDifferencePoint(1, 30, 20), new ChartDifferencePoint(2, 10, 20) })
             : Family("schedule").DataLabels();
         chart.Legend(true);
         var context = VisualExportRequest.ForChart(chart).Context;
@@ -292,42 +292,42 @@ public sealed class ChartSeriesFormattingTests {
     }
 
     private static Chart Family(string family) {
-        var chart = Chart.Create().XLabels("A", "B");
+        var chart = new Chart().XLabels("A", "B");
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 60) };
         var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B") };
         var flow = new[] { new ChartFlowLink("ab", "a", "b", 20) };
         var hierarchy = new[] { new ChartHierarchyItem("a", "A", value: 30), new ChartHierarchyItem("b", "B", value: 60) };
         return family switch {
-            "line" => chart.AddLine("M", points),
-            "horizontal" => chart.AddHorizontalBar("M", points),
-            "bubble" => chart.AddBubble("M", new[] { new ChartBubble(1, 30, 4), new ChartBubble(2, 60, 9) }),
-            "range" => chart.AddRangeBar("M", new[] { new ChartInterval(1, 8, 18) }),
-            "pie" => chart.AddPie("M", points),
-            "radial" => chart.AddRadialColumn("M", points),
-            "polar" => chart.AddPolar("M", points),
-            "radar" => chart.AddRadar("M", new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40) }),
-            "gauge" => chart.AddGauge("M", 30),
-            "circle" => chart.AddCircle("M", 30),
-            "bullet" => chart.AddBullet("M", 30, 60),
-            "ring" => chart.AddProgressRing("M", new[] { new ChartPoint(1, 30) }),
-            "layer" => chart.AddLayeredRadial("M", new[] { new ChartRadialLayer("A", 30, 0, 100) }),
-            "progress" => chart.AddProgressBars("M", new[] { new ChartProgressItem("A", 30), new ChartProgressItem("B", 60) }),
-            "matrix" => chart.AddHeatmapRow("M", points),
-            "calendar" => chart.AddCalendarHeatmap("M", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 30) }),
-            "tree" => chart.AddTree("M", nodes, new[] { new ChartTreeLink("a", "b") }),
-            "sunburst" => chart.AddSunburst("M", new[] {
+            "line" => chart.Line("M", points),
+            "horizontal" => chart.HorizontalBar("M", points),
+            "bubble" => chart.Bubble("M", new[] { new ChartBubble(1, 30, 4), new ChartBubble(2, 60, 9) }),
+            "range" => chart.RangeBar("M", new[] { new ChartInterval(1, 8, 18) }),
+            "pie" => chart.Pie("M", points),
+            "radial" => chart.RadialColumn("M", points),
+            "polar" => chart.Polar("M", points),
+            "radar" => chart.Radar("M", new[] { new ChartPoint(1, 30), new ChartPoint(2, 60), new ChartPoint(3, 40) }),
+            "gauge" => chart.Gauge("M", 30),
+            "circle" => chart.Circle("M", 30),
+            "bullet" => chart.Bullet("M", 30, 60),
+            "ring" => chart.ProgressRing("M", new[] { new ChartPoint(1, 30) }),
+            "layer" => chart.LayeredRadial("M", new[] { new ChartRadialLayer("A", 30, 0, 100) }),
+            "progress" => chart.ProgressBars("M", new[] { new ChartProgressItem("A", 30), new ChartProgressItem("B", 60) }),
+            "matrix" => chart.HeatmapRow("M", points),
+            "calendar" => chart.CalendarHeatmap("M", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 30) }),
+            "tree" => chart.Tree("M", nodes, new[] { new ChartTreeLink("a", "b") }),
+            "sunburst" => chart.Sunburst("M", new[] {
                 new ChartHierarchyItem("root", "Root"),
                 new ChartHierarchyItem("a", "A", "root", 30), new ChartHierarchyItem("b", "B", "root", 60)
             }),
-            "treemap" => chart.AddTreemap("M", hierarchy),
-            "sankey" => chart.AddSankey("M", nodes, flow),
-            "chord" => chart.AddChord("M", nodes, flow),
-            "funnel" => chart.AddFunnel("M", points.AsEnumerable().Reverse()),
-            "pyramid" => chart.AddPyramid("M", points),
-            "word" => chart.AddWordCloud("M", new[] { new ChartWordCloudItem("A", 30), new ChartWordCloudItem("B", 60) }),
-            "map" => chart.AddDottedMap("M", new[] { new ChartMapPoint("A", 20, 50) }),
-            "schedule" => chart.AddGanttTask("M", 1, 30, .3),
-            "packed" => chart.AddGanttLane("M", new[] { new ChartGanttLaneItem(1, 30, "work", "A") }),
+            "treemap" => chart.Treemap("M", hierarchy),
+            "sankey" => chart.Sankey("M", nodes, flow),
+            "chord" => chart.Chord("M", nodes, flow),
+            "funnel" => chart.Funnel("M", points.AsEnumerable().Reverse()),
+            "pyramid" => chart.Pyramid("M", points),
+            "word" => chart.WordCloud("M", new[] { new ChartWordCloudItem("A", 30), new ChartWordCloudItem("B", 60) }),
+            "map" => chart.DottedMap("M", new[] { new ChartMapPoint("A", 20, 50) }),
+            "schedule" => chart.GanttTask("M", 1, 30, .3),
+            "packed" => chart.GanttLane("M", new[] { new ChartGanttLaneItem(1, 30, "work", "A") }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         };
     }

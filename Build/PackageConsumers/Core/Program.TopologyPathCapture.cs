@@ -7,9 +7,9 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void TopologyPathCaptureContracts() {
-        var chart = TopologyChart.Create().Id("maintenance-plan").Viewport(new TopologyViewport(740, 420)).Legend((TopologyLegend?)null)
-            .AddNode("gateway", "Gateway", 60, 100, width: 220, height: 150).AddNode("worker", "Worker", 440, 100, width: 220, height: 150)
-            .AddEdge("dispatch", "gateway", "worker", "Dispatch");
+        var chart = new TopologyChart().Id("maintenance-plan").Viewport(new TopologyViewport(740, 420)).Legend((TopologyLegend?)null)
+            .Node("gateway", "Gateway", 60, 100, n => n.Width(220).Height(150)).Node("worker", "Worker", 440, 100, n => n.Width(220).Height(150))
+            .Edge("dispatch", "gateway", "worker", "Dispatch");
         chart.Nodes[0].Subtitle = "Healthy service";
         chart.Nodes[0].SubtitleTextStyle = new TextStyleOverride { FontFamily = PackageAssertions.OutlineFontFamily, FontSize = 14, Color = ChartColor.FromHex("#2367AB") };
         chart.PathDecorations.Add(new TopologyPathDecoration("maintenance-zone", "M 350.12345678901232 60 C 320 140 380 220 350 340",

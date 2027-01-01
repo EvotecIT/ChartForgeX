@@ -19,15 +19,15 @@ public sealed class TopologyActorCaptionRoutingControlsTests {
     [InlineData("nonactor")]
     [InlineData("hidden-caption")]
     public void OrdinaryAndAuthoredRouteOwnersRetainTheirFacts(string control) {
-        var chart = TopologyChart.Create().Id("actor-caption-control-" + control).Viewport(new TopologyViewport(800, 500, 24))
+        var chart = new TopologyChart().Id("actor-caption-control-" + control).Viewport(new TopologyViewport(800, 500, 24))
             .LayoutMode(TopologyLayoutMode.Manual).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .AddNode("source", "Participant", 60, 150, width: 140, height: 116)
-            .AddNode("target", "Action", 580, 150, width: 160, height: 100)
-            .AddEdge("association", "source", "target", routing: TopologyEdgeRouting.Straight);
+            .Node("source", "Participant", 60, 150, n => n.Width(140).Height(116))
+            .Node("target", "Action", 580, 150, n => n.Width(160).Height(100))
+            .Edge("association", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight));
         chart.Nodes[0].Shape = TopologyNodeShape.ActorBusiness; chart.Nodes[0].Subtitle = "«participant»";
         chart.Nodes[1].Shape = TopologyNodeShape.BusinessEllipse;
         if (control != "ordinary") {
-            chart.AddNode("foreign", "Foreign participant", 300, 105, width: 160, height: 116);
+            chart.Node("foreign", "Foreign participant", 300, 105, n => n.Width(160).Height(116));
             chart.Nodes[2].Shape = TopologyNodeShape.ActorHollow; chart.Nodes[2].Subtitle = "«external system»";
         }
         foreach (var node in chart.Nodes) { node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true; node.ShowStatusBadge = false; }
@@ -36,8 +36,8 @@ public sealed class TopologyActorCaptionRoutingControlsTests {
         if (control == "waypoint") edge.Waypoints.Add(new ChartPoint(320, 90));
         if (control == "source-side") edge.SourcePort = TopologyEdgePort.Top;
         if (control == "target-side") edge.TargetPort = TopologyEdgePort.Bottom;
-        if (control == "source-name") { chart.AddNodePort("source", "authored", TopologyEdgePort.Right, .3); edge.SourcePortId = "authored"; }
-        if (control == "target-name") { chart.AddNodePort("target", "authored", TopologyEdgePort.Left, .7); edge.TargetPortId = "authored"; }
+        if (control == "source-name") { chart.NodePort("source", "authored", TopologyEdgePort.Right, .3); edge.SourcePortId = "authored"; }
+        if (control == "target-name") { chart.NodePort("target", "authored", TopologyEdgePort.Left, .7); edge.TargetPortId = "authored"; }
         if (control == "nonactor") chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
         var options = new TopologyRenderOptions { FitContentToViewport = false, IncludeLegend = false, IncludeNodeLabels = control != "hidden-caption" };
         var authoredSourcePort = edge.SourcePort; var authoredTargetPort = edge.TargetPort;

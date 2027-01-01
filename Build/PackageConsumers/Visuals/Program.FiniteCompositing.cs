@@ -10,8 +10,8 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void FiniteCompositeContracts() {
-        var model = SequenceArtifact.Create("package-composite").Width(320).Height(360)
-            .AddParticipant("A", "Review").AddParticipant("B", "Archive").AddMessage("A", "B", "Save");
+        var model = new SequenceArtifact("package-composite").Width(320).Height(360)
+            .Participant("A", "Review").Participant("B", "Archive").Message("A", "B", "Save");
         var prepared = model.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 360), 20)));
         var layer = prepared.CaptureLayer(new VisualLayerBlur(0), new VisualRenderOptions(supersampling: 1));
         var copy = ImageComposition.Create(340, 380, ChartColor.White)

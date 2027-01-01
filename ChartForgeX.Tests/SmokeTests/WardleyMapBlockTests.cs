@@ -8,17 +8,17 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void WardleyMapBlockRendersStaticSvgAndPng() {
-        var map = WardleyMapBlock.Create()
+        var map = new WardleyMapBlock()
             .Title("Platform Map")
             .Size(900, 560);
         map.Stages(new[] { "Genesis", "Custom", "Product", "Commodity" });
-        map.AddNode("User", "User", 0.95, 0.05, WardleyMapNodeKind.Anchor);
-        map.AddNode("Portal", "Portal", 0.80, 0.35).Inertia = true;
-        map.AddNode("API", "API", 0.70, 0.45).Strategy = "build";
-        map.AddLink("User", "Portal");
-        map.AddLink("Portal", "API", "uses", dashed: false, VisualLinkDirection.Forward);
-        map.AddEvolution("API", 0.75);
-        map.AddNote("Operational pressure", 0.35, 0.75);
+        map.Node("User", "User", 0.95, 0.05, WardleyMapNodeKind.Anchor);
+        map.Node("Portal", "Portal", 0.80, 0.35).Inertia = true;
+        map.Node("API", "API", 0.70, 0.45).Strategy = "build";
+        map.Link("User", "Portal");
+        map.Link("Portal", "API", "uses", dashed: false, VisualLinkDirection.Forward);
+        map.Evolution("API", 0.75);
+        map.Note("Operational pressure", 0.35, 0.75);
 
         var svg = map.ToSvg();
         var png = map.ToPng();
@@ -30,27 +30,27 @@ internal static partial class SmokeTests {
     }
 
     private static void WardleyMapBlockRejectsLinksToUnknownNodes() {
-        var map = WardleyMapBlock.Create();
-        map.AddNode("A", "A", 0.5, 0.5);
-        map.AddLink("A", "B");
+        var map = new WardleyMapBlock();
+        map.Node("A", "A", 0.5, 0.5);
+        map.Link("A", "B");
 
         AssertThrows<InvalidOperationException>(() => map.ToSvg(), "Wardley maps should reject links to unknown nodes instead of rendering misleading dependencies.");
     }
 
     private static void WardleyMapBlockRejectsInvalidOverlayCoordinates() {
-        var noteMap = WardleyMapBlock.Create();
-        noteMap.AddNode("A", "A", 0.5, 0.5);
-        noteMap.AddNote("Bad note", double.NaN, 0.5);
+        var noteMap = new WardleyMapBlock();
+        noteMap.Node("A", "A", 0.5, 0.5);
+        noteMap.Note("Bad note", double.NaN, 0.5);
         AssertThrows<InvalidOperationException>(() => noteMap.ToSvg(), "Wardley maps should reject invalid note coordinates.");
 
-        var annotationMap = WardleyMapBlock.Create();
-        annotationMap.AddNode("A", "A", 0.5, 0.5);
-        annotationMap.AddAnnotation(1, "Bad annotation", 0.5, 2);
+        var annotationMap = new WardleyMapBlock();
+        annotationMap.Node("A", "A", 0.5, 0.5);
+        annotationMap.Annotation(1, "Bad annotation", 0.5, 2);
         AssertThrows<InvalidOperationException>(() => annotationMap.ToSvg(), "Wardley maps should reject invalid annotation coordinates.");
 
-        var markerMap = WardleyMapBlock.Create();
-        markerMap.AddNode("A", "A", 0.5, 0.5);
-        markerMap.AddMarker("Bad marker", 0.5, double.PositiveInfinity, WardleyMapMarkerKind.Accelerator);
+        var markerMap = new WardleyMapBlock();
+        markerMap.Node("A", "A", 0.5, 0.5);
+        markerMap.Marker("Bad marker", 0.5, double.PositiveInfinity, WardleyMapMarkerKind.Accelerator);
         AssertThrows<InvalidOperationException>(() => markerMap.ToSvg(), "Wardley maps should reject invalid marker coordinates.");
     }
 
@@ -73,13 +73,13 @@ internal static partial class SmokeTests {
 
         static WardleyMapBlock CreateMap(bool dashed = true, VisualLinkDirection forward = VisualLinkDirection.Forward,
             VisualLinkDirection bidirectional = VisualLinkDirection.Bidirectional) {
-            var map = WardleyMapBlock.Create().Title("Flow Map").Size(640, 420);
-            map.AddNode("Portal", "Portal", 0.80, 0.35);
-            map.AddNode("API", "API", 0.70, 0.45);
-            map.AddNode("Database", "Database", 0.55, 0.65);
-            map.AddLink("Portal", "API", dashed: dashed);
-            map.AddLink("API", "Database", flow: forward);
-            map.AddLink("Database", "Portal", flow: bidirectional);
+            var map = new WardleyMapBlock().Title("Flow Map").Size(640, 420);
+            map.Node("Portal", "Portal", 0.80, 0.35);
+            map.Node("API", "API", 0.70, 0.45);
+            map.Node("Database", "Database", 0.55, 0.65);
+            map.Link("Portal", "API", dashed: dashed);
+            map.Link("API", "Database", flow: forward);
+            map.Link("Database", "Portal", flow: bidirectional);
             return map;
         }
     }

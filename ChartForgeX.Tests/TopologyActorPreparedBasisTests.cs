@@ -69,8 +69,8 @@ public sealed class TopologyActorPreparedBasisTests {
     public void CapturedActorNamedContourKeepsTheExistingConnectorGapInTheCapturedUnits() {
         var json = Chart(TopologyIconShape.Router, false).Prepare().ToInterchangeEnvelope().ToJson();
         var restored = VisualArtifactInterchangeEnvelope.FromJson(json).ToTopologyChart(); restored.Viewport(new TopologyViewport(1600, 1200, 0));
-        restored.AddNode("target", "Target", 1100, 50, width: 80, height: 80)
-            .AddEdge("connector", "actor", "target", routing: TopologyEdgeRouting.Straight);
+        restored.Node("target", "Target", 1100, 50, n => n.Width(80).Height(80))
+            .Edge("connector", "actor", "target", n => n.Routing(TopologyEdgeRouting.Straight));
         restored.Nodes[1].Kind = TopologyNodeKind.Generic; restored.Nodes[1].ShowStatusBadge = false;
         restored.Edges[0].SourcePort = TopologyEdgePort.Right;
         var prepared = restored.Prepare(); var svg = prepared.ToSvg(); var envelope = prepared.ToInterchangeEnvelope();

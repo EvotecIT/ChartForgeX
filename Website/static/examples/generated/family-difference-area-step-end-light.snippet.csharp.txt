@@ -23,7 +23,7 @@ var actual = new[] { 42d, 68, 78, 60, 74, 46, 62 };
 var forecast = new[] { 56d, 54, 62, 60, 58, 64, 50 };
 var pairs = new ChartDifferencePoint[actual.Length];
 for (var item = 0; item < pairs.Length; item++) pairs[item] = new ChartDifferencePoint(item + 1, actual[item], forecast[item], item == 5);
-var chart = Chart.Create().XAxis(x => x.Title("Observation"))
+var chart = new Chart().XAxis(x => x.Title("Observation"))
     .YAxis(y => y.Title("Completed requests"));
 var comparison = ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast", pairs);
 comparison.DifferenceArea(options => {
@@ -32,7 +32,7 @@ comparison.DifferenceArea(options => {
     options.PositiveFillOpacity = .48; options.NegativeFillOpacity = .48;
 }).Markers(markers => markers.Radius = 3);
 comparison.Interpolation(ChartInterpolation.Step, ChartStepPosition.End);
-chart.AddSeries(comparison);
+chart.Series(comparison);
 
 #region Output
 var context = new VisualRenderContext(
@@ -41,5 +41,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

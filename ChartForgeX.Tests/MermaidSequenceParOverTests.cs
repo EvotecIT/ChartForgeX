@@ -118,7 +118,7 @@ public sealed partial class MermaidSequenceParOverTests {
         Assert.True(fence.HasErrors); Assert.Empty(fence.Artifacts);
     }
 
-    private static SequenceArtifact Native(SequenceArtifactBlockKind kind) => SequenceArtifact.Create("native-par")
-        .AddParticipant("A").AddParticipant("B").AddMessage("A", "B", "Request").AddMessage("B", "A", "Reply")
-        .AddBlock(kind, "First", 0, 1).AddBranch(kind, "Primary", "First", 0, 0).AddBranch(kind, "And", "Second", 1, 1);
+    private static SequenceArtifact Native(SequenceArtifactBlockKind kind) => new SequenceArtifact("native-par")
+        .Participant("A").Participant("B").Message("A", "B", "Request").Message("B", "A", "Reply")
+        .Block(kind, "First", 0, 1).Branch(kind, "Primary", "First", 0, 0).Branch(kind, "And", "Second", 1, 1);
 }

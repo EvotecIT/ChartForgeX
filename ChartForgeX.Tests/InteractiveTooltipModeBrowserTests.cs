@@ -19,7 +19,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
     public async Task ExplicitModeIsIndependentOfPaletteAndGraphiteLayout(bool accessible, HtmlChartTooltipMode mode) {
         if (!Enabled) return;
         var chart = Lines(accessible ? VisualTheme.Accessible() : VisualTheme.Graphite());
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = mode;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }));
@@ -43,7 +43,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
     public async Task MarkerFreeSharedTooltipUsesActualLinePaintInLightDarkAndCompactViews(bool dark, int width) {
         if (!Enabled) return;
         var chart = Lines(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Lines(l => l.MarkerMode(ChartLineMarkerMode.None).LuminousStyle());
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width, 560);
         var page = session.Page;
         await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = "[data-cfx-role='series'][data-cfx-series='1'] [data-cfx-role='line'] { stroke:#7b61e8; }" });
         await page.Locator(Point(0, 1)).FocusAsync();
@@ -64,10 +64,10 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [InlineData(HtmlChartTooltipMode.SharedX)]
     public async Task TooltipSwatchRetainsPointOverrideInsteadOfGroupOrSeriesFill(HtmlChartTooltipMode mode) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Theme(VisualTheme.Graphite().WithPalette(ChartPalettes.FromHex("#176eaf", "#df4263")))
-            .AddBar("Requests", ChartPoints.FromValues(3, 7, 5)).AddBar("Previous", ChartPoints.FromValues(1, 2, 1));
+        var chart = new Chart().Size(596, 338).Theme(VisualTheme.Graphite().WithPalette(ChartPalettes.FromHex("#176eaf", "#df4263")))
+            .Bar("Requests", ChartPoints.FromValues(3, 7, 5)).Bar("Previous", ChartPoints.FromValues(1, 2, 1));
         chart.Series[0].PointColor(1, ChartColor.FromHex("#7b61e8"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode));
         var page = session.Page;
         await page.Locator(Point(0, 1)).FocusAsync();
         var swatch = mode == HtmlChartTooltipMode.SharedX ? ".cfx-tooltip dt[data-cfx-tooltip-series='0'] .cfx-tooltip__swatch" : ".cfx-tooltip dt:text-is('Value') .cfx-tooltip__swatch";
@@ -84,11 +84,11 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [InlineData(true)]
     public async Task SingleRangeTooltipUsesPaintedEnvelopeWithoutRequiringALegend(bool area) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Legend(false).Theme(VisualTheme.Graphite());
+        var chart = new Chart().Size(596, 338).Legend(false).Theme(VisualTheme.Graphite());
         var ranges = new[] { new ChartRangeBand(1, 2, 8), new ChartRangeBand(2, 3, 9) };
-        if (area) chart.AddRangeArea("Expected", ranges, ChartColor.FromHex("#176eaf"));
-        else chart.AddRangeBand("Expected", ranges, ChartColor.FromHex("#176eaf"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single));
+        if (area) chart.RangeArea("Expected", ranges, ChartColor.FromHex("#176eaf"));
+        else chart.RangeBand("Expected", ranges, ChartColor.FromHex("#176eaf"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single));
         var page = session.Page;
         await page.Locator(Point(0, 0)).FocusAsync();
         Assert.Contains("Range", await page.Locator(".cfx-tooltip dt").AllTextContentsAsync());
@@ -103,14 +103,14 @@ public sealed class InteractiveTooltipModeBrowserTests {
     public async Task SharedRowsRetainRawValuesSourceIdentityAndStatePriorityWithSafeText() {
         if (!Enabled) return;
         const string dangerName = "<img src=x onerror=alert(1)>";
-        var chart = Chart.Create().Size(596, 338).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
-            .AddSeries(ChartSeries.CreateDecimated(new ChartSeriesId("latency-source"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, 100 + Math.Sin(index / 4d))), 12));
+        var chart = new Chart().Size(596, 338).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
+            .Series(ChartSeries.CreateDecimated(new ChartSeriesId("latency-source"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, 100 + Math.Sin(index / 4d))), 12));
         var observed = chart.Series[0].Points[3];
         const double precise = 0.12345678901234566;
         var alerts = ChartSeries.CreateLine(new ChartSeriesId("alerts"), dangerName, new[] { new ChartPoint(observed.X, precise) });
         alerts.StateRole = ChartSeriesState.Danger;
-        chart.AddSeries(alerts);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        chart.Series(alerts);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Point(0, 3)).FocusAsync();
         Assert.Equal(new[] { dangerName, "Latency" }, await page.Locator(".cfx-tooltip dt").AllTextContentsAsync());
@@ -134,7 +134,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [InlineData("opacity:0")]
     public async Task SharedRowsOmitMutedAndHostHiddenSeriesWhileMutedLegendRemainsUsable(string style) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(false).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(false).ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Legend(1)).FocusAsync();
         await page.Keyboard.PressAsync("Space");
@@ -158,7 +158,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [InlineData(null)]
     public async Task SharedRowsIgnoreMissingOrNonFiniteHostValues(string? value) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Lines(VisualTheme.Graphite()).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(Lines(VisualTheme.Graphite()).ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Point(1, 1)).EvaluateAsync("(node, value) => { if (value === null) node.removeAttribute('data-cfx-y'); else node.dataset.cfxY = value; }", value);
         await page.Locator(Point(0, 1)).FocusAsync();
@@ -169,8 +169,8 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [BrowserFact]
     public async Task SharedModeFallsBackForPieTargetsAndBothModesRespectFeatureGate() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).XLabels("North", "South").AddPie("Requests", ChartPoints.FromValues(7, 3));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(596, 338).XLabels("North", "South").Pie("Requests", ChartPoints.FromValues(7, 3));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         var target = page.Locator("[data-cfx-keyboard-component='data']").First;
         await target.FocusAsync();
@@ -178,7 +178,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
         Assert.DoesNotContain("Role", await page.Locator(".cfx-tooltip dt").AllTextContentsAsync());
         Assert.Equal("7", await page.Locator(".cfx-tooltip dt").Filter(new LocatorFilterOptions { HasText = "Value" }).Locator("+ dd").InnerTextAsync());
         foreach (var mode in new[] { HtmlChartTooltipMode.Single, HtmlChartTooltipMode.SharedX }) {
-            await page.SetContentAsync(Lines(VisualTheme.Graphite()).ToInteractiveHtmlPage(options => {
+            await page.SetContentAsync(Lines(VisualTheme.Graphite()).ToInteractiveHtml(options => {
                 options.Tooltip.Mode = mode;
                 options.Interaction.Disable(ChartInteractionFeatures.Tooltips);
             }));
@@ -193,9 +193,9 @@ public sealed class InteractiveTooltipModeBrowserTests {
     [BrowserFact]
     public async Task SharedModeKeepsHeatmapCellQuantityAndMetadataInASingleReadout() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).XLabels("North", "South")
-            .AddHeatmapRow("Requests", new[] { 37d, 48d }).AddHeatmapRow("Previous", new[] { 61d, 54d });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(596, 338).XLabels("North", "South")
+            .HeatmapRow("Requests", new[] { 37d, 48d }).HeatmapRow("Previous", new[] { 61d, 54d });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         var target = page.Locator("[data-cfx-role='heatmap-cell'][data-cfx-series='0'][data-cfx-point='0']");
         await target.FocusAsync();
@@ -212,7 +212,7 @@ public sealed class InteractiveTooltipModeBrowserTests {
     public async Task DashboardChildTooltipsUseTheConfiguredMode(HtmlChartTooltipMode mode) {
         if (!Enabled) return;
         var chart = Lines(VisualTheme.Graphite());
-        await using var session = await OpenAsync(new[] { chart, chart }.ToInteractiveHtmlDashboardPage(options => {
+        await using var session = await OpenAsync(new[] { chart, chart }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.Tooltip.Mode = mode;
         }), 700, 1000);
         var page = session.Page;
@@ -225,9 +225,9 @@ public sealed class InteractiveTooltipModeBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Lines(VisualTheme theme) => Chart.Create().Size(596, 338).Title("Observations over time")
+    private static Chart Lines(VisualTheme theme) => new Chart().Size(596, 338).Title("Observations over time")
         .Theme(theme.WithPalette(ChartPalettes.FromHex("#176eaf", "#df4263"))).XLabels("Mon", "Tue", "Wed")
-        .AddLine("Current", ChartPoints.FromValues(12, 19, 16)).AddLine("Baseline", ChartPoints.FromValues(7, 11, 8));
+        .Line("Current", ChartPoints.FromValues(12, 19, 16)).Line("Baseline", ChartPoints.FromValues(7, 11, 8));
 
     private static async Task CaptureAsync(IPage page, string name) {
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");

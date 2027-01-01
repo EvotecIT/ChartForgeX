@@ -9,11 +9,11 @@ namespace ChartForgeX.Tests;
 public sealed class TopologyNarrowLayoutDirectionTests {
     [Fact]
     public void RenderFragment_LeftToRightChartWithNarrowTopToBottom_CarriesATallDrawingForNarrowContainers() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("admins", "Administrators").AddAutoNode("internal", "Internal networks")
-            .AddAutoNode("dc", "Domain controllers").AddAutoNode("ca", "Certificate authorities")
-            .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("i-dc", "internal", "dc", "LDAP").AddEdge("i-ca", "internal", "ca", "RPC");
+            .Node("admins", "Administrators").Node("internal", "Internal networks")
+            .Node("dc", "Domain controllers").Node("ca", "Certificate authorities")
+            .Edge("a-dc", "admins", "dc", "RDP").Edge("i-dc", "internal", "dc", "LDAP").Edge("i-ca", "internal", "ca", "RPC");
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         options.Html.Interactions = true;
         options.Html.ViewportControls = true;
@@ -34,12 +34,12 @@ public sealed class TopologyNarrowLayoutDirectionTests {
 
     [Fact]
     public void RenderFragment_WideCardsWithNarrowTopToBottom_LaysTheNarrowDrawingOutAtPhoneWidthAndGrowsItDownward() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
-        foreach (var id in new[] { "admins", "internal", "other" }) chart.AddAutoNode(id, id, width: 200, height: 56);
+        foreach (var id in new[] { "admins", "internal", "other" }) chart.Node(id, id, n => n.Width(200).Height(56));
         foreach (var id in new[] { "dc", "ca", "sync", "mail" }) {
-            chart.AddAutoNode(id, id, width: 240, height: 64);
-            chart.AddEdge("admins-" + id, "admins", id, "RDP");
+            chart.Node(id, id, n => n.Width(240).Height(64));
+            chart.Edge("admins-" + id, "admins", id, "RDP");
         }
         var options = Options();
         options.LayeredRankSpacing = 360;
@@ -54,10 +54,10 @@ public sealed class TopologyNarrowLayoutDirectionTests {
 
     [Fact]
     public void NarrowDrawingWidth_ViewLeavingOutTheWideCard_SizesForTheCardsItShows() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("admins", "Administrators", width: 200).AddAutoNode("dc", "Domain controllers", width: 200).AddAutoNode("wall", "Wide card", width: 600)
-            .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("a-wall", "admins", "wall", "RDP");
+            .Node("admins", "Administrators", n => n.Width(200)).Node("dc", "Domain controllers", n => n.Width(200)).Node("wall", "Wide card", n => n.Width(600))
+            .Edge("a-dc", "admins", "dc", "RDP").Edge("a-wall", "admins", "wall", "RDP");
         var options = Options();
         options.View = new TopologyView();
         options.View.NodeIds.AddRange(new[] { "admins", "dc" });
@@ -68,9 +68,9 @@ public sealed class TopologyNarrowLayoutDirectionTests {
 
     [Fact]
     public void NarrowDrawingWidth_CardWiderThanTheAuthoredHeight_WidensUpToTheAuthoredWidth() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1200, 700, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1200, 700, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("source", "Source", width: 200).AddAutoNode("wide", "Wide target", width: 680).AddEdge("s-w", "source", "wide");
+            .Node("source", "Source", n => n.Width(200)).Node("wide", "Wide target", n => n.Width(680)).Edge("s-w", "source", "wide");
 
         // The cap is the authored width (1200), not the authored height (700) the turned viewport carries.
         Assert.Equal(728, TopologyHtmlRenderer.NarrowDrawingWidth(chart, Options()), 3);
@@ -95,8 +95,8 @@ public sealed class TopologyNarrowLayoutDirectionTests {
     [InlineData(TopologyLayoutDirection.TopToBottom)]
     [InlineData(TopologyLayoutDirection.LeftToRight)]
     public void RenderFragment_HierarchyViewLaidOutLeftToRight_DrawsThePortraitVariantTopToBottom(TopologyLayoutDirection source) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
-            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(source).AddHierarchy(new[] {
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+            .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(source).Hierarchy(new[] {
                 new TopologyHierarchyItem("forest", "Forest"), new TopologyHierarchyItem("domain", "Domain", "forest"),
                 new TopologyHierarchyItem("site", "Site", "domain"), new TopologyHierarchyItem("dc", "Domain controller", "site"),
                 new TopologyHierarchyItem("service", "Service", "dc")
@@ -140,11 +140,11 @@ public sealed class TopologyNarrowLayoutDirectionTests {
         Assert.Equal(wide, shared);
     }
 
-    private static TopologyChart Chart() => TopologyChart.Create().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
+    private static TopologyChart Chart() => new TopologyChart().Viewport(new TopologyViewport(960, 360)).Legend((TopologyLegend?)null)
         .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-        .AddAutoNode("admins", "Administrators").AddAutoNode("internal", "Internal networks")
-        .AddAutoNode("dc", "Domain controllers").AddAutoNode("ca", "Certificate authorities")
-        .AddEdge("a-dc", "admins", "dc", "RDP").AddEdge("i-dc", "internal", "dc", "LDAP").AddEdge("i-ca", "internal", "ca", "RPC");
+        .Node("admins", "Administrators").Node("internal", "Internal networks")
+        .Node("dc", "Domain controllers").Node("ca", "Certificate authorities")
+        .Edge("a-dc", "admins", "dc", "RDP").Edge("i-dc", "internal", "dc", "LDAP").Edge("i-ca", "internal", "ca", "RPC");
 
     private static TopologyRenderOptions Options() {
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };

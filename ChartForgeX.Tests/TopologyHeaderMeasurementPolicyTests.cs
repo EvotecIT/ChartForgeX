@@ -87,12 +87,12 @@ public sealed class TopologyHeaderMeasurementPolicyTests : IDisposable {
         Assert.Equal(44, original[0].X, 6);
     }
 
-    private static TopologyChart Fixture() => TopologyChart.Create().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
+    private static TopologyChart Fixture() => new TopologyChart().Viewport(new TopologyViewport(400, 300, 16)).Legend((TopologyLegend?)null)
         .Theme(VisualTheme.Graphite().WithFontFamily(Family))
-        .AddGroup("service", new string('i', 20), 32, 40, 300, 180)
-        .AddNode("member", "Member", 110, 49, TopologyNodeKind.Generic, groupId: "service", width: 20, height: 20)
-        .AddNode("target", "Target", 250, 150, TopologyNodeKind.Generic, width: 20, height: 10)
-        .AddEdge("link", "member", "target", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        .Group("service", new string('i', 20), 32, 40, 300, 180)
+        .Node("member", "Member", 110, 49, n => n.Kind(TopologyNodeKind.Generic).GroupId("service").Width(20).Height(20))
+        .Node("target", "Target", 250, 150, n => n.Kind(TopologyNodeKind.Generic).Width(20).Height(10))
+        .Edge("link", "member", "target", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
     private static TopologyRenderOptions Options(TextMeasurementMode mode) => new() {
         IncludeTitle = false, IncludeLegend = false, IncludeGroupStatusDots = false,

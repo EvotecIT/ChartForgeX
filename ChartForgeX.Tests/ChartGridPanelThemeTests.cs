@@ -19,7 +19,7 @@ public sealed class ChartGridPanelThemeTests {
         var outerTheme = Theme("sans-serif", "#3344CC", "#8899FF");
         var first = ChartWithTheme("First panel", firstTheme, ThemeMode.Light);
         var second = ChartWithTheme("Second panel", secondTheme, ThemeMode.Dark);
-        var grid = ChartGrid.Create().Title("Outer heading").UsePanelThemes(usePanelThemes).Add(first).Add(second);
+        var grid = new ChartGrid().Title("Outer heading").PanelThemes(usePanelThemes).Add(first).Add(second);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(800, 350)), outerTheme,
             ThemeMode.Dark, new VisualFrame(showCard: true), new FontSpec { Family = "Outer explicit font" });
 
@@ -37,7 +37,7 @@ public sealed class ChartGridPanelThemeTests {
         var svg = prepared.ToSvg(); var png = prepared.ToPng();
         first.Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark);
         second.FontFamily("serif");
-        grid.UsePanelThemes(!usePanelThemes);
+        grid.PanelThemes(!usePanelThemes);
         Assert.Equal(svg, prepared.ToSvg());
         Assert.Equal(png, prepared.ToPng());
     }
@@ -49,7 +49,7 @@ public sealed class ChartGridPanelThemeTests {
         chart.Options.Padding = ChartPadding.All(8);
         var request = VisualExportRequest.ForChart(chart);
         var expected = chart.Prepare(request.Context);
-        var grid = ChartGrid.Create().Columns(1).UsePanelThemes().Add(chart);
+        var grid = new ChartGrid().Columns(1).PanelThemes().Add(chart);
         var prepared = grid.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(360, 260), 0),
             VisualTheme.Graphite(), ThemeMode.Light, new VisualFrame(showLegend: false, transparentBackground: true),
             new FontSpec { Family = "monospace" }));
@@ -71,7 +71,7 @@ public sealed class ChartGridPanelThemeTests {
         var theme = Theme("sans-serif", color.ToCss(), color.ToCss());
         var childVariables = new SvgColorVariables().Add("--panel-series", color, SvgColorRole.Series);
         var gridVariables = new SvgColorVariables().Add("--outer-series", color, SvgColorRole.Series);
-        var grid = ChartGrid.Create().Theme(theme).UsePanelThemes().PanelSize(360, 260)
+        var grid = new ChartGrid().Theme(theme).PanelThemes().PanelSize(360, 260)
             .SvgColorVariables(gridVariables)
             .Add(ChartWithTheme("Literal", theme, ThemeMode.Light))
             .Add(ChartWithTheme("Mapped", theme, ThemeMode.Light).SvgColorVariables(childVariables));
@@ -88,7 +88,7 @@ public sealed class ChartGridPanelThemeTests {
         var pixels = prepared.ToPng();
         var artifact = prepared.ToArtifact("panel-themes");
         Assert.Contains("var(--panel-series", artifact.ToSvg());
-        Assert.Contains("var(--panel-series", artifact.Clone().ToHtmlPage());
+        Assert.Contains("var(--panel-series", artifact.Clone().ToHtml());
         Assert.Equal(pixels, artifact.Clone().ToPng());
         childVariables.Add("--later", ChartColor.Black);
         gridVariables.Add("--later", ChartColor.Black);
@@ -98,7 +98,7 @@ public sealed class ChartGridPanelThemeTests {
         var explicitExport = XDocument.Parse(prepared.ToSvg(new VisualSvgOptions(colorVariables: gridVariables)));
         Assert.DoesNotContain("--outer-series", Panel(explicitExport, 0).ToString());
         Assert.Contains("--panel-series", Panel(explicitExport, 1).ToString());
-        grid.UsePanelThemes(false);
+        grid.PanelThemes(false);
         Assert.Contains("--outer-series", Panel(XDocument.Parse(grid.ToSvg()), 1).ToString());
     }
 
@@ -141,9 +141,9 @@ public sealed class ChartGridPanelThemeTests {
         builder.Light.Palette = new[] { ChartColor.FromHex(light) };
         builder.Dark.Palette = new[] { ChartColor.FromHex(dark) };
     });
-    private static Chart ChartWithTheme(string title, VisualTheme theme, ThemeMode mode) => Chart.Create()
+    private static Chart ChartWithTheme(string title, VisualTheme theme, ThemeMode mode) => new Chart()
         .Title(title).Theme(theme).ThemeMode(mode).Size(360, 260).DataLabels(false)
-        .AddBar("Values", new[] { new ChartPoint(0, 2), new ChartPoint(1, 4) });
+        .Bar("Values", new[] { new ChartPoint(0, 2), new ChartPoint(1, 4) });
     private static string Text(VisualSceneText node) => string.Join("\n", node.Text.Lines.Select(line => line.Text));
     private static XElement Panel(XDocument document, int index) => document.Descendants().Single(element =>
         (string?)element.Attribute("data-cfx-role") == "panel" && (string?)element.Attribute("data-cfx-source-id") == "panel-" + index);

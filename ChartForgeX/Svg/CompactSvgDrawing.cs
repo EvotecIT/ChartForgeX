@@ -20,6 +20,8 @@ internal sealed class CompactSvgDrawing {
     private readonly bool _explorable;
     private readonly bool _standalone;
     private readonly HashSet<string> _names = new(StringComparer.Ordinal);
+    private Dictionary<string, string> _aliases = new(StringComparer.Ordinal);
+    private Dictionary<string, string> _ids = new(StringComparer.Ordinal);
 
     private CompactSvgDrawing(CompactSvgNode root, string prefix, bool standalone = false) {
         Root = root; _prefix = prefix; _standalone = standalone;
@@ -29,6 +31,9 @@ internal sealed class CompactSvgDrawing {
     internal CompactSvgNode Root { get; }
     /// <summary>The fonts and palettes of the drawing, for the fragment to write once.</summary>
     internal IReadOnlyList<string> StyleSheets { get; private set; } = Array.Empty<string>();
+
+    /// <summary>The ID a definition of the original drawing has now, or null when nothing refers to it.</summary>
+    internal string? FinalId(string id) => _ids.TryGetValue(_aliases.TryGetValue(id, out var canonical) ? canonical : id, out var name) ? name : null;
 
     internal static CompactSvgDrawing Create(string svg, string prefix) {
         var drawing = new CompactSvgDrawing(CompactSvgNode.Read(SvgMarkupParser.Parse(svg).Root), prefix);
@@ -106,6 +111,7 @@ internal sealed class CompactSvgDrawing {
             var position = Root.Children.FindIndex(child => child is CompactSvgNode node && !(node.Is("title") || node.Is("desc") || node.Is("style")));
             Root.Children.Insert(position < 0 ? Root.Children.Count : position, CompactSvgNode.Definitions(definitions));
         }
+        _aliases = aliases;
         if (aliases.Count > 0) Rewrite(id => aliases.TryGetValue(id, out var canonical) ? canonical : id);
     }
 
@@ -189,7 +195,7 @@ internal sealed class CompactSvgDrawing {
         if (node["aria-label"] is not { } label) return;
         var named = node;
         while (named.Title == null) {
-            if (named.OnlyContent is not { } only || !(only.Is("g") || only.Is("a") || IsShape(only)) || named != node && only["aria-label"] != null) return;
+            if (named.OnlyContent is not { } only || !(only.Is("g") || only.Is("a") || only.IsShape) || named != node && only["aria-label"] != null) return;
             named = only;
         }
         if (named.TitleText != label) return;
@@ -204,7 +210,7 @@ internal sealed class CompactSvgDrawing {
 
     private bool MergeIntoOnlyChild(CompactSvgNode group) {
         if (group.OnlyContent is not { } child || child["id"] != null || group["id"] != null) return false;
-        if (!child.Is("g") && !IsShape(child)) return false;
+        if (!child.Is("g") && !child.IsShape) return false;
         if (group.Title != null && child.Title != null && group.TitleText != child.TitleText) return false;
         foreach (var attribute in group.Attributes)
             if (!Transferable.Contains(attribute.Key) || child[attribute.Key] != null) return false;
@@ -266,6 +272,7 @@ internal sealed class CompactSvgDrawing {
             names[id] = node.Is("title") ? _prefix + "-title" : node.Is("desc") ? _prefix + "-description" : _prefix + "-" + names.Count.ToString(CultureInfo.InvariantCulture);
             node["id"] = names[id];
         }
+        _ids = names;
         Rewrite(id => names.TryGetValue(id, out var name) ? name : id);
     }
 
@@ -306,8 +313,6 @@ internal sealed class CompactSvgDrawing {
 
     // The rules name families and palettes, never elements of one drawing.
     private static bool IsSharedStyle(CompactSvgNode node) => node.Is("style") && node.Text.IndexOf('<') < 0;
-
-    private static bool IsShape(CompactSvgNode node) => node.Name is "rect" or "path" or "ellipse" or "line";
 
     private static bool HasLink(CompactSvgNode node) => node.DescendantsAndSelf().Any(item => item.Is("a"));
 

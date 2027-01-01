@@ -77,14 +77,14 @@ public sealed class IntegerAxisTickTests {
     [InlineData(ChartSeriesKind.RadialBar, "radial-value-label")]
     [InlineData(ChartSeriesKind.RadialColumn, "radial-value-label")]
     public void RadialCountChartsReuseTheSharedIntegerValueTicks(ChartSeriesKind kind, string role) {
-        var chart = Chart.Create().Size(640, 400).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(640, 400).Legend(false).DataLabels(false)
             .XLabels("Ready", "Running", "Complete").YAxis(y => y.IntegerTicks());
         var values = new[] { new ChartPoint(1, 2), new ChartPoint(2, 0), new ChartPoint(3, 1) };
         switch (kind) {
-            case ChartSeriesKind.Radar: chart.AddRadar("Items", values); break;
-            case ChartSeriesKind.Polar: chart.AddPolar("Items", values); break;
-            case ChartSeriesKind.RadialBar: chart.AddRadialBar("Items", values); break;
-            case ChartSeriesKind.RadialColumn: chart.AddRadialColumn("Items", values); break;
+            case ChartSeriesKind.Radar: chart.Radar("Items", values); break;
+            case ChartSeriesKind.Polar: chart.Polar("Items", values); break;
+            case ChartSeriesKind.RadialBar: chart.RadialBar("Items", values); break;
+            case ChartSeriesKind.RadialColumn: chart.RadialColumn("Items", values); break;
         }
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var labels = prepared.Regions.Where(region => region.Role == role).Select(region => region.Label).ToArray();
@@ -96,8 +96,8 @@ public sealed class IntegerAxisTickTests {
 
     [Fact]
     public void FractionalViewportWithoutAnIntegerRendersWithoutInventingEndpoints() {
-        var chart = Chart.Create().Size(480, 240).YAxis(y => y.IntegerTicks().Bounds(.2, .8))
-            .AddLine("Measured", new[] { new ChartPoint(0, .4), new ChartPoint(1, .6) });
+        var chart = new Chart().Size(480, 240).YAxis(y => y.IntegerTicks().Bounds(.2, .8))
+            .Line("Measured", new[] { new ChartPoint(0, .4), new ChartPoint(1, .6) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes, node => node.Role == "axis-y-label");
         Assert.DoesNotContain(XDocument.Parse(prepared.ToSvg()).Descendants(), node => (string?)node.Attribute("data-cfx-role") == "axis-y-label");
@@ -114,19 +114,19 @@ public sealed class IntegerAxisTickTests {
     [InlineData("horizontal-value")]
     public void SmallCountsKeepIntegerGridPositionsAndCaptionsInSvgAndNativePng(string location) {
         foreach (var maximum in new[] { 1, 2, 3, 4 }) foreach (var dark in new[] { false, true }) {
-            var chart = Chart.Create().Size(640, 300).ShowHeader(false).Legend(false)
+            var chart = new Chart().Size(640, 300).ShowHeader(false).Legend(false)
                 .Padding(20, 20, 20, 20)
                 .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
                 .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
             ChartAxis axis;
             if (location == "horizontal-value") {
-                chart.AddHorizontalBar("Items", new[] { new ChartPoint(1, 1), new ChartPoint(2, maximum) }).XAxis(xAxis => xAxis.IntegerTicks());
+                chart.HorizontalBar("Items", new[] { new ChartPoint(1, 1), new ChartPoint(2, maximum) }).XAxis(xAxis => xAxis.IntegerTicks());
                 axis = chart.Options.XAxis;
             } else if (location == "x") {
-                chart.AddLine("Items", new[] { new ChartPoint(0, 1), new ChartPoint(maximum, 2) }).XAxis(xAxis => xAxis.IntegerTicks());
+                chart.Line("Items", new[] { new ChartPoint(0, 1), new ChartPoint(maximum, 2) }).XAxis(xAxis => xAxis.IntegerTicks());
                 axis = chart.Options.XAxis;
             } else {
-                chart.AddBar("Items", new[] { new ChartPoint(1, 1), new ChartPoint(2, maximum) });
+                chart.Bar("Items", new[] { new ChartPoint(1, 1), new ChartPoint(2, maximum) });
                 if (location == "secondary-y") { chart.Series[0].SecondaryAxis(); chart.SecondaryYAxis(s => s.IntegerTicks()); axis = chart.Options.SecondaryYAxis; }
                 else { chart.YAxis(yAxis => yAxis.IntegerTicks()); axis = chart.Options.YAxis; }
             }

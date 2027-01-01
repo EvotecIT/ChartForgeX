@@ -74,10 +74,10 @@ internal static class MermaidUseCaseJson {
         MermaidResourceGuard.ReserveElements(rows.Count * 2L, span);
         if (rows.Count > VisualArtifactInterchangeValidation.MaximumTableRows)
             throw new ArgumentException("UseCase JSON exceeds the finite embedded table row limit.");
-        var table = TableArtifact.Create(id).AddColumn("property", "Property").AddColumn("value", "Value");
+        var table = new TableArtifact(id).Column("property", "Property").Column("value", "Value");
         MermaidEventModelingData.Facts(table.Metadata, "json", source, span);
         foreach (var row in rows) {
-            table.AddRow(row.Pointer, row.Key, row.Value);
+            table.Row(row.Pointer, row.Key, row.Value);
             var target = table.Rows[table.Rows.Count - 1];
             target.Metadata["mermaid.data.pointer"] = row.Pointer; target.Metadata["mermaid.data.kind"] = row.Kind;
             target.Metadata["mermaid.data.accessibleKey"] = row.Accessible;

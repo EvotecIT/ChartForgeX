@@ -51,10 +51,10 @@ public sealed class EffectParityBrowserTests {
             // The tile outline is left out: SVG and PNG centre that stroke differently with or without effects.
             var effects = new VisualThemeEffects(tileElevation: preset.TileElevation, glass: new VisualGlass(preset.Glass!.Sigma, preset.Glass.TintOpacity, edgeOpacity: 0),
                 grain: preset.Grain, vignette: preset.Vignette);
-            var canvas = VisualCanvas.Create(Width, Height).RasterScale(1).Theme(VisualTheme.Graphite().WithEffects(effects, effects)).ThemeMode(mode)
-                .BackdropStyle(VisualCanvasBackdropStyle.Plain).AddLightStreak(0, 120, 200, 20, 12, colors.Accent)
-                .AddTaperedStroke(new[] { new ChartPoint(5, 20), new ChartPoint(60, 60), new ChartPoint(150, 130) }, 10, 0, colors.Accent, colors.Accent.WithAlpha(0), smooth: true)
-                .AddInfoTile(70, 30, 110, 80, " ", " ", " ", accent: colors.ElevatedSurface);
+            var canvas = new VisualCanvas(Width, Height).RasterScale(1).Theme(VisualTheme.Graphite().WithEffects(effects, effects)).ThemeMode(mode)
+                .BackdropStyle(VisualCanvasBackdropStyle.Plain).LightStreak(0, 120, 200, 20, 12, colors.Accent)
+                .TaperedStroke(new[] { new ChartPoint(5, 20), new ChartPoint(60, 60), new ChartPoint(150, 130) }, 10, 0, colors.Accent, colors.Accent.WithAlpha(0), smooth: true)
+                .InfoTile(70, 30, 110, 80, " ", " ", " ", accent: colors.ElevatedSurface);
             cases.Add(("canvas-" + mode.ToString().ToLowerInvariant(), canvas.ToSvg("parity"), canvas.ToPng()));
         }
         var html = new StringBuilder("<!doctype html><html><body>");
@@ -96,8 +96,8 @@ public sealed class EffectParityBrowserTests {
         if (!Enabled) return;
         var theme = VisualTheme.Graphite().WithEffects(new VisualThemeEffects(cardElevation: VisualThemeEffects.Elevated(ThemeMode.Light).CardElevation,
             glow: new VisualGlow(6, .3), glass: new VisualGlass(8), grain: new VisualGrain(.05), vignette: new VisualVignette(.3)), VisualThemeEffects.None);
-        var canvas = VisualCanvas.Create(Width, Height).Theme(theme).ThemeMode(ThemeMode.Light).AddInfoTile(20, 20, 160, 90, "PC", "Label", "Value");
-        var chart = Chart.Create().Size(300, 200).Theme(theme).AddLine("Value", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        var canvas = new VisualCanvas(Width, Height).Theme(theme).ThemeMode(ThemeMode.Light).InfoTile(20, 20, 160, 90, "PC", "Label", "Value");
+        var chart = new Chart().Size(300, 200).Theme(theme).Line("Value", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
         await using var session = await OpenAsync("<!doctype html><html><body>" + canvas.ToSvg() + chart.ToSvg() + "</body></html>", 700, 500);
         const string shown = "() => [...document.querySelectorAll('[data-cfx-effect],[data-cfx-role=\"effect-elevation\"],[data-cfx-role$=\"-effect-glow\"]')].filter(node => getComputedStyle(node).display !== 'none').length";
         const string tint = "() => getComputedStyle(document.querySelector('[data-cfx-role=\"effect-glass-tint\"]')).fillOpacity";

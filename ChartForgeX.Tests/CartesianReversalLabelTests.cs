@@ -36,10 +36,10 @@ public sealed class CartesianReversalLabelTests {
     [InlineData(true, true)]
     public void ContainedFallbackUsesMarkContrastAndPreservesAuthoredInk(bool horizontal, bool reversed) {
         var fill = ChartColor.FromHex("#172554");
-        var chart = Chart.Create().Size(180, 180).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(180, 180).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels().Bars(b => b.Style(ChartBarStyle.Flat)).Theme(VisualTheme.Graphite());
-        if (horizontal) chart.AddHorizontalBar("Value", new[] { new ChartPoint(1, 100) }, fill);
-        else chart.AddBar("Value", new[] { new ChartPoint(1, 100) }, fill);
+        if (horizontal) chart.HorizontalBar("Value", new[] { new ChartPoint(1, 100) }, fill);
+        else chart.Bar("Value", new[] { new ChartPoint(1, 100) }, fill);
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Bounds(0, 100).Reversed(reversed);
         var prepared = Prepare(chart);
         var label = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "data-label");
@@ -56,11 +56,11 @@ public sealed class CartesianReversalLabelTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SignedReversedStacksKeepAutomaticCaptionsInsideTheirOwnSegments(bool horizontal) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels().Bars(b => b.Stacked().Style(ChartBarStyle.Flat));
         foreach (var value in new[] { 40d, 20d }) {
             var points = new[] { new ChartPoint(1, value), new ChartPoint(2, -value) };
-            if (horizontal) chart.AddHorizontalBar(value.ToString(), points); else chart.AddBar(value.ToString(), points);
+            if (horizontal) chart.HorizontalBar(value.ToString(), points); else chart.Bar(value.ToString(), points);
         }
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Bounds(-100, 100).Reversed();
         var prepared = Prepare(chart);
@@ -74,11 +74,11 @@ public sealed class CartesianReversalLabelTests {
 
     internal static ChartRect Bounds(VisualSceneText text) => new(text.X, text.Baseline - text.Text.Ascent, text.Text.Metrics.Width, text.Text.Metrics.Height);
     internal static Chart Grouped(bool horizontal, bool reversed, int sign) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels().Bars(b => b.Style(ChartBarStyle.Flat));
         foreach (var value in new[] { 40d, 60d }) {
-            if (horizontal) chart.AddHorizontalBar(value.ToString(), new[] { new ChartPoint(1, value * sign) });
-            else chart.AddBar(value.ToString(), new[] { new ChartPoint(1, value * sign) });
+            if (horizontal) chart.HorizontalBar(value.ToString(), new[] { new ChartPoint(1, value * sign) });
+            else chart.Bar(value.ToString(), new[] { new ChartPoint(1, value * sign) });
         }
         (horizontal ? chart.Options.XAxis : chart.Options.YAxis).Bounds(-100, 100).Reversed(reversed);
         return chart;

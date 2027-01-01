@@ -13,7 +13,7 @@ public sealed partial class Chart {
     /// <param name="bubbles">The bubble values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBubble(string name, IEnumerable<ChartBubble> bubbles, ChartColor? color = null) {
+    public Chart Bubble(string name, IEnumerable<ChartBubble> bubbles, ChartColor? color = null) {
         var series = ChartSeries.CreateBubble(name, bubbles, color);
         AppendSeries(series);
         return this;

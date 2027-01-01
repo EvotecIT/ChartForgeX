@@ -154,7 +154,7 @@ public sealed class TurbulenceSourcePortablePostTests {
         Assert.Contains(source.Diagnostics,diagnostic=>diagnostic.Code=="frame.insufficient-space");
         Assert.NotNull(envelope.Presentation!.TurbulenceSource);
         Assert.Equal(source.ToSvg(),restored.ToSvg());Assert.Equal(source.ToPng(),restored.ToPng());
-        var ordinary=SequenceArtifact.Create("ordinary").AddParticipant("A").AddParticipant("B").AddMessage("A","B","Save");
+        var ordinary=new SequenceArtifact("ordinary").Participant("A").Participant("B").Message("A","B","Save");
         Assert.DoesNotContain("turbulenceSource",ordinary.ToVisualArtifact().ToInterchangeJson());
     }
 }

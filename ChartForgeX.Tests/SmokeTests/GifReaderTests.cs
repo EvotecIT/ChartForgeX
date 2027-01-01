@@ -8,7 +8,7 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void GifReaderDecodesDependencyFreeRasterInput() {
         var source = new RgbaImage(5, 3, SolidPixels(5, 3, ChartColors.DarkGreen));
-        var gif = source.ToGif();
+        var gif = source.Render(OutputFormat.Gif).ToBytes();
         var decoded = RasterImageDecoder.Decode(gif);
 
         Assert(decoded.Width == 5 && decoded.Height == 3, "GIF input should preserve logical dimensions.");
@@ -17,7 +17,7 @@ internal static partial class SmokeTests {
         Assert(composition.Width == 5 && composition.Height == 3, "Image composition should accept GIF wallpaper input through the shared decoder.");
 
         var transparentSource = new RgbaImage(2, 1, new byte[] { 20, 80, 120, 255, 80, 30, 90, 0 });
-        var transparentGif = transparentSource.ToGif();
+        var transparentGif = transparentSource.Render(OutputFormat.Gif).ToBytes();
         var transparentInput = RasterImageDecoder.Decode(transparentGif);
         Assert(transparentInput.Width == 2 && transparentInput.Height == 1 && transparentInput.Pixels[3] == 255 && transparentInput.Pixels[7] == 0,
             "GIF input should preserve an explicitly transparent frame pixel independently of its logical-screen background.");

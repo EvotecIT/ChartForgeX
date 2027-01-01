@@ -22,7 +22,7 @@ public sealed partial class StandaloneAdapterLifecycleBrowserTests {
                     + "<style>body{margin:0}main{box-sizing:border-box;width:calc(100% - 24px);height:calc(100vh - 24px);margin:12px;padding:8px;border:1px solid #888;overflow:auto}"
                     + "@media print{main{width:100%;height:auto;margin:0;padding:0;border:0;overflow:visible}}</style></head><body><main>"
                     + graph.ToGraphExplorerHtmlFragment(Configure) + "</main></body></html>"
-                : graph.ToGraphExplorerHtmlPage(Configure);
+                : graph.ToGraphExplorerHtml(Configure);
             await using var session = await OpenAsync(Instrument(html), 980, 900);
             var page = session.Page;
             await page.EvaluateAsync("""

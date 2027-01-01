@@ -5,9 +5,9 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class ChartWidthSetTests {
-    private static Chart Chart() => ChartForgeX.Core.Chart.Create().Title("Checks over the week").Size(1000, 320)
+    private static Chart Chart() => new ChartForgeX.Core.Chart().Title("Checks over the week").Size(1000, 320)
         .XLabels("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-        .AddLine("Passed", Enumerable.Range(1, 7).Select(index => new ChartPoint(index, index * 3 % 7 + 2)).ToArray());
+        .Line("Passed", Enumerable.Range(1, 7).Select(index => new ChartPoint(index, index * 3 % 7 + 2)).ToArray());
 
     [Fact]
     public void EachWidthIsPreparedNativelyAndTheAuthoredSizeIsRestored() {

@@ -54,7 +54,7 @@ public static partial class TopologyChartExtensions {
     /// <param name="chart">The topology chart.</param>
     /// <param name="options">Optional render options.</param>
     /// <returns>A complete HTML page.</returns>
-    public static string ToHtmlPage(this TopologyChart chart, TopologyRenderOptions? options = null) => new TopologyHtmlRenderer().RenderPage(chart, options);
+    public static string ToHtml(this TopologyChart chart, TopologyRenderOptions? options = null) => new TopologyHtmlRenderer().RenderPage(chart, options);
 
     /// <summary>
     /// Renders the topology chart to PNG bytes.
@@ -63,29 +63,5 @@ public static partial class TopologyChartExtensions {
     /// <param name="options">Optional render options.</param>
     /// <returns>A PNG image.</returns>
     public static byte[] ToPng(this TopologyChart chart, TopologyRenderOptions? options = null) => new TopologyPngRenderer().Render(chart, options);
-
-    /// <summary>
-    /// Saves the topology chart as SVG.
-    /// </summary>
-    /// <param name="chart">The topology chart.</param>
-    /// <param name="path">The output path.</param>
-    /// <param name="options">Optional render options.</param>
-    public static void SaveSvg(this TopologyChart chart, string path, TopologyRenderOptions? options = null) => File.WriteAllText(path, chart.ToSvg(options), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves the topology chart as a complete HTML page.
-    /// </summary>
-    /// <param name="chart">The topology chart.</param>
-    /// <param name="path">The output path.</param>
-    /// <param name="options">Optional render options.</param>
-    public static void SaveHtml(this TopologyChart chart, string path, TopologyRenderOptions? options = null) => File.WriteAllText(path, chart.ToHtmlPage(options), Encoding.UTF8);
-
-    /// <summary>
-    /// Saves the topology chart as PNG.
-    /// </summary>
-    /// <param name="chart">The topology chart.</param>
-    /// <param name="path">The output path.</param>
-    /// <param name="options">Optional render options.</param>
-    public static void SavePng(this TopologyChart chart, string path, TopologyRenderOptions? options = null) => File.WriteAllBytes(path, chart.ToPng(options));
 
 }

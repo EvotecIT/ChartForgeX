@@ -11,7 +11,7 @@ public sealed partial class ExplorerLocalizationBrowserTests {
     public async Task PublicReportStartsWithCanonicalMessagesAndKeepsAuthoredSearchLanguageDuringNavigation() {
         if (!Enabled) return;
         var report = TopologyFixture().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 });
-        await using var session = await OpenAsync(report.ToInteractiveHtmlPage(Arabic), 390, 850);
+        await using var session = await OpenAsync(report.ToInteractiveHtml(Arabic), 390, 850);
         var page = session.Page;
         await ObserveInputAsync(page);
         await AssertLeadingEnglishNumberOrderAsync(page.Locator("[data-cfx-report-summary]"));

@@ -18,11 +18,11 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var count = 2;
 var ranges = Enumerable.Range(1, count).Select(index => new ChartRangeBand(index, 20 + index * 2, 40 + index * 4));
 var expected = ChartSeries.CreateRangeArea(new ChartSeriesId("expected-range"), "Expected range", ranges);
-chart.XLabels("08:00", "10:00", "12:00", "14:00", "16:00").AddSeries(expected);
+chart.XLabels("08:00", "10:00", "12:00", "14:00", "16:00").Series(expected);
 
 #region Output
 var context = new VisualRenderContext(
@@ -31,5 +31,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

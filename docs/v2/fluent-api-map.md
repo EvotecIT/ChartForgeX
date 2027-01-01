@@ -4,7 +4,7 @@ description: "Every ChartForgeX 4.x method and property that 5.0 renamed or move
 
 # Fluent API map (4.x to 5.0)
 
-ChartForgeX 5.0 generates fluent methods named after the model properties. This page lists every 4.x member that was renamed, regrouped or replaced, by type. Read [the migration notes](migration.md#fluent-methods-named-after-properties) first; they explain the groups and the behaviour that changed. In the 5.0 column, a lambda such as `.Legend(l => l.Position(position))` configures a settings object, and `(...)` stands for the original arguments of a method that kept its parameters.
+ChartForgeX 5.0 generates fluent methods named after the model properties. This page lists every 4.x member that was renamed, regrouped or replaced, by type. The right column uses the names of 5.8, where a few more methods lost their `Add` or `Use`. Read [the migration notes](migration.md#fluent-methods-named-after-properties) first; they explain the groups and the behaviour that changed. In the 5.0 column, a lambda such as `.Legend(l => l.Position(position))` configures a settings object, and `(...)` stands for the original arguments of a method that kept its parameters.
 
 ## ActivityTimelineBlock
 
@@ -311,7 +311,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | `WithPanelFit(VisualPanelFit)` | `.PanelFit(fit)` |
 | `WithPanelSize` | `.PanelSize(...)` |
 | `WithPanelSpan` | `.PanelSpan(...)` |
-| `WithPanelThemes(Boolean)` | `.UsePanelThemes(enabled)` |
+| `WithPanelThemes(Boolean)` | `.PanelThemes(enabled)` |
 | `WithPngOutputScale(ChartPngOutputScale)` | `.RasterScale((int)scale)` |
 | `WithPngOutputScale(Int32)` | `.RasterScale(scale)` |
 | `WithSharedAxes` | `.ShareAxes(...)` |
@@ -933,15 +933,15 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 | --- | --- |
 | `WithArtwork(TopologyIconArtwork)` | `.Artwork(artwork)` |
 | `WithMetadata` | `.Metadata(...)` |
-| `WithTags` | `.AddTags(...)` |
+| `WithTags` | `.Tags(...)` |
 
 ## TopologyIconPack
 
 | 4.x | 5.0 |
 | --- | --- |
-| `WithIconTags` | `.AddIconTags(...)` |
+| `WithIconTags` | `.IconTags(...)` |
 | `WithMetadata` | `.Metadata(...)` |
-| `WithTags` | `.AddTags(...)` |
+| `WithTags` | `.Tags(...)` |
 
 ## TopologyMotionOptions
 
@@ -1150,7 +1150,7 @@ ChartForgeX 5.0 generates fluent methods named after the model properties. This 
 
 | 4.x | 5.0 |
 | --- | --- |
-| `WithWatermarks` | `.AddWatermarks(...)` |
+| `WithWatermarks` | `.Watermarks(...)` |
 
 ## VisualsExtensions
 

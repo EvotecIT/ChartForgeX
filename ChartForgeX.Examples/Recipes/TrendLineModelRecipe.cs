@@ -28,7 +28,7 @@ public static class TrendLineModelRecipe {
             options.Interval = selection == "prediction" ? ChartTrendLineIntervalKind.Prediction : ChartTrendLineIntervalKind.Confidence;
             options.ConfidenceLevel = .95;
         });
-        return Chart.Create().XAxis(xAxis => xAxis.Title("Source X")).YAxis(y => y.Title("Observed response")).Legend(true).DataLabels(false)
-            .AddSeries(observations).AddSeries(fit);
+        return new Chart().XAxis(xAxis => xAxis.Title("Source X")).YAxis(y => y.Title("Observed response")).Legend(true).DataLabels(false)
+            .Series(observations).Series(fit);
     }
 }

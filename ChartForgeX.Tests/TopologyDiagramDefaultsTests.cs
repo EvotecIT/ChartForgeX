@@ -15,9 +15,9 @@ public sealed class TopologyDiagramDefaultsTests {
     [InlineData(TopologyHealthStatus.Critical, "8 5")]
     [InlineData(TopologyHealthStatus.Disabled, "3 6")]
     public void EdgesAreSolidUnlessTheirStatusReportsAProblem(TopologyHealthStatus status, string expectedDash) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 160))
-            .AddNode("a", "Alpha", 20, 40).AddNode("b", "Beta", 280, 40)
-            .AddEdge("link", "a", "b", status: status);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 160))
+            .Node("a", "Alpha", 20, 40).Node("b", "Beta", 280, 40)
+            .Edge("link", "a", "b", n => n.Status(status));
         var line = XDocument.Parse(chart.ToSvg()).Descendants()
             .First(element => (string?)element.Attribute("data-cfx-role") == "topology-edge-line");
         Assert.Equal(expectedDash, (string?)line.Attribute("stroke-dasharray") ?? "none");
@@ -25,13 +25,19 @@ public sealed class TopologyDiagramDefaultsTests {
     }
 
     [Fact]
+    public void AnEdgeWrittenWithNullIsAPlainEdge() {
+        static TopologyChart Nodes() => new TopologyChart().Node("a", "Alpha").Node("b", "Beta");
+        Assert.Equal(Nodes().Edge("link", "a", "b").ToSvg(), Nodes().Edge("link", "a", "b", null).ToSvg());
+    }
+
+    [Fact]
     public void DiagonalObstacleRouteTurnsOnceWithoutSharingAnotherEdgesSide() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 420))
-            .AddNode("client", "Client", 40, 40, width: 200, height: 80)
-            .AddNode("cache", "Cache", 400, 40, width: 150, height: 80)
-            .AddNode("worker", "Worker", 360, 280, width: 200, height: 80)
-            .AddEdge("lookup", "client", "cache", routing: TopologyEdgeRouting.Curved)
-            .AddEdge("request", "client", "worker", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 420))
+            .Node("client", "Client", 40, 40, n => n.Width(200).Height(80))
+            .Node("cache", "Cache", 400, 40, n => n.Width(150).Height(80))
+            .Node("worker", "Worker", 360, 280, n => n.Width(200).Height(80))
+            .Edge("lookup", "client", "cache", n => n.Routing(TopologyEdgeRouting.Curved))
+            .Edge("request", "client", "worker", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var report = chart.Prepare().Analyze();
         var request = report.Edges.Single(edge => edge.Id == "request");
         var client = report.Nodes.Single(node => node.Id == "client").Bounds;
@@ -48,8 +54,8 @@ public sealed class TopologyDiagramDefaultsTests {
     [InlineData(null, .45, .7)]
     [InlineData("v2", 0, .45)]
     public void TitleOnlyCardCentresItsHeadingUnlessABadgeHoldsTheLowerRow(string? badge, double minimum, double maximum) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(320, 160))
-            .AddNode("worker", "Processing service", 40, 30, TopologyNodeKind.Server, width: 240, height: 85);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(320, 160))
+            .Node("worker", "Processing service", 40, 30, n => n.Kind(TopologyNodeKind.Server).Width(240).Height(85));
         chart.Nodes[0].Badge = badge;
         var document = XDocument.Parse(chart.ToSvg());
         var node = document.Descendants().First(element => (string?)element.Attribute("data-cfx-role") == "topology-node"

@@ -21,9 +21,9 @@ public sealed class TopologyGraphLinkedBrowserTests {
         var chart = Topology(false);
         Assert.Equal(chart.ToSvg(), chart.ToSvg(options));
         Assert.Equal(chart.ToPng(), chart.ToPng(options));
-        Assert.DoesNotContain("data-cfx-narrow-minimum-height=", chart.ToHtmlPage(options));
-        Assert.Contains("data-cfx-narrow-minimum-height=\"288\"", chart.ToInteractiveHtmlPage(options));
-        Assert.DoesNotContain("data-cfx-narrow-minimum-height=", chart.ToInteractiveHtmlPage(new TopologyRenderOptions()));
+        Assert.DoesNotContain("data-cfx-narrow-minimum-height=", chart.ToHtml(options));
+        Assert.Contains("data-cfx-narrow-minimum-height=\"288\"", chart.ToInteractiveHtml(options));
+        Assert.DoesNotContain("data-cfx-narrow-minimum-height=", chart.ToInteractiveHtml(new TopologyRenderOptions()));
     }
 
     [BrowserTheory]
@@ -35,7 +35,7 @@ public sealed class TopologyGraphLinkedBrowserTests {
         if (!Enabled) return;
         var chart = Topology(dark);
         var options = new TopologyRenderOptions { Html = { SelectionPanel = false, ViewportControls = true, NarrowMinimumHeight = 288 } };
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options), width, 680);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options), width, 680);
         var page = session.Page;
         await page.EvaluateAsync("""
             () => { window.topologyEvents=[]; for(const name of ['cfx-topology-select','cfx-topology-clear','cfx-topology-sync'])
@@ -75,7 +75,7 @@ public sealed class TopologyGraphLinkedBrowserTests {
         var options = new TopologyRenderOptions { Html = { ViewportControls = true, NarrowMinimumHeight = 288 }, CssClassPrefix = prefix };
         var rootSelector = "." + prefix + "-wrapper";
         var viewportSelector = "." + prefix + "-viewport";
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options), 390, 680);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options), 390, 680);
         var page = session.Page;
         var late = Topology(false).Id("late").ToInteractiveHtmlFragmentWithoutAssets(options);
         await page.EvaluateAsync("({html,root})=>{document.querySelector(root).remove();document.body.insertAdjacentHTML('beforeend',html);}", new { html = late, root = rootSelector });
@@ -144,13 +144,13 @@ public sealed class TopologyGraphLinkedBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl, true)]
     public async Task GraphPublicCommandsPreserveSeparateHighlightsAndEndpointIdentity(HtmlGraphRenderBackend backend, bool dark) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("linked-graph", "Service connections")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.X = 480; node.Y = 180; })
-            .AddNode("c", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; })
-            .AddEdge("ab", "a", "b", "Stores");
+        var graph = new GraphScene("linked-graph", "Service connections")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
+            .Node("b", "Database", node => { node.Fixed = true; node.X = 480; node.Y = 180; })
+            .Node("c", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; })
+            .Edge("ab", "a", "b", "Stores");
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.MultiSelection | GraphSceneFeatures.Viewport;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;
         }), 960, 680);
@@ -207,13 +207,13 @@ public sealed class TopologyGraphLinkedBrowserTests {
     [InlineData(true)]
     public async Task GraphHighlightPaintStaysScopedToExplicitNodeShapes(bool dark) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("shape-highlights", "Service connections")
-            .AddNode("a", "API", node => { node.Fixed = true; node.Shape = GraphNodeShape.Box; node.X = 180; node.Y = 180; })
-            .AddNode("b", "Database", node => { node.Fixed = true; node.Shape = GraphNodeShape.Ellipse; node.X = 480; node.Y = 180; })
-            .AddNode("c", "Queue", node => { node.Fixed = true; node.Shape = GraphNodeShape.Diamond; node.X = 680; node.Y = 340; })
-            .AddEdge("ab", "a", "b").AddEdge("bc", "b", "c");
+        var graph = new GraphScene("shape-highlights", "Service connections")
+            .Node("a", "API", node => { node.Fixed = true; node.Shape = GraphNodeShape.Box; node.X = 180; node.Y = 180; })
+            .Node("b", "Database", node => { node.Fixed = true; node.Shape = GraphNodeShape.Ellipse; node.X = 480; node.Y = 180; })
+            .Node("c", "Queue", node => { node.Fixed = true; node.Shape = GraphNodeShape.Diamond; node.X = 680; node.Y = 340; })
+            .Edge("ab", "a", "b").Edge("bc", "b", "c");
         graph.Options.Features = GraphSceneFeatures.Selection;
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false;
@@ -258,10 +258,10 @@ public sealed class TopologyGraphLinkedBrowserTests {
     private static Task TopologyCommand(IPage page, string name, object? detail = null) => page.Locator(TopologyRoot).EvaluateAsync(
         "(root,request)=>root.dispatchEvent(new CustomEvent(request.name,{detail:request.detail||{}}))", new { name, detail });
 
-    private static TopologyChart Topology(bool dark) => TopologyChart.Create().Id("linked-topology")
+    private static TopologyChart Topology(bool dark) => new TopologyChart().Id("linked-topology")
         .Viewport(new TopologyViewport(1060, 372, 0)).Legend((TopologyLegend?)null).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-        .AddNode("a", "API", 80, 120, width: 140, height: 80)
-        .AddNode("b", "Database", 460, 120, width: 140, height: 80)
-        .AddNode("c", "Queue", 840, 120, width: 140, height: 80)
-        .AddEdge("ab", "a", "b").AddEdge("bc", "b", "c");
+        .Node("a", "API", 80, 120, n => n.Width(140).Height(80))
+        .Node("b", "Database", 460, 120, n => n.Width(140).Height(80))
+        .Node("c", "Queue", 840, 120, n => n.Width(140).Height(80))
+        .Edge("ab", "a", "b").Edge("bc", "b", "c");
 }

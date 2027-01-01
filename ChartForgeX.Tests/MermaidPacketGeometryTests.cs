@@ -91,7 +91,7 @@ public sealed class MermaidPacketGeometryTests {
     [InlineData(double.NaN)]
     [InlineData(double.PositiveInfinity)]
     public void NativeDimensionsRejectNonFiniteOrUndersizedValues(double value) {
-        var block = PacketLayoutBlock.Create();
+        var block = new PacketLayoutBlock();
         Assert.Throws<ArgumentOutOfRangeException>(() => block.BitWidth = value);
         Assert.Throws<ArgumentOutOfRangeException>(() => block.RowHeight = value);
         if (value == 0) return;
@@ -103,9 +103,9 @@ public sealed class MermaidPacketGeometryTests {
     [InlineData(0)]
     [InlineData(1000000)]
     public void ZeroAndOversizedGapsKeepDenseFieldsInsideTheirBitCells(double gap) {
-        var block = PacketLayoutBlock.Create().Size(80, 100).Padding(4).BitsPerRow(512)
+        var block = new PacketLayoutBlock().Size(80, 100).Padding(4).BitsPerRow(512)
             .ShowBitNumbers(false).FieldGap(gap).RowGap(gap).BitWidth(1000000).RowHeight(1000000)
-            .AddField(0, 0, "A").AddField(1, 1, "B").AddField(2, 512, "Payload");
+            .Field(0, 0, "A").Field(1, 1, "B").Field(2, 512, "Payload");
         var fields = Fields(block);
         Assert.True(Number(fields[0], "x") + Number(fields[0], "width") <= Number(fields[1], "x") + .01);
         Assert.All(fields, field => {

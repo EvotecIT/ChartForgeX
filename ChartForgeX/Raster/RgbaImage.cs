@@ -4,7 +4,7 @@ namespace ChartForgeX.Raster;
 
 /// <summary>Represents a dependency-free 32-bit RGBA raster image.</summary>
 /// <remarks>This value borrows the supplied mutable pixel array without copying it. Keep the array alive and avoid changing it while a renderer or encoder uses the image. Composition and typed visual-canvas image entrypoints document when they create independent snapshots.</remarks>
-public readonly struct RgbaImage {
+public readonly partial struct RgbaImage {
     /// <summary>Gets the image width in pixels.</summary>
     public readonly int Width;
     /// <summary>Gets the image height in pixels.</summary>

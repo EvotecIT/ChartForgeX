@@ -13,8 +13,8 @@ public sealed class BlockLayoutRecipeTests {
     [InlineData("compact", ThemeMode.Dark)]
     public void CompleteCoreProgramAndCompiledBlockFactoryRetainNativeHierarchy(string variant, ThemeMode mode) {
         var source = ExampleRecipeSource.EmitBlockLayout(variant, mode);
-        Assert.Contains("public static class BlockLayoutDepthRecipe", source); Assert.Contains("BlockLayoutBlock.Create", source);
-        Assert.Contains("model.ToSvg", source); Assert.Contains("model.ToPng", source); Assert.Contains("model.ToHtmlPage", source);
+        Assert.Contains("public static class BlockLayoutDepthRecipe", source); Assert.Contains("new BlockLayoutBlock()", source);
+        Assert.Contains("model.ToSvg", source); Assert.Contains("model.ToPng", source); Assert.Contains("model.ToHtml", source);
         Assert.DoesNotContain("ChartForgeX.Examples", source); Assert.DoesNotContain("{{", source);
         var block = BlockLayoutDepthRecipe.Create(variant, mode); Assert.Equal(mode, block.Options.ThemeMode);
         Assert.Equal(new[] { "services", "api", "worker", "storage", "queue", "data", "client" }, block.Items.Select(item => item.Id));

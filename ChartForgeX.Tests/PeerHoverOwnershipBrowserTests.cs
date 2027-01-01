@@ -116,9 +116,9 @@ public sealed class PeerHoverOwnershipBrowserTests {
     }
 
     private static Chart Model(params ChartSeries[] series) {
-        var chart = Chart.Create().Size(420, 300).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(420, 300).ShowHeader(false).Legend(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
-        foreach (var item in series) chart.AddSeries(item);
+        foreach (var item in series) chart.Series(item);
         return chart;
     }
 
@@ -130,7 +130,7 @@ public sealed class PeerHoverOwnershipBrowserTests {
         return series;
     }
 
-    private static string Dashboard(Chart[] charts, int columns) => charts.ToInteractiveHtmlDashboardPage(options => {
+    private static string Dashboard(Chart[] charts, int columns) => charts.ToInteractiveHtmlDashboard(options => {
         options.Columns = columns;
         options.Interaction.GroupName = "peer-hover-ownership";
         options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation

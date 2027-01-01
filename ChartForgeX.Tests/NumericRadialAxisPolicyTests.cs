@@ -87,7 +87,7 @@ public sealed class NumericRadialAxisPolicyTests {
     [Fact]
     public void OrientationRejectsUnknownValuesAndAnEmptyUnspecifiedCoordinateFamily() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartAxis().LabelOrientation = (ChartAxisLabelOrientation)99);
-        var chart = Chart.Create(); chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Perpendicular;
+        var chart = new Chart(); chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Perpendicular;
         Assert.Throws<NotSupportedException>(() => Prepare(chart));
     }
 

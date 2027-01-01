@@ -25,20 +25,20 @@ internal sealed partial class VisualTopologyCompiler {
         if (usePalette) resolvedColor = PaletteColor(edge.PaletteIndex!.Value);
         var paintOpacity = _highlight.IsEdgeHighlighted(edge) || !_highlight.IsActive ? 1 : _highlight.DimmedOpacity;
         var color = Highlight(resolvedColor, _highlight.IsEdgeHighlighted(edge));
-        if (_options.UseForceGraphPresentation || IsMonitoringDashboardStyle(_options) || edge.Opacity.HasValue) {
+        if (_options.ForceGraphPresentation || IsMonitoringDashboardStyle(_options) || edge.Opacity.HasValue) {
             var opacity = EdgeOpacity(edge, _options);
             color = color.WithOpacity(color.A / 255d * opacity); paintOpacity *= opacity;
         }
-        var width = (edge.StrokeWidth ?? _context.Theme.SeriesStrokeWidth * units) * (_options.UseForceGraphPresentation ? 1 : _scale);
+        var width = (edge.StrokeWidth ?? _context.Theme.SeriesStrokeWidth * units) * (_options.ForceGraphPresentation ? 1 : _scale);
         // A diagram fitted into a small viewport keeps its default connectors legible.
-        if (!edge.StrokeWidth.HasValue && !_options.UseForceGraphPresentation) width = Math.Max(width, DiagramTheme.MinimumConnectorStrokeWidth * units);
+        if (!edge.StrokeWidth.HasValue && !_options.ForceGraphPresentation) width = Math.Max(width, DiagramTheme.MinimumConnectorStrokeWidth * units);
         if (edge.Emphasis == TopologyEdgeEmphasis.Strong) width *= 1.6;
-        if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !_options.UseForceGraphPresentation && !IsMonitoringDashboardStyle(_options)) { width *= .7; color = color.WithOpacity(color.A / 255d * .5); paintOpacity *= .5; }
+        if (edge.Emphasis == TopologyEdgeEmphasis.Subtle && !_options.ForceGraphPresentation && !IsMonitoringDashboardStyle(_options)) { width *= .7; color = color.WithOpacity(color.A / 255d * .5); paintOpacity *= .5; }
         var edgePaint = usePalette ? PalettePaint(edge.PaletteIndex!.Value, color, paintOpacity)
             : cssVariable ? paintOpacity >= 1 ? sourcePaint : sourcePaint.WithOpacity(color, paintOpacity)
             : ColorPaint(color, colorRole);
         if (_options.SelectedEdgeIds.Contains(edge.Id)) width *= 1.5;
-        if (_options.UseForceGraphPresentation || IsMonitoringDashboardStyle(_options)) width = EdgeStrokeWidth(edge, _options.SelectedEdgeIds.Contains(edge.Id), _options) * (_options.UseForceGraphPresentation ? 1 : _scale);
+        if (_options.ForceGraphPresentation || IsMonitoringDashboardStyle(_options)) width = EdgeStrokeWidth(edge, _options.SelectedEdgeIds.Contains(edge.Id), _options) * (_options.ForceGraphPresentation ? 1 : _scale);
         var paintPoints = _paintRoutes[edge].Select(Point).ToArray();
         var hasTrunk = _trunks.TryGetValue(edge, out var trunk);
         using (Host(edge.Href, EdgeTooltip(edge), edge.Id, "topology-edge-host"))

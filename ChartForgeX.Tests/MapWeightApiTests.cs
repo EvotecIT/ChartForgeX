@@ -27,8 +27,8 @@ public sealed class MapWeightApiTests {
         var invalid = Assert.Throws<ArgumentOutOfRangeException>(() => new ChartMapPoint("Invalid", 0, 50, weight: -1));
         Assert.Equal("weight", invalid.ParamName);
 
-        var chart = Chart.Create().Size(640, 420).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
-            .AddDottedMap("Traffic", points);
+        var chart = new Chart().Size(640, 420).Legend(false).Map(m => m.Viewport(ChartMapViewport.Europe()))
+            .DottedMap("Traffic", points);
         var series = chart.Series[0];
         series.ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#2255CC"), ChartColor.FromHex("#22AA66")).WithValueRange(-8, 12));
         series.MapPointSize(size => { size.SizeDomain(0, 25); size.MinimumRadius = 2; size.MaximumRadius = 10; });

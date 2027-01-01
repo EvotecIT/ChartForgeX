@@ -47,6 +47,7 @@ public sealed partial class HtmlChartRenderer {
         // An Auto chart follows the viewer's colour scheme in every drawing, unless the caller supplied colour variables.
         var auto = AutoThemeStyle.ForHtml(chart.Options.Theme, chart.Options.ThemeMode, chart.Options.SvgColorVariables);
         var paints = new CompactSvgPaints();
+        var textures = new VisualSceneSvgRenderer.WidthSetTextures(VisualSvgOptions.ShortNamespace(idScope + "|textures"));
         var drawings = new List<CompactSvgDrawing>(ordered.Length);
         var block = options.IncludeData || options.Hover ? new ChartDataBlock(chart, options.MaxRows) : null;
         var hover = block != null && options.Hover && block.SupportsHover;
@@ -65,6 +66,7 @@ public sealed partial class HtmlChartRenderer {
                 }
                 var svg = visual.ToSvg(svgOptions);
                 var drawing = CompactSvgDrawing.Create(svg, scope);
+                textures.Collect(visual.Scene, svgOptions, drawing, scope);
                 paints.Collect(drawing.Root);
                 drawings.Add(drawing);
             }
@@ -72,8 +74,9 @@ public sealed partial class HtmlChartRenderer {
             chart.Size(size.Width, size.Height);
         }
         writer.StartElement("style").EndStartElement().RawTrusted(string.Concat(drawings.SelectMany(drawing => drawing.StyleSheets).Distinct()))
-            .RawTrusted(WidthSetCss(ordered)).RawTrusted(paints.Apply()).EndElement().RawTrusted(auto?.StyleElement);
+            .RawTrusted(WidthSetCss(ordered)).RawTrusted(paints.Apply()).RawTrusted(textures.Rules()).EndElement().RawTrusted(auto?.StyleElement);
         writer.StartElement("div").Attribute("class", "chartforgex-widths").Attribute("data-cfx-widths", string.Join(" ", ordered.Select(N)))
+            .Attribute(VisualSceneSvgRenderer.TextureScope, textures.Scope)
             .Attribute(AutoThemeStyle.ScopeAttribute, auto?.Id).Attribute(AutoThemeStyle.Attribute, auto == null ? null : AutoThemeStyle.AttributeValue).EndStartElement();
         for (var i = 0; i < ordered.Length; i++) {
             var markup = new SvgMarkupWriter(4096);
@@ -84,6 +87,7 @@ public sealed partial class HtmlChartRenderer {
                 .Attribute("data-cfx-until", i == 0 ? null : N(ordered[i - 1]))
                 .EndStartElement().RawTrusted(markup.Build()).EndElement();
         }
+        writer.RawTrusted(textures.Patterns());
         if (block != null) writer.StartElement("script").Attribute("type", "application/json").BooleanAttribute(HtmlWidthSetOptions.DataAttribute).EndStartElement()
             .RawTrusted(block.ToJson(prepared, seriesPaints)).EndElement();
         writer.EndElement();

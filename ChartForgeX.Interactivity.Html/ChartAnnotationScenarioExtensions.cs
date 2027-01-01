@@ -14,9 +14,9 @@ public static class ChartAnnotationScenarioExtensions {
     /// <param name="description">An optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddAnnotationStep(this ChartInteractionScenario scenario, ChartAnnotationId annotationId,
+    public static ChartInteractionScenario AnnotationStep(this ChartInteractionScenario scenario, ChartAnnotationId annotationId,
         string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
         if (scenario == null) throw new ArgumentNullException(nameof(scenario));
-        return ChartInteractionScenarioExtensions.AddAnnotationStep(scenario, VisualAnnotationIdentity.SourceIdFor(annotationId), label, description, configure);
+        return ChartInteractionScenarioExtensions.AnnotationStep(scenario, VisualAnnotationIdentity.SourceIdFor(annotationId), label, description, configure);
     }
 }

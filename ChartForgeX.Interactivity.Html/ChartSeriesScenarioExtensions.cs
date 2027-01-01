@@ -13,9 +13,9 @@ public static class ChartSeriesScenarioExtensions {
     /// <param name="description">The optional step description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static ChartInteractionScenario AddSeriesStep(this ChartInteractionScenario scenario, ChartSeriesId seriesId,
+    public static ChartInteractionScenario SeriesStep(this ChartInteractionScenario scenario, ChartSeriesId seriesId,
         string? label = null, string? description = null, Action<ChartInteractionScenarioStep>? configure = null) {
         if (scenario == null) throw new ArgumentNullException(nameof(scenario));
-        return ChartInteractionScenarioExtensions.AddSeriesStep(scenario, seriesId.Value, label, description, configure);
+        return ChartInteractionScenarioExtensions.SeriesStep(scenario, seriesId.Value, label, description, configure);
     }
 }

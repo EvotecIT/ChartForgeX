@@ -124,7 +124,7 @@ public sealed class PolarNavigationTests {
     }
     internal static Chart Model() {
         var values = new[] { new ChartPoint(-.25, 35), new ChartPoint(.1, 60), new ChartPoint(.4, 75), new ChartPoint(3, 50, true), new ChartPoint(6.1, 90) };
-        var chart = PolarViewportContractTests.Create(values).SecondaryYAxis(s => s.Bounds(1, 1000)).AddPolar("Log radius", values.Select(point => new ChartPoint(point.X, 30)).ToArray());
+        var chart = PolarViewportContractTests.Create(values).SecondaryYAxis(s => s.Bounds(1, 1000)).Polar("Log radius", values.Select(point => new ChartPoint(point.X, 30)).ToArray());
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic; return chart;
     }
     internal static ChartPolarViewport Window() => new(angle: new ChartAxisWindow(5.5, 6.8), radius: new ChartAxisWindow(20, 80), secondaryRadius: new ChartAxisWindow(10, 100));

@@ -69,7 +69,7 @@ public sealed class GroupedCategoryAxisLayoutTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeWindowClipsBeforeProjectionAndRetainsFullSourceSpansUnderReversal(bool reversed) {
-        var chart = Bare().AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(4, 5), new ChartPoint(8, 3), new ChartPoint(12, 7) });
+        var chart = Bare().Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(4, 5), new ChartPoint(8, 3), new ChartPoint(12, 7) });
         chart.Series[0].Markers.Enabled = false;
         chart.XLabels(Enumerable.Range(0, 7).Select(index => new ChartAxisLabel(index * 2, "Leaf " + index,
             "Year", index <= 3 ? "First" : "Second")));
@@ -156,7 +156,7 @@ public sealed class GroupedCategoryAxisLayoutTests {
 
     [Fact]
     public void SingletonAndMarkerPaddingRetainSourceCellsIndependentOfOutputSize() {
-        var singleton = Bare().AddBar("Observed", new[] { new ChartPoint(2.5, 4) })
+        var singleton = Bare().Bar("Observed", new[] { new ChartPoint(2.5, 4) })
             .XLabels(new[] { new ChartAxisLabel(2.5, "Only leaf", "Parent") });
         var one = Prepare(singleton);
         var group = Assert.Single(Groups(one));
@@ -164,7 +164,7 @@ public sealed class GroupedCategoryAxisLayoutTests {
         Assert.Equal(range.MinX, Parse(group.Metadata["data-cfx-group-start"]));
         Assert.Equal(range.MaxX, Parse(group.Metadata["data-cfx-group-end"]));
         Assert.Single(ParentCaptions(one));
-        var line = Bare().AddLine("Observed", new[] { new ChartPoint(1.5, 2), new ChartPoint(7.5, 3) })
+        var line = Bare().Line("Observed", new[] { new ChartPoint(1.5, 2), new ChartPoint(7.5, 3) })
             .XLabels(new[] { new ChartAxisLabel(1.5, "First", "Parent"), new ChartAxisLabel(7.5, "Last", "Parent") });
         line.Series[0].Markers(markers => { markers.Enabled = true; markers.Radius = 16; });
         var wide = Prepare(line); line.Size(390, 450); var compact = Prepare(line);
@@ -199,7 +199,7 @@ public sealed class GroupedCategoryAxisLayoutTests {
     private static Chart CatalogChart(bool horizontal) {
         var chart = Bare();
         var points = new[] { new ChartPoint(1.5, 10), new ChartPoint(7.5, 20), new ChartPoint(11, 15) };
-        if (horizontal) chart.AddHorizontalBar("Observed", points); else chart.AddBar("Observed", points);
+        if (horizontal) chart.HorizontalBar("Observed", points); else chart.Bar("Observed", points);
         var labels = new[] {
             new ChartAxisLabel(.25, "Missing first", "2026", "Q1"), new ChartAxisLabel(1.5, "Jan", "2026", "Q1"),
             new ChartAxisLabel(3.25, "Missing middle", "2026", "Q1"), new ChartAxisLabel(7.5, "Apr", "2026", "Q2"),
@@ -210,7 +210,7 @@ public sealed class GroupedCategoryAxisLayoutTests {
         return chart;
     }
 
-    private static Chart Bare() => Chart.Create().Size(960, 520).ShowHeader(false).Legend(false).DataLabels(false)
+    private static Chart Bare() => new Chart().Size(960, 520).ShowHeader(false).Legend(false).DataLabels(false)
         .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light).TickLabelStyle(style => style.FontSize = 12);
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static ChartRect Plot(PreparedVisual prepared) => Assert.Single(prepared.Regions, region => region.Role == "cartesian-plot").Bounds;

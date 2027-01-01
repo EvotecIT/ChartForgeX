@@ -10,7 +10,7 @@ public static class SharedLegendExamples {
     /// <param name="dark">Whether to use the dark Graphite palette.</param>
     /// <returns>A static grid for SVG, HTML and PNG output.</returns>
     public static ChartGrid CreateGrid(bool dark = false) {
-        var grid = ChartGrid.Create().Title("Traffic by site")
+        var grid = new ChartGrid().Title("Traffic by site")
             .Subtitle("Requests as columns and the share that failed as a line; the dashed line is each site's average share")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Columns(2).SharedLegend();
@@ -23,19 +23,19 @@ public static class SharedLegendExamples {
     /// <returns>A complete interactive HTML page.</returns>
     public static string CreateDashboard(bool dark = false) =>
         Enumerable.Range(0, Sites.Length).Select(site => Site(site).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light))
-            .ToInteractiveHtmlDashboardPage(options => {
+            .ToInteractiveHtmlDashboard(options => {
                 options.PageTitle = "Traffic by site";
                 options.SharedLegend = true;
             });
 
     private static Chart Site(int site) {
         var share = Enumerable.Range(1, 7).Select(day => new ChartPoint(day, Math.Round(1.4 + site * .3 + Math.Sin(day * 1.3 + site) * .9, 2))).ToArray();
-        var chart = Chart.Create().Size(480, 300).Title(Sites[site])
+        var chart = new Chart().Size(480, 300).Title(Sites[site])
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
             .SecondaryYAxis(axis => axis.Bounds(0, 5))
-            .AddBar("Requests", Enumerable.Range(1, 7).Select(day => new ChartPoint(day, 420 + site * 90 + Math.Round(150 * Math.Cos(day * .9 + site)))))
-            .AddLine("Failed (%)", share);
+            .Bar("Requests", Enumerable.Range(1, 7).Select(day => new ChartPoint(day, 420 + site * 90 + Math.Round(150 * Math.Cos(day * .9 + site)))))
+            .Line("Failed (%)", share);
         chart.Series[1].ValueAxis = ChartAxisSide.Secondary;
-        return chart.AddMeanLine("", share, ChartAxisSide.Secondary);
+        return chart.MeanLine("", share, ChartAxisSide.Secondary);
     }
 }

@@ -23,7 +23,7 @@ public sealed class GeographicMapCompositionBrowserTests {
             new ChartMapPoint("West gateway", 0, 50, 25).WithColorValue(-5)
         }).ObservationIds(new[] { new ChartObservationId("north"), new ChartObservationId("west") });
         updated.MoveSeries(sites, 0);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Options), width + 24, 850);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Options), width + 24, 850);
         var page = session.Page;
         var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.layerMap = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");

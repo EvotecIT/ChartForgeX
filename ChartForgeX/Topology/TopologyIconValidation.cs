@@ -1,19 +1,9 @@
 using System;
+using ChartForgeX.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace ChartForgeX.Topology;
-
-/// <summary>
-/// Defines the severity of a topology icon catalog validation issue.
-/// </summary>
-public enum TopologyIconValidationSeverity {
-    /// <summary>The issue should block the pack or catalog from being used.</summary>
-    Error,
-
-    /// <summary>The issue is usable but should be shown to pack authors.</summary>
-    Warning
-}
 
 /// <summary>
 /// Describes one topology icon pack or catalog validation issue.
@@ -22,14 +12,14 @@ public sealed class TopologyIconValidationIssue {
     /// <summary>
     /// Initializes a validation issue.
     /// </summary>
-    public TopologyIconValidationIssue(TopologyIconValidationSeverity severity, string path, string message) {
+    public TopologyIconValidationIssue(VisualDiagnosticSeverity severity, string path, string message) {
         Severity = severity;
         Path = RequiredText(path, nameof(path));
         Message = RequiredText(message, nameof(message));
     }
 
     /// <summary>Gets the issue severity.</summary>
-    public TopologyIconValidationSeverity Severity { get; }
+    public VisualDiagnosticSeverity Severity { get; }
 
     /// <summary>Gets the pack or icon path that caused the issue.</summary>
     public string Path { get; }
@@ -59,13 +49,13 @@ public sealed class TopologyIconPackValidationResult {
     public IReadOnlyList<TopologyIconValidationIssue> Issues { get; }
 
     /// <summary>Gets issues with error severity.</summary>
-    public IReadOnlyList<TopologyIconValidationIssue> Errors => Issues.Where(issue => issue.Severity == TopologyIconValidationSeverity.Error).ToList();
+    public IReadOnlyList<TopologyIconValidationIssue> Errors => Issues.Where(issue => issue.Severity == VisualDiagnosticSeverity.Error).ToList();
 
     /// <summary>Gets issues with warning severity.</summary>
-    public IReadOnlyList<TopologyIconValidationIssue> Warnings => Issues.Where(issue => issue.Severity == TopologyIconValidationSeverity.Warning).ToList();
+    public IReadOnlyList<TopologyIconValidationIssue> Warnings => Issues.Where(issue => issue.Severity == VisualDiagnosticSeverity.Warning).ToList();
 
     /// <summary>Gets whether the pack can be used without blocking issues.</summary>
-    public bool IsValid => !Issues.Any(issue => issue.Severity == TopologyIconValidationSeverity.Error);
+    public bool IsValid => !Issues.Any(issue => issue.Severity == VisualDiagnosticSeverity.Error);
 }
 
 /// <summary>
@@ -87,7 +77,7 @@ public sealed class TopologyIconCatalogValidationResult {
     public IReadOnlyList<TopologyIconValidationIssue> Issues => CatalogIssues.Concat(PackResults.SelectMany(result => result.Issues)).ToList();
 
     /// <summary>Gets whether the catalog can be used without blocking issues.</summary>
-    public bool IsValid => !Issues.Any(issue => issue.Severity == TopologyIconValidationSeverity.Error);
+    public bool IsValid => !Issues.Any(issue => issue.Severity == VisualDiagnosticSeverity.Error);
 }
 
 /// <summary>
@@ -102,18 +92,18 @@ public static class TopologyIconValidationExtensions {
     public static TopologyIconPackValidationResult Validate(this TopologyIconPack pack) {
         if (pack == null) throw new ArgumentNullException(nameof(pack));
         var issues = new List<TopologyIconValidationIssue>();
-        if (pack.Icons.Count == 0) Add(issues, TopologyIconValidationSeverity.Warning, PackPath(pack), "Icon pack does not contain any icons.");
-        if (!pack.IsBuiltIn && string.IsNullOrWhiteSpace(pack.Vendor)) Add(issues, TopologyIconValidationSeverity.Warning, PackPath(pack), "Custom icon packs should define a vendor.");
+        if (pack.Icons.Count == 0) Add(issues, VisualDiagnosticSeverity.Warning, PackPath(pack), "Icon pack does not contain any icons.");
+        if (!pack.IsBuiltIn && string.IsNullOrWhiteSpace(pack.Vendor)) Add(issues, VisualDiagnosticSeverity.Warning, PackPath(pack), "Custom icon packs should define a vendor.");
         AddDuplicateWarnings(issues, PackPath(pack) + ".tags", pack.Tags);
 
         var iconIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var icon in pack.Icons) {
             var path = PackPath(pack) + ".icons[" + icon.Id + "]";
-            if (!iconIds.Add(icon.Id)) Add(issues, TopologyIconValidationSeverity.Error, path, "Icon id is duplicated inside the pack.");
-            if (!string.Equals(icon.PackId, pack.Id, StringComparison.OrdinalIgnoreCase)) Add(issues, TopologyIconValidationSeverity.Error, path + ".packId", "Icon pack id does not match the containing pack.");
-                if (!string.IsNullOrWhiteSpace(icon.Symbol) && icon.Symbol!.Trim().Length > 8) Add(issues, TopologyIconValidationSeverity.Warning, path + ".symbol", "Icon symbol is long and may not fit compact palette nodes.");
-            if (icon.Artwork != null && !icon.Artwork.HasSvgBody && !icon.Artwork.HasSvgPath && !icon.Artwork.HasImageHref) Add(issues, TopologyIconValidationSeverity.Warning, path + ".artwork", "Icon artwork is empty.");
-            if (icon.Artwork != null && !icon.Artwork.IsSafe) Add(issues, TopologyIconValidationSeverity.Error, path + ".artwork", "Icon artwork contains unsafe SVG or image href content.");
+            if (!iconIds.Add(icon.Id)) Add(issues, VisualDiagnosticSeverity.Error, path, "Icon id is duplicated inside the pack.");
+            if (!string.Equals(icon.PackId, pack.Id, StringComparison.OrdinalIgnoreCase)) Add(issues, VisualDiagnosticSeverity.Error, path + ".packId", "Icon pack id does not match the containing pack.");
+                if (!string.IsNullOrWhiteSpace(icon.Symbol) && icon.Symbol!.Trim().Length > 8) Add(issues, VisualDiagnosticSeverity.Warning, path + ".symbol", "Icon symbol is long and may not fit compact palette nodes.");
+            if (icon.Artwork != null && !icon.Artwork.HasSvgBody && !icon.Artwork.HasSvgPath && !icon.Artwork.HasImageHref) Add(issues, VisualDiagnosticSeverity.Warning, path + ".artwork", "Icon artwork is empty.");
+            if (icon.Artwork != null && !icon.Artwork.IsSafe) Add(issues, VisualDiagnosticSeverity.Error, path + ".artwork", "Icon artwork contains unsafe SVG or image href content.");
             AddDuplicateWarnings(issues, path + ".tags", icon.Tags);
         }
 
@@ -130,7 +120,7 @@ public static class TopologyIconValidationExtensions {
         var catalogIssues = new List<TopologyIconValidationIssue>();
         var packIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var pack in catalog.Packs) {
-            if (!packIds.Add(pack.Id)) Add(catalogIssues, TopologyIconValidationSeverity.Error, "catalog.packs[" + pack.Id + "]", "Pack id is duplicated inside the catalog.");
+            if (!packIds.Add(pack.Id)) Add(catalogIssues, VisualDiagnosticSeverity.Error, "catalog.packs[" + pack.Id + "]", "Pack id is duplicated inside the catalog.");
         }
 
         return new TopologyIconCatalogValidationResult(catalog.Packs.Select(pack => pack.Validate()).ToList(), catalogIssues);
@@ -140,11 +130,11 @@ public static class TopologyIconValidationExtensions {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var value in values) {
             if (string.IsNullOrWhiteSpace(value)) continue;
-            if (!seen.Add(value.Trim())) Add(issues, TopologyIconValidationSeverity.Warning, path, "Tag '" + value.Trim() + "' is duplicated.");
+            if (!seen.Add(value.Trim())) Add(issues, VisualDiagnosticSeverity.Warning, path, "Tag '" + value.Trim() + "' is duplicated.");
         }
     }
 
-    private static void Add(List<TopologyIconValidationIssue> issues, TopologyIconValidationSeverity severity, string path, string message) {
+    private static void Add(List<TopologyIconValidationIssue> issues, VisualDiagnosticSeverity severity, string path, string message) {
         issues.Add(new TopologyIconValidationIssue(severity, path, message));
     }
 

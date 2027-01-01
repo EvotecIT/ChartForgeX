@@ -144,8 +144,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var series = ChartSeries.CreateLine(new ChartSeriesId("readings"), "Readings", removeFirst ? points.Skip(1) : points)
             .ObservationIds((removeFirst ? ids.Skip(1) : ids).Select(id => new ChartObservationId(id)));
         series.Markers(markers => { markers.Enabled = true; markers.Radius = 4; });
-        return Chart.Create().Size(640, 360).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 8))
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        return new Chart().Size(640, 360).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 8))
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
     }
 
     private static string NativeLinkedSection(Chart chart, ChartAxisWindow? viewport = null,

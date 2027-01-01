@@ -40,7 +40,7 @@ public sealed class InteractiveColorDimensionPresentationBrowserTests {
         var options = ColorDimensionPresentationFixtures.Options(chart, kind); options.Name = name; options.ValueFormat = format;
         if (kind == ChartSeriesKind.Treemap) chart.Legend(l => l.ShowPoints()).Treemap(treemap => treemap.ColorDimension.ShowLegend = false);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = shared ? HtmlChartTooltipMode.SharedX : HtmlChartTooltipMode.Single);
+        var html = chart.ToInteractiveHtml(options => options.Tooltip.Mode = shared ? HtmlChartTooltipMode.SharedX : HtmlChartTooltipMode.Single);
         options.Name = "Changed"; options.ValueFormat = ChartValueFormat.Custom(_ => throw new InvalidOperationException("Detached HTML must not rerun source formatting."));
         await using var session = await OpenAsync(html, width + 24, 620);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);

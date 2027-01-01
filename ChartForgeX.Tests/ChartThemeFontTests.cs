@@ -69,17 +69,17 @@ public sealed class ChartThemeFontTests {
     [Fact]
     public void GridAndBlockPngsFollowTheThemeFamily() {
         if (!HasFace("Segoe UI", 400) || !HasFace("Georgia", 400)) return;
-        var sans = ChartGrid.Create().Title("Operations").Theme(VisualTheme.Graphite().WithFontFamily("Segoe UI")).ThemeMode(ThemeMode.Dark).Add(BarChart("Segoe UI"));
-        var serif = ChartGrid.Create().Title("Operations").Theme(VisualTheme.Graphite().WithFontFamily("Georgia")).ThemeMode(ThemeMode.Dark).Add(BarChart("Segoe UI"));
+        var sans = new ChartGrid().Title("Operations").Theme(VisualTheme.Graphite().WithFontFamily("Segoe UI")).ThemeMode(ThemeMode.Dark).Add(BarChart("Segoe UI"));
+        var serif = new ChartGrid().Title("Operations").Theme(VisualTheme.Graphite().WithFontFamily("Georgia")).ThemeMode(ThemeMode.Dark).Add(BarChart("Segoe UI"));
         Assert.NotEqual(sans.ToPng(), serif.ToPng());
     }
 
-    private static Chart BarChart(string family) => Chart.Create()
+    private static Chart BarChart(string family) => new Chart()
         .Title("Readership")
         .Theme(VisualTheme.Graphite().WithFontFamily(family)).ThemeMode(ThemeMode.Dark)
         .Size(360, 220)
         .XLabels("A", "B", "C")
-        .AddBar("Issues", ChartPoints.FromValues(12, 18, 9));
+        .Bar("Issues", ChartPoints.FromValues(12, 18, 9));
 
     private static bool HasFace(string family, int weight) => InstalledFontCatalog.Find(family, weight, false)?.Weight == weight;
 }

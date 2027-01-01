@@ -35,7 +35,7 @@ public sealed class NumericRadialOwnerClosureTests {
     [InlineData(true)]
     [InlineData(false)]
     public void TransparentPaintDoesNotDeclareNumericGeometryCollapseAndLogarithmicZerosRemainInvalid(bool bars) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create().Size(600, 440), bars, "Observed", new ChartPoint(1, 50));
+        var chart = NumericRadialSeriesTests.Add(new Chart().Size(600, 440), bars, "Observed", new ChartPoint(1, 50));
         chart.Series[0].PointColor(0, ChartColor.FromHex("#2468AC").WithAlpha(0));
         var point = XDocument.Parse(chart.ToSvg()).Descendants().Single(node => (string?)node.Attribute("data-cfx-role") == "point");
         Assert.Contains(point.Descendants(), node => (string?)node.Attribute("data-cfx-role") == (bars ? "radial-bar" : "radial-column"));
@@ -96,7 +96,7 @@ public sealed class NumericRadialOwnerClosureTests {
     [InlineData(true, ChartScaleKind.SymmetricLogarithmic)]
     [InlineData(false, ChartScaleKind.SymmetricLogarithmic)]
     public void AutomaticSignedDomainsIncludeTheirFirstTickWhileExplicitBoundsAndLabelsStayAuthoritative(bool bars, ChartScaleKind kind) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create().Size(800, 520).Legend(false).DataLabels(false)
+        var chart = NumericRadialSeriesTests.Add(new Chart().Size(800, 520).Legend(false).DataLabels(false)
             .RadialGeometry(new(-75, 195)), bars, "Observed", new(1, -1), new(2, 100));
         chart.Options.YAxis.Scale(kind);
         var scale = RadialValueScale.Create(chart.Options.YAxis, new[] { -1d, 0d, 100d }, "Numeric radial", true);
@@ -113,7 +113,7 @@ public sealed class NumericRadialOwnerClosureTests {
     }
 
     internal static (Chart Chart, int Series) RetainedFact(bool bars, string status) {
-        var chart = Chart.Create().Size(600, 440).ShowHeader(false).DataLabels(false).Axes(false).ShowGrid(false).Legend();
+        var chart = new Chart().Size(600, 440).ShowHeader(false).DataLabels(false).Axes(false).ShowGrid(false).Legend();
         if (status == "precision-collapse") {
             NumericRadialSeriesTests.Add(chart, bars, "Large", new ChartPoint(1, 1e20));
             NumericRadialSeriesTests.Add(chart, bars, "Retained", new ChartPoint(1, 1));
@@ -126,7 +126,7 @@ public sealed class NumericRadialOwnerClosureTests {
     }
 
     private static Chart EmptyAxisChart(bool bars, bool emptyPrimary, bool longText) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create().Size(600, 440).DataLabels(false).Legend()
+        var chart = NumericRadialSeriesTests.Add(new Chart().Size(600, 440).DataLabels(false).Legend()
             .RadialGeometry(new(-75, 195)), bars, "Observed", new ChartPoint(1, 100));
         NumericRadialSeriesTests.Add(chart, bars, "Pending");
         chart.Series[emptyPrimary ? 0 : 1].SecondaryAxis();

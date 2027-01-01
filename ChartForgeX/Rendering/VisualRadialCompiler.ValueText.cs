@@ -6,7 +6,7 @@ using ChartForgeX.Core;
 namespace ChartForgeX.Rendering;
 
 internal static partial class VisualRadialCompiler {
-    private static string FormatPercentage(Chart chart, double fraction) => PercentageFormat(chart).Format(fraction);
+    /// <summary>Reads every slice to choose one precision for all shares, so callers resolve it once per drawing.</summary>
     private static ChartValueFormat PercentageFormat(Chart chart) => ChartValueFormat.Percentages(chart.Options.ValueFormat,
         Enumerable.Range(0, chart.Series.Count).SelectMany(index => {
             var slices = GetSlices(chart, chart.Options.Theme.Resolve(chart.Options.ThemeMode), index);
@@ -31,11 +31,12 @@ internal static partial class VisualRadialCompiler {
         foreach (var row in RadialValueTextRepertoire()) yield return row;
         if (!capture.HasContextCaseRequests || chart.Options.Pie.SliceLabelContent != ChartPieSliceLabelContent.LabelAndValue
             || !chart.Options.ValueFormat.TryGetNativeTextRepertoire(out _, out var values)) yield break;
+        var percentages = PercentageFormat(chart);
         // The admitted LabelAndValue branch ignores percentage; the captured native label and actual formatter result compose the text.
         for (var series = 0; series < chart.Series.Count; series++)
         foreach (var slice in context.CaptureNativeValueSource ? GetSourceSlices(chart, context.Theme.Resolve(context.ThemeMode), series) : GetSlices(chart, context.Theme.Resolve(context.ThemeMode), series)) foreach (var value in values)
-            yield return ("native-radial-label-value-context", FormatLabel(chart, slice, 0, value));
+            yield return ("native-radial-label-value-context", FormatLabel(chart, slice, 0, value, percentages));
         if (context.CaptureNativeValueSource) foreach (var value in values)
-            yield return ("native-radial-label-value-context", FormatLabelContent(chart.Options.Pie.SliceLabelContent, OtherSliceLabel, FormatPercentage(chart, 0), value));
+            yield return ("native-radial-label-value-context", FormatLabelContent(chart.Options.Pie.SliceLabelContent, OtherSliceLabel, percentages.Format(0), value));
     }
 }

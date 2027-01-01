@@ -11,8 +11,8 @@ public sealed class HtmlCalendarRangePresetTests {
     private static readonly TimeZoneInfo Warsaw = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
 
     private static DateTime Start(DateTime end, HtmlChartXRangePreset preset, TimeZoneInfo? zone = null) {
-        var chart = Chart.Create().Size(640, 360).XAxis(x => x.TimeScale(zone).Bounds(ChartDateTime.ToOADate(end.AddYears(-6)), ChartDateTime.ToOADate(end)))
-            .AddLine("Readings", new[] { new ChartPoint(end.AddYears(-6), 2), new ChartPoint(end, 4) });
+        var chart = new Chart().Size(640, 360).XAxis(x => x.TimeScale(zone).Bounds(ChartDateTime.ToOADate(end.AddYears(-6)), ChartDateTime.ToOADate(end)))
+            .Line("Readings", new[] { new ChartPoint(end.AddYears(-6), 2), new ChartPoint(end, 4) });
         var html = new HtmlInteractiveChartRenderer().PrepareSection(chart, configure: options => {
             options.XNavigation.Enabled = true; options.XNavigation.RangePresets.Add(preset);
         }).Html;
@@ -64,14 +64,14 @@ public sealed class HtmlCalendarRangePresetTests {
         Assert.Throws<ArgumentException>(() => HtmlChartXRangePreset.ToDate(" ", HtmlChartCalendarUnit.Year));
         Assert.Throws<ArgumentOutOfRangeException>(() => HtmlChartXRangePreset.Last("0M", HtmlChartCalendarUnit.Month, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => HtmlChartXRangePreset.ToDate("?", (HtmlChartCalendarUnit)9));
-        var numeric = Chart.Create().AddLine("Readings", ChartPoints.FromValues(2, 5, 3));
+        var numeric = new Chart().Line("Readings", ChartPoints.FromValues(2, 5, 3));
         var error = Assert.Throws<InvalidOperationException>(() => new HtmlInteractiveChartRenderer().PrepareSection(numeric, configure: options => {
             options.XNavigation.Enabled = true; options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.ToDate("YTD", HtmlChartCalendarUnit.Year));
         }));
         Assert.Contains("YTD", error.Message);
         // Far more periods than there are dates still means the complete range.
-        var html = new HtmlInteractiveChartRenderer().PrepareSection(Chart.Create().XAxis(x => x.TimeScale())
-            .AddLine("Readings", new[] { new ChartPoint(Utc(2026, 1, 1), 1), new ChartPoint(Utc(2026, 2, 1), 2) }), configure: options => {
+        var html = new HtmlInteractiveChartRenderer().PrepareSection(new Chart().XAxis(x => x.TimeScale())
+            .Line("Readings", new[] { new ChartPoint(Utc(2026, 1, 1), 1), new ChartPoint(Utc(2026, 2, 1), 2) }), configure: options => {
                 options.XNavigation.Enabled = true; options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.Last("All", HtmlChartCalendarUnit.Quarter, int.MaxValue));
             }).Html;
         var span = double.Parse(Regex.Match(html, "data-cfx-x-preset=\"([^\"]+)\"").Groups[1].Value, CultureInfo.InvariantCulture);

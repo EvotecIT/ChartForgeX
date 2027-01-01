@@ -19,7 +19,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var completed = new ChartSeries(new ChartSeriesId("completed"), "Completed", ChartSeriesKind.StackedArea,
     new[] { 45d, 70, 80, 55, 90 }.Select((value, point) => new ChartPoint(point + 1, value)))
     .NormalizedTo(100).Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
@@ -27,7 +27,7 @@ var remaining = new ChartSeries(new ChartSeriesId("remaining"), "Remaining", Cha
     new[] { 55d, 45, 20, 45, 30 }.Select((value, point) => new ChartPoint(point + 1, value)))
     .NormalizedTo(100).Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
 chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri").YAxis(y => y.Title("Share (%)"))
-    .AddSeries(completed).AddSeries(remaining);
+    .Series(completed).Series(remaining);
 chart.Options.YAxis.Bounds(0, 100).LabelBy(Percent);
 
 #region Output
@@ -37,7 +37,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class StackedAreaRecipe {

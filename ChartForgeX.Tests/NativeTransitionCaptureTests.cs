@@ -109,7 +109,7 @@ public sealed class NativeTransitionCaptureTests {
         Assert.Throws<NotSupportedException>(() => renderer.PrepareNativeTransitionJson(from, from, new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.InitialValues)));
         Assert.Throws<ArgumentException>(() => new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.ValueFlash));
         Assert.Throws<ArgumentOutOfRangeException>(() => new HtmlNativeTransitionOptions(frameCount: 17));
-        var line = renderer.PrepareSection(Chart.Create().AddSeries(ChartSeries.CreateLine(new ChartSeriesId("line"), "Line", ChartPoints.FromValues(1, 2, 3))));
+        var line = renderer.PrepareSection(new Chart().Series(ChartSeries.CreateLine(new ChartSeriesId("line"), "Line", ChartPoints.FromValues(1, 2, 3))));
         Assert.Throws<NotSupportedException>(() => renderer.PrepareNativeTransitionJson(line, line, new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.InitialValues)));
         Assert.Equal(original, from.Html);
     }

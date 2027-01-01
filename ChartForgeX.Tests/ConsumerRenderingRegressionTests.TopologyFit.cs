@@ -14,9 +14,9 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(900, 400, 1)]
     [InlineData(520, 260, 2)]
     public void FittedTopologyKeepsSelectedNodeStrokeInsideTheContentClip(int width, int height, int pngScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("selected-group", "Selected group", 24, 24, 240, 150)
-            .AddNode("selected", "Selected service", 30, 30, width: 160, height: 84, groupId: "selected-group");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
+            .Group("selected-group", "Selected group", 24, 24, 240, 150)
+            .Node("selected", "Selected service", 30, 30, n => n.GroupId("selected-group").Width(160).Height(84));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, RasterScale = pngScale };
         options.SelectedNodeIds.Add("selected");
         options.SelectedGroupIds.Add("selected-group");
@@ -40,8 +40,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FittedTopologyPreservesDisabledNodeLabelWrapping() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(520, 260)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("service", "A long service label that should stay on one line", 40, 80, width: 230, height: 72);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(520, 260)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("service", "A long service label that should stay on one line", 40, 80, n => n.Width(230).Height(72));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, WrapNodeLabels = false };
         var svg = XDocument.Parse(chart.ToSvg(options));
         var labelGroup = svg.Descendants().Single(element => Role(element) == "topology-node-label");
@@ -57,8 +57,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(560, 300, 1)]
     [InlineData(480, 260, 2)]
     public void FittedCloudGeometryStaysInsideTheContentClip(int width, int height, int pngScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("cloud", "Cloud", 10, 10, width: 180, height: 120);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("cloud", "Cloud", 10, 10, n => n.Width(180).Height(120));
         chart.Nodes[0].Shape = TopologyNodeShape.Cloud;
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, IncludeNodeLabels = false, RasterScale = pngScale };
         var svg = XDocument.Parse(chart.ToSvg(options));
@@ -107,8 +107,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void CloudStatusBadgeSitsInsideTheCloudOutline() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(560, 300)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("cloud", "Cloud", 10, 10, width: 180, height: 120);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(560, 300)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("cloud", "Cloud", 10, 10, n => n.Width(180).Height(120));
         chart.Nodes[0].Shape = TopologyNodeShape.Cloud;
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, IncludeNodeLabels = false }));
         var cloud = svg.Descendants().Single(element => Role(element) == "topology-node-surface");
@@ -160,14 +160,14 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(900, 400, 2)]
     [InlineData(520, 260, 2)]
     public void FittedTopologyRoutesMeetNodeBordersAtEveryScale(int width, int height, int pngOutputScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("edge", "Edge").AddAutoGroup("core", "Core")
-            .AddAutoNode("gateway", "Gateway", groupId: "edge")
-            .AddAutoNode("identity", "Identity service", groupId: "core")
-            .AddAutoNode("database", "Directory database", groupId: "core")
-            .AddEdge("https", "gateway", "identity", "HTTPS")
-            .AddEdge("long", "gateway", "database", "Long route");
+            .Group("edge", "Edge").Group("core", "Core")
+            .Node("gateway", "Gateway", n => n.GroupId("edge"))
+            .Node("identity", "Identity service", n => n.GroupId("core"))
+            .Node("database", "Directory database", n => n.GroupId("core"))
+            .Edge("https", "gateway", "identity", "HTTPS")
+            .Edge("long", "gateway", "database", "Long route");
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, RasterScale = pngOutputScale };
         var svg = XDocument.Parse(chart.ToSvg(options));
         var surfaces = svg.Descendants().Where(element => Role(element) == "topology-node-surface")
@@ -228,12 +228,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(900, 340)]
     [InlineData(600, 280)]
     public void FittedTopologyRoutesPreserveNamedPortOffsets(int width, int height) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 50, 70, width: 130, height: 72)
-            .AddNode("target", "Target", 390, 70, width: 130, height: 72)
-            .AddNodePort("source", "upper", TopologyEdgePort.Right, 0.2)
-            .AddNodePort("target", "lower", TopologyEdgePort.Left, 0.8)
-            .AddEdge("link", "source", "target", "HTTPS")
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 50, 70, n => n.Width(130).Height(72))
+            .Node("target", "Target", 390, 70, n => n.Width(130).Height(72))
+            .NodePort("source", "upper", TopologyEdgePort.Right, 0.2)
+            .NodePort("target", "lower", TopologyEdgePort.Left, 0.8)
+            .Edge("link", "source", "target", "HTTPS")
             .UpdateEdge("link", e => e.SourcePortId("upper").TargetPortId("lower"));
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false }));
         var edge = svg.Descendants().Single(element => Role(element) == "topology-edge");
@@ -252,12 +252,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FittedShapedNodesPreserveNamedPortOffsets() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(900, 360)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 70, 90, width: 140, height: 120)
-            .AddNode("target", "Target", 650, 90, width: 140, height: 120)
-            .AddNodePort("source", "upper", TopologyEdgePort.Right, 0.2)
-            .AddNodePort("target", "lower", TopologyEdgePort.Left, 0.8)
-            .AddEdge("link", "source", "target", "HTTPS").UpdateEdge("link", e => e.SourcePortId("upper").TargetPortId("lower"));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(900, 360)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 70, 90, n => n.Width(140).Height(120))
+            .Node("target", "Target", 650, 90, n => n.Width(140).Height(120))
+            .NodePort("source", "upper", TopologyEdgePort.Right, 0.2)
+            .NodePort("target", "lower", TopologyEdgePort.Left, 0.8)
+            .Edge("link", "source", "target", "HTTPS").UpdateEdge("link", e => e.SourcePortId("upper").TargetPortId("lower"));
         chart.Nodes[0].Shape = TopologyNodeShape.Diamond;
         chart.Nodes[1].Shape = TopologyNodeShape.Diamond;
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, RasterScale = 2 };
@@ -286,12 +286,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(900, 400, 1)]
     [InlineData(620, 300, 2)]
     public void FittedTopologyRoutesPreservePortFanOutAtEveryScale(int width, int height, int outputScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 50, 150, width: 120, height: 72)
-            .AddNode("upper", "Upper target", 420, 40, width: 120, height: 72)
-            .AddNode("lower", "Lower target", 420, 270, width: 120, height: 72)
-            .AddEdge("upper-link", "source", "upper", "Primary")
-            .AddEdge("lower-link", "source", "lower", "Backup");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 50, 150, n => n.Width(120).Height(72))
+            .Node("upper", "Upper target", 420, 40, n => n.Width(120).Height(72))
+            .Node("lower", "Lower target", 420, 270, n => n.Width(120).Height(72))
+            .Edge("upper-link", "source", "upper", "Primary")
+            .Edge("lower-link", "source", "lower", "Backup");
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, RasterSupersampling = outputScale };
         var svg = XDocument.Parse(chart.ToSvg(options));
         var sourceSurface = svg.Descendants().Single(element => Role(element) == "topology-node-surface"
@@ -312,9 +312,9 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [Fact]
     public void FittedContentIgnoresGroupShellsThatAreNotRendered() {
         TopologyChart Create(bool addOmittedGroup) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 420)).LayoutMode(TopologyLayoutMode.Manual)
-                .AddNode("visible", "Visible service", 40, 50, width: 110, height: 64);
-            if (addOmittedGroup) chart.AddGroup("omitted", "Omitted group", 12000, 12000, 1800, 1200);
+            var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 420)).LayoutMode(TopologyLayoutMode.Manual)
+                .Node("visible", "Visible service", 40, 50, n => n.Width(110).Height(64));
+            if (addOmittedGroup) chart.Group("omitted", "Omitted group", 12000, 12000, 1800, 1200);
             return chart;
         }
         double FontSize(TopologyChart chart) => XDocument.Parse(chart.ToSvg(new TopologyRenderOptions {
@@ -332,12 +332,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyNodeDisplayMode.Icon, 720, 300)]
     [InlineData(TopologyNodeDisplayMode.Icon, 440, 220)]
     public void FittedTopologyKeepsExternalBadgesInsideTheContentClip(TopologyNodeDisplayMode mode, int width, int height) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.TopToBottom)
-            .AddAutoNode("one", "Database cluster")
-            .AddAutoNode("two", "Directory service")
-            .AddAutoNode("three", "Recovery controller")
-            .AddEdge("first", "one", "two").AddEdge("second", "two", "three");
+            .Node("one", "Database cluster")
+            .Node("two", "Directory service")
+            .Node("three", "Recovery controller")
+            .Edge("first", "one", "two").Edge("second", "two", "three");
         foreach (var node in chart.Nodes) {
             node.DisplayMode = mode;
             node.Badge = "CRITICAL STATUS";
@@ -366,10 +366,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(900, 360, 2)]
     [InlineData(560, 260, 2)]
     public void FittedTopologyKeepsLongEndpointLabelsInsideTheContentClip(int width, int height, int pngScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 120, 100, width: 80, height: 60)
-            .AddNode("target", "Target", 330, 100, width: 80, height: 60)
-            .AddEdge("link", "source", "target")
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, height)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 120, 100, n => n.Width(80).Height(60))
+            .Node("target", "Target", 330, 100, n => n.Width(80).Height(60))
+            .Edge("link", "source", "target")
             .UpdateEdge("link", e => e.SourceLabel("Long source relationship label").TargetLabel("Long target relationship label"));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, RasterScale = pngScale };
         var svg = XDocument.Parse(chart.ToSvg(options));
@@ -393,8 +393,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyNodeDisplayMode.Icon, 1)]
     [InlineData(TopologyNodeDisplayMode.Icon, 2)]
     public void FittedIconCaptionPlateStrokeStaysInsideTheContentClip(TopologyNodeDisplayMode mode, int outputScale) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(460, 240)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("icon", "Caption plate at canvas edge", 10, 10, width: 84, height: 54);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(460, 240)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("icon", "Caption plate at canvas edge", 10, 10, n => n.Width(84).Height(54));
         chart.Nodes[0].DisplayMode = mode;
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false, IncludeIconLabels = true, RasterScale = outputScale };
         var svg = XDocument.Parse(chart.ToSvg(options));
@@ -410,8 +410,8 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FittedActorCaptionContributesToTheContentBounds() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(480, 260)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("actor", "Escalation contact", 42, 28, width: 100, height: 108);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(480, 260)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("actor", "Escalation contact", 42, 28, n => n.Width(100).Height(108));
         chart.Nodes[0].Shape = TopologyNodeShape.Actor;
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         var svg = XDocument.Parse(chart.ToSvg(options));
@@ -433,10 +433,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyMarkerKind.OpenTriangle, TopologyMarkerKind.ZeroOrMany)]
     [InlineData(TopologyMarkerKind.OneOrMany, TopologyMarkerKind.Diamond)]
     public void FittedEndpointMarkersStayInsideTheContentClip(TopologyMarkerKind sourceMarker, TopologyMarkerKind targetMarker) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(500, 260)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 18, 92, width: 92, height: 62)
-            .AddNode("target", "Target", 378, 92, width: 92, height: 62)
-            .AddEdge("marked", "source", "target", "HTTPS");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(500, 260)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 18, 92, n => n.Width(92).Height(62))
+            .Node("target", "Target", 378, 92, n => n.Width(92).Height(62))
+            .Edge("marked", "source", "target", "HTTPS");
         chart.Edges[0].SourceMarker = sourceMarker;
         chart.Edges[0].TargetMarker = targetMarker;
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
@@ -467,13 +467,13 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void LayeredLayoutPacksOneAutomaticGroupAgainstAnExplicitShell() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("fixed", "Fixed shell", 0, 0, 520, 360)
-            .AddAutoGroup("automatic", "Automatic shell")
-            .AddAutoNode("fixed-node", "Fixed member", groupId: "fixed")
-            .AddAutoNode("automatic-node", "Automatic member", groupId: "automatic")
-            .AddEdge("link", "fixed-node", "automatic-node");
+            .Group("fixed", "Fixed shell", 0, 0, 520, 360)
+            .Group("automatic", "Automatic shell")
+            .Node("fixed-node", "Fixed member", n => n.GroupId("fixed"))
+            .Node("automatic-node", "Automatic member", n => n.GroupId("automatic"))
+            .Edge("link", "fixed-node", "automatic-node");
         chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
@@ -489,13 +489,13 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void LayeredLayoutKeepsAnUpstreamAutomaticGroupBeforeAnExplicitShell() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("explicit", "Explicit downstream shell", 0, 0, 520, 360)
-            .AddAutoGroup("automatic", "Automatic upstream shell")
-            .AddAutoNode("automatic-source", "Automatic source", groupId: "automatic")
-            .AddAutoNode("explicit-target", "Explicit target", groupId: "explicit")
-            .AddEdge("dependency", "automatic-source", "explicit-target");
+            .Group("explicit", "Explicit downstream shell", 0, 0, 520, 360)
+            .Group("automatic", "Automatic upstream shell")
+            .Node("automatic-source", "Automatic source", n => n.GroupId("automatic"))
+            .Node("explicit-target", "Explicit target", n => n.GroupId("explicit"))
+            .Edge("dependency", "automatic-source", "explicit-target");
         chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
@@ -511,12 +511,12 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [InlineData(TopologyLayoutDirection.RightToLeft)]
     [InlineData(TopologyLayoutDirection.BottomToTop)]
     public void LayeredLayoutPreservesAutomaticGroupFlowOrderWithoutCrossGroupEdges(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 520)).LayoutMode(TopologyLayoutMode.Layered)
             .LayoutDirection(direction)
-            .AddGroup("fixed", "Fixed shell", 0, 0, 520, 360)
-            .AddAutoGroup("automatic", "Automatic shell")
-            .AddAutoNode("fixed-node", "Fixed member", groupId: "fixed")
-            .AddAutoNode("automatic-node", "Automatic member", groupId: "automatic");
+            .Group("fixed", "Fixed shell", 0, 0, 520, 360)
+            .Group("automatic", "Automatic shell")
+            .Node("fixed-node", "Fixed member", n => n.GroupId("fixed"))
+            .Node("automatic-node", "Automatic member", n => n.GroupId("automatic"));
         chart.Groups[0].X = 0; // Assigning a coordinate pins the shell, also at the origin.
         var prepared = TopologyLayoutEngine.Prepare(chart);
         var groups = prepared.Groups.ToDictionary(group => group.Id, StringComparer.Ordinal);
@@ -532,10 +532,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
     [Fact]
     public void FittedContentIgnoresHiddenNonGenericManualNodesWhenChoosingItsScale() {
         TopologyChart Create(bool addHidden) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 420)).LayoutMode(TopologyLayoutMode.Manual)
-                .AddNode("visible", "Visible service", 40, 50, width: 110, height: 64);
+            var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 420)).LayoutMode(TopologyLayoutMode.Manual)
+                .Node("visible", "Visible service", 40, 50, n => n.Width(110).Height(64));
             if (addHidden) {
-                var hidden = chart.AddNode("anchor", "Hidden anchor", 12000, 12000, width: 110, height: 64).Nodes.Single(node => node.Id == "anchor");
+                var hidden = chart.Node("anchor", "Hidden anchor", 12000, 12000, n => n.Width(110).Height(64)).Nodes.Single(node => node.Id == "anchor");
                 hidden.Shape = TopologyNodeShape.Cloud;
                 hidden.DisplayMode = TopologyNodeDisplayMode.Hidden;
             }
@@ -550,10 +550,10 @@ public sealed partial class ConsumerRenderingRegressionTests {
 
     [Fact]
     public void FittedContentKeepsSelectedRouteStrokeInsideTheContentClip() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(560, 320)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 70, 130, width: 100, height: 64)
-            .AddNode("target", "Target", 390, 130, width: 100, height: 64)
-            .AddEdge("link", "source", "target", "Selected route")
+        var chart = new TopologyChart().Viewport(new TopologyViewport(560, 320)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("source", "Source", 70, 130, n => n.Width(100).Height(64))
+            .Node("target", "Target", 390, 130, n => n.Width(100).Height(64))
+            .Edge("link", "source", "target", "Selected route")
             .EdgeWaypoints("link", new ChartPoint(260, 18));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         options.SelectedEdgeIds.Add("link");

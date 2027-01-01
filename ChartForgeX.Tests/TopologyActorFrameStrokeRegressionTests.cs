@@ -19,8 +19,8 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
     [InlineData(32)]
     public void CapturedPaddingKeepsTheActualFrameAndFittedActorGlyphPixels(double padding) {
         var family = new MermaidFlowchartRenderOptions { Title = "Mermaid use case", Width = 640, Height = 360, Padding = padding, FitContent = false,
-            IconCatalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("tools", "Finite test icons")
-                .AddIcon(new TopologyIconDefinition("tools", "gateway", "Router", TopologyNodeKind.Generic, TopologyIconShape.Router) { Symbol = "R", Color = ChartColor.FromHex("#2563EB") })),
+            IconCatalog = new TopologyIconCatalog().Pack(new TopologyIconPack("tools", "Finite test icons")
+                .Icon(new TopologyIconDefinition("tools", "gateway", "Router", TopologyNodeKind.Generic, TopologyIconShape.Router) { Symbol = "R", Color = ChartColor.FromHex("#2563EB") })),
             Presentation = new MermaidPresentationOptions { FontFamily = BrowserProofFonts.Family, TopologySizing = MermaidTopologySizing.FixedViewport }
         };
         var chart = new MermaidParser().ParseFlowchart("usecase-beta\nactor Gateway @{icon:'tools:gateway'} <<external system>>").Document!.ToTopologyChart(family);
@@ -38,7 +38,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
 
     [Fact]
     public void DefaultPaddingAndCompactScaleKeepAnOmittedPaddingFieldAndExactPaint() {
-        var chart = TopologyChart.Create().Title("Native default frame").Legend((TopologyLegend?)null).Viewport(new TopologyViewport(320, 240, new TopologyViewport().Padding));
+        var chart = new TopologyChart().Title("Native default frame").Legend((TopologyLegend?)null).Viewport(new TopologyViewport(320, 240, new TopologyViewport().Padding));
         chart.LayoutMode = TopologyLayoutMode.Manual; chart.Theme(VisualTheme.Graphite());
         chart.Nodes.Add(new TopologyNode { Id = "plain", Label = "Native caption", X = 40, Y = 40, Width = 100, Height = 50,
             Kind = TopologyNodeKind.Generic, ShowStatusBadge = false, PreserveDisplayModeSize = true });
@@ -69,7 +69,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
     [InlineData("null")]
     [InlineData("\"32\"")]
     public void InvalidViewportPaddingFailsAtTheExistingPortableValidationBoundary(string invalid) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(320, 240, 32)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(320, 240, 32)).Legend((TopologyLegend?)null);
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Node", X = 40, Y = 40, Width = 100, Height = 50, Shape = TopologyNodeShape.Rectangle, ShowStatusBadge = false });
         var json = chart.ToVisualArtifact().ToInterchangeJson();
         var candidate = json.Replace("\"left\":32", "\"left\":" + invalid, StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
 
     [Fact]
     public void PaddingIsDetachedDuringPreparationAndCannotBeDowngradedOrMutatedThroughAReader() {
-        var chart = TopologyChart.Create().Title("Captured frame").Viewport(new TopologyViewport(320, 240, 32)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Title("Captured frame").Viewport(new TopologyViewport(320, 240, 32)).Legend((TopologyLegend?)null);
         chart.LayoutMode = TopologyLayoutMode.Manual;
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Node", X = 70, Y = 60, Width = 100, Height = 50, Shape = TopologyNodeShape.Rectangle, ShowStatusBadge = false });
         var prepared = chart.Prepare(); var json = prepared.ToInterchangeEnvelope().ToJson(); var svg = prepared.ToSvg(); var png = prepared.ToPng();
@@ -147,7 +147,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
 
     [Fact]
     public void RawHierarchyPaddingRetainsItsExistingUniformOwnerAndRejectsContradictoryFourInsetFacts() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400, 32)).Legend((TopologyLegend?)null).AddHierarchy(new[] {
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 400, 32)).Legend((TopologyLegend?)null).Hierarchy(new[] {
             new TopologyHierarchyItem("root", "Root"), new TopologyHierarchyItem("child", "Child", "root")
         });
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, HierarchyView = new TopologyHierarchyView(new[] { "root" }) });
@@ -161,7 +161,7 @@ public sealed class TopologyActorFrameStrokeRegressionTests {
     }
 
     private static (TopologyChart Chart, PreparedVisual Prepared) Asymmetric() {
-        var chart = TopologyChart.Create().Title("Four captured insets").Viewport(new TopologyViewport(520, 340, new TopologyViewport().Padding)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Title("Four captured insets").Viewport(new TopologyViewport(520, 340, new TopologyViewport().Padding)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)); chart.LayoutMode = TopologyLayoutMode.Manual;
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Direct context", X = 90, Y = 100, Width = 140, Height = 70,
             Shape = TopologyNodeShape.Rectangle, ShowStatusBadge = false, PreserveDisplayModeSize = true });

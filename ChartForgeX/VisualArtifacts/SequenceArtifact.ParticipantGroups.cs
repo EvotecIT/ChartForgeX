@@ -11,7 +11,7 @@ public sealed partial class SequenceArtifact {
     public IReadOnlyList<SequenceArtifactParticipantGroup> ParticipantGroups => _participantGroups;
 
     /// <summary>Adds a vertical group spanning an inclusive, contiguous range of participants.</summary>
-    public SequenceArtifact AddParticipantGroup(string id, string label, int firstParticipantIndex, int lastParticipantIndex, ChartColor? fill = null) {
+    public SequenceArtifact ParticipantGroup(string id, string label, int firstParticipantIndex, int lastParticipantIndex, ChartColor? fill = null) {
         _participantGroups.Add(new SequenceArtifactParticipantGroup(id, label, firstParticipantIndex, lastParticipantIndex) { Fill = fill });
         return this;
     }

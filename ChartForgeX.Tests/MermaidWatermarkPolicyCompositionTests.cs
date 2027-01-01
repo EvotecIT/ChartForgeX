@@ -65,7 +65,7 @@ public sealed class MermaidWatermarkPolicyCompositionTests {
     [Fact]
     public void PixelRejectionDoesNotRenderAMeasuredStaticProducerOrItsWatermarks() {
         var producer = new MeasuredSource();
-        var artifact = VisualArtifact.Create("producer", VisualArtifactKind.VisualBlock, producer);
+        var artifact = new VisualArtifact("producer", VisualArtifactKind.VisualBlock, producer);
         artifact.ExportPolicy = PixelPolicy(1);
         var marked = artifact.ToWatermarkedArtifact(VisualWatermark.FromText("REVIEW"));
         Assert.Equal(nameof(MermaidResourceLimits.MaximumRasterPixels), Assert.Throws<MermaidResourceLimitException>(() => marked.ToPng()).LimitName);
@@ -78,7 +78,7 @@ public sealed class MermaidWatermarkPolicyCompositionTests {
     [InlineData(true)]
     public void UnmeasuredProducersRemainExplicitlyUnsupportedBeforeRasterAllocation(bool renderSource) {
         var producer = new UnmeasuredSource();
-        var artifact = VisualArtifact.Create("producer", VisualArtifactKind.VisualBlock, producer);
+        var artifact = new VisualArtifact("producer", VisualArtifactKind.VisualBlock, producer);
         artifact.ExportPolicy = PixelPolicy(100000);
         if (renderSource) artifact.RenderSource = producer;
         var marked = artifact.ToWatermarkedArtifact(VisualWatermark.FromText("REVIEW"));
@@ -89,7 +89,7 @@ public sealed class MermaidWatermarkPolicyCompositionTests {
 
     [Fact]
     public void CapturedStorySourcesProvideExactDimensionsThroughNestedWatermarks() {
-        var story = VisualStory.Create("Completed story").Size(480, 320);
+        var story = new VisualStory("Completed story").Size(480, 320);
         story.Scene("result", "Ready", 1).Panel("result", new VisualStoryTextSurface("Delivered"));
         story.Outcome("done", "Delivered", "result");
         var original = story.ToVisualArtifact();

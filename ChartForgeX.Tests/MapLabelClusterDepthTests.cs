@@ -87,7 +87,7 @@ public sealed class MapLabelClusterDepthTests {
     public void ClustersNeverCrossDatasetBoundariesAndEmptyOrBelowThresholdInputsKeepTheirRawFacts() {
         var first = ChartSeries.CreateDottedMap(new ChartSeriesId("first"), "First", new[] { new ChartMapPoint("A", 10, 50) }).MapClustering(new ChartMapClustering());
         var second = ChartSeries.CreateDottedMap(new ChartSeriesId("second"), "Second", new[] { new ChartMapPoint("B", 10, 50) }).MapClustering(new ChartMapClustering());
-        var chart = Chart.Create().Size(520, 360).Map(m => m.Viewport(ChartMapViewport.Europe())).AddSeries(first).AddSeries(second);
+        var chart = new Chart().Size(520, 360).Map(m => m.Viewport(ChartMapViewport.Europe())).Series(first).Series(second);
         var prepared = Prepare(chart); Assert.Empty(Groups(prepared, "dotted-map-cluster-source"));
         Assert.Equal(2, prepared.Scene.Nodes.OfType<VisualSceneEllipse>().Count(node => node.Role == "dotted-map-point"));
         first.ReplaceMapPoints(new[] { new ChartMapPoint("A", 10, 50), new ChartMapPoint("A2", 10, 50) }).MapClustering(new ChartMapClustering(48, 3));

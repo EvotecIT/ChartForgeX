@@ -17,7 +17,7 @@ public static class MermaidGitGraphRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidGitGraphRenderOptions();
         var source = document.Configuration.GitGraph;
-        var block = GitGraphBlock.Create()
+        var block = new GitGraphBlock()
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
@@ -37,9 +37,9 @@ public static class MermaidGitGraphRendering {
         ordered.Sort((left, right) => { var comparison = left.Order.CompareTo(right.Order); return comparison == 0 ? left.Index.CompareTo(right.Index) : comparison; });
         var ranks = new System.Collections.Generic.Dictionary<string, int>(StringComparer.Ordinal);
         for (var index = 0; index < ordered.Count; index++) ranks[ordered[index].Branch.Name] = index;
-        foreach (var branch in document.Branches) block.AddBranch(branch.Name, ranks[branch.Name]);
+        foreach (var branch in document.Branches) block.Branch(branch.Name, ranks[branch.Name]);
         foreach (var commit in document.Commits) {
-            block.AddCommit(commit.Id, commit.BranchName, commit.ParentIds, commit.Type, commit.Label, commit.Tag, commit.SourceCommitId);
+            block.Commit(commit.Id, commit.BranchName, commit.ParentIds, commit.Type, commit.Label, commit.Tag, commit.SourceCommitId);
             // A merge without an authored id and every cherry-pick are identified by their marker and tag.
             block.Commits[block.Commits.Count - 1].ShowLabel = commit.ShowLabel;
         }
@@ -54,7 +54,7 @@ public static class MermaidGitGraphRendering {
         options ??= new MermaidGitGraphRenderOptions();
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-gitgraph" : options.Id!.Trim();
         var block = document.ToGitGraphBlock(options);
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.Title = block.Title;
         artifact.Subtitle = block.Subtitle;

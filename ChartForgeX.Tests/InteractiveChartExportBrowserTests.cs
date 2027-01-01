@@ -23,13 +23,13 @@ public sealed class InteractiveChartExportBrowserTests {
     public async Task StandaloneSvgAndBrowserPngRetainPersistentPaintWithoutHoverOrKeyboardChrome(bool isolated) {
         if (!Enabled) return;
         var authored = ChartColor.FromHex("#E11D48");
-        var chart = Chart.Create().Size(680, 420).Title("Export current observations").Legend()
+        var chart = new Chart().Size(680, 420).Title("Export current observations").Legend()
             .DataLabels(false).YAxis(y => y.Bounds(0, 12))
             .SvgColorVariables(new SvgColorVariables().Add("--export-series", authored, SvgColorRole.Series))
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("focus"), "Current", new[] { new ChartPoint(1, 8) }, authored))
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("muted"), "Comparison", new[] { new ChartPoint(1, 6) }, ChartColor.FromHex("#2563EB")))
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("other"), "Other", new[] { new ChartPoint(1, 10) }, ChartColor.FromHex("#EAB308")));
-        var html = chart.ToInteractiveHtmlPage(options => {
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("focus"), "Current", new[] { new ChartPoint(1, 8) }, authored))
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("muted"), "Comparison", new[] { new ChartPoint(1, 6) }, ChartColor.FromHex("#2563EB")))
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("other"), "Other", new[] { new ChartPoint(1, 10) }, ChartColor.FromHex("#EAB308")));
+        var html = chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.PinOnSelect = false;
             options.Interaction.Enable(ChartInteractionFeatures.Export | ChartInteractionFeatures.FocusTrail | ChartInteractionFeatures.Zoom);
@@ -120,7 +120,7 @@ public sealed class InteractiveChartExportBrowserTests {
     public async Task RootBranchExportsKeepSelectedPaintAndOmitTheActiveBranchOverride() {
         if (!Enabled) return;
         var chart = V2GalleryModels.Create(ChartSeriesKind.Sunburst, "options", ThemeMode.Light).Size(680, 460);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.PinOnSelect = false;
             options.Interaction.Enable(ChartInteractionFeatures.Export);

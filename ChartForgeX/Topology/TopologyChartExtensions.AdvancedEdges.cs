@@ -6,7 +6,7 @@ namespace ChartForgeX.Topology;
 
 public static partial class TopologyChartExtensions {
     /// <summary>Adds a named attachment port to a topology node.</summary>
-    public static TopologyChart AddNodePort(this TopologyChart chart, string nodeId, string portId, TopologyEdgePort side, double offset = 0.5, string? label = null) {
+    public static TopologyChart NodePort(this TopologyChart chart, string nodeId, string portId, TopologyEdgePort side, double offset = 0.5, string? label = null) {
         var node = RequiredNode(chart, nodeId);
         portId = RequiredText(portId, nameof(portId), "Topology node port ids");
         if (node.Ports.Any(port => string.Equals(port.Id, portId, StringComparison.Ordinal))) throw new ArgumentException("Topology node '" + node.Id + "' already contains port '" + portId + "'.", nameof(portId));
@@ -15,7 +15,7 @@ public static partial class TopologyChartExtensions {
     }
 
     /// <summary>Adds a typed detail row to a card-like topology node.</summary>
-    public static TopologyChart AddNodeDetail(this TopologyChart chart, string nodeId, string label, string value, TopologyHealthStatus? status = null, ChartColor? color = null, string? iconId = null) {
+    public static TopologyChart NodeDetail(this TopologyChart chart, string nodeId, string label, string value, TopologyHealthStatus? status = null, ChartColor? color = null, string? iconId = null) {
         var node = RequiredNode(chart, nodeId);
         label = RequiredText(label, nameof(label), "Topology node detail labels");
         value = RequiredText(value, nameof(value), "Topology node detail values");

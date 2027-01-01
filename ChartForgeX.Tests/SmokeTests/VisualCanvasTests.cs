@@ -10,11 +10,11 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void ResponsiveVisualCanvasPreservesDesignLayoutAcrossOutputs() {
-        var canvas = VisualCanvas.Create(960, 540)
+        var canvas = new VisualCanvas(960, 540)
             .ResponsiveLayout(1920, 1080, VisualCanvasImageFit.Contain)
             .Title("Responsive wallpaper")
-            .AddText(120, 120, 900, "One design, multiple outputs", 48, ChartColor.White)
-            .AddInfoTile(120, 240, 520, 160, "CPU", "Processor", "42%");
+            .Text(120, 120, 900, "One design, multiple outputs", 48, ChartColor.White)
+            .InfoTile(120, 240, 520, 160, "CPU", "Processor", "42%");
 
         var svg = canvas.ToSvg();
         var png = RasterImageDecoder.Decode(canvas.ToPng());
@@ -23,7 +23,7 @@ internal static partial class SmokeTests {
         Assert(png.Width == 960 && png.Height == 540, "Responsive PNG should render the requested output dimensions.");
         Assert(canvas.AnalyzeLayout().Diagnostics.Count == 0, "Responsive layout analysis should validate layers against design coordinates.");
 
-        var letterboxed = VisualCanvas.Create(320, 320)
+        var letterboxed = new VisualCanvas(320, 320)
             .ResponsiveLayout(320, 160, VisualCanvasImageFit.Contain)
             .BackgroundTop(ChartColor.FromHex("#123456")).BackgroundBottom(ChartColor.FromHex("#214365"));
         var letterboxedSvg = letterboxed.ToSvg();
@@ -31,7 +31,7 @@ internal static partial class SmokeTests {
         Assert(letterboxedSvg.Contains("background-color:#214365", StringComparison.Ordinal), "Opaque responsive SVG contain output should fill its viewport letterbox with the PNG background color.");
         Assert(letterboxedPng.Pixels[0] == 0x21 && letterboxedPng.Pixels[1] == 0x43 && letterboxedPng.Pixels[2] == 0x65 && letterboxedPng.Pixels[3] == 255, "Opaque responsive PNG contain output should preserve the shared letterbox color.");
 
-        var transparent = VisualCanvas.Create(320, 320)
+        var transparent = new VisualCanvas(320, 320)
             .ResponsiveLayout(320, 160, VisualCanvasImageFit.Contain)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent);
         var transparentSvg = transparent.ToSvg();
@@ -41,21 +41,21 @@ internal static partial class SmokeTests {
     }
 
     private static void VisualCanvasComposesWallpaperStyleArtboards() {
-        var canvas = VisualCanvas.CreateSocialPreview()
+        var canvas = new VisualCanvas(1200, 630)
             .Title("PowerBGInfo social preview")
             .BackgroundTop(ChartColor.FromHex("#020713")).BackgroundBottom(ChartColor.FromHex("#071A35"))
             .BackdropStyle(VisualCanvasBackdropStyle.TechHorizon)
-            .AddInfoTile(48, 92, 300, 82, "PC", "HOSTNAME", "DEV-WKS-01", accent: ChartColor.FromHex("#2F80FF"))
-            .AddInfoTile(48, 190, 300, 82, "IP", "IP ADDRESS", "10.0.0.42", "192.168.1.42", ChartColor.FromHex("#2F80FF"))
-            .AddInfoTile(852, 70, 300, 96, "CPU", "CPU", "Intel Core i7", accent: ChartColor.FromHex("#60A5FA"), progress: 0.23, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Area, miniChartValues: new[] { 18d, 26d, 22d, 37d, 48d, 43d })
-            .AddInfoTile(852, 184, 300, 96, "RAM", "RAM", "32.0 GB", accent: ChartColor.FromHex("#60A5FA"), progress: 0.41, miniChartKind: VisualCanvasInfoTileMiniChartKind.Bars, miniChartValues: new[] { 42d, 48d, 51d, 55d, 52d })
-            .AddHeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
-            .AddHeroTitle(312, 296, 576, 82, new[] {
+            .InfoTile(48, 92, 300, 82, "PC", "HOSTNAME", "DEV-WKS-01", accent: ChartColor.FromHex("#2F80FF"))
+            .InfoTile(48, 190, 300, 82, "IP", "IP ADDRESS", "10.0.0.42", "192.168.1.42", ChartColor.FromHex("#2F80FF"))
+            .InfoTile(852, 70, 300, 96, "CPU", "CPU", "Intel Core i7", accent: ChartColor.FromHex("#60A5FA"), progress: 0.23, surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, miniChartKind: VisualCanvasInfoTileMiniChartKind.Area, miniChartValues: new[] { 18d, 26d, 22d, 37d, 48d, 43d })
+            .InfoTile(852, 184, 300, 96, "RAM", "RAM", "32.0 GB", accent: ChartColor.FromHex("#60A5FA"), progress: 0.41, miniChartKind: VisualCanvasInfoTileMiniChartKind.Bars, miniChartValues: new[] { 42d, 48d, 51d, 55d, 52d })
+            .HeroBadge(538, 157, 124, 88, ">_", ChartColor.FromHex("#22A7FF"))
+            .HeroTitle(312, 296, 576, 82, new[] {
                 new VisualCanvasTextRun("Power", ChartColor.FromHex("#F8FAFC")),
                 new VisualCanvasTextRun("BGInfo", ChartColor.FromHex("#2F80FF"))
             })
-            .AddText(240, 402, 720, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
-            .AddFeatureStrip(290, 522, 620, 62, new[] {
+            .Text(240, 402, 720, "Desktop background insights for Windows and PowerShell", 24, ChartColor.FromHex("#C6D3EA"), TextAlignment.Center)
+            .FeatureStrip(290, 522, 620, 62, new[] {
                 new VisualCanvasFeatureItem("PS", "LIGHTWEIGHT"),
                 new VisualCanvasFeatureItem("OK", "SECURE"),
                 new VisualCanvasFeatureItem("UI", "CUSTOMIZABLE"),
@@ -76,47 +76,47 @@ internal static partial class SmokeTests {
             255, 32, 32, 255, 255, 32, 32, 255,
             255, 32, 32, 255, 255, 32, 32, 255
         };
-        var brandedBadgeCanvas = VisualCanvas.Create(180, 120)
+        var brandedBadgeCanvas = new VisualCanvas(180, 120)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddHeroBadge(40, 20, 100, 70, "LG", ChartColor.FromHex("#22A7FF"), "data:image/png;base64,AA==", badgeLogoPixels, 2, 2, VisualCanvasImageFit.Contain, imagePadding: 12);
+            .HeroBadge(40, 20, 100, 70, "LG", ChartColor.FromHex("#22A7FF"), "data:image/png;base64,AA==", badgeLogoPixels, 2, 2, VisualCanvasImageFit.Contain, imagePadding: 12);
         var brandedBadgeSvg = brandedBadgeCanvas.ToSvg("visual-canvas-branded-badge");
         Assert(brandedBadgeSvg.Contains("data:image/png;base64", StringComparison.Ordinal), "VisualCanvas hero badges should embed configured logo images in SVG output.");
         Assert(brandedBadgeSvg.Contains("preserveAspectRatio=\"xMidYMid meet\"", StringComparison.Ordinal), "VisualCanvas hero badge logos should default to contain fit for SVG output.");
         var brandedBadgePng = RasterImageDecoder.Decode(brandedBadgeCanvas.ToPng());
         Assert(CountPixels(brandedBadgePng, (r, g, b, a) => a > 240 && r > 220 && g < 80 && b < 80) > 500, "VisualCanvas hero badges should render configured logo pixels in PNG output.");
-        var rgbaOnlyBadgeSvg = VisualCanvas.Create(180, 120)
+        var rgbaOnlyBadgeSvg = new VisualCanvas(180, 120)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddHeroBadge(20, 20, 60, 50, string.Empty, null, null, imageRgba: badgeLogoPixels, imageSourceWidth: 2, imageSourceHeight: 2, imageFit: VisualCanvasImageFit.Tile)
-            .AddHeroBadge(100, 20, 60, 50, string.Empty, null, null, imageRgba: badgeLogoPixels, imageSourceWidth: 2, imageSourceHeight: 2, imageFit: VisualCanvasImageFit.Center)
+            .HeroBadge(20, 20, 60, 50, string.Empty, null, null, imageRgba: badgeLogoPixels, imageSourceWidth: 2, imageSourceHeight: 2, imageFit: VisualCanvasImageFit.Tile)
+            .HeroBadge(100, 20, 60, 50, string.Empty, null, null, imageRgba: badgeLogoPixels, imageSourceWidth: 2, imageSourceHeight: 2, imageFit: VisualCanvasImageFit.Center)
             .ToSvg("visual-canvas-rgba-only-badges");
         Assert(rgbaOnlyBadgeSvg.Contains("data:image/png;base64", StringComparison.Ordinal), "VisualCanvas hero badge SVG output should synthesize image hrefs for RGBA-only logo pixels.");
         Assert(rgbaOnlyBadgeSvg.Contains("-hero-badge-image-0", StringComparison.Ordinal) && rgbaOnlyBadgeSvg.Contains("-hero-badge-image-1", StringComparison.Ordinal), "Multiple hero badge images should use unique SVG image IDs.");
 
-        var resizedTileCanvas = VisualCanvas.Create(620, 220)
+        var resizedTileCanvas = new VisualCanvas(620, 220)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(24, 24, 520, 150, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise Intune compliance", "cross-site policy drift", surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, icon: VisualCanvasIcons.OperatingSystem);
+            .InfoTile(24, 24, 520, 150, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise Intune compliance", "cross-site policy drift", surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Raised, icon: VisualCanvasIcons.OperatingSystem);
         var resizedTileSvg = resizedTileCanvas.ToSvg("visual-canvas-resized-tile-text");
         Assert(resizedTileSvg.Contains("compliance", StringComparison.Ordinal), "Resized VisualCanvas info tiles should preserve long value text across wrapped lines.");
         Assert(resizedTileSvg.Contains("policy drift", StringComparison.Ordinal), "Resized VisualCanvas info tiles should preserve detail text when height is available.");
         Assert(resizedTileCanvas.AnalyzeLayout().IsClean, "Resized VisualCanvas info tiles should not report layout diagnostics when text fits.");
         Assert(resizedTileCanvas.ToPng().Length > 64, "Resized VisualCanvas info tiles should render wrapped text to PNG output.");
 
-        var constrainedTileCanvas = VisualCanvas.Create(230, 120)
+        var constrainedTileCanvas = new VisualCanvas(230, 120)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(12, 12, 160, 72, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise Intune compliance", textFitPolicy: VisualCanvasTextFitPolicy.SingleLineEllipsis);
+            .InfoTile(12, 12, 160, 72, "OS", "OPERATING SYSTEM", "Windows 11 Enterprise Intune compliance", textFitPolicy: VisualCanvasTextFitPolicy.SingleLineEllipsis);
         var constrainedTileSvg = constrainedTileCanvas.ToSvg("visual-canvas-constrained-tile-text");
         Assert(constrainedTileSvg.Contains("...", StringComparison.Ordinal), "Single-line VisualCanvas info tile policy should trim overflowing values with an ellipsis.");
         Assert(constrainedTileCanvas.AnalyzeLayout().HasWarnings, "Constrained VisualCanvas info tiles should report layout diagnostics when text is trimmed.");
 
-        var spacedTileSvg = VisualCanvas.Create(360, 112)
+        var spacedTileSvg = new VisualCanvas(360, 112)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(12, 12, 300, 82, "PC", "HOST", "DEV  WKS  01")
+            .InfoTile(12, 12, 300, 82, "PC", "HOST", "DEV  WKS  01")
             .ToSvg("visual-canvas-spaced-tile-text");
         Assert(spacedTileSvg.Contains("DEV  WKS  01", StringComparison.Ordinal), "VisualCanvas info tile fitting should preserve intentional spacing when text fits without wrapping.");
 
-        var progressDetailCanvas = VisualCanvas.Create(360, 128)
+        var progressDetailCanvas = new VisualCanvas(360, 128)
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(12, 12, 300, 96, "CPU", "CPU", "Intel Core i7", "Package temperature nominal", progress: 0.23);
+            .InfoTile(12, 12, 300, 96, "CPU", "CPU", "Intel Core i7", "Package temperature nominal", progress: 0.23);
         var progressDetailReport = progressDetailCanvas.AnalyzeLayout();
         var progressDetailTrimmed = false;
         var progressDetailTooTall = false;
@@ -127,55 +127,55 @@ internal static partial class SmokeTests {
 
         Assert(progressDetailTrimmed && !progressDetailTooTall, "Progress info tiles should report omitted detail as fitted text instead of letting text collide with the progress rail.");
 
-        var outsideCanvas = VisualCanvas.Create(100, 80)
-            .AddInfoTile(80, 20, 60, 44, "I", "LABEL", "VALUE", textFitPolicy: VisualCanvasTextFitPolicy.Wrap);
+        var outsideCanvas = new VisualCanvas(100, 80)
+            .InfoTile(80, 20, 60, 44, "I", "LABEL", "VALUE", textFitPolicy: VisualCanvasTextFitPolicy.Wrap);
         Assert(outsideCanvas.AnalyzeLayout().HasWarnings, "VisualCanvas layout diagnostics should detect layers outside the canvas bounds.");
 
-        var cpuChart = Chart.Create()
+        var cpuChart = new Chart()
             .Size(220, 120)
             .TransparentBackground()
             .ShowHeader(false)
             .ShowCard(false)
-            .AddLine("CPU", new[] {
+            .Line("CPU", new[] {
                 new ChartPoint(1, 18),
                 new ChartPoint(2, 31),
                 new ChartPoint(3, 24),
                 new ChartPoint(4, 45),
                 new ChartPoint(5, 39)
             }, ChartColor.FromHex("#60A5FA"));
-        var memoryCard = MetricCard.Create()
+        var memoryCard = new MetricCard()
             .Size(180, 104)
             .TransparentBackground()
             .ShowCard(false)
             .Metric("RAM", "41%")
             .MiniSparkline(new[] { 32d, 36d, 41d, 38d, 43d }, color: ChartColor.FromHex("#22C55E"));
-        var topology = TopologyChart.Create()
+        var topology = new TopologyChart()
             .Viewport(new TopologyViewport(260, 142, 14))
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("host", "Host", 20, 45, TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, symbol: "PC")
-            .AddNode("dc", "DC", 160, 45, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, symbol: "AD")
-            .AddEdge("host-dc", "host", "dc", "LDAP", status: TopologyHealthStatus.Healthy);
-        var nativeCanvas = VisualCanvas.Create(760, 260)
+            .Node("host", "Host", 20, 45, n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Symbol("PC"))
+            .Node("dc", "DC", 160, 45, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Symbol("AD"))
+            .Edge("host-dc", "host", "dc", "LDAP", n => n.Status(TopologyHealthStatus.Healthy));
+        var nativeCanvas = new VisualCanvas(760, 260)
             .Title("Native renderables")
             .BackgroundTop(ChartColor.FromHex("#09111F")).BackgroundBottom(ChartColor.FromHex("#102A43"))
-            .AddImage(24, 24, 120, 78, "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2010%22%3E%3Crect%20width%3D%2220%22%20height%3D%2210%22%20fill%3D%22%23ff0000%22%2F%3E%3C%2Fsvg%3E", new byte[] {
+            .Image(24, 24, 120, 78, "data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2020%2010%22%3E%3Crect%20width%3D%2220%22%20height%3D%2210%22%20fill%3D%22%23ff0000%22%2F%3E%3C%2Fsvg%3E", new byte[] {
                 255, 0, 0, 255, 0, 255, 0, 255,
                 0, 0, 255, 255, 255, 255, 0, 255
             }, 2, 2, fit: VisualCanvasImageFit.Cover)
-            .AddChart(160, 24, 220, 120, cpuChart, VisualCanvasImageFit.Contain)
-            .AddVisualBlock(400, 24, 180, 104, memoryCard, VisualCanvasImageFit.Center)
-            .AddTopology(160, 150, 260, 86, topology, fit: VisualCanvasImageFit.Cover)
-            .AddText(446, 160, 260, "ChartForgeX renderables can be composed as canvas layers.", 20, ChartColor.FromHex("#DBEAFE"));
+            .Chart(160, 24, 220, 120, cpuChart, VisualCanvasImageFit.Contain)
+            .VisualBlock(400, 24, 180, 104, memoryCard, VisualCanvasImageFit.Center)
+            .Topology(160, 150, 260, 86, topology, fit: VisualCanvasImageFit.Cover)
+            .Text(446, 160, 260, "ChartForgeX renderables can be composed as canvas layers.", 20, ChartColor.FromHex("#DBEAFE"));
         var nativeSvg = nativeCanvas.ToSvg("visual-canvas-native-renderables");
         Assert(nativeSvg.Contains("data:image/svg+xml", StringComparison.Ordinal), "VisualCanvas should embed SVG renderables for SVG/HTML output.");
         Assert(nativeSvg.Contains("preserveAspectRatio=\"xMidYMid slice\"", StringComparison.Ordinal), "VisualCanvas Cover image fit should map to SVG slice behavior.");
         Assert(nativeSvg.Contains("preserveAspectRatio=\"xMidYMid meet\"", StringComparison.Ordinal), "VisualCanvas Contain image fit should map to SVG meet behavior.");
         Assert(nativeCanvas.ToPng().Length > 64, "VisualCanvas should render embedded ChartForgeX renderables to PNG output.");
-        Assert(nativeCanvas.ToBmp().Length > 64, "VisualCanvas should render embedded ChartForgeX renderables to BMP output.");
+        Assert(nativeCanvas.Render(OutputFormat.Bmp).ToBytes().Length > 64, "VisualCanvas should render embedded ChartForgeX renderables to BMP output.");
 
-        var sourceImage = VisualCanvas.Create(18, 12)
+        var sourceImage = new VisualCanvas(18, 12)
             .BackgroundTop(ChartColor.FromHex("#123456")).BackgroundBottom(ChartColor.FromHex("#ABCDEF"))
-            .AddText(2, 2, 14, "PX", 8, ChartColor.White, emphasized: true);
+            .Text(2, 2, 14, "PX", 8, ChartColor.White, emphasized: true);
         var sourcePng = sourceImage.ToPng();
         var decodedPng = RasterImageDecoder.Decode(sourcePng);
         Assert(decodedPng.Width == 18 && decodedPng.Height == 12 && decodedPng.Pixels.Length == 18 * 12 * 4, "RasterImageDecoder should decode dependency-free PNG images to RGBA pixels.");
@@ -198,15 +198,15 @@ internal static partial class SmokeTests {
         Assert(decodedNonSquareJpeg.Width == 10 && decodedNonSquareJpeg.Height == 6, "RasterImageDecoder should preserve JPEG dimensions before orientation metadata is applied.");
         var orientedJpeg = RasterImageDecoder.Decode(WithExifOrientation(nonSquareJpeg, 6));
         Assert(orientedJpeg.Width == 6 && orientedJpeg.Height == 10, "RasterImageDecoder should apply EXIF orientation for JPEG input.");
-        Assert(RasterImageDecoder.Decode(sourceImage.ToBmp()).Width == 18, "RasterImageDecoder should decode dependency-free BMP images.");
+        Assert(RasterImageDecoder.Decode(sourceImage.Render(OutputFormat.Bmp).ToBytes()).Width == 18, "RasterImageDecoder should decode dependency-free BMP images.");
         var decodedIndexedBmp = RasterImageDecoder.Decode(IndexedBmp());
         Assert(decodedIndexedBmp.Width == 2 && decodedIndexedBmp.Height == 1 && decodedIndexedBmp.Pixels[0] == 255 && decodedIndexedBmp.Pixels[4 + 2] == 255, "RasterImageDecoder should decode indexed BMP palettes.");
         var decodedTransparentBmp = RasterImageDecoder.Decode(Transparent32BitBmp());
         Assert(decodedTransparentBmp.Pixels[3] == 0, "RasterImageDecoder should preserve explicit BMP alpha channels even when all pixels are transparent.");
-        Assert(RasterImageDecoder.Decode(sourceImage.ToPpm()).Height == 12, "RasterImageDecoder should decode dependency-free PPM images.");
+        Assert(RasterImageDecoder.Decode(sourceImage.Render(OutputFormat.Ppm).ToBytes()).Height == 12, "RasterImageDecoder should decode dependency-free PPM images.");
         var decodedCrLfPpm = RasterImageDecoder.Decode(BinaryPpmWithCrLfHeader());
         Assert(decodedCrLfPpm.Pixels[0] == 255 && decodedCrLfPpm.Pixels[1] == 0 && decodedCrLfPpm.Pixels[2] == 0, "RasterImageDecoder should consume CRLF PPM header separators before binary pixels.");
-        Assert(RasterImageDecoder.Decode(sourceImage.ToTiff()).Width == 18, "RasterImageDecoder should decode dependency-free uncompressed TIFF images.");
+        Assert(RasterImageDecoder.Decode(sourceImage.Render(OutputFormat.Tiff).ToBytes()).Width == 18, "RasterImageDecoder should decode dependency-free uncompressed TIFF images.");
         var whiteIsZeroTiff = RasterImageDecoder.Decode(GrayscaleTiff(0, new byte[] { 0, 255 }));
         Assert(whiteIsZeroTiff.Pixels[0] == 255 && whiteIsZeroTiff.Pixels[4] == 0, "RasterImageDecoder should decode WhiteIsZero grayscale TIFF images.");
         Assert(!RasterImageDecoder.TryDecode(PlanarRgbTiff(), out _), "RasterImageDecoder should reject unsupported planar TIFF images without misreading channel planes.");
@@ -215,22 +215,22 @@ internal static partial class SmokeTests {
         try {
             System.IO.File.WriteAllBytes(imageFilePath, sourcePng);
             Assert(RasterImageDecoder.TryRead(imageFilePath, out var tryReadPng) && tryReadPng.Height == 12, "RasterImageDecoder should expose a non-throwing file read helper.");
-            var imageLayerCanvas = VisualCanvas.Create(48, 32)
+            var imageLayerCanvas = new VisualCanvas(48, 32)
                 .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                .AddImageFile(0, 0, 48, 32, imageFilePath, VisualCanvasImageFit.Cover)
-                .AddImageBytes(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 4, 4), 12, 8, sourcePng, VisualCanvasImageFit.Contain)
-                .AddImageBytes(VisualCanvasPlacement.At(VisualCanvasAnchor.TopRight, 4, 4), 12, 8, sampleJpeg, VisualCanvasImageFit.Contain)
-                .AddText(4, 4, 40, "overlay", 9, ChartColor.White);
+                .ImageFile(0, 0, 48, 32, imageFilePath, VisualCanvasImageFit.Cover)
+                .ImageBytes(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 4, 4), 12, 8, sourcePng, VisualCanvasImageFit.Contain)
+                .ImageBytes(VisualCanvasPlacement.At(VisualCanvasAnchor.TopRight, 4, 4), 12, 8, sampleJpeg, VisualCanvasImageFit.Contain)
+                .Text(4, 4, 40, "overlay", 9, ChartColor.White);
             var imageLayerSvg = imageLayerCanvas.ToSvg("visual-canvas-raster-input");
             Assert(imageLayerSvg.Contains("data:image/png;base64", StringComparison.Ordinal), "VisualCanvas image file layers should embed decoded source bytes for SVG output.");
             Assert(imageLayerSvg.Contains("data:image/jpeg;base64", StringComparison.Ordinal), "VisualCanvas image byte layers should preserve JPEG source bytes for SVG output.");
             Assert(imageLayerCanvas.ToPng().Length > 64, "VisualCanvas image file layers should render to PNG output.");
             Assert(decodedPng.ToVisualCanvas().ToPng().Length > 64, "Decoded RGBA images should be reusable as visual canvases.");
-            var nonWebRasterSvg = VisualCanvas.Create(60, 20)
+            var nonWebRasterSvg = new VisualCanvas(60, 20)
                 .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                .AddImageBytes(0, 0, 20, 20, sourceImage.ToBmp())
-                .AddImageBytes(20, 0, 20, 20, sourceImage.ToPpm())
-                .AddImageBytes(40, 0, 20, 20, sourceImage.ToTiff())
+                .ImageBytes(0, 0, 20, 20, sourceImage.Render(OutputFormat.Bmp).ToBytes())
+                .ImageBytes(20, 0, 20, 20, sourceImage.Render(OutputFormat.Ppm).ToBytes())
+                .ImageBytes(40, 0, 20, 20, sourceImage.Render(OutputFormat.Tiff).ToBytes())
                 .ToSvg("visual-canvas-non-web-raster-input");
             Assert(nonWebRasterSvg.Contains("data:image/png;base64", StringComparison.Ordinal), "VisualCanvas should re-encode non-web raster image inputs as PNG for SVG output.");
             Assert(!nonWebRasterSvg.Contains("data:image/bmp", StringComparison.Ordinal) && !nonWebRasterSvg.Contains("image/tiff", StringComparison.Ordinal) && !nonWebRasterSvg.Contains("image/x-portable-pixmap", StringComparison.Ordinal), "VisualCanvas SVG output should not embed non-web raster MIME types.");
@@ -238,11 +238,11 @@ internal static partial class SmokeTests {
             if (System.IO.File.Exists(imageFilePath)) System.IO.File.Delete(imageFilePath);
         }
 
-        var anchoredCanvas = VisualCanvas.Create(400, 300)
-            .AddInfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.TopLeft, 20, 20), 120, 60, "PC", "HOST", "WK01")
-            .AddInfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 20, 20), 120, 60, "IP", "IP", "10.0.0.42")
-            .AddChart(VisualCanvasPlacement.At(VisualCanvasAnchor.TopRight, 20, 90), 140, 72, cpuChart, VisualCanvasImageFit.Contain)
-            .AddTopology(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomLeft, 20, 20), 140, 72, topology, fit: VisualCanvasImageFit.Cover);
+        var anchoredCanvas = new VisualCanvas(400, 300)
+            .InfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.TopLeft, 20, 20), 120, 60, "PC", "HOST", "WK01")
+            .InfoTile(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 20, 20), 120, 60, "IP", "IP", "10.0.0.42")
+            .Chart(VisualCanvasPlacement.At(VisualCanvasAnchor.TopRight, 20, 90), 140, 72, cpuChart, VisualCanvasImageFit.Contain)
+            .Topology(VisualCanvasPlacement.At(VisualCanvasAnchor.BottomLeft, 20, 20), 140, 72, topology, fit: VisualCanvasImageFit.Cover);
         var topLeftTile = anchoredCanvas.Layers[0];
         var bottomRightTile = anchoredCanvas.Layers[1];
         var topRightChart = anchoredCanvas.Layers[2];
@@ -255,10 +255,10 @@ internal static partial class SmokeTests {
         Assert(IsClose(relativeBounds.X, 80) && IsClose(relativeBounds.Y, 37), "VisualCanvas placements should resolve relative to another layer's bounds.");
         AssertThrows<ArgumentOutOfRangeException>(() => VisualCanvasPlacement.At((VisualCanvasAnchor)999, 0, 0), "VisualCanvas placement should reject unknown anchors.");
 
-        var keyValueCanvas = VisualCanvas.Create(420, 260)
+        var keyValueCanvas = new VisualCanvas(420, 260)
             .Title("Key/value block")
             .BackgroundTop(ChartColor.FromHex("#07111F")).BackgroundBottom(ChartColor.FromHex("#102A43"))
-            .AddKeyValueBlock(
+            .KeyValueBlock(
                 VisualCanvasPlacement.At(VisualCanvasAnchor.BottomRight, 24, 24),
                 300,
                 new[] {
@@ -282,22 +282,22 @@ internal static partial class SmokeTests {
         Assert(keyValueSvg.Contains("DEV-WKS-01", StringComparison.Ordinal) && keyValueSvg.Contains("cross-platform", StringComparison.Ordinal), "VisualCanvas key/value blocks should preserve wrapped value text.");
         Assert(keyValueCanvas.ToPng().Length > 64, "VisualCanvas key/value blocks should render PNG output.");
 
-        var overlay = VisualCanvas.CreateDesktopWallpaper()
+        var overlay = new VisualCanvas(1920, 1080)
             .Title("Transparent overlay")
             .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(80, 120, 360, 92, "PC", "HOSTNAME", "DEV-WKS-01", surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer);
+            .InfoTile(80, 120, 360, 92, "PC", "HOSTNAME", "DEV-WKS-01", surfaceStyle: VisualCanvasInfoTileSurfaceStyle.Outline, icon: VisualCanvasIcons.Computer);
         var overlaySvg = overlay.ToSvg("visual-canvas-overlay");
         Assert(!overlaySvg.Contains("data-cfx-role=\"visual-canvas-background\"", StringComparison.Ordinal), "Transparent VisualCanvas overlays should not render a full background rect.");
         Assert(overlay.ToPng().Length > 64, "Transparent VisualCanvas overlays should render PNG output.");
 
-        AssertThrows<ArgumentOutOfRangeException>(() => VisualCanvas.Create(0, 630), "VisualCanvas should reject invalid widths.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvas(0, 630), "VisualCanvas should reject invalid widths.");
         AssertThrows<ArgumentOutOfRangeException>(() => canvas.RasterScale = 5, "VisualCanvas should reject unsupported PNG output scales.");
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvasInfoTileLayer(0, 0, 100, 80, "I", "L", "V").Progress = 1.2, "VisualCanvas info tile progress should stay normalized.");
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvasInfoTileLayer(0, 0, 100, 80, "I", "L", "V").MiniChart(VisualCanvasInfoTileMiniChartKind.Sparkline, new[] { double.NaN }), "VisualCanvas info tile mini charts should reject invalid values.");
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvasInfoTileLayer(0, 0, 100, 80, "I", "L", "V").TextFitPolicy((VisualCanvasTextFitPolicy)999), "VisualCanvas info tile text fit policy should reject unknown values.");
         AssertThrows<ArgumentException>(() => new VisualCanvasKeyValueBlockLayer(0, 0, 100, 1, Array.Empty<VisualCanvasKeyValueItem>()), "VisualCanvas key/value blocks should require rows.");
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvasKeyValueBlockLayer(0, 0, 100, 1, new[] { VisualCanvasKeyValueItem.Pair("A", "B") }) { LabelFontSize = 0 }, "VisualCanvas key/value blocks should reject invalid font sizes.");
-        AssertThrows<ArgumentOutOfRangeException>(() => VisualCanvas.Create(24, 24).AddImage(0, 0, 12, 12, rgba: new byte[] { 0, 0, 0, 255 }, sourceWidth: 1, sourceHeight: 1, fit: (VisualCanvasImageFit)999), "VisualCanvas image fit should reject unknown values.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new VisualCanvas(24, 24).Image(0, 0, 12, 12, rgba: new byte[] { 0, 0, 0, 255 }, sourceWidth: 1, sourceHeight: 1, fit: (VisualCanvasImageFit)999), "VisualCanvas image fit should reject unknown values.");
         var htmlPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "chartforgex-visual-canvas-" + Guid.NewGuid().ToString("N") + ".html");
         var ppmPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "chartforgex-visual-canvas-" + Guid.NewGuid().ToString("N") + ".ppm");
         try {

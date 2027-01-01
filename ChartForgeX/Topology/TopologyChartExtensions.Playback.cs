@@ -70,7 +70,7 @@ public static partial class TopologyChartExtensions {
     public static SequenceArtifact ToSequenceArtifact(this TopologyChart chart, string scenarioId) {
         var resolved = TopologyScenarioResolver.Resolve(chart, scenarioId);
         var baseId = string.IsNullOrWhiteSpace(chart.Id) ? "topology" : chart.Id!;
-        var sequence = SequenceArtifact.Create(baseId + "-" + resolved.Id + "-sequence").Title(resolved.Label);
+        var sequence = new SequenceArtifact(baseId + "-" + resolved.Id + "-sequence").Title(resolved.Label);
         if (!string.IsNullOrWhiteSpace(resolved.Scenario.Description)) sequence.Subtitle(resolved.Scenario.Description!);
         sequence.Theme = chart.Theme;
         sequence.ThemeMode = chart.ThemeMode;
@@ -93,7 +93,7 @@ public static partial class TopologyChartExtensions {
             var node = nodes[nodeId];
             var label = string.IsNullOrWhiteSpace(node.Label) ? node.Id : node.Label;
             var status = StatusColor(paint, node.Status);
-            sequence.AddParticipant(node.Id, label, SequenceArtifactParticipantKind.Participant);
+            sequence.Participant(node.Id, label, SequenceArtifactParticipantKind.Participant);
             var participant = sequence.Participants[sequence.Participants.Count - 1];
             participant.Card = new SequenceParticipantCard {
                 Subtitle = node.Subtitle,
@@ -111,7 +111,7 @@ public static partial class TopologyChartExtensions {
         foreach (var step in resolved.Steps) {
             var stepText = step.Index.ToString(CultureInfo.InvariantCulture);
             if (step.TargetNodeId == null) {
-                sequence.AddNote(SequenceArtifactNotePlacement.Over, new[] { step.SourceNodeId }, step.Label);
+                sequence.Note(SequenceArtifactNotePlacement.Over, new[] { step.SourceNodeId }, step.Label);
                 continue;
             }
 
@@ -120,7 +120,7 @@ public static partial class TopologyChartExtensions {
                 TopologyScenarioInteraction.Message => (SequenceArtifactMessageLineStyle.Solid, SequenceArtifactMessageKind.Async),
                 _ => (SequenceArtifactMessageLineStyle.Solid, SequenceArtifactMessageKind.Call)
             };
-            sequence.AddMessage(step.SourceNodeId, step.TargetNodeId, step.IsFailure ? "✕ " + step.Label : step.Label, lineStyle, kind);
+            sequence.Message(step.SourceNodeId, step.TargetNodeId, step.IsFailure ? "✕ " + step.Label : step.Label, lineStyle, kind);
             var message = sequence.Messages[sequence.Messages.Count - 1];
             message.Metadata[ScenarioStepMetadataKey] = stepText;
             if (step.IsFailure) message.Color = SequenceColor(paint.Critical, paint.Unknown);
@@ -150,7 +150,7 @@ public static partial class TopologyChartExtensions {
             var group = groupId == null ? null : chart.Groups.FirstOrDefault(candidate => string.Equals(candidate.Id, groupId, StringComparison.Ordinal));
             if (group != null) {
                 var tint = group.Color is ChartColor color ? color : SequenceColor(paint.Border, paint.Unknown);
-                sequence.AddParticipantGroup(group.Id, group.Label, index, last, ChartColorMath.WithOpacity(tint, group.DashPattern.Count > 0 ? .08 : .14));
+                sequence.ParticipantGroup(group.Id, group.Label, index, last, ChartColorMath.WithOpacity(tint, group.DashPattern.Count > 0 ? .08 : .14));
             }
 
             index = last + 1;

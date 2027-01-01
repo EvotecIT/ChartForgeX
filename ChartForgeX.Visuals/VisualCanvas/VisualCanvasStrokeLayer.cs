@@ -120,13 +120,13 @@ public sealed class VisualCanvasStrokeLayer : VisualCanvasLayer {
 public sealed partial class VisualCanvas {
     /// <summary>Adds a decorative stroke that tapers from one width and colour to another.</summary>
     /// <returns>This canvas.</returns>
-    public VisualCanvas AddTaperedStroke(IEnumerable<ChartPoint> points, double startWidth, double endWidth, ChartColor startColor, ChartColor endColor, bool smooth = false) =>
-        AddLayer(new VisualCanvasStrokeLayer(points, startWidth, endWidth, startColor, endColor) { Smooth = smooth });
+    public VisualCanvas TaperedStroke(IEnumerable<ChartPoint> points, double startWidth, double endWidth, ChartColor startColor, ChartColor endColor, bool smooth = false) =>
+        Layer(new VisualCanvasStrokeLayer(points, startWidth, endWidth, startColor, endColor) { Smooth = smooth });
 
     /// <summary>Adds a light streak: a straight stroke that is widest and brightest halfway and fades at both ends.</summary>
     /// <returns>This canvas.</returns>
-    public VisualCanvas AddLightStreak(double x1, double y1, double x2, double y2, double width, ChartColor color) =>
-        AddLayer(new VisualCanvasStrokeLayer(new[] { new ChartPoint(x1, y1), new ChartPoint(x2, y2) }, 0, 0, color.WithAlpha(0), color.WithAlpha(0)) {
+    public VisualCanvas LightStreak(double x1, double y1, double x2, double y2, double width, ChartColor color) =>
+        Layer(new VisualCanvasStrokeLayer(new[] { new ChartPoint(x1, y1), new ChartPoint(x2, y2) }, 0, 0, color.WithAlpha(0), color.WithAlpha(0)) {
             MiddleWidth = width, MiddleColor = color
         });
 }

@@ -14,7 +14,7 @@ public sealed class MixedRadialPartialSweepBrowserTests {
         if (!Enabled) return;
         var chart = MixedRadialPartialSweepTests.Create(270, 800, dark).Title("Regional counts and references").ShowHeader(true).Legend().Axes().ShowGrid();
         chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Parallel;
-        var html = chart.ToInteractiveHtmlPage(options => { options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.NarrowWidth = 360; });
+        var html = chart.ToInteractiveHtml(options => { options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.NarrowWidth = 360; });
         await using var session = await OpenAsync(html, narrow ? 390 : 1100, 760); var page = session.Page;
         await page.WaitForFunctionAsync("drawing=>document.querySelector('.cfx-interactive-chart').dataset.cfxAdaptiveDrawing===drawing", narrow ? "narrow" : "wide");
         const string selector = "[data-cfx-role=radar-point-source][data-cfx-source-id='series-1-point-2']";

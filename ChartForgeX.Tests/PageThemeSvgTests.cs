@@ -14,8 +14,8 @@ public sealed class PageThemeSvgTests {
     [Fact]
     public void SeriesAndPointColorsKeepDistinctVariablesAheadOfExportMaps() {
         var fallback = ChartColor.FromHex("#2468AC");
-        var chart = Chart.Create().Size(360, 240)
-            .AddBar("Status", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }, fallback.WithCssVariable("--accent"));
+        var chart = new Chart().Size(360, 240)
+            .Bar("Status", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }, fallback.WithCssVariable("--accent"));
         chart.Series[0].PointColor(1, fallback.WithCssVariable("--critical"));
         var svg = XDocument.Parse(chart.Prepare(new VisualRenderContext()).ToSvg(new VisualSvgOptions(
             colorVariables: new SvgColorVariables().Add("--mapped", fallback, SvgColorRole.Series))));

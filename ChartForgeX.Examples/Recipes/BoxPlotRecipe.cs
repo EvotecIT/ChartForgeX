@@ -5,7 +5,7 @@ public static class BoxPlotRecipe {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options" or "horizontal" or "compact-horizontal"
             or "statistic-labels" or "compact-statistic-labels" or "horizontal-statistic-labels" or "compact-horizontal-statistic-labels"))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant.Contains("statistic-labels")) chart = StatisticLabels(variant, mode);
         else if (variant is "options" or "compact-options" or "horizontal" or "compact-horizontal") {
             var horizontal = variant is "horizontal" or "compact-horizontal";
@@ -17,7 +17,7 @@ public static class BoxPlotRecipe {
                 new ChartBoxPlot(1, 12, 22, 30, 38, 48), new ChartBoxPlot(2, 8, 12, 22, 30, 42),
                 new ChartBoxPlot(3, 15, 24, 32, 40, 50), new ChartBoxPlot(4, 22, 35, 40, 48, 58)
             }).PointFillPattern(2, ChartFillPattern.DiagonalForward);
-            chart.XLabels("Standard", "Express", "Premium", "Bulk").AddSeries(expected).AddSeries(observed)
+            chart.XLabels("Standard", "Express", "Premium", "Bulk").Series(expected).Series(observed)
                 .BoxPlot(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
                 .DataLabels();
             if (horizontal) chart.XAxis(x => x.Title("Delivery time (minutes)")).YAxis(y => y.Title("Service"));
@@ -28,15 +28,15 @@ public static class BoxPlotRecipe {
             var distributions = Enumerable.Range(1, count)
                 .Select(index => new ChartBoxPlot(index, 10 + index, 20 + index, 30 + index, 38 + index, 50 + index));
             var delivery = ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery-time"), "Delivery time", distributions);
-            chart.XLabels("Standard", "Express", "Premium", "Bulk", "Return").AddSeries(delivery);
+            chart.XLabels("Standard", "Express", "Premium", "Bulk", "Return").Series(delivery);
         }
         return chart;
     }
 
     private static Chart StatisticLabels(string variant, ThemeMode mode) {
         var horizontal = variant.Contains("horizontal");
-        var chart = Chart.Create().Title("Five-number delivery summaries").XLabels("Standard", "Express")
-            .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), "Delivery time", new[] {
+        var chart = new Chart().Title("Five-number delivery summaries").XLabels("Standard", "Express")
+            .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("delivery"), "Delivery time", new[] {
                 new ChartBoxPlot(1, 10, 20, 30, 40, 50), new ChartBoxPlot(2, 5, 15, 25, 35, 45)
             }).PointLabel(0, "Standard delivery summary"))
             .BoxPlot(options => {

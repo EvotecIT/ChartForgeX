@@ -148,7 +148,7 @@ var sequence = chart.ToSequenceArtifact("create");       // the matching sequenc
 var frame = chart.PrepareScenarioStep("create", 1);      // step 2 highlighted, same layout as chart.Prepare()
 File.WriteAllBytes("step-2.png", frame.ToPng());
 
-var page = chart.ToInteractiveHtmlPage(new TopologyRenderOptions { ActiveScenarioId = "create" }
+var page = chart.ToInteractiveHtml(new TopologyRenderOptions { ActiveScenarioId = "create" }
     .Html(html => html.ScenarioPanel())
     .Html(html => html.ScenarioSequence()));
 
@@ -162,9 +162,9 @@ Console.WriteLine(scenario.ToText(1));
 
 Sequence interchange preserves participant cards, their subtitle and icon/status colours, and message-caption pill paint when exported to JSON and restored with `ToSequenceArtifact()`.
 
-On the `ToInteractiveHtmlPage` page with `HtmlScenarioSequence()`, the topology and the sequence diagrams share one type scale. Each fits the column while that costs at most an eighth of its size; past that it keeps its text size and scrolls inside its own frame, so a phone shows readable text instead of a thumbnail. Pages with zoom, export or fullscreen controls, or the selection panel, keep the fitted view.
+On the `ToInteractiveHtml` page with `HtmlScenarioSequence()`, the topology and the sequence diagrams share one type scale. Each fits the column while that costs at most an eighth of its size; past that it keeps its text size and scrolls inside its own frame, so a phone shows readable text instead of a thumbnail. Pages with zoom, export or fullscreen controls, or the selection panel, keep the fitted view.
 
-Scenarios built in code use the same model: `AddMessageStep(edgeId, TopologyScenarioInteraction.Response, "201", reverse: true)`
+Scenarios built in code use the same model: `MessageStep(edgeId, TopologyScenarioInteraction.Response, "201", reverse: true)`
 and `Payload(json).PayloadFormat(TopologyScenarioPayloadFormat.Json)` on a step.
 
 While a step plays on the interactive page, its edge's arrow points the way the step travels: a response, or any step

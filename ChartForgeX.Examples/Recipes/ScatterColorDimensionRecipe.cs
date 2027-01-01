@@ -20,10 +20,10 @@ public static class ScatterColorDimensionRecipe {
             options.LegendStyle = gradient ? ChartColorLegendStyle.Gradient : swatches ? ChartColorLegendStyle.Swatches : ChartColorLegendStyle.Auto;
         });
         return NumericAxes().Labels(labels => labels.NoData = "Not sampled")
-            .ValueFormat(ChartValueFormat.Number("0.0 'min'", CultureInfo.InvariantCulture)).AddSeries(recorded);
+            .ValueFormat(ChartValueFormat.Number("0.0 'min'", CultureInfo.InvariantCulture)).Series(recorded);
     }
 
-    private static Chart NumericAxes() => Chart.Create().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
+    private static Chart NumericAxes() => new Chart().XAxis(x => x.Title("Batch size (items)")).YAxis(y => y.Title("Processing time (minutes)"))
         .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 60)).DataLabels(false);
 
     private static ChartColorScale TemperatureScale() => ChartColorScale.Diverging(new[] {

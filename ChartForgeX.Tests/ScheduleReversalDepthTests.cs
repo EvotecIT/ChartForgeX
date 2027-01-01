@@ -62,7 +62,7 @@ public sealed class ScheduleReversalDepthTests {
     public void ReversedProgressAndDependencyArrowStayAttachedToActualStartFinishAndSuccessor(bool milestone) {
         var chart = Fixture(ChartSeriesKind.Gantt, 900, false); chart.Options.XAxis.Reversed = true;
         if (milestone) chart.Series[1].ReplaceGanttItems(new[] { new ChartGanttItem(8, 8, 1, true) });
-        chart.AddGanttDependency(chart.Series[0], chart.Series[1]); var prepared = Prepare(chart);
+        chart.GanttDependency(chart.Series[0], chart.Series[1]); var prepared = Prepare(chart);
         var task = prepared.Scene.Regions.Single(region => region.Id == "series-0-point-0").Bounds;
         var progress = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "gantt-progress");
         Assert.Equal(task.Right, progress.Bounds.Right, 8); Assert.Equal(task.Width / 2, progress.Bounds.Width, 8);
@@ -85,9 +85,9 @@ public sealed class ScheduleReversalDepthTests {
 
     [Fact]
     public void ExplicitWindowEdgesKeepTheSameInstantFloorAndClippingUnderReversal() {
-        var chart = Chart.Create().Size(800, 420).ShowHeader(false).Legend(false).Axes(false).DataLabels(false)
-            .XAxis(x => x.Bounds(0, 10)).AddTimelineItem("Minimum instant", 0, 0).AddTimelineItem("Maximum instant", 10, 10)
-            .AddTimelineItem("Clipped start", -2, 3).AddTimelineItem("Clipped end", 7, 12);
+        var chart = new Chart().Size(800, 420).ShowHeader(false).Legend(false).Axes(false).DataLabels(false)
+            .XAxis(x => x.Bounds(0, 10)).TimelineItem("Minimum instant", 0, 0).TimelineItem("Maximum instant", 10, 10)
+            .TimelineItem("Clipped start", -2, 3).TimelineItem("Clipped end", 7, 12);
         var normal = Prepare(chart); var before = SourceRegions(normal); chart.Options.XAxis.Reversed = true;
         var reverse = Prepare(chart); var sum = normal.Scene.DataProjection!.Plot.Left + reverse.Scene.DataProjection!.Plot.Right;
         foreach (var region in SourceRegions(reverse)) {
@@ -108,15 +108,15 @@ public sealed class ScheduleReversalDepthTests {
     }
 
     internal static Chart Fixture(ChartSeriesKind kind, int width, bool dark) {
-        var chart = Chart.Create().Size(width, 460).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
+        var chart = new Chart().Size(width, 460).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(0, 10)).StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#218A63")));
-        if (kind == ChartSeriesKind.Timeline) chart.AddTimelineItem("First", 1, 4).AddTimelineItem("Second", 6, 9);
-        else if (kind == ChartSeriesKind.Gantt) chart.AddGanttTask("First", 1, 4, .5).AddGanttTask("Second", 6, 9);
-        else if (kind == ChartSeriesKind.StateTimeline) chart.AddStateTimelineLane("First", new[] { new ChartStateTimelineSegment(1, 4, "up") })
-            .AddStateTimelineLane("Second", new[] { new ChartStateTimelineSegment(6, 9, "up") });
-        else chart.AddGanttLane("First", new[] { new ChartGanttLaneItem(1, 4, "up"), new ChartGanttLaneItem(2, 5, "up") })
-            .AddGanttLane("Second", new[] { new ChartGanttLaneItem(6, null, "up") }).Gantt(g => g.Today(9));
+        if (kind == ChartSeriesKind.Timeline) chart.TimelineItem("First", 1, 4).TimelineItem("Second", 6, 9);
+        else if (kind == ChartSeriesKind.Gantt) chart.GanttTask("First", 1, 4, .5).GanttTask("Second", 6, 9);
+        else if (kind == ChartSeriesKind.StateTimeline) chart.StateTimelineLane("First", new[] { new ChartStateTimelineSegment(1, 4, "up") })
+            .StateTimelineLane("Second", new[] { new ChartStateTimelineSegment(6, 9, "up") });
+        else chart.GanttLane("First", new[] { new ChartGanttLaneItem(1, 4, "up"), new ChartGanttLaneItem(2, 5, "up") })
+            .GanttLane("Second", new[] { new ChartGanttLaneItem(6, null, "up") }).Gantt(g => g.Today(9));
         for (var index = 0; index < chart.Series.Count; index++) chart.Series[index].ObservationId(0, new ChartObservationId("source-" + index));
         return chart;
     }

@@ -15,7 +15,7 @@ public sealed partial class SvgColorVariables {
     /// <returns>The same instance. Adding the same token again replaces its previous binding.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The theme token is not defined.</exception>
     /// <exception cref="ArgumentException">The CSS custom property name is invalid.</exception>
-    public SvgColorVariables AddThemeToken(VisualThemeColorToken token, string cssVariableName) {
+    public SvgColorVariables ThemeToken(VisualThemeColorToken token, string cssVariableName) {
         if (!Enum.IsDefined(typeof(VisualThemeColorToken), token)) throw new ArgumentOutOfRangeException(nameof(token), token, "Unknown theme color token.");
         if (cssVariableName == null || !VariableName.IsMatch(cssVariableName))
             throw new ArgumentException("A CSS custom property name starts with '--' and holds letters, digits, '-', or '_'.", nameof(cssVariableName));

@@ -126,8 +126,13 @@ public sealed class TextStyle {
         return copy;
     }
 
-    /// <summary>Creates a text style using the supplied size and color.</summary>
-    public static TextStyle Create(double fontSize, ChartColor color) => new() { FontSize = fontSize, Color = color };
+    /// <summary>Creates an empty instance to fill in.</summary>
+    public TextStyle() { }
+
+    /// <summary>Creates a text style with a size and color.</summary>
+    /// <param name="fontSize">The font size in pixels.</param>
+    /// <param name="color">The text color.</param>
+    public TextStyle(double fontSize, ChartColor color) { FontSize = fontSize; Color = color; }
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 

@@ -29,7 +29,8 @@ public sealed class V2ApiConventionTests {
                 var factory = type == typeof(VisualTheme) && method.IsStatic && method.ReturnType == type && !method.IsSpecialName;
                 var resolve = type == typeof(VisualTheme) 
                     && (method.Name == "Resolve" && method.ReturnType == typeof(VisualThemeColors) || method.Name == "ResolveEffects" && method.ReturnType == typeof(VisualThemeEffects));
-                var export = (type == typeof(PreparedVisual) || type == typeof(VisualTheme) || type == typeof(VisualTypography)) && method.Name.StartsWith("To", StringComparison.Ordinal);
+                var export = (type == typeof(PreparedVisual) || type == typeof(VisualTheme) || type == typeof(VisualTypography)) && method.Name.StartsWith("To", StringComparison.Ordinal)
+                    || type == typeof(PreparedVisual) && method.Name == nameof(PreparedVisual.Render) && method.ReturnType == typeof(RenderedOutput);
                 var capture = type == typeof(PreparedVisual) && method.Name == nameof(PreparedVisual.CaptureLayer)
                     && method.ReturnType == typeof(CapturedVisualLayer);
                 var copy = (type == typeof(VisualTheme) || type == typeof(VisualTypography) || type == typeof(PreparedVisual)) && !method.IsStatic && method.ReturnType == type
@@ -48,7 +49,7 @@ public sealed class V2ApiConventionTests {
     [Fact]
     public void ModelBuilderSelection_WithSetsOptions_AddAddsData_ConfigureInstallsDetachedOptions() {
         // This selection is the mutable model bridge used by Phase 1, not a blanket legacy API audit.
-        var chart = Chart.Create();
+        var chart = new Chart();
         Assert.Same(chart, chart.Title("Capacity").Subtitle("Observed"));
         Assert.Empty(chart.Series);
         Assert.Equal("Capacity", chart.Title);
@@ -58,7 +59,7 @@ public sealed class V2ApiConventionTests {
         Assert.Equal(1d, chart.Options.XAxis.Min);
         var configuredAxis = chart.Options.XAxis;
         Assert.Empty(chart.Series);
-        Assert.Same(chart, chart.AddLine("Used", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
+        Assert.Same(chart, chart.Line("Used", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
         Assert.Single(chart.Series);
         Assert.Equal(2, chart.Series[0].Points.Count);
         Assert.Equal("Capacity", chart.Title);
@@ -69,7 +70,7 @@ public sealed class V2ApiConventionTests {
 
     [Fact]
     public void FamilyConfigurationCallbacksApplyOptionsAndReturnTheirBuilderWithoutChangingData() {
-        var chart = Chart.Create().AddRadar("Signal", new[] { new ChartPoint(1, 50), new ChartPoint(2, 70) });
+        var chart = new Chart().Radar("Signal", new[] { new ChartPoint(1, 50), new ChartPoint(2, 70) });
         Assert.Same(chart, chart.Funnel(options => {
             options.Orientation = ChartOrientation.Horizontal;
         }));
@@ -138,8 +139,8 @@ public sealed class V2ApiConventionTests {
     public void LineAreaFormKeepsSharedNumericValuesAndRadarAndMetricDefaults() {
         Assert.Equal(0, (int)ChartLineAreaForm.Area);
         Assert.Equal(1, (int)ChartLineAreaForm.Line);
-        var series = Chart.Create().AddRadar("Signal", new[] { new ChartPoint(1, 50), new ChartPoint(2, 70) }).Series[0];
-        var card = MetricCard.Create();
+        var series = new Chart().Radar("Signal", new[] { new ChartPoint(1, 50), new ChartPoint(2, 70) }).Series[0];
+        var card = new MetricCard();
         Assert.Equal(ChartLineAreaForm.Area, series.Radar.Form);
         Assert.Equal(ChartLineAreaForm.Area, card.MiniSparklineStyle);
         series.Radar.Form = ChartLineAreaForm.Line;
@@ -167,7 +168,7 @@ public sealed class V2ApiConventionTests {
         Assert.Equal(statusFill, colors.Status.Critical.Fill);
         Assert.Throws<NotSupportedException>(() => ((IList<ChartColor>)colors.Palette)[0] = ChartColor.Black);
 
-        var chart = Chart.Create().AddDonut("Capacity", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) });
+        var chart = new Chart().Donut("Capacity", new[] { new ChartPoint(1, 60), new ChartPoint(2, 40) });
         chart.Accessibility.Name = "Storage capacity";
         var prepared = chart.Prepare(context);
         var svg = prepared.ToSvg();
@@ -200,7 +201,7 @@ public sealed class V2ApiConventionTests {
             });
         }
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(360, 240)), frame: new VisualFrame(showLegend: false));
-        var prepared = Chart.Create().AddPie("Count", new[] { new ChartPoint(1, 3) }).Prepare(context);
+        var prepared = new Chart().Pie("Count", new[] { new ChartPoint(1, 3) }).Prepare(context);
         var svg = XDocument.Parse(prepared.ToSvg());
         Assert.Equal("360", (string?)svg.Root!.Attribute("width"));
         Assert.Equal("240", (string?)svg.Root.Attribute("height"));

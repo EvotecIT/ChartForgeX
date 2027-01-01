@@ -22,15 +22,15 @@ public sealed class ArtifactHostHandoffTests {
     [InlineData("alternate", "delivery", "delivery")]
     public void InteractiveMotionRetainsRouteSelectionPreferenceAndNormalFallback(string preference, string? explicitScenario, string selected) {
         var chart = TopologyFixture()
-            .AddNode("other", "Other", 260, 160, width: 100, height: 60)
-            .AddEdge("alternate-route", "source", "other", routing: TopologyEdgeRouting.Straight)
-            .AddScenario("alternate", "Alternate", scenario => scenario.AddEdgeStep("alternate-route"))
-            .AddScenario("node-only", "Node only", scenario => scenario.AddNodeStep("source"));
+            .Node("other", "Other", 260, 160, n => n.Width(100).Height(60))
+            .Edge("alternate-route", "source", "other", n => n.Routing(TopologyEdgeRouting.Straight))
+            .Scenario("alternate", "Alternate", scenario => scenario.EdgeStep("alternate-route"))
+            .Scenario("node-only", "Node only", scenario => scenario.NodeStep("source"));
         var motion = new TopologyMotionOptions { ScenarioId = explicitScenario };
         var options = new TopologyRenderOptions { ActiveScenarioId = preference };
         string? svg = null;
-        chart.ToInteractiveHtmlPage(options, prepared => {
-            svg = prepared.WithMotion(motion, preference).ToSvg();
+        chart.ToInteractiveHtml(options, prepared => {
+            svg = prepared.Motion(motion, preference).ToSvg();
             return svg;
         });
         Assert.Contains("data-cfx-motion-source=\"" + selected + "\"", svg);
@@ -44,7 +44,7 @@ public sealed class ArtifactHostHandoffTests {
         var image = VisualWatermark.FromImage(PngWriter.WriteRgba(new RgbaImage(1, 1, new byte[] { 30, 80, 140, 255 })), "image/png");
         image.Repeat = true;
         var chart = ChartFixture();
-        var artifact = chart.ToVisualArtifact().AddWatermarks(image, image).AddWatermarks(image);
+        var artifact = chart.ToVisualArtifact().Watermarks(image, image).Watermarks(image);
         var first = XDocument.Parse(artifact.ToSvg(null, "image-first"));
         var second = XDocument.Parse(artifact.ToSvg(null, "image-second"));
         AssertLocalReferences(first);
@@ -81,13 +81,13 @@ public sealed class ArtifactHostHandoffTests {
     [Fact]
     public void InteractiveMotionPreservesLabelsAndGroupsNeededByInitiallyDisabledControls() {
         var chart = TopologyFixture().LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddGroup("cluster", "Cluster", 0, 0, 400, 240);
+            .Group("cluster", "Cluster", 0, 0, 400, 240);
         chart.Edges[0].Label = "Traffic label";
         var options = new TopologyRenderOptions { IncludeEdgeLabels = false, IncludeGroups = false, Html = { ForceGraphControls = true }, ActiveScenarioId = "delivery" };
         var motion = new TopologyMotionOptions { ScenarioId = "delivery" };
         string? svg = null;
-        var html = chart.ToInteractiveHtmlPage(options, prepared => {
-            svg = prepared.WithMotion(motion, options.ActiveScenarioId).ToSvg();
+        var html = chart.ToInteractiveHtml(options, prepared => {
+            svg = prepared.Motion(motion, options.ActiveScenarioId).ToSvg();
             return svg;
         });
         var document = XDocument.Parse(svg!);
@@ -115,7 +115,7 @@ public sealed class ArtifactHostHandoffTests {
         copy.Regions[0].Label = "Copy region";
         copy.Regions[0].Metadata["detail"] = "copy region";
         copy.Legend[0].Label = "Copy legend";
-        copy.AddWatermarks(VisualWatermark.FromText("COPY"));
+        copy.Watermarks(VisualWatermark.FromText("COPY"));
         Assert.Equal("source", source.Metadata["owner"]);
         Assert.Equal("source region", source.Regions[0].Metadata["detail"]);
         Assert.NotEqual("Copy region", source.Regions[0].Label);
@@ -136,9 +136,9 @@ public sealed class ArtifactHostHandoffTests {
         var topology = TopologyFixture();
         var artifact = prepared ? topology.Prepare().Visual.ToArtifact() : topology.ToVisualArtifact();
         var before = artifact.ToInterchangeEnvelope();
-        artifact.AddWatermarks(VisualWatermark.FromText("FIRST"), VisualWatermark.FromText("SECOND"));
+        artifact.Watermarks(VisualWatermark.FromText("FIRST"), VisualWatermark.FromText("SECOND"));
         artifact.Metadata["presentation.watermarks"] = "99";
-        artifact.AddWatermarks(VisualWatermark.FromText("THIRD"));
+        artifact.Watermarks(VisualWatermark.FromText("THIRD"));
         Assert.Equal("3", artifact.Metadata["presentation.watermarks"]);
         var portable = VisualArtifactInterchangeEnvelope.FromUtf8Json(artifact.ToInterchangeUtf8Json());
         Assert.Equal("3", portable.Extensions["presentation.watermarks"]);
@@ -151,7 +151,7 @@ public sealed class ArtifactHostHandoffTests {
         Assert.True(rendered.IndexOf("FIRST", StringComparison.Ordinal) < rendered.IndexOf("SECOND", StringComparison.Ordinal));
         Assert.True(rendered.IndexOf("SECOND", StringComparison.Ordinal) < rendered.IndexOf("THIRD", StringComparison.Ordinal));
         var source = artifact.RenderSource;
-        Assert.Throws<ArgumentException>(() => artifact.AddWatermarks(VisualWatermark.FromText("VALID"), null!));
+        Assert.Throws<ArgumentException>(() => artifact.Watermarks(VisualWatermark.FromText("VALID"), null!));
         Assert.Same(source, artifact.RenderSource);
         Assert.Equal(rendered, artifact.ToSvg());
     }
@@ -180,7 +180,7 @@ public sealed class ArtifactHostHandoffTests {
     public void ScopedArtifactEmbedsKeepEveryReferenceLocal(bool prepared) {
         var chart = ChartFixture();
         var artifact = prepared ? chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToArtifact() : chart.ToVisualArtifact();
-        artifact.AddWatermarks(VisualWatermark.FromText("INTERNAL"));
+        artifact.Watermarks(VisualWatermark.FromText("INTERNAL"));
         var first = XDocument.Parse(artifact.ToSvg(null, "first"));
         var second = XDocument.Parse(artifact.ToSvg(null, "second"));
         AssertLocalReferences(first);
@@ -193,7 +193,7 @@ public sealed class ArtifactHostHandoffTests {
     public void OptionalSvgDecorationAndInteractiveHostPreserveDetachedMotion() {
         var chart = TopologyFixture();
         var options = new TopologyRenderOptions { FitContentToViewport = true, Html = { ViewportControls = true } };
-        var motion = chart.WithMotion(new TopologyMotionOptions { ScenarioId = "delivery" }, options);
+        var motion = chart.Motion(new TopologyMotionOptions { ScenarioId = "delivery" }, options);
         var svg = motion.ToSvg();
         var decorated = VisualWatermarkDecoration.ApplyToSvg(svg, VisualWatermark.FromText("INTERNAL"));
         var original = XDocument.Parse(svg);
@@ -203,12 +203,12 @@ public sealed class ArtifactHostHandoffTests {
         Assert.Contains(result.Descendants(), e => e.Name.LocalName == "animateMotion");
         Assert.Contains("INTERNAL", result.Root!.Value);
         AssertLocalReferences(result);
-        var html = motion.ToHtmlPage(value => VisualWatermarkDecoration.ApplyToSvg(value, VisualWatermark.FromText("INTERNAL")));
+        var html = motion.ToHtml(value => VisualWatermarkDecoration.ApplyToSvg(value, VisualWatermark.FromText("INTERNAL")));
         Assert.Contains(decorated, html);
         Assert.DoesNotContain("<script", html);
         string? interactiveSvg = null;
-        var interactive = chart.ToInteractiveHtmlPage(options, prepared => {
-            interactiveSvg = prepared.WithMotion(new TopologyMotionOptions { ScenarioId = "delivery" }).ToSvg();
+        var interactive = chart.ToInteractiveHtml(options, prepared => {
+            interactiveSvg = prepared.Motion(new TopologyMotionOptions { ScenarioId = "delivery" }).ToSvg();
             return interactiveSvg;
         });
         Assert.Contains(interactiveSvg!, interactive);
@@ -216,20 +216,20 @@ public sealed class ArtifactHostHandoffTests {
         Assert.Contains("<script", interactive);
         Assert.False(options.Html.Interactions);
         Assert.Equal(svg, motion.ToSvg());
-        Assert.Throws<InvalidOperationException>(() => motion.ToHtmlPage(_ => " "));
-        Assert.Throws<InvalidOperationException>(() => chart.ToInteractiveHtmlPage(options, _ => " "));
+        Assert.Throws<InvalidOperationException>(() => motion.ToHtml(_ => " "));
+        Assert.Throws<InvalidOperationException>(() => chart.ToInteractiveHtml(options, _ => " "));
         Assert.Throws<InvalidOperationException>(() => VisualWatermarkDecoration.ApplyToSvg("<svg/>", VisualWatermark.FromText("BAD")));
     }
 
-    private static Chart ChartFixture() => Chart.Create().Title("CPU")
-        .AddLine("CPU", new[] { new ChartPoint(0, 20), new ChartPoint(1, 45) });
+    private static Chart ChartFixture() => new Chart().Title("CPU")
+        .Line("CPU", new[] { new ChartPoint(0, 20), new ChartPoint(1, 45) });
 
-    private static TopologyChart TopologyFixture() => TopologyChart.Create().Id("host-route")
+    private static TopologyChart TopologyFixture() => new TopologyChart().Id("host-route")
         .Viewport(new TopologyViewport(420, 260)).LayoutMode(TopologyLayoutMode.Manual)
-        .AddNode("source", "Source", 30, 80, width: 100, height: 60)
-        .AddNode("target", "Target", 260, 80, width: 100, height: 60)
-        .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight)
-        .AddScenario("delivery", "Delivery", scenario => scenario.AddEdgeStep("route"));
+        .Node("source", "Source", 30, 80, n => n.Width(100).Height(60))
+        .Node("target", "Target", 260, 80, n => n.Width(100).Height(60))
+        .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight))
+        .Scenario("delivery", "Delivery", scenario => scenario.EdgeStep("route"));
 
     private static HashSet<string> Ids(XDocument document) => new(document.Descendants().Attributes("id").Select(a => a.Value), StringComparer.Ordinal);
 

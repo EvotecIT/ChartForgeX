@@ -11,11 +11,11 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void OrthogonalRerouteDoesNotTreatItsOwnLabelAsAnObstacle() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(560, 300, 0)).Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 30, 118, width: 72, height: 44)
-            .AddNode("blocker", "Blocker", 250, 90, width: 70, height: 100)
-            .AddNode("target", "Target", 460, 118, width: 72, height: 44)
-            .AddEdge("route", "source", "target", "The route label belongs to this relationship", routing: TopologyEdgeRouting.Orthogonal);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(560, 300, 0)).Legend((TopologyLegend?)null)
+            .Node("source", "Source", 30, 118, n => n.Width(72).Height(44))
+            .Node("blocker", "Blocker", 250, 90, n => n.Width(70).Height(100))
+            .Node("target", "Target", 460, 118, n => n.Width(72).Height(44))
+            .Edge("route", "source", "target", "The route label belongs to this relationship", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         var edge = chart.Edges.Single();
         chart.RenderOptions = new TopologyRenderOptions { IncludeLegend = false };
         var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
@@ -80,17 +80,17 @@ public sealed class DenseTopologyLayoutTests {
     public void FewSites_OneRowOfCards_SizePanelsAndCanvasToTheirContent(TopologyLayoutDirection direction, int height) {
         // Two and one controllers per site in a viewport much taller than the content: the panels take the height of
         // their cards and captions, share one height per row, and the legend follows them instead of the viewport bottom.
-        var chart = TopologyChart.Create().Id("small").Title("Replication").Viewport(new TopologyViewport(1180, height, 24))
+        var chart = new TopologyChart().Id("small").Title("Replication").Viewport(new TopologyViewport(1180, height, 24))
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(direction).Legend(TopologyLegend.Default());
         var counts = new[] { 2, 1, 2 };
         for (var site = 0; site < counts.Length; site++) {
-            chart.AddAutoGroup("s" + site, "Site " + site);
-            for (var dc = 0; dc < counts[site]; dc++) chart.AddAutoNode("s" + site + "-dc" + dc, "S" + site + "-DC" + dc, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "s" + site, width: 64, height: 40);
+            chart.Group("s" + site, "Site " + site);
+            for (var dc = 0; dc < counts[site]; dc++) chart.Node("s" + site + "-dc" + dc, "S" + site + "-DC" + dc, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("s" + site).Width(64).Height(40));
         }
 
-        chart.AddEdge("e0", "s0-dc0", "s1-dc0", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("e1", "s1-dc0", "s2-dc1", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("e2", "s0-dc1", "s2-dc0", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        chart.Edge("e0", "s0-dc0", "s1-dc0", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("e1", "s1-dc0", "s2-dc1", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("e2", "s0-dc1", "s2-dc0", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeEdgeLabels = false };
         var prepared = TopologyLayoutEngine.Prepare(chart, options: options);
 
@@ -154,13 +154,13 @@ public sealed class DenseTopologyLayoutTests {
     [Fact]
     public void ObstacleAvoidingRoute_ReachesCardEnclosedOnThreeSides() {
         // B is boxed in on the left, top, and bottom, so only a route that wraps around to its right side is clear.
-        var chart = TopologyChart.Create().Id("cup").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20, 200, width: 60, height: 40)
-            .AddNode("b", "B", 640, 200, width: 60, height: 40)
-            .AddNode("left", "L", 560, 130, width: 40, height: 180)
-            .AddNode("top", "T", 560, 90, width: 190, height: 30)
-            .AddNode("bottom", "D", 560, 320, width: 190, height: 30);
-        chart.AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Id("cup").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20, 200, n => n.Width(60).Height(40))
+            .Node("b", "B", 640, 200, n => n.Width(60).Height(40))
+            .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+            .Node("top", "T", 560, 90, n => n.Width(190).Height(30))
+            .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30));
+        chart.Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var report = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false }).Analyze();
         Assert.Equal(0, ReplicationTopologyFixture.NodeCardCrossings(report));
         Assert.Equal("maze", report.Edges.Single().Corridor);
@@ -180,13 +180,13 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_FractionalCoordinates_StayStrictlyOrthogonal() {
-        var chart = TopologyChart.Create().Id("cup-fraction").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20.37, 200.21, width: 60.3, height: 40.1)
-            .AddNode("b", "B", 640.13, 200.77, width: 60.3, height: 40.1)
-            .AddNode("left", "L", 560, 130, width: 40, height: 180)
-            .AddNode("top", "T", 560, 90, width: 190, height: 30)
-            .AddNode("bottom", "D", 560, 320, width: 190, height: 30)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Id("cup-fraction").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20.37, 200.21, n => n.Width(60.3).Height(40.1))
+            .Node("b", "B", 640.13, 200.77, n => n.Width(60.3).Height(40.1))
+            .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+            .Node("top", "T", 560, 90, n => n.Width(190).Height(30))
+            .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var edge = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false }).Analyze().Edges.Single();
         Assert.Equal("maze", edge.Corridor);
         for (var i = 1; i < edge.Points.Count; i++) {
@@ -215,11 +215,11 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_StaysWithinRenderedViewport() {
-        var chart = TopologyChart.Create().Id("viewport-maze").Viewport(new TopologyViewport(360, 240, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20, 100, width: 50, height: 40)
-            .AddNode("b", "B", 290, 100, width: 50, height: 40)
-            .AddNode("barrier", "Barrier", 145, 10, width: 50, height: 220)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Id("viewport-maze").Viewport(new TopologyViewport(360, 240, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20, 100, n => n.Width(50).Height(40))
+            .Node("b", "B", 290, 100, n => n.Width(50).Height(40))
+            .Node("barrier", "Barrier", 145, 10, n => n.Width(50).Height(220))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var prepared = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false });
         var edge = chart.Prepare(TileOptions).Analyze().Edges.Single();
         Assert.All(edge.Points, point => {
@@ -230,11 +230,11 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_InferredBlockedPort_UsesClearAlternateSide() {
-        var chart = TopologyChart.Create().Id("blocked-inferred-port").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Source", 20, 200, width: 60, height: 40)
-            .AddNode("b", "Target", 640, 200, width: 60, height: 40)
-            .AddNode("block", "Block", 570, 190, width: 50, height: 46)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+        var chart = new TopologyChart().Id("blocked-inferred-port").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "Source", 20, 200, n => n.Width(60).Height(40))
+            .Node("b", "Target", 640, 200, n => n.Width(60).Height(40))
+            .Node("block", "Block", 570, 190, n => n.Width(50).Height(46))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("a-b", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         chart.Edges.Single().LayoutInference = TopologyEdgeLayoutInference.TargetPort;
         var report = chart.Prepare(TileOptions).Analyze();
@@ -244,10 +244,10 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void AutomaticVerticalRoute_DoesNotLeaveThroughTileCaption() {
-        var chart = TopologyChart.Create().Id("automatic-caption").Viewport(new TopologyViewport(400, 480, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Source", 160, 80, width: 70, height: 40)
-            .AddNode("b", "Target", 160, 320, width: 70, height: 40)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = new TopologyChart().Id("automatic-caption").Viewport(new TopologyViewport(400, 480, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "Source", 160, 80, n => n.Width(70).Height(40))
+            .Node("b", "Target", 160, 320, n => n.Width(70).Height(40))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var prepared = TopologyLayoutEngine.Prepare(chart, options: TileOptions);
         var edge = chart.Prepare(TileOptions).Analyze().Edges.Single();
         var source = prepared.Nodes.Single(node => node.Id == "a");
@@ -258,10 +258,10 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void OrthogonalRoute_AvoidsSourceCaptionBeyondItsFirstLeg() {
-        var chart = TopologyChart.Create().Id("wide-endpoint-caption").Viewport(new TopologyViewport(600, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Source caption extends far beyond its narrow card", 80, 100, width: 60, height: 40)
-            .AddNode("b", "Target", 145, 160, width: 60, height: 40)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+        var chart = new TopologyChart().Id("wide-endpoint-caption").Viewport(new TopologyViewport(600, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "Source caption extends far beyond its narrow card", 80, 100, n => n.Width(60).Height(40))
+            .Node("b", "Target", 145, 160, n => n.Width(60).Height(40))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("a-b", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         var prepared = TopologyLayoutEngine.Prepare(chart, options: TileOptions);
         var source = prepared.Nodes.Single(node => node.Id == "a");
@@ -280,7 +280,7 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void NamedBottomPort_BeneathReadableTileCaption_IsRejected() {
-        var chart = CupChart().AddNodePort("a", "underside", TopologyEdgePort.Bottom)
+        var chart = CupChart().NodePort("a", "underside", TopologyEdgePort.Bottom)
             .UpdateEdge("a-b", e => e.SourcePortId("underside").TargetPortId(null));
         var error = Assert.Throws<InvalidOperationException>(() => chart.Prepare(TileOptions).Analyze());
         Assert.Contains("named Bottom port", error.Message, StringComparison.Ordinal);
@@ -290,7 +290,7 @@ public sealed class DenseTopologyLayoutTests {
     [InlineData(TopologyEdgeRouting.Straight, false)]
     [InlineData(TopologyEdgeRouting.Orthogonal, true)]
     public void NamedBottomPort_OnAuthoredRoute_RemainsAvailable(TopologyEdgeRouting routing, bool manual) {
-        var chart = CupChart().AddNodePort("a", "underside", TopologyEdgePort.Bottom)
+        var chart = CupChart().NodePort("a", "underside", TopologyEdgePort.Bottom)
             .UpdateEdge("a-b", e => e.SourcePortId("underside").TargetPortId(null));
         chart.Edges.Single().Routing = routing;
         if (manual) chart.EdgeWaypoints("a-b", new ChartForgeX.Primitives.ChartPoint(330, 360));
@@ -302,11 +302,11 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void HiddenEdgeLabels_DoNotPenalizeRoutes() {
-        var chart = TopologyChart.Create().Id("hidden-label-route").Viewport(new TopologyViewport(450, 260, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Source", 20, 100, width: 60, height: 40)
-            .AddNode("b", "Target", 350, 100, width: 60, height: 40)
-            .AddNode("obstacle", "Obstacle", 180, 90, width: 50, height: 60)
-            .AddEdge("a-b", "a", "b", "Replication", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Id("hidden-label-route").Viewport(new TopologyViewport(450, 260, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "Source", 20, 100, n => n.Width(60).Height(40))
+            .Node("b", "Target", 350, 100, n => n.Width(60).Height(40))
+            .Node("obstacle", "Obstacle", 180, 90, n => n.Width(50).Height(60))
+            .Edge("a-b", "a", "b", "Replication", n => n.Routing(TopologyEdgeRouting.Straight));
         var shown = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false }).Analyze().Edges.Single();
         var hidden = chart.Prepare(new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false, IncludeEdgeLabels = false }).Analyze().Edges.Single();
         Assert.True(shown.LabelObstacleHits > 0);
@@ -361,7 +361,7 @@ public sealed class DenseTopologyLayoutTests {
     [Fact]
     public void RoutePlan_RecomputesAfterViewportExpands() {
         var chart = CupChart().Id("viewport-cache")
-            .AddNode("roof", "Roof", 560, 0, width: 40, height: 100)
+            .Node("roof", "Roof", 560, 0, n => n.Width(40).Height(100))
             .UpdateEdge("a-b", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Left));
         chart.RenderOptions = TileOptions;
         var edge = chart.Edges.Single();
@@ -377,7 +377,7 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void RoutePlan_DuplicateEdgeIds_KeepOppositeEndpoints() {
-        var chart = CupChart().AddEdge("a-b", "b", "a", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        var chart = CupChart().Edge("a-b", "b", "a", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         chart.RenderOptions = TileOptions;
         var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var forward = TopologyEdgeRouter.Route(chart, chart.Edges[0], nodes["a"], nodes["b"]);
@@ -390,11 +390,11 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void DuplicateEdgeIds_StillCountSiblingLabelsAndRouteCrossings() {
-        var chart = TopologyChart.Create().Id("duplicate-edge-obstacles").Viewport(new TopologyViewport(400, 260, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20, 100, width: 40, height: 40)
-            .AddNode("b", "B", 320, 100, width: 40, height: 40)
-            .AddEdge("link", "a", "b", routing: TopologyEdgeRouting.Straight)
-            .AddEdge("link", "a", "b", "Sibling", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Id("duplicate-edge-obstacles").Viewport(new TopologyViewport(400, 260, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20, 100, n => n.Width(40).Height(40))
+            .Node("b", "B", 320, 100, n => n.Width(40).Height(40))
+            .Edge("link", "a", "b", n => n.Routing(TopologyEdgeRouting.Straight))
+            .Edge("link", "a", "b", "Sibling", n => n.Routing(TopologyEdgeRouting.Straight));
         var nodes = chart.Nodes.ToDictionary(node => node.Id, StringComparer.Ordinal);
         var plan = TopologyEdgeRouter.Route(chart, chart.Edges[0], nodes["a"], nodes["b"]);
         Assert.True(plan.Diagnostics.ObstacleHits > 0, "The sibling label must remain a route obstacle despite sharing an edge ID.");
@@ -406,14 +406,14 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_NamedOffset_AvoidsCardAfterEndpointPlacement() {
-        var chart = TopologyChart.Create().Id("named-maze").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20, 200, width: 60, height: 40)
-            .AddNode("b", "B", 640, 200, width: 60, height: 40)
-            .AddNode("left", "L", 560, 130, width: 40, height: 180)
-            .AddNode("top", "T", 560, 90, width: 190, height: 30)
-            .AddNode("bottom", "D", 560, 320, width: 190, height: 30)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddNodePort("a", "upper", TopologyEdgePort.Right, 0.15)
+        var chart = new TopologyChart().Id("named-maze").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20, 200, n => n.Width(60).Height(40))
+            .Node("b", "B", 640, 200, n => n.Width(60).Height(40))
+            .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+            .Node("top", "T", 560, 90, n => n.Width(190).Height(30))
+            .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .NodePort("a", "upper", TopologyEdgePort.Right, 0.15)
             .UpdateEdge("a-b", e => e.SourcePortId("upper").TargetPortId(null));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false };
         var preparedChart = TopologyLayoutEngine.Prepare(chart, options: options);
@@ -436,17 +436,17 @@ public sealed class DenseTopologyLayoutTests {
     public void PlannedRoute_FanSpreading_DoesNotIntroduceCardCrossing() {
         const double blockerX = 85;
         const double blockerY = 195;
-        var chart = TopologyChart.Create().Id("fan-obstacle").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 20, 200, width: 60, height: 60)
-            .AddNode("b", "B", 640, 220, width: 60, height: 40)
-            .AddNode("block", "Block", blockerX, blockerY, width: 25, height: 20)
-            .AddNode("left", "L", 560, 130, width: 40, height: 180)
-            .AddNode("top", "T", 560, 90, width: 190, height: 30)
-            .AddNode("bottom", "D", 560, 320, width: 190, height: 30)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+        var chart = new TopologyChart().Id("fan-obstacle").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 20, 200, n => n.Width(60).Height(60))
+            .Node("b", "B", 640, 220, n => n.Width(60).Height(40))
+            .Node("block", "Block", blockerX, blockerY, n => n.Width(25).Height(20))
+            .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+            .Node("top", "T", 560, 90, n => n.Width(190).Height(30))
+            .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("a-b", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         for (var i = 0; i < 7; i++)
-            chart.AddEdge("peer" + i, "a", "b", routing: TopologyEdgeRouting.Straight)
+            chart.Edge("peer" + i, "a", "b", n => n.Routing(TopologyEdgeRouting.Straight))
                 .UpdateEdge("peer" + i, e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         chart.RenderOptions = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false,
             NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeNodeLabels = false };
@@ -464,12 +464,12 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void NamedPortPlacement_NearCard_IsRejectedInsteadOfResetToSideMidpoint() {
-        var chart = TopologyChart.Create().Id("named-near-card").Viewport(new TopologyViewport(500, 300, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 80, 100, width: 60, height: 40)
-            .AddNode("b", "B", 330, 100, width: 60, height: 40)
-            .AddNode("block", "Block", 150, 125, width: 10, height: 20)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddNodePort("a", "lower", TopologyEdgePort.Right, 0.8)
+        var chart = new TopologyChart().Id("named-near-card").Viewport(new TopologyViewport(500, 300, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 80, 100, n => n.Width(60).Height(40))
+            .Node("b", "B", 330, 100, n => n.Width(60).Height(40))
+            .Node("block", "Block", 150, 125, n => n.Width(10).Height(20))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .NodePort("a", "lower", TopologyEdgePort.Right, 0.8)
             .UpdateEdge("a-b", e => e.SourcePortId("lower").TargetPortId(null));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false,
             NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeNodeLabels = false };
@@ -483,12 +483,12 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void AlignedRoute_TwoNamedPorts_RetainIndependentOffsets() {
-        var chart = TopologyChart.Create().Id("two-named-ports").Viewport(new TopologyViewport(500, 300, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 80, 100, width: 60, height: 40)
-            .AddNode("b", "B", 330, 100, width: 60, height: 40)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddNodePort("a", "lower", TopologyEdgePort.Right, 0.8)
-            .AddNodePort("b", "upper", TopologyEdgePort.Left, 0.2)
+        var chart = new TopologyChart().Id("two-named-ports").Viewport(new TopologyViewport(500, 300, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "A", 80, 100, n => n.Width(60).Height(40))
+            .Node("b", "B", 330, 100, n => n.Width(60).Height(40))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .NodePort("a", "lower", TopologyEdgePort.Right, 0.8)
+            .NodePort("b", "upper", TopologyEdgePort.Left, 0.2)
             .UpdateEdge("a-b", e => e.SourcePortId("lower").TargetPortId("upper"));
         chart.RenderOptions = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false,
             NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeNodeLabels = false };
@@ -507,15 +507,15 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_RespectsTitleAndLegendContentBounds() {
-        var chart = TopologyChart.Create().Id("header-footer-maze").Viewport(new TopologyViewport(860, 440, 0))
+        var chart = new TopologyChart().Id("header-footer-maze").Viewport(new TopologyViewport(860, 440, 0))
             .Title("Replication topology")
-            .Legend(TopologyLegend.Default().AddNodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
-            .AddNode("a", "A", 20, 200, width: 60, height: 40)
-            .AddNode("b", "B", 640, 200, width: 60, height: 40)
-            .AddNode("left", "L", 560, 130, width: 40, height: 180)
-            .AddNode("top", "T", 560, 80, width: 190, height: 30)
-            .AddNode("bottom", "D", 560, 320, width: 190, height: 30)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Legend(TopologyLegend.Default().NodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
+            .Node("a", "A", 20, 200, n => n.Width(60).Height(40))
+            .Node("b", "B", 640, 200, n => n.Width(60).Height(40))
+            .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+            .Node("top", "T", 560, 80, n => n.Width(190).Height(30))
+            .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = true };
         var prepared = chart.Prepare(options);
         var route = prepared.Analyze().Edges.Single();
@@ -558,12 +558,12 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void PlannedRoute_HiddenTitle_UsesTheAvailableTopCorridor() {
-        var chart = TopologyChart.Create().Id("hidden-title-corridor").Viewport(new TopologyViewport(500, 220, 0))
+        var chart = new TopologyChart().Id("hidden-title-corridor").Viewport(new TopologyViewport(500, 220, 0))
             .Title("This title is not rendered").Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 30, 80, width: 60, height: 30)
-            .AddNode("b", "B", 350, 80, width: 60, height: 30)
-            .AddNode("wall", "Wall", 175, 36, width: 80, height: 184)
-            .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Node("a", "A", 30, 80, n => n.Width(60).Height(30))
+            .Node("b", "B", 350, 80, n => n.Width(60).Height(30))
+            .Node("wall", "Wall", 175, 36, n => n.Width(80).Height(184))
+            .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeTitle = false,
             IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile, IncludeNodeLabels = false };
         chart.RenderOptions = options;
@@ -593,8 +593,8 @@ public sealed class DenseTopologyLayoutTests {
 
     [Fact]
     public void TileCaption_RespectsNodeCharacterLimitUsedByRenderers() {
-        var chart = TopologyChart.Create().Id("long-tile-label").Viewport(new TopologyViewport(420, 280, 0)).Legend((TopologyLegend?)null)
-            .AddNode("a", "Alpha Bravo Charlie Delta Echo Foxtrot Golf", 360, 70, width: 54, height: 36);
+        var chart = new TopologyChart().Id("long-tile-label").Viewport(new TopologyViewport(420, 280, 0)).Legend((TopologyLegend?)null)
+            .Node("a", "Alpha Bravo Charlie Delta Echo Foxtrot Golf", 360, 70, n => n.Width(54).Height(36));
         chart.Nodes.Single().MaximumLabelCharacters = 64;
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false,
             NodeDisplayMode = TopologyNodeDisplayMode.Tile, WrapNodeLabels = true, MaxNodeLabelLines = 3 };
@@ -612,13 +612,11 @@ public sealed class DenseTopologyLayoutTests {
     [InlineData(TopologyGroupLayoutPolicy.HubAndBranch)]
     [InlineData(TopologyGroupLayoutPolicy.MiniMesh)]
     public void DenseMixedPolicies_ReserveWrappedTileCaptions(TopologyGroupLayoutPolicy policy) {
-        var chart = TopologyChart.Create().Id("caption-policy").Viewport(new TopologyViewport(520, 360, 0))
+        var chart = new TopologyChart().Id("caption-policy").Viewport(new TopologyViewport(520, 360, 0))
             .Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddAutoGroup("site", "Site").UpdateGroup("site", g => g.LayoutPolicy(policy))
-            .AddAutoNode("hub", "Alpha Bravo Charlie Delta Echo Foxtrot Golf", TopologyNodeKind.Hub,
-                TopologyHealthStatus.Healthy, "site", width: 64, height: 40);
-        for (var i = 0; i < 5; i++) chart.AddAutoNode("branch-" + i, "Long branch caption for node " + i,
-            TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "site", width: 64, height: 40);
+            .Group("site", "Site").UpdateGroup("site", g => g.LayoutPolicy(policy))
+            .Node("hub", "Alpha Bravo Charlie Delta Echo Foxtrot Golf", n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("site").Width(64).Height(40));
+        for (var i = 0; i < 5; i++) chart.Node("branch-" + i, "Long branch caption for node " + i, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("site").Width(64).Height(40));
         foreach (var node in chart.Nodes) node.MaximumLabelCharacters = 64;
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, IncludeLegend = false,
             NodeDisplayMode = TopologyNodeDisplayMode.Tile, WrapNodeLabels = true, MaxNodeLabelLines = 3 };
@@ -641,13 +639,13 @@ public sealed class DenseTopologyLayoutTests {
         }
     }
 
-    private static TopologyChart CupChart() => TopologyChart.Create().Id("cup-caption").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
-        .AddNode("a", "Source", 20, 200, width: 60, height: 40)
-        .AddNode("b", "Target", 640, 200, width: 60, height: 40)
-        .AddNode("left", "L", 560, 130, width: 40, height: 180)
-        .AddNode("top", "T", 560, 90, width: 190, height: 30)
-        .AddNode("bottom", "D", 560, 320, width: 190, height: 30)
-        .AddEdge("a-b", "a", "b", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+    private static TopologyChart CupChart() => new TopologyChart().Id("cup-caption").Viewport(new TopologyViewport(860, 440, 0)).Legend((TopologyLegend?)null)
+        .Node("a", "Source", 20, 200, n => n.Width(60).Height(40))
+        .Node("b", "Target", 640, 200, n => n.Width(60).Height(40))
+        .Node("left", "L", 560, 130, n => n.Width(40).Height(180))
+        .Node("top", "T", 560, 90, n => n.Width(190).Height(30))
+        .Node("bottom", "D", 560, 320, n => n.Width(190).Height(30))
+        .Edge("a-b", "a", "b", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
     private static bool CrossesCaption(ChartForgeX.Primitives.ChartPoint a, ChartForgeX.Primitives.ChartPoint b, TopologyNode node, double captionHeight) {
         var top = node.Y + node.Height;
@@ -697,12 +695,12 @@ public sealed class DenseTopologyLayoutTests {
     }
 
     private static TopologyChart Sites(int sites, int controllers) {
-        var chart = TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(1400, 900, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("sites").Viewport(new TopologyViewport(1400, 900, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         for (var site = 0; site < sites; site++) {
             var id = "s" + site.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoGroup(id, "Site " + site.ToString(CultureInfo.InvariantCulture));
-            for (var dc = 0; dc < controllers; dc++) chart.AddAutoNode(id + "-dc" + dc.ToString("00", CultureInfo.InvariantCulture), id.ToUpperInvariant() + "-DC" + dc.ToString("00", CultureInfo.InvariantCulture), TopologyNodeKind.Server, TopologyHealthStatus.Healthy, id, width: 88, height: 40);
+            chart.Group(id, "Site " + site.ToString(CultureInfo.InvariantCulture));
+            for (var dc = 0; dc < controllers; dc++) chart.Node(id + "-dc" + dc.ToString("00", CultureInfo.InvariantCulture), id.ToUpperInvariant() + "-DC" + dc.ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId(id).Width(88).Height(40));
         }
 
         return chart;

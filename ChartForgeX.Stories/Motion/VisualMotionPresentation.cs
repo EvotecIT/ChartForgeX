@@ -13,7 +13,7 @@ namespace ChartForgeX.Motion;
 
 /// <summary>Adds a script-free timeline to named targets in a common static visual.</summary>
 /// <remarks>The completed raster remains the producer's static output. Target motion is an SVG/HTML presentation policy.</remarks>
-public sealed class VisualMotionPresentation : IStaticVisualSource {
+public sealed partial class VisualMotionPresentation : IStaticVisualSource {
     private readonly string _svg;
     private readonly RgbaImage _raster;
     private readonly VisualMotionTimeline _timeline;
@@ -21,7 +21,7 @@ public sealed class VisualMotionPresentation : IStaticVisualSource {
     private VisualMotionPresentation(string svg, RgbaImage raster, VisualMotionTimeline timeline) {
         _svg = svg ?? throw new ArgumentNullException(nameof(svg));
         _raster = new RgbaImage(raster.Width, raster.Height, (byte[])raster.Pixels.Clone());
-        _timeline = VisualMotionTimeline.Create();
+        _timeline = new VisualMotionTimeline();
         if (timeline == null) throw new ArgumentNullException(nameof(timeline));
         timeline.Validate();
         foreach (var cue in timeline.Cues)
@@ -66,7 +66,7 @@ public sealed class VisualMotionPresentation : IStaticVisualSource {
     /// <summary>Exports an embeddable animated SVG wrapper.</summary>
     public string ToHtmlFragment(string idScope = "") => "<div class=\"chartforgex-visual-motion\">" + ToSvg(idScope) + "</div>";
     /// <summary>Exports a complete HTML page containing the animated SVG.</summary>
-    public string ToHtmlPage() => VisualArtifactRendering.WrapSvgPage("Visual motion", ToSvg());
+    public string ToHtml() => VisualArtifactRendering.WrapSvgPage("Visual motion", ToSvg());
     /// <summary>Exports the completed static pixels without animation artifacts.</summary>
     public RgbaImage ToRgbaImage() => new(_raster.Width, _raster.Height, (byte[])_raster.Pixels.Clone());
     /// <summary>Exports the completed static output as PNG.</summary>

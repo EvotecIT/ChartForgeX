@@ -12,10 +12,10 @@ namespace ChartForgeX.Tests;
 public sealed class CartesianAnnotationPlacementTests {
     [Fact]
     public void BlockedThresholdUsesTheMeasuredRightMarginWithoutClippingItsCompleteCaption() {
-        var chart = Chart.Create().Size(640, 300).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(640, 300).ShowHeader(false).Legend(false)
             .YAxis(y => y.Bounds(0, 10)).DataLabels(false)
-            .AddBar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
-            .AddHorizontalLine(5, "Target 5");
+            .Bar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
+            .HorizontalLine(5, "Target 5");
         chart.Options.XAxis.LabelFormatter = _ => "Inspection reference period";
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, "threshold-right-margin");
@@ -36,11 +36,11 @@ public sealed class CartesianAnnotationPlacementTests {
     public void DefaultReferenceLinesFollowThePreparedThemeAndRemainDistinctFromTheGrid(ThemeMode mode) {
         var points = new[] { new ChartPoint(0, 2), new ChartPoint(1, 8) };
         var theme = VisualTheme.Graphite();
-        var chart = Chart.Create().ShowHeader(false).Legend(false).Theme(theme)
-            .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).AddLine("Observed", points)
-            .AddHorizontalLine(5, "Target 5").AddVerticalLine(4, "Review")
-            .AddMeanLine("Mean", points).AddMedianLine("Median", points)
-            .AddHorizontalLine(7, "Authored", ChartColor.FromHex("#FF00FF"));
+        var chart = new Chart().ShowHeader(false).Legend(false).Theme(theme)
+            .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Line("Observed", points)
+            .HorizontalLine(5, "Target 5").VerticalLine(4, "Review")
+            .MeanLine("Mean", points).MedianLine("Median", points)
+            .HorizontalLine(7, "Authored", ChartColor.FromHex("#FF00FF"));
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 360)), theme, mode));
         ScatterBubbleColorRenderingTests.Capture(prepared, "threshold-contrast-" + mode);
         var lines = prepared.Scene.Nodes.OfType<VisualScenePath>().Where(node => node.Role == "annotation-line").ToArray();
@@ -127,10 +127,10 @@ public sealed class CartesianAnnotationPlacementTests {
     [InlineData(true)]
     public void MultilineReferenceCaptionCanShortenIntoItsOriginalGuideCandidates(bool band) {
         const string source = "Long label\nWith words\nAcross lines";
-        var chart = Chart.Create().Size(320, 80).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(320, 80).Padding(0, 0, 0, 0)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).YAxis(y => y.Bounds(0, 10));
-        if (band) chart.AddHorizontalBand(5, 5.5, source);
-        else chart.AddHorizontalLine(5, source);
+        if (band) chart.HorizontalBand(5, 5.5, source);
+        else chart.HorizontalLine(5, source);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, "threshold-multiline-shortened-" + band);
         var caption = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "annotation-label");
@@ -154,11 +154,11 @@ public sealed class CartesianAnnotationPlacementTests {
     [InlineData(800, ThemeMode.Dark)]
     public void LongReferenceCaptionCanShortenInTheMeasuredTitleStripWhenMarksBlockThePlot(int width, ThemeMode mode) {
         const string source = "A detailed service level objective for every selected region and its monitored production services, including all regional availability targets, response-time budgets and error-rate requirements";
-        var chart = Chart.Create().Size(width, 300).Padding(64, 14, 20, 50)
+        var chart = new Chart().Size(width, 300).Padding(64, 14, 20, 50)
             .ShowHeader(false).Legend(true).DataLabels(false).ThemeMode(mode)
             .YAxis(y => y.Title("Y").Bounds(0, 10))
-            .AddBar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
-            .AddHorizontalLine(5, source);
+            .Bar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
+            .HorizontalLine(5, source);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, $"threshold-title-strip-ellipsis-{width}-{mode}");
         var caption = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "annotation-label");
@@ -184,11 +184,11 @@ public sealed class CartesianAnnotationPlacementTests {
     public void PeakWindowCaptionAvoidsBarsAndTheirValueLabelsWithoutLosingSourceFacts(bool dataLabels) {
         const string caption = "Review concentration";
         var values = new[] { 3d, 1, 3, 1, 0, 0, 0, 9, 10, 9, 7, 0, 0 };
-        var chart = Chart.Create().Size(656, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(656, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .Theme(VisualTheme.Graphite()).DashboardBarPanelStyle()
             .YAxis(y => y.Bounds(0, 10)).DataLabels(dataLabels)
-            .AddVerticalBand(7.5, 11.5, caption, opacity: .08)
-            .AddBar("Reviews", Points(values));
+            .VerticalBand(7.5, 11.5, caption, opacity: .08)
+            .Bar("Reviews", Points(values));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var plate = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "annotation-label-backplate");
         var text = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "annotation-label");
@@ -221,12 +221,12 @@ public sealed class CartesianAnnotationPlacementTests {
     [InlineData(true)]
     public void AnnotationCaptionAvoidsAnUnmarkedLineEvenWhenDataLabelsAreDisabled(bool band) {
         const string caption = "Milestone";
-        var chart = Chart.Create().Size(520, 300).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(520, 300).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).DataLabels(false)
-            .AddLine("Observed", new[] { new ChartPoint(0, 9), new ChartPoint(10, 9) });
+            .Line("Observed", new[] { new ChartPoint(0, 9), new ChartPoint(10, 9) });
         chart.Series[0].Markers(markers => markers.Radius = 0);
-        if (band) chart.AddVerticalBand(5, 7, caption, opacity: .08);
-        else chart.AddVerticalLine(5, caption);
+        if (band) chart.VerticalBand(5, 7, caption, opacity: .08);
+        else chart.VerticalLine(5, caption);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var plate = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "annotation-label-backplate");
         var text = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "annotation-label");
@@ -242,11 +242,11 @@ public sealed class CartesianAnnotationPlacementTests {
 
     [Fact]
     public void AdjacentTargetCaptionsKeepFullTextAndDoNotOverlapEachOther() {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .YAxis(y => y.Bounds(0, 10)).DataLabels(false)
-            .AddBar("Observed", Points(2, 2, 2, 9, 2, 2, 2))
-            .AddHorizontalLine(7.5, "Service target")
-            .AddHorizontalLine(7.5, "Warning threshold");
+            .Bar("Observed", Points(2, 2, 2, 9, 2, 2, 2))
+            .HorizontalLine(7.5, "Service target")
+            .HorizontalLine(7.5, "Warning threshold");
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var plates = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "annotation-label-backplate").ToArray();
         Assert.Equal(2, plates.Length);
@@ -260,13 +260,13 @@ public sealed class CartesianAnnotationPlacementTests {
 
     private static Chart NarrowThreshold(int width, ThemeMode mode) {
         var start = new DateTime(2026, 9, 13, 0, 0, 0, DateTimeKind.Utc);
-        return Chart.Create().Size(width, 260).TransparentBackground().ShowHeader(false)
+        return new Chart().Size(width, 260).TransparentBackground().ShowHeader(false)
             .Legend(true).Padding(64, 14, 20, 74).ThemeMode(mode)
             .XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc, showTimeZone: true, label: "UTC")).YAxis(y => y.Title("Score").Bounds(60, 90))
-            .AddLine("Security", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day),
+            .Line("Security", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day),
                 72 + 8 * Math.Sin(day / 5.0 + 1) - (day > 12 && day < 24 ? 10 * Math.Sin((day - 12) / 12.0 * Math.PI) : 0))))
-            .AddLine("Health", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day), 80 + 5 * Math.Cos(day / 5.0))))
-            .AddHorizontalLine(80, "Target 80");
+            .Line("Health", Enumerable.Range(0, 30).Select(day => new ChartPoint(start.AddDays(day), 80 + 5 * Math.Cos(day / 5.0))))
+            .HorizontalLine(80, "Target 80");
     }
 
     private static ChartPoint[] Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();

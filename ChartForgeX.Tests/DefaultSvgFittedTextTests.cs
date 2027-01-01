@@ -51,7 +51,7 @@ public sealed class DefaultSvgFittedTextTests {
     public void TwoColumnLegendNamesEndBeforeTheNextName() {
         var chart = CompactWidthSetTests.Line(12);
         foreach (var name in new[] { "corp-dc002.corp.example network time offset", "corp-dc003.corp.example network time offset" })
-            chart.AddLine(name, chart.Series[0].Points.Select(point => new ChartPoint(point.X, point.Y + 1)).ToArray());
+            chart.Line(name, chart.Series[0].Points.Select(point => new ChartPoint(point.X, point.Y + 1)).ToArray());
         var labels = XElement.Parse(chart.ToSvg("legend")).Descendants(Svg + "text")
             .Where(text => (string?)text.Parent?.Attribute("data-cfx-role") == "legend-label").ToArray();
         Assert.Equal(3, labels.Length);
@@ -71,25 +71,25 @@ public sealed class DefaultSvgFittedTextTests {
 
     [Fact]
     public void LegendsWithRoomKeepTheBrowserWidth() {
-        var line = Chart.Create().Size(800, 320).AddLine("B", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) })
-            .AddLine("C", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
+        var line = new Chart().Size(800, 320).Line("B", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) })
+            .Line("C", new[] { new ChartPoint(0, 2), new ChartPoint(1, 3) });
         Assert.DoesNotContain("textLength", line.ToSvg("short"), StringComparison.Ordinal);
     }
 
     private static Chart RowChart(string name) {
-        var chart = Chart.Create().Title("Targets").Size(640, 300);
+        var chart = new Chart().Title("Targets").Size(640, 300);
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily("Segoe UI, system-ui, sans-serif");
         var hosts = new[] { "corp-dc001 · corp.example.com", "corp-dc002 · corp.example.com", "corp-dc003 · corp.example.com" };
         if (name.StartsWith("gantt", StringComparison.Ordinal)) {
             chart.StateCategories(new VisualStatusTokens().SeverityCategories());
             foreach (var host in hosts)
-                chart.AddGanttLane(host + " maintenance window", new[] { new ChartGanttLaneItem(Start, Start.AddHours(4), "low") });
+                chart.GanttLane(host + " maintenance window", new[] { new ChartGanttLaneItem(Start, Start.AddHours(4), "low") });
             return chart;
         }
         chart.StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromRgb(29, 138, 82)),
             new ChartStateCategory("down", "Down", ChartColor.FromRgb(200, 40, 40)));
         foreach (var host in hosts)
-            chart.AddStateTimelineLane(host, Enumerable.Range(0, 8).Select(index => new ChartStateTimelineSegment(
+            chart.StateTimelineLane(host, Enumerable.Range(0, 8).Select(index => new ChartStateTimelineSegment(
                 Start.AddHours(index), Start.AddHours(index + 1), index % 5 == 3 ? "down" : "up")), summary: "99.0% available over the last 30 days");
         return chart;
     }

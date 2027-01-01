@@ -100,14 +100,14 @@ public sealed class AutomaticPointCaptionWrappingTests {
     }
 
     private static Chart Create(ChartSeriesKind kind, int width) {
-        var chart = Chart.Create().Size(width, 240).Theme(VisualTheme.Graphite())
+        var chart = new Chart().Size(width, 240).Theme(VisualTheme.Graphite())
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels()
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         var series = kind == ChartSeriesKind.Scatter
             ? ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", new[] { new ChartPoint(5, 5) })
             : ChartSeries.CreateDumbbell(new ChartSeriesId("observed"), "Observed", new[] { new ChartDumbbell(5, 4, 5) });
         series.ObservationId(0, new ChartObservationId("region-north")).PointLabel(0, Caption);
-        return chart.AddSeries(series);
+        return chart.Series(series);
     }
 
     private static FontSpec Font() => new() { Family = "Carlito", FilePath = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf") };

@@ -99,9 +99,9 @@ public sealed class TopologyHealthRingTests {
     internal static string? AccessibleName(XElement element) => (string?)(element.Attribute("aria-label") ?? element.Attribute("data-cfx-description"));
 
     private static TopologyChart Diagram(ThemeMode mode, TopologyHealthStatus status) {
-        var chart = TopologyChart.Create().Id("health-ring").Viewport(new TopologyViewport(240, 200))
+        var chart = new TopologyChart().Id("health-ring").Viewport(new TopologyViewport(240, 200))
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend((TopologyLegend?)null)
-            .AddNode("gateway", "Gateway service", 60, 50, width: 80, height: 80, color: ChartColor.FromHex("#673AB7"), status: status)
+            .Node("gateway", "Gateway service", 60, 50, node => node.Status(status).Width(80).Height(80).Color(ChartColor.FromHex("#673AB7")))
             .UpdateNode("gateway", n => n.ShowHealthRing());
         chart.Nodes[0].Shape = TopologyNodeShape.Circle;
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Icon;

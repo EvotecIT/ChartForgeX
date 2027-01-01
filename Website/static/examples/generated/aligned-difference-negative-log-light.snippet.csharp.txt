@@ -37,10 +37,10 @@ var comparison = ChartSeries.CreateAlignedDifferenceArea(new ChartSeriesId("comp
         options.PositiveFill = ChartColor.FromHex("#2F8199"); options.NegativeFill = ChartColor.FromHex("#C7703C");
         options.PositiveFillOpacity = .38; options.NegativeFillOpacity = .38;
     });
-var chart = Chart.Create().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+var chart = new Chart().Size(800, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode)
     .Title("Observed and forecast at shared coordinates")
     .Subtitle("Unmatched source slots remain captured and break the filled path")
-    .XAxis(x => x.Title("Authored coordinate")).YAxis(y => y.Title("Requests")).AddSeries(comparison);
+    .XAxis(x => x.Title("Authored coordinate")).YAxis(y => y.Title("Requests")).Series(comparison);
 chart.Options.YAxis.LogarithmicScale(domain: ChartLogarithmicDomain.Negative);
 
 #region Output
@@ -50,5 +50,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

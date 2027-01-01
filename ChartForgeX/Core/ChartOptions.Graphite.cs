@@ -34,6 +34,7 @@ public sealed partial class ChartOptions {
         var font = context.Font;
         view.Theme = context.Theme.WithFontFamily(font.Family);
         view.ThemeMode = context.ThemeMode;
+        view.Bars.ApplyThemeStyle(context.Theme.BarStyle);
         view.Raster.FontPath = font.FilePath; view.Raster.FontFaceName = font.FaceName; view.Raster.FontCollectionIndex = font.CollectionIndex;
         return view;
     }

@@ -15,7 +15,7 @@ public sealed class NativeRemainingValueTransitionTests {
     public void DefaultRingTransitionsChoosePercentagePrecisionForEachNativeFrame() {
         var renderer = new HtmlInteractiveChartRenderer(); var font = BrowserProofFonts.Family;
         HtmlChartSection Section(double value) => renderer.PrepareSection(Model("rings", 390, true, value, font)
-            .ValueFormat(Chart.Create().Options.ValueFormat));
+            .ValueFormat(new Chart().Options.ValueFormat));
         var from = Section(10); var to = Section(13); var expected = Section(11.5).PreparedVisual;
         var frames = VisualValueCapture.Frames(from.PreparedVisual, to.PreparedVisual, 3);
         Assert.Same(from.PreparedVisual, frames[0]); Assert.Same(to.PreparedVisual, frames[2]);

@@ -70,7 +70,7 @@ public sealed class NativeCartesianValueTransitionTests {
             var points = new[] { new ChartPoint(0, 600), new ChartPoint(1, secondary), new ChartPoint(2, 1200) };
             var extra = bar ? ChartSeries.CreateBar(new ChartSeriesId("alternate"), "Alternate", points) : ChartSeries.CreateLine(new ChartSeriesId("alternate"), "Alternate", points);
             extra.SecondaryAxis().ObservationId(0, new ChartObservationId("earlier")).ObservationId(1, new ChartObservationId("current")).ObservationId(2, new ChartObservationId("later"));
-            return chart.AddSeries(extra).SecondaryYAxis(axis => { axis.Min = 0; axis.Max = 2000; });
+            return chart.Series(extra).SecondaryYAxis(axis => { axis.Min = 0; axis.Max = 2000; });
         }
         var renderer = new HtmlInteractiveChartRenderer(); var from = renderer.PrepareSection(Model(20, 1000)); var to = renderer.PrepareSection(Model(80, 1800)); var expected = renderer.PrepareSection(Model(50, 1400));
         var frames = VisualValueCapture.NativeFrames(from.PreparedVisual, to.PreparedVisual, 3, null);

@@ -143,7 +143,7 @@ public sealed class NumericRadialAxisTextTests {
     }
 
     internal static Chart Configured(bool bars, int width, bool dark = false) {
-        var chart = Chart.Create().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(width, width == 360 ? 360 : 440).ShowHeader(false).Legend(false).DataLabels(false)
             .FontFamily("Carlito").Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("North", "South", "East").RadialGeometry(new(-75, 195, .2, .25, .1))
             .XAxis(x => x.Title("Region")).YAxis(y => y.Title("Requests")).SecondaryYAxis(s => s.Title("Resolved (%)"))

@@ -25,7 +25,7 @@ public sealed class WaterfallInterchangeRejectionTests {
 
     [Fact]
     public void DerivedTotalIdsDuplicateMetadataAndForeignFamilyRootsNeverBecomeAuthoredObservations() {
-        var chart = Chart.Create().AddWaterfall("Numeric", new[] { new ChartPoint(1, 5), new ChartPoint(2, 3) });
+        var chart = new Chart().Waterfall("Numeric", new[] { new ChartPoint(1, 5), new ChartPoint(2, 3) });
         var envelope = chart.ToVisualArtifact().ToInterchangeEnvelope();
         envelope.Waterfall!.PointPresentation.Add(new VisualArtifactInterchangeWaterfallPoint { Index = 2, ObservationId = "invented-total" });
         Assert.ThrowsAny<ArgumentException>(() => envelope.Validate()); envelope.Waterfall.PointPresentation.Clear();
@@ -78,9 +78,9 @@ public sealed class WaterfallInterchangeRejectionTests {
 
     [Fact]
     public void WrongCompositionInvalidNumericGeometryAndCanonicalIdentityRulesKeepTheirExistingOwners() {
-        var mixed = Chart.Create().AddWaterfall("Waterfall", new[] { new ChartPoint(1, 2) }).AddLine("Other", new[] { new ChartPoint(1, 3) });
+        var mixed = new Chart().Waterfall("Waterfall", new[] { new ChartPoint(1, 2) }).Line("Other", new[] { new ChartPoint(1, 3) });
         Assert.Throws<NotSupportedException>(() => mixed.ToVisualArtifact().ToInterchangeJson());
-        var numeric = Chart.Create().AddWaterfall("Numeric", new[] { new ChartPoint(1, double.MaxValue), new ChartPoint(2, double.MaxValue) });
+        var numeric = new Chart().Waterfall("Numeric", new[] { new ChartPoint(1, double.MaxValue), new ChartPoint(2, double.MaxValue) });
         Assert.Throws<InvalidOperationException>(() => numeric.ToVisualArtifact().ToInterchangeJson());
         numeric.Series[0].Points.Clear(); numeric.Series[0].Points.Add(new ChartPoint(double.MaxValue, 1));
         Assert.Throws<InvalidOperationException>(() => numeric.ToVisualArtifact().ToInterchangeJson());
@@ -90,8 +90,8 @@ public sealed class WaterfallInterchangeRejectionTests {
         Assert.ThrowsAny<ArgumentException>(() => envelope.ToJson());
         envelope.Waterfall.SeriesId = "explicit"; envelope.Waterfall.PointPresentation.Add(new VisualArtifactInterchangeWaterfallPoint { Index = 1, ObservationId = " trimmed " });
         Assert.ThrowsAny<ArgumentException>(() => envelope.ToJson());
-        Assert.Throws<NotSupportedException>(() => Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) }).ToVisualArtifact().ToInterchangeEnvelope().ToWaterfallChart());
-        Assert.Equal(VisualArtifactInterchangeFamily.None, Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) }).ToVisualArtifact().ToInterchangeEnvelope().Family);
+        Assert.Throws<NotSupportedException>(() => new Chart().Line("Line", new[] { new ChartPoint(1, 2) }).ToVisualArtifact().ToInterchangeEnvelope().ToWaterfallChart());
+        Assert.Equal(VisualArtifactInterchangeFamily.None, new Chart().Line("Line", new[] { new ChartPoint(1, 2) }).ToVisualArtifact().ToInterchangeEnvelope().Family);
     }
 
     [Fact]

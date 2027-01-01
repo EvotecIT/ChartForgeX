@@ -73,13 +73,13 @@ They are machine-specific and show orders of magnitude, not guarantees.
 | Report charts for every width | A 60-lane status timeline takes 1.5 ms as data against 36.6 ms as three drawings; two 96-sample lines 1.0 against 9.5 ms. See [one form for every width](../browser-data-renderer.md#one-form-for-every-width) |
 
 Interactive line charts bind in time proportional to their points. A raw
-100,000-point line in interactive HTML describes every point. `AddAdaptiveLine` keeps
+100,000-point line in interactive HTML describes every point. `AdaptiveLine` keeps
 binding and export near 200–400 ms by retaining about two points per pixel.
 
 ### Dense interactive lines
 
 The line from `InteractiveBindingScalingBrowserTests` (1200 × 600, no legend)
-saved with `ToInteractiveHtmlPage`, opened from disk in headless Chromium at
+saved with `ToInteractiveHtml`, opened from disk in headless Chromium at
 1400 × 900. *Zoom* pages enable Tooltips, Zoom and Pan; *review* pages add the
 default report features (selection, keyboard, crosshair, compare). Ready is
 navigation to the bound marker plus the next frame. Hover is the time from a
@@ -158,9 +158,9 @@ with a theme font that ChartForgeX embeds, each image used to carry a further
 `DenseSeriesScaleBrowserTests` measures raw and decimated line and scatter
 report charts at 1,000, 10,000 and 50,000 source points. Each chart is
 1200 × 600 with the default report-review features plus zoom and pan, saved
-with `ToInteractiveHtmlPage` and opened from disk in headless Chromium at
-1400 × 900. *Raw* is `AddLine` or `AddScatter`; *decimated* is
-`AddAdaptiveLine` or `AddAdaptiveScatter` for a 1,200-pixel width, which keeps up to
+with `ToInteractiveHtml` and opened from disk in headless Chromium at
+1400 × 900. *Raw* is `Line` or `Scatter`; *decimated* is
+`AdaptiveLine` or `AdaptiveScatter` for a 1,200-pixel width, which keeps up to
 2,400 points with the default trend policy. The signal carries a spike and a
 dip that decimation must keep. `DenseSeriesDecimationContractTests` checks
 the extrema, the source order and the exact retained points. It checks source
@@ -276,7 +276,7 @@ both *after* ones.
 
 The other 10,000-point charts hovered at 35–41 ms p95 in both runs. Raw scatter at
 50,000 points still hovers at 103–123 ms p95 and 10,000 points sits at the 50 ms
-limit on a busy host. `AddAdaptiveScatter` decimates a dense scatter and hovers
+limit on a busy host. `AdaptiveScatter` decimates a dense scatter and hovers
 within the limit at both sizes.
 
 ### Graph Explorer worker layout

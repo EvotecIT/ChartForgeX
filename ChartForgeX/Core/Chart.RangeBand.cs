@@ -12,7 +12,7 @@ public sealed partial class Chart {
     /// <param name="bands">The lower and upper band values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRangeBand(string name, IEnumerable<ChartRangeBand> bands, ChartColor? color = null) {
+    public Chart RangeBand(string name, IEnumerable<ChartRangeBand> bands, ChartColor? color = null) {
         var series = ChartSeries.CreateRangeBand(name, bands, color);
         AppendSeries(series);
         return this;

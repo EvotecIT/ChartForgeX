@@ -19,7 +19,7 @@ public sealed class HeatmapGroupedAxisBrowserTests {
     public async Task NativeMatrixParentsStayPassiveWhilePointerKeyboardSelectionAndReplacementKeepRealCellIdentity(bool categorical, bool dark, int width) {
         if (!Enabled) return;
         var chart = HeatmapGroupedAxisTests.Model(categorical, dark, width);
-        await using var session = await BrowserProofFonts.OpenAsync(chart.ToInteractiveHtmlPage(Configure), width, 720);
+        await using var session = await BrowserProofFonts.OpenAsync(chart.ToInteractiveHtml(Configure), width, 720);
         var page = session.Page;
         await page.EvaluateAsync("()=>{window.matrixRoot=document.querySelector('.cfx-interactive-chart');window.matrixController=ChartForgeXCharts.get(matrixRoot);}");
         Assert.Equal(10, await page.Locator("[data-cfx-role=heatmap-cell]").CountAsync());

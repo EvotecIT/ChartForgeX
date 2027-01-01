@@ -1,0 +1,70 @@
+# Public API of ChartForgeX.Drawio, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Drawio.DrawioCustomLibrary : sealed class
+ChartForgeX.Drawio.DrawioCustomLibrary.System.Collections.Generic.IReadOnlyList<ChartForgeX.Drawio.DrawioCustomLibraryEntry> Entries { get; }
+ChartForgeX.Drawio.DrawioCustomLibrary.System.String ToXml()
+ChartForgeX.Drawio.DrawioCustomLibrary.System.String? Tags { get; }
+ChartForgeX.Drawio.DrawioCustomLibrary.System.String? Title { get; }
+ChartForgeX.Drawio.DrawioCustomLibrary.static ChartForgeX.Drawio.DrawioCustomLibrary Load(System.IO.Stream stream, ChartForgeX.Drawio.DrawioImportOptions? options = null)
+ChartForgeX.Drawio.DrawioCustomLibrary.static ChartForgeX.Drawio.DrawioCustomLibrary Parse(System.String xml, ChartForgeX.Drawio.DrawioImportOptions? options = null)
+ChartForgeX.Drawio.DrawioCustomLibraryEntry : sealed class
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.ChartForgeX.Drawio.DrawioCustomLibraryEntryKind Kind { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.ChartForgeX.Drawio.DrawioCustomLibraryPreview RenderPreview(ChartForgeX.Drawio.DrawioRenderOptions? options = null)
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.ChartForgeX.Drawio.DrawioDocument LoadDiagram()
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.Double Height { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.Double Width { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.Int32 Index { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.String Source { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.String? Aspect { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.String? Style { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.String? Tags { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntry.System.String? Title { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryEntryKind : enum System.Int32
+ChartForgeX.Drawio.DrawioCustomLibraryEntryKind.const ChartForgeX.Drawio.DrawioCustomLibraryEntryKind Diagram = 0
+ChartForgeX.Drawio.DrawioCustomLibraryEntryKind.const ChartForgeX.Drawio.DrawioCustomLibraryEntryKind Image = 1
+ChartForgeX.Drawio.DrawioCustomLibraryPreview : sealed class
+ChartForgeX.Drawio.DrawioCustomLibraryPreview.ChartForgeX.VisualArtifacts.VisualArtifact? Artifact { get; }
+ChartForgeX.Drawio.DrawioCustomLibraryPreview.System.Collections.Generic.IReadOnlyList<ChartForgeX.Drawio.DrawioDiagnostic> Diagnostics { get; }
+ChartForgeX.Drawio.DrawioDiagnostic : sealed class
+ChartForgeX.Drawio.DrawioDiagnostic.ChartForgeX.Diagnostics.VisualDiagnosticSeverity Severity { get; }
+ChartForgeX.Drawio.DrawioDiagnostic.System.String Code { get; }
+ChartForgeX.Drawio.DrawioDiagnostic.System.String Message { get; }
+ChartForgeX.Drawio.DrawioDiagnostic.System.String? CellId { get; }
+ChartForgeX.Drawio.DrawioDiagnostic.System.String? PageId { get; }
+ChartForgeX.Drawio.DrawioDocument : sealed class
+ChartForgeX.Drawio.DrawioDocument.System.Collections.Generic.IReadOnlyList<ChartForgeX.Drawio.DrawioPage> Pages { get; }
+ChartForgeX.Drawio.DrawioDocument.System.String ToXml()
+ChartForgeX.Drawio.DrawioDocument.System.Void Save(System.IO.Stream stream)
+ChartForgeX.Drawio.DrawioDocument.System.Void Save(System.String path)
+ChartForgeX.Drawio.DrawioDocument.static ChartForgeX.Drawio.DrawioDocument Load(System.IO.Stream stream, ChartForgeX.Drawio.DrawioImportOptions? options = null)
+ChartForgeX.Drawio.DrawioDocument.static ChartForgeX.Drawio.DrawioDocument Parse(System.String xml, ChartForgeX.Drawio.DrawioImportOptions? options = null)
+ChartForgeX.Drawio.DrawioFidelityException : sealed class (System.InvalidOperationException)
+ChartForgeX.Drawio.DrawioFidelityException.ChartForgeX.Drawio.DrawioDiagnostic Diagnostic { get; }
+ChartForgeX.Drawio.DrawioFidelityException.System.Collections.Generic.IReadOnlyList<ChartForgeX.Drawio.DrawioDiagnostic> Diagnostics { get; }
+ChartForgeX.Drawio.DrawioImportException : sealed class (System.FormatException)
+ChartForgeX.Drawio.DrawioImportException.ChartForgeX.Drawio.DrawioDiagnostic Diagnostic { get; }
+ChartForgeX.Drawio.DrawioImportOptions : sealed class
+ChartForgeX.Drawio.DrawioImportOptions..ctor()
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumCarrierBytes { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumCells { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumDepth { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumExpandedBytes { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumExpandedPageBytes { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumInputCharacters { get; set; }
+ChartForgeX.Drawio.DrawioImportOptions.System.Int32 MaximumPages { get; set; }
+ChartForgeX.Drawio.DrawioPage : sealed class
+ChartForgeX.Drawio.DrawioPage.ChartForgeX.Drawio.DrawioPageRenderResult Render(ChartForgeX.Drawio.DrawioRenderOptions? options = null)
+ChartForgeX.Drawio.DrawioPage.System.String Id { get; }
+ChartForgeX.Drawio.DrawioPage.System.String Name { get; }
+ChartForgeX.Drawio.DrawioPageRenderResult : sealed class
+ChartForgeX.Drawio.DrawioPageRenderResult.ChartForgeX.Topology.PreparedTopology Topology { get; }
+ChartForgeX.Drawio.DrawioPageRenderResult.ChartForgeX.VisualArtifacts.VisualArtifact Artifact { get; }
+ChartForgeX.Drawio.DrawioPageRenderResult.System.Byte[] ToEditablePng(ChartForgeX.Drawio.DrawioImportOptions? limits = null)
+ChartForgeX.Drawio.DrawioPageRenderResult.System.Collections.Generic.IReadOnlyList<ChartForgeX.Drawio.DrawioDiagnostic> Diagnostics { get; }
+ChartForgeX.Drawio.DrawioPageRenderResult.System.String ToEditableSvg(ChartForgeX.Drawio.DrawioImportOptions? limits = null)
+ChartForgeX.Drawio.DrawioPageRenderResult.System.Void ThrowIfLoss()
+ChartForgeX.Drawio.DrawioRenderOptions : sealed class
+ChartForgeX.Drawio.DrawioRenderOptions..ctor()
+ChartForgeX.Drawio.DrawioRenderOptions.System.Boolean RequireLossless { get; set; }
+ChartForgeX.Drawio.DrawioRenderOptions.System.Collections.Generic.IList<ChartForgeX.Drawio.DrawioStencilLibrary> StencilLibraries { get; }
+ChartForgeX.Drawio.DrawioStencilLibrary : sealed class
+ChartForgeX.Drawio.DrawioStencilLibrary.static ChartForgeX.Drawio.DrawioStencilLibrary Parse(System.String xml, System.String? namespacePrefix = null)

@@ -14,7 +14,7 @@ public sealed class HistogramWeightedMeanTests {
         var source = new[] { new ChartHistogramObservation(.25, 10, 1), new ChartHistogramObservation(.75, 20, 3), new ChartHistogramObservation(2, 999, 0) };
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d, 3d, 4d });
         var series = ChartSeries.CreateHistogram(new ChartSeriesId("weighted"), "Weighted quantity", source, layout, ChartHistogramAggregation.WeightedMean);
-        var chart = Chart.Create().Axes(false).ShowGrid(false).AddSeries(series);
+        var chart = new Chart().Axes(false).ShowGrid(false).Series(series);
         Assert.Equal(17.5, series.HistogramBins[0].Value);
         Assert.Equal(2, series.HistogramBins[0].Count);
         Assert.Equal(new[] { 0, 1 }, series.HistogramBins[0].SourceIndices);
@@ -39,7 +39,7 @@ public sealed class HistogramWeightedMeanTests {
     [InlineData(ChartHistogramAggregation.WeightedMean, 17.5)]
     public void WeightsDoNotRedefineExistingCountSumOrMeanSemantics(ChartHistogramAggregation aggregation, double expected) {
         var source = new[] { new ChartHistogramObservation(.25, 10, 1), new ChartHistogramObservation(.75, 20, 3) };
-        var chart = Chart.Create().AddHistogram("Quantity", source, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), aggregation);
+        var chart = new Chart().Histogram("Quantity", source, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), aggregation);
         Assert.Equal(expected, Assert.Single(chart.Series[0].HistogramBins).Value);
     }
 
@@ -47,11 +47,11 @@ public sealed class HistogramWeightedMeanTests {
     public void OriginalPointInputUsesUnitWeightsAndWeightedDensityPreservesRawMean() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 2d });
         var original = new[] { new ChartPoint(.25, -4), new ChartPoint(.75, 12) };
-        var ordinary = Chart.Create().AddHistogram("Mean", original, layout, ChartHistogramAggregation.Mean);
-        var unit = Chart.Create().AddHistogram("Unit weighted", original, layout, ChartHistogramAggregation.WeightedMean);
+        var ordinary = new Chart().Histogram("Mean", original, layout, ChartHistogramAggregation.Mean);
+        var unit = new Chart().Histogram("Unit weighted", original, layout, ChartHistogramAggregation.WeightedMean);
         Assert.Equal(ordinary.Series[0].HistogramBins[0].Value, unit.Series[0].HistogramBins[0].Value);
         Assert.Empty(unit.Series[0].HistogramSourceWeights);
-        var weighted = Chart.Create().AddHistogram("Density", new[] { new ChartHistogramObservation(.25, -4, 1), new ChartHistogramObservation(.75, 12, 3) },
+        var weighted = new Chart().Histogram("Density", new[] { new ChartHistogramObservation(.25, -4, 1), new ChartHistogramObservation(.75, 12, 3) },
             layout, ChartHistogramAggregation.WeightedMean, ChartHistogramEncoding.Density);
         Assert.Equal(8, weighted.Series[0].HistogramBins[0].Value);
         Assert.Equal(4, weighted.Series[0].HistogramBins[0].RenderedValue);
@@ -62,7 +62,7 @@ public sealed class HistogramWeightedMeanTests {
     public void FiniteWeightedMeansSurviveLargeProductsCancellationAndSmallContributions() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d });
         double? Mean(params ChartHistogramObservation[] values) =>
-            Chart.Create().AddHistogram("Weighted", values, layout, ChartHistogramAggregation.WeightedMean).Series[0].HistogramBins[0].Value;
+            new Chart().Histogram("Weighted", values, layout, ChartHistogramAggregation.WeightedMean).Series[0].HistogramBins[0].Value;
         Assert.Equal(1e308, Mean(new ChartHistogramObservation(.5, 1e308, 1e308), new ChartHistogramObservation(.5, 1e308, 1e308)));
         Assert.Equal(0, Mean(new ChartHistogramObservation(.5, 1e308, 1e308), new ChartHistogramObservation(.5, -1e308, 1e308)));
         var small = Mean(new ChartHistogramObservation(.5, 0, 1e308), new ChartHistogramObservation(.5, 1e308, 1e-308));
@@ -115,8 +115,8 @@ public sealed class HistogramWeightedMeanTests {
     public void InvalidWeightsAndOutOfLayoutMeasurementsDoNotAppendAPartialSeries() {
         foreach (var weight in new[] { -1d, double.NaN, double.PositiveInfinity })
             Assert.Throws<ArgumentOutOfRangeException>(() => new ChartHistogramObservation(.5, 1, weight));
-        var chart = Chart.Create().AddLine("Retained", new[] { new ChartPoint(0, 1) });
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.AddHistogram("Rejected", new[] { new ChartHistogramObservation(.5, 1), new ChartHistogramObservation(3, 2) },
+        var chart = new Chart().Line("Retained", new[] { new ChartPoint(0, 1) });
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.Histogram("Rejected", new[] { new ChartHistogramObservation(.5, 1), new ChartHistogramObservation(3, 2) },
             ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1d }), ChartHistogramAggregation.WeightedMean));
         Assert.Single(chart.Series);
     }

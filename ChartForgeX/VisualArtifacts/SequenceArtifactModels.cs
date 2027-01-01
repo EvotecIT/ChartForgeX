@@ -161,11 +161,15 @@ public sealed partial class SequenceArtifact {
     /// <summary>Gets artifact metadata for host adapters.</summary>
     public Dictionary<string, string> Metadata { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Creates a sequence artifact.</summary>
-    public static SequenceArtifact Create(string id) => new() { Id = id ?? throw new ArgumentNullException(nameof(id)) };
+    /// <summary>Creates an empty instance to fill in.</summary>
+    public SequenceArtifact() { }
+
+    /// <summary>Creates a sequence diagram with a stable identifier.</summary>
+    /// <param name="id">The identifier.</param>
+    public SequenceArtifact(string id) { Id = id; }
 
     /// <summary>Adds or updates a participant.</summary>
-    public SequenceArtifact AddParticipant(string id, string? label = null, SequenceArtifactParticipantKind kind = SequenceArtifactParticipantKind.Participant) {
+    public SequenceArtifact Participant(string id, string? label = null, SequenceArtifactParticipantKind kind = SequenceArtifactParticipantKind.Participant) {
         var existing = FindParticipant(id);
         if (existing != null) {
             if (label != null) existing.Label = label;
@@ -178,7 +182,7 @@ public sealed partial class SequenceArtifact {
     }
 
     /// <summary>Adds a message.</summary>
-    public SequenceArtifact AddMessage(
+    public SequenceArtifact Message(
         string sourceId,
         string targetId,
         string? text = null,
@@ -191,14 +195,14 @@ public sealed partial class SequenceArtifact {
     }
 
     /// <summary>Adds a standalone participant activation or deactivation.</summary>
-    public SequenceArtifact AddActivation(string participantId, bool active, int stepIndex) {
+    public SequenceArtifact Activation(string participantId, bool active, int stepIndex) {
         EnsureParticipant(participantId);
         _activations.Add(new SequenceArtifactActivation(participantId, active, stepIndex));
         return this;
     }
 
     /// <summary>Adds a note.</summary>
-    public SequenceArtifact AddNote(SequenceArtifactNotePlacement placement, IEnumerable<string> participantIds, string text) {
+    public SequenceArtifact Note(SequenceArtifactNotePlacement placement, IEnumerable<string> participantIds, string text) {
         if (participantIds == null) throw new ArgumentNullException(nameof(participantIds));
         var note = new SequenceArtifactNote(placement, text ?? throw new ArgumentNullException(nameof(text))) { StepIndex = _messages.Count + _notes.Count };
         foreach (var participantId in participantIds) {
@@ -211,13 +215,13 @@ public sealed partial class SequenceArtifact {
     }
 
     /// <summary>Adds a block span.</summary>
-    public SequenceArtifact AddBlock(SequenceArtifactBlockKind kind, string text, int startStepIndex, int endStepIndex, bool isEmpty = false, int depth = 0) {
+    public SequenceArtifact Block(SequenceArtifactBlockKind kind, string text, int startStepIndex, int endStepIndex, bool isEmpty = false, int depth = 0) {
         _blocks.Add(new SequenceArtifactBlock(kind, text ?? string.Empty, startStepIndex, endStepIndex, isEmpty, depth));
         return this;
     }
 
     /// <summary>Adds a branch span within a sequence block.</summary>
-    public SequenceArtifact AddBranch(SequenceArtifactBlockKind parentKind, string kind, string text, int startStepIndex, int endStepIndex, int depth = 0, bool isEmpty = false) {
+    public SequenceArtifact Branch(SequenceArtifactBlockKind parentKind, string kind, string text, int startStepIndex, int endStepIndex, int depth = 0, bool isEmpty = false) {
         _branches.Add(new SequenceArtifactBranch(parentKind, kind, text ?? string.Empty, startStepIndex, endStepIndex, depth, isEmpty));
         return this;
     }

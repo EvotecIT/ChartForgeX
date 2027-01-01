@@ -41,16 +41,21 @@ public sealed class InteractiveBundleTests {
     // may take 1.2 KiB more to the report runtimes, so the tooltip raw budget moved up 1 KiB, the report raw budgets 2 KiB and their gzip budgets 1 KiB.
     // Closing the readout with Escape, counting scatter points in the legend and translating the legend summaries added about 0.9 KiB raw
     // to every runtime, so the tooltip raw budget moved up 1 KiB.
+    // Formatting very small axis ticks, zoomed ticks on every scale and hidden stacks as the static drawing does added about 0.7 KiB gzip to
+    // the report runtimes and 0.2 KiB to the tooltip reader, so the three gzip budgets and the full raw budget moved up 1 KiB.
+    // Keeping authored captions of a logarithmic axis on narrow pages added 0.2 KiB more, so the standalone report raw budget moved up 1 KiB.
+    // Publishing the secondary axis and tick instants of narrow pages, and comparing the forced-colour rules of two native drawings,
+    // added about 0.8 KiB raw to the full runtime, so its raw budget moved up 1 KiB.
     // Zoomed time axes telling repeated hours apart and restacked areas below zero added about 0.5 KiB raw (0.2 KiB gzip) to the report
-    // runtimes, so both report gzip budgets moved up 0.5 KiB.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 36 * 1024)]
+    // runtimes, so the standalone raw budget moved up 1 KiB, the full one 0.5 KiB and both gzip budgets about 0.5 KiB.
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 37 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 321 * 1024 + 512, 100 * 1024 + 960)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 323 * 1024 + 512, 102 * 1024)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
     // Copied colours that follow a theme switch, except where a host stylesheet overrides them, add about 0.1 KiB to both.
-    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 391 * 1024 + 512, 121 * 1024)]
+    [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 394 * 1024, 122 * 1024)]
     public void EmittedRuntimeFitsRawAndGzipBudgets(HtmlChartRuntime runtime, ChartInteractionFeatures features, int rawBudget, int gzipBudget) {
         var asset = HtmlInteractiveAssetFiles.ChartScriptFor(runtime, features);
         var bytes = Encoding.UTF8.GetBytes(asset.Content);
@@ -59,7 +64,7 @@ public sealed class InteractiveBundleTests {
         Assert.True(bytes.Length <= rawBudget, $"{runtime}/{features}: {bytes.Length} raw bytes exceeds {rawBudget}.");
         Assert.True(output.Length <= gzipBudget, $"{runtime}/{features}: {output.Length} gzip bytes exceeds {gzipBudget}.");
 
-        var page = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage(options => {
+        var page = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml(options => {
             options.Runtime = runtime;
             options.Interaction.Features = features;
         });
@@ -94,23 +99,23 @@ public sealed class InteractiveBundleTests {
         Assert.True(output.Length <= gzipBudget, $"{name}: {output.Length} gzip bytes exceeds {gzipBudget}.");
         Assert.DoesNotContain(asset.Content, HtmlInteractiveAssetFiles.ChartScript.Content);
 
-        var line = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4));
-        var core = line.ToInteractiveHtmlPage(options => {
+        var line = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4));
+        var core = line.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         });
         Assert.DoesNotContain("data-cfx-feature=", core);
-        var declared = name == "shared-legend" ? new[] { line }.ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true)
-            : (name == "hierarchy" ? Chart.Create().AddTreemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
-                : name == "drilldown" ? Chart.Create().XLabels("Mon", "Tue", "Wed").AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+        var declared = name == "shared-legend" ? new[] { line }.ToInteractiveHtmlDashboard(options => options.SharedLegend = true)
+            : (name == "hierarchy" ? new Chart().Treemap("Spend", new[] { new ChartHierarchyItem("ops", "Ops", value: 3), new ChartHierarchyItem("dev", "Dev", value: 5) })
+                : name == "drilldown" ? new Chart().XLabels("Mon", "Tue", "Wed").Line("Requests", ChartPoints.FromValues(2, 7, 4))
                 : name == "schedule" ? LaneGroupTests.SiteServiceHosts() : name == "schedule-edit" ? ScheduleEditStateTests.Plan() : line)
-            .ToInteractiveHtmlPage(options => {
+            .ToInteractiveHtml(options => {
                 options.Interaction.Enable(ChartInteractionFeatures.Export);
                 options.IncludeContextMenu = name == "data";
                 options.Motion.Enabled = name == "motion";
                 if (name == "sonification") options.Interaction.Enable(ChartInteractionFeatures.Sonification);
                 options.ScheduleEditing.Enabled = name == "schedule-edit";
-                if (name == "drilldown") options.Drilldown.AddOnDemand("Tue");
+                if (name == "drilldown") options.Drilldown.OnDemand("Tue");
             });
         Assert.Contains("data-cfx-feature=\"" + name + "\"", declared);
         Assert.Contains(asset.Content, declared);
@@ -125,8 +130,8 @@ public sealed class InteractiveBundleTests {
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(bytes);
         Assert.True(bytes.Length <= 43 * 1024, $"diagram: {bytes.Length} raw bytes exceeds the budget.");
         Assert.True(output.Length <= 13 * 1024, $"diagram: {output.Length} gzip bytes exceeds the budget.");
-        Assert.Contains(HtmlDiagramAssets.Script, FlowRecipe.Create().ToInteractiveHtmlPage());
-        Assert.DoesNotContain("ChartForgeX.diagramInteraction", Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage());
+        Assert.Contains(HtmlDiagramAssets.Script, FlowRecipe.Create().ToInteractiveHtml());
+        Assert.DoesNotContain("ChartForgeX.diagramInteraction", new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml());
     }
 
     // Topology and graph Explorer pages inline their own runtimes, so each gets a budget that makes growth a deliberate change.
@@ -135,10 +140,10 @@ public sealed class InteractiveBundleTests {
     [InlineData("topology", 104 * 1024, 30 * 1024)]
     [InlineData("explorer", 256 * 1024, 78 * 1024)]
     public void TopologyAndExplorerRuntimesFitRawAndGzipBudgetsAsShipped(string runtime, int rawBudget, int gzipBudget) {
-        var topology = TopologyChart.Create().Id("budget").AddAutoNode("a", "Edge").AddAutoNode("b", "Core").AddEdge("a-b", "a", "b");
+        var topology = new TopologyChart().Id("budget").Node("a", "Edge").Node("b", "Core").Edge("a-b", "a", "b");
         var (script, page) = runtime == "topology"
-            ? (HtmlInteractiveTopologyRenderer.Script(), topology.ToInteractiveHtmlPage())
-            : (HtmlGraphExplorerRenderer.Script, topology.ToGraphExplorerHtmlPage());
+            ? (HtmlInteractiveTopologyRenderer.Script(), topology.ToInteractiveHtml())
+            : (HtmlGraphExplorerRenderer.Script, topology.ToGraphExplorerHtml());
         var bytes = Encoding.UTF8.GetBytes(script);
         using var output = new MemoryStream();
         using (var gzip = new GZipStream(output, CompressionLevel.Optimal, leaveOpen: true)) gzip.Write(bytes);
@@ -149,7 +154,7 @@ public sealed class InteractiveBundleTests {
 
     [Fact]
     public void ExternalPagesNameFeatureBundlesForLazyLoadingInsteadOfEmbeddingThem() {
-        var page = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtmlPage(options => {
+        var page = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4)).ToInteractiveHtml(options => {
             options.IncludeContextMenu = true;
             options.ExternalAssets = new HtmlAssetReferences("assets");
         });
@@ -164,9 +169,9 @@ public sealed class InteractiveBundleTests {
 
     [Fact]
     public void ExternalReferencesAndFragmentsUseTheSameDeclaredRuntime() {
-        var chart = Chart.Create().AddLine("Requests", ChartPoints.FromValues(2, 7, 4));
+        var chart = new Chart().Line("Requests", ChartPoints.FromValues(2, 7, 4));
         var core = HtmlInteractiveAssetFiles.ChartScriptFor(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips);
-        var page = chart.ToInteractiveHtmlPage(options => {
+        var page = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.ExternalAssets = new HtmlAssetReferences("assets");
@@ -196,7 +201,7 @@ public sealed class InteractiveBundleTests {
         var shared = new HtmlChartInteractionOptions();
         Configure(shared);
         var assets = HtmlInteractiveAssetFiles.Charts(chart, shared);
-        var page = chart.ToInteractiveHtmlPage(Configure);
+        var page = chart.ToInteractiveHtml(Configure);
         var feature = assets.Single(file => file.FileName.StartsWith("cfx-feature-schedule-edit.", StringComparison.Ordinal));
         Assert.Contains("assets/" + HtmlInteractiveAssetFiles.ChartScript.FileName, page);
         Assert.Contains("assets/" + feature.FileName, page);
@@ -213,10 +218,10 @@ public sealed class InteractiveBundleTests {
     [InlineData(true)]
     public async Task SavedStandalonePageRunsDeclaredInteractionsWithNetworkBlocked(bool review) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 360).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
-            .AddLine("Previous", ChartPoints.FromValues(1, 3, 2));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(600, 360).XLabels("Mon", "Tue", "Wed")
+            .Line("Requests", ChartPoints.FromValues(2, 7, 4))
+            .Line("Previous", ChartPoints.FromValues(1, 3, 2));
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = review ? ChartInteractionFeatures.ReportReview : ChartInteractionFeatures.Tooltips;
             options.TextPresentation = HtmlChartTextPresentation.Browser;
@@ -242,10 +247,10 @@ public sealed class InteractiveBundleTests {
     }
 
     private static Task<HtmlBrowserSession> OpenCoreReaderAsync() {
-        var html = Chart.Create().Size(600, 360).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
-            .AddLine("Previous", ChartPoints.FromValues(1, 3, 2))
-            .ToInteractiveHtmlPage(options => {
+        var html = new Chart().Size(600, 360).XLabels("Mon", "Tue", "Wed")
+            .Line("Requests", ChartPoints.FromValues(2, 7, 4))
+            .Line("Previous", ChartPoints.FromValues(1, 3, 2))
+            .ToInteractiveHtml(options => {
                 options.Runtime = HtmlChartRuntime.Standalone;
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Crosshair;
                 options.TextPresentation = HtmlChartTextPresentation.Browser;
@@ -330,7 +335,7 @@ public sealed class InteractiveBundleTests {
     [BrowserFact]
     public async Task MixedFragmentRuntimesUpgradeReadersAndKeepOneOwnerPerRoot() {
         if (!Enabled) return;
-        var html = Chart.Create().Size(600, 360).AddLine("Requests", ChartPoints.FromValues(2, 7, 4))
+        var html = new Chart().Size(600, 360).Line("Requests", ChartPoints.FromValues(2, 7, 4))
             .ToInteractiveHtmlFragment(options => {
                 options.Runtime = HtmlChartRuntime.Standalone;
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips;

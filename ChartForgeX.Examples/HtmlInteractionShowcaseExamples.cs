@@ -20,7 +20,7 @@ public static class HtmlInteractionShowcaseExamples {
     /// <returns>A complete interactive HTML page.</returns>
     public static string CreatePage(ChartSeriesKind kind, bool dark = false) {
         var chart = CreateChart(kind, dark);
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Interaction.ChartId = "showcase-" + kind.ToString().ToLowerInvariant();
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan
                 | ChartInteractionFeatures.Brush | ChartInteractionFeatures.Export);
@@ -56,29 +56,29 @@ public static class HtmlInteractionShowcaseExamples {
         """;
 
     internal static Chart CreateChart(ChartSeriesKind kind, bool dark) {
-        var chart = Chart.Create().Size(800, 440)
+        var chart = new Chart().Size(800, 440)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Legend().DataLabels(false);
         switch (kind) {
             case ChartSeriesKind.Line:
                 return chart.Title("Response time by service").Subtitle("Median milliseconds per hour; double-click a line to isolate it")
-                    .AddLine("API", Hours(index => 120 + 30 * Math.Sin(index / 3.0) + index * 2))
-                    .AddLine("Web", Hours(index => 180 + 25 * Math.Cos(index / 4.0) + index))
-                    .AddLine("Batch", Hours(index => 260 - index * 3 + 20 * Math.Sin(index / 2.0)));
+                    .Line("API", Hours(index => 120 + 30 * Math.Sin(index / 3.0) + index * 2))
+                    .Line("Web", Hours(index => 180 + 25 * Math.Cos(index / 4.0) + index))
+                    .Line("Batch", Hours(index => 260 - index * 3 + 20 * Math.Sin(index / 2.0)));
             case ChartSeriesKind.Area:
                 return chart.Title("Storage in use").Subtitle("Terabytes per day; toggle a series to rescale")
-                    .AddArea("Primary", Hours(index => 40 + index * 1.5 + 4 * Math.Sin(index / 2.0)))
-                    .AddArea("Replica", Hours(index => 22 + index * .8 + 3 * Math.Cos(index / 3.0)));
+                    .Area("Primary", Hours(index => 40 + index * 1.5 + 4 * Math.Sin(index / 2.0)))
+                    .Area("Replica", Hours(index => 22 + index * .8 + 3 * Math.Cos(index / 3.0)));
             case ChartSeriesKind.Scatter:
                 return chart.Title("Request size and latency").Subtitle("Each point is one sampled request")
                     .XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 500))
-                    .AddScatter("Cached", Samples(17, 0, 40))
-                    .AddScatter("Uncached", Samples(29, 120, 60));
+                    .Scatter("Cached", Samples(17, 0, 40))
+                    .Scatter("Uncached", Samples(29, 120, 60));
             case ChartSeriesKind.Bar:
                 return chart.Title("Requests by weekday").Subtitle("Thousands of requests; brush or zoom to compare days")
                     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-                    .AddBar("Search", Week(42, 48, 51, 47, 55, 31, 27))
-                    .AddBar("Checkout", Week(18, 21, 24, 22, 29, 15, 12));
+                    .Bar("Search", Week(42, 48, 51, 47, 55, 31, 27))
+                    .Bar("Checkout", Week(18, 21, 24, 22, 29, 15, 12));
             case ChartSeriesKind.Candlestick:
                 var random = new Random(7);
                 var price = 120d;
@@ -90,8 +90,8 @@ public static class HtmlInteractionShowcaseExamples {
                 }).ToArray();
                 return chart.Title("Share price, last 30 sessions").Subtitle("Open, high, low and close; zoom to a week")
                     .YAxis(y => y.Bounds(100, 145))
-                    .AddSeries(ChartSeries.CreateCandlestick(new ChartSeriesId("price"), "Price", candles))
-                    .AddLine("Moving average", candles.Select((candle, index) => new ChartPoint(candle.X,
+                    .Series(ChartSeries.CreateCandlestick(new ChartSeriesId("price"), "Price", candles))
+                    .Line("Moving average", candles.Select((candle, index) => new ChartPoint(candle.X,
                         Math.Round(candles.Skip(Math.Max(0, index - 4)).Take(Math.Min(5, index + 1)).Average(item => item.Close), 2))));
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "The showcase covers Line, Bar, Area, Scatter and Candlestick.");

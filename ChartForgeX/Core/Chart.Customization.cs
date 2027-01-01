@@ -45,7 +45,7 @@ public sealed partial class Chart {
     /// <param name="strokeColor">The optional stroke color.</param>
     /// <param name="strokeWidth">The stroke width in rendered pixels.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapBaseLayer(ChartMapDefinition definition, ChartColor fillColor, ChartColor? strokeColor = null, double strokeWidth = 0.8) {
+    public Chart MapBaseLayer(ChartMapDefinition definition, ChartColor fillColor, ChartColor? strokeColor = null, double strokeWidth = 0.8) {
         Options.Map.BaseLayers.Add(new ChartMapLayer(definition, fillColor, strokeColor, strokeWidth, "map-base-layer"));
         return this;
     }
@@ -58,7 +58,7 @@ public sealed partial class Chart {
     /// <param name="strokeWidth">The stroke width in rendered pixels.</param>
     /// <param name="fillColor">The optional fill color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapBoundaryLayer(ChartMapDefinition definition, ChartColor strokeColor, double strokeWidth = 1.4, ChartColor? fillColor = null) {
+    public Chart MapBoundaryLayer(ChartMapDefinition definition, ChartColor strokeColor, double strokeWidth = 1.4, ChartColor? fillColor = null) {
         Options.Map.OverlayLayers.Add(new ChartMapLayer(definition, fillColor, strokeColor, strokeWidth, "map-boundary-layer"));
         return this;
     }
@@ -73,7 +73,7 @@ public sealed partial class Chart {
     /// <param name="toLatitude">The target latitude in degrees.</param>
     /// <param name="color">An optional connector color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapConnector(string label, double fromLongitude, double fromLatitude, double toLongitude, double toLatitude, ChartColor? color = null) {
+    public Chart MapConnector(string label, double fromLongitude, double fromLatitude, double toLongitude, double toLatitude, ChartColor? color = null) {
         Options.Map.Connectors.Add(new ChartMapConnector(label, fromLongitude, fromLatitude, toLongitude, toLatitude, color));
         return this;
     }
@@ -85,7 +85,7 @@ public sealed partial class Chart {
     /// <param name="routePoints">The ordered route points, including the source and target points.</param>
     /// <param name="color">An optional connector color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapConnector(string label, IEnumerable<ChartMapPoint> routePoints, ChartColor? color = null) {
+    public Chart MapConnector(string label, IEnumerable<ChartMapPoint> routePoints, ChartColor? color = null) {
         Options.Map.Connectors.Add(new ChartMapConnector(label, routePoints, color));
         return this;
     }
@@ -96,8 +96,8 @@ public sealed partial class Chart {
     /// <param name="label">The connector label.</param>
     /// <param name="routePoints">The ordered route points, including the source and target points.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapConnector(string label, params ChartMapPoint[] routePoints) {
-        return AddMapConnector(label, (IEnumerable<ChartMapPoint>)routePoints);
+    public Chart MapConnector(string label, params ChartMapPoint[] routePoints) {
+        return MapConnector(label, (IEnumerable<ChartMapPoint>)routePoints);
     }
 
     /// <summary>
@@ -110,10 +110,10 @@ public sealed partial class Chart {
     /// <param name="toPointLabel">The target dotted-map point label.</param>
     /// <param name="color">An optional connector color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddMapConnectorBetweenPoints(string label, string fromPointLabel, string toPointLabel, ChartColor? color = null) {
+    public Chart MapConnectorBetweenPoints(string label, string fromPointLabel, string toPointLabel, ChartColor? color = null) {
         var from = ResolveDottedMapPoint(fromPointLabel, nameof(fromPointLabel));
         var to = ResolveDottedMapPoint(toPointLabel, nameof(toPointLabel));
-        return AddMapConnector(label, from.X, from.Y, to.X, to.Y, color);
+        return MapConnector(label, from.X, from.Y, to.X, to.Y, color);
     }
 
     private ChartPoint ResolveDottedMapPoint(string pointLabel, string parameterName) {
@@ -131,7 +131,7 @@ public sealed partial class Chart {
                 }
             }
         }
-        if (!hasDottedMap) throw new System.InvalidOperationException("Map routes between points require AddDottedMap to be called before the route is added.");
+        if (!hasDottedMap) throw new System.InvalidOperationException("Map routes between points need a dotted map: call DottedMap first.");
         if (found.HasValue) return found.Value;
         throw new System.ArgumentException("Map point label was not found in the current dotted map: " + trimmed + ".", parameterName);
     }

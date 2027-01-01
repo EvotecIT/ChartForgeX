@@ -32,7 +32,7 @@ public sealed class TopologyPreparedClipAndUnitRegressionTests {
     public void ChangedFrameRequestsCannotReplayAnOldOutwardContentClip(string edit) {
         var before = Natural(true).Prepare(); var chart = before.ToInterchangeEnvelope().ToTopologyChart();
         if (edit == "heading") chart.Title = "A changed heading";
-        if (edit == "legend") { chart.Legend = TopologyLegend.Create("Changed legend").AddStatus("Healthy", TopologyHealthStatus.Healthy); (chart.DefaultRenderOptions ??= new TopologyRenderOptions()).IncludeLegend = true; }
+        if (edit == "legend") { chart.Legend = new TopologyLegend("Changed legend").Status("Healthy", TopologyHealthStatus.Healthy); (chart.DefaultRenderOptions ??= new TopologyRenderOptions()).IncludeLegend = true; }
         PreparedVisual visual;
         if (edit == "context") visual = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(chart.Viewport.Width, chart.Viewport.Height), chart.Viewport.Padding),
             chart.Theme, frame: new VisualFrame(title: "Explicit frame", showLegend: false), font: new FontSpec { Family = BrowserProofFonts.Family }));
@@ -144,17 +144,17 @@ public sealed class TopologyPreparedClipAndUnitRegressionTests {
     }
 
     private static TopologyChart Natural(bool left) {
-        var chart = TopologyChart.Create().Id("actual-natural-clip").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+        var chart = new TopologyChart().Id("actual-natural-clip").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .AddNode("source","Start",40,130,width:100,height:60).AddNode("target","Finish",380,130,width:100,height:60)
-            .AddEdge("flow","source","target",routing:TopologyEdgeRouting.Orthogonal,direction:VisualLinkDirection.None);
+            .Node("source", "Start", 40, 130, n => n.Width(100).Height(60)).Node("target", "Finish", 380, 130, n => n.Width(100).Height(60))
+            .Edge("flow", "source", "target", n => n.Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.Orthogonal));
         foreach(var node in chart.Nodes) { node.ShowStatusBadge=false; node.PreserveDisplayModeSize=true; node.Shape=TopologyNodeShape.Rectangle; }
         chart.Edges[0].Waypoints.AddRange(new[] { new ChartPoint(left?-12:660,160), new ChartPoint(left?-12:660,230) });
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeTitle=false,IncludeLegend=false,FitContentToViewport=false,EdgeVisualStyle=ChartLineVisualStyle.Plain() }); return chart;
     }
     private static TopologyChart Generic(TopologyNodeDisplayMode mode,bool shrink) {
-        var chart = TopologyChart.Create().Id("generic-default-units").Title("").Viewport(new TopologyViewport(shrink?320:640, shrink?240:400, 24)).LayoutMode(TopologyLayoutMode.Layered)
-            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).AddNode("node","Literal native label",50,60,width:shrink?920:150,height:shrink?720:80);
+        var chart = new TopologyChart().Id("generic-default-units").Title("").Viewport(new TopologyViewport(shrink?320:640, shrink?240:400, 24)).LayoutMode(TopologyLayoutMode.Layered)
+            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Node("node", "Literal native label", 50, 60, n => n.Width(shrink?920:150).Height(shrink?720:80));
         var node=chart.Nodes[0];node.DisplayMode=mode;node.Kind=TopologyNodeKind.Generic;node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;node.Symbol="Q";
         chart.DefaultRenderOptions(new TopologyRenderOptions {IncludeTitle=false,IncludeLegend=false,FitContentToViewport=true,IncludeNodeLabels=true});return chart;
     }

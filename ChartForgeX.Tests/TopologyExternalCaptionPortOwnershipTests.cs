@@ -38,8 +38,8 @@ public sealed class TopologyExternalCaptionPortOwnershipTests {
         var chart=TopologyExternalCaptionPolicyTests.Source(TopologyNodeDisplayMode.Icon);var node=chart.Nodes[0];node.Id="captioned";
         node.CaptionPlacement=top?TopologyCaptionPlacement.Top:TopologyCaptionPlacement.Bottom;node.CaptionGap=8;
         node.CaptionTextStyle=new TextStyleOverride{FontSize=14};node.Ports.Add(new TopologyNodePort{Id="owned",Side=side,Offset=.35});
-        chart.AddNode("other","Other",430,40,width:90,height:60);chart.Nodes[1].Shape=TopologyNodeShape.Rectangle;chart.Nodes[1].ShowStatusBadge=false;
-        chart.AddEdge("flow",target?"other":"captioned",target?"captioned":"other",routing:TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        chart.Node("other", "Other", 430, 40, n => n.Width(90).Height(60));chart.Nodes[1].Shape=TopologyNodeShape.Rectangle;chart.Nodes[1].ShowStatusBadge=false;
+        chart.Edge("flow", target?"other":"captioned", target?"captioned":"other", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var edge=chart.Edges[0];if(target){if(named)edge.TargetPortId="owned";else edge.TargetPort=side;}else{if(named)edge.SourcePortId="owned";else edge.SourcePort=side;}
         chart.DefaultRenderOptions!.ReadableDenseLayout=true;return chart;
     }

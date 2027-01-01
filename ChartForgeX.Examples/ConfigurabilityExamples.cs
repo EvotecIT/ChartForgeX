@@ -35,18 +35,18 @@ internal static class ConfigurabilityExamples {
             weeks.Select((_, index) => new ChartPoint(index + 1, 60))).Color(ChartColor.FromHex("#94A3B8"))
             .StrokeStyle(new ChartStrokeStyle(width: 1.5, dash: new[] { 5d, 4d })).Interpolation(ChartInterpolation.Linear);
         goal.Markers(markers => markers.Enabled = false);
-        return Chart.Create().Title("Weekly sign-ups").Subtitle("Line width, curve and markers come from the theme file")
+        return new Chart().Title("Weekly sign-ups").Subtitle("Line width, curve and markers come from the theme file")
             .Theme(theme).ThemeMode(mode).Size(760, 420).XLabels(weeks).YAxis(y => y.Title("Accounts").Bounds(0, 100))
-            .AddSeries(signups).AddSeries(trials).AddSeries(goal);
+            .Series(signups).Series(trials).Series(goal);
     }
 
     private static Chart ThemedRegions(VisualTheme theme, ThemeMode mode) {
         var regions = new[] { "North", "South", "East", "West", "Central" };
         var revenue = ChartSeries.CreateBar(new ChartSeriesId("revenue"), "Revenue",
             new[] { 84d, 62, 97, 71, 55 }.Select((value, index) => new ChartPoint(index + 1, value)));
-        return Chart.Create().Title("Revenue by region").Subtitle("Corner radius and label weight come from the theme file")
+        return new Chart().Title("Revenue by region").Subtitle("Corner radius and label weight come from the theme file")
             .Theme(theme).ThemeMode(mode).Size(760, 420).XLabels(regions).YAxis(y => y.Title("Revenue (k)").Bounds(0, 125))
-            .DataLabels(true).AddSeries(revenue);
+            .DataLabels(true).Series(revenue);
     }
 
     private static string ReadTheme(string name) {
@@ -107,11 +107,11 @@ internal static class ConfigurabilityExamples {
                 ? new ChartItemStyle(markers: new ChartMarkerOptions { Shape = ChartMarkerShape.Diamond, Radius = 5, Enabled = true }) : null);
         forecast.Markers(markers => markers.Enabled = false);
         forecast.ShowDataLabels = false;
-        var chart = Chart.Create().Title("Monthly orders")
+        var chart = new Chart().Title("Monthly orders")
             .Subtitle("Only months above plan are labeled; June led with 97")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(compact ? 560 : 1040, compact ? 400 : 520)
             .XLabels(months).YAxis(yAxis => yAxis.Title("Orders").Bounds(0, 120)).DataLabels(true)
-            .AddSeries(orders).AddSeries(forecast);
+            .Series(orders).Series(forecast);
         chart.Options.XAxis.IntegerTicks = true;
         chart.Options.YAxis.TickCount = 7;
         return chart;

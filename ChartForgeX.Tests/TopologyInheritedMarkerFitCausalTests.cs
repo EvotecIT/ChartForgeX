@@ -60,10 +60,10 @@ public sealed class TopologyInheritedMarkerFitCausalTests {
     }
 
     private static TopologyChart Source(string policy) {
-        var chart = TopologyChart.Create().Id("marker-fit-causal").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
-        chart.AddNode("a", "A", 50, 160, width: 150, height: 70); chart.AddNode("b", "B", 540, 160, width: 150, height: 70);
+        var chart = new TopologyChart().Id("marker-fit-causal").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
+        chart.Node("a", "A", 50, 160, n => n.Width(150).Height(70)); chart.Node("b", "B", 540, 160, n => n.Width(150).Height(70));
         foreach (var node in chart.Nodes) { node.Kind = TopologyNodeKind.Generic; node.ShowStatusBadge = false; }
-        chart.AddEdge("handoff", "a", "b", direction: policy == "none" ? VisualLinkDirection.None : VisualLinkDirection.Bidirectional);
+        chart.Edge("handoff", "a", "b", n => n.Direction(policy == "none" ? VisualLinkDirection.None : VisualLinkDirection.Bidirectional));
         chart.Edges[0].PathGeometry = new TopologyPathGeometry("M 200 195 L 540 195");
         chart.Edges[0].StrokeWidth = 2;
         if (policy == "explicit") {

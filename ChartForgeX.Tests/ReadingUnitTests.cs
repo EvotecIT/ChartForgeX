@@ -12,18 +12,18 @@ public sealed class ReadingUnitTests {
         .Where(element => element.Name.LocalName == "text").Select(element => element.Value.Replace('\u00A0', ' ')).ToArray();
 
     private static Chart Draw(string family) {
-        var chart = Chart.Create().Size(640, 360).ValueUnit("ms");
+        var chart = new Chart().Size(640, 360).ValueUnit("ms");
         var layers = new[] { new ChartRadialLayer("Latency", 72) };
         return family switch {
-            "gauge" => chart.AddGauge("Latency", 72),
-            "needle" => chart.Gauge(gauge => gauge.Form = ChartGaugeForm.Needle).AddGauge("Latency", 72),
-            "configured" => chart.Gauge(gauge => gauge.TickCount = 5).AddGauge("Latency", 72),
-            "linear" => chart.AddLinearGauge("Latency", 72),
-            "circle" => chart.AddCircle("Latency", 72),
-            "layers" => chart.AddLayeredRadial("Latency", layers),
-            "bars" => chart.AddProgressBars("Latency", new[] { new ChartProgressItem("API", 72) }),
-            "bullet" => chart.AddBullet("Latency", 72, 80),
-            "donut" => chart.AddDonut("Latency", new[] { new ChartPoint(0, 30), new ChartPoint(1, 42) }),
+            "gauge" => chart.Gauge("Latency", 72),
+            "needle" => chart.Gauge(gauge => gauge.Form = ChartGaugeForm.Needle).Gauge("Latency", 72),
+            "configured" => chart.Gauge(gauge => gauge.TickCount = 5).Gauge("Latency", 72),
+            "linear" => chart.LinearGauge("Latency", 72),
+            "circle" => chart.Circle("Latency", 72),
+            "layers" => chart.LayeredRadial("Latency", layers),
+            "bars" => chart.ProgressBars("Latency", new[] { new ChartProgressItem("API", 72) }),
+            "bullet" => chart.Bullet("Latency", 72, 80),
+            "donut" => chart.Donut("Latency", new[] { new ChartPoint(0, 30), new ChartPoint(1, 42) }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         };
     }
@@ -50,8 +50,8 @@ public sealed class ReadingUnitTests {
     [InlineData("0' B'", "1000000000 B")]
     [InlineData("0'B'", "1000000000B")]
     public void AUnitSpelledLikeAMagnitudeIsWrittenOnce(string? format, string expected) {
-        var gauge = Chart.Create().Size(640, 360).ValueUnit("B").AddGauge("Memory", 1e9, 0, 2e9);
-        var bar = Chart.Create().Size(640, 360).ValueUnit("B").AddBar("Memory", new[] { new ChartPoint(0, 1e9) });
+        var gauge = new Chart().Size(640, 360).ValueUnit("B").Gauge("Memory", 1e9, 0, 2e9);
+        var bar = new Chart().Size(640, 360).ValueUnit("B").Bar("Memory", new[] { new ChartPoint(0, 1e9) });
         if (format != null) gauge.Options.ValueFormat = bar.Options.ValueFormat = ChartValueFormat.Number(format);
         Assert.Contains(expected, Texts(gauge));
         var readout = XDocument.Parse(bar.ToSvg()).Descendants().Select(element => (string?)element.Attribute("data-cfx-formatted-value")).First(value => value != null);
@@ -63,7 +63,7 @@ public sealed class ReadingUnitTests {
     [InlineData(false, 1, "1B")]
     [InlineData(true, 1e9, "1B B")]
     public void AxisTextNamesTheUnitOnce(bool shortened, double value, string expected) {
-        var chart = Chart.Create().Size(640, 360).ValueUnit("B").AddBar("Memory", new[] { new ChartPoint(0, value) });
+        var chart = new Chart().Size(640, 360).ValueUnit("B").Bar("Memory", new[] { new ChartPoint(0, value) });
         if (shortened) chart.Options.YAxis.ValueFormat = ChartValueFormat.Compact(); else chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, "1B"));
         var readout = XDocument.Parse(chart.ToSvg()).Descendants().Select(element => (string?)element.Attribute("data-cfx-formatted-value")).First(text => text != null);
         Assert.Equal(expected, readout!.Replace('\u00A0', ' '));
@@ -83,7 +83,7 @@ public sealed class ReadingUnitTests {
     // A label the caller wrote and a format that already writes the unit keep a single copy.
     [Fact]
     public void AuthoredReadingsKeepTheirText() {
-        var chart = Chart.Create().Size(640, 360).ValueUnit("ms").AddGauge("Latency", 72);
+        var chart = new Chart().Size(640, 360).ValueUnit("ms").Gauge("Latency", 72);
         chart.Options.ValueFormat = ChartValueFormat.Number("0' ms'");
         Assert.Contains("72 ms", Texts(chart));
     }

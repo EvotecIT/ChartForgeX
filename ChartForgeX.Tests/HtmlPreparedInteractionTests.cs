@@ -13,8 +13,8 @@ public sealed class HtmlPreparedInteractionTests {
     [Fact]
     public void InteractiveHostEmbedsPreparedSourceIdentitiesAndCompletedRegions() {
         const string name = "Observations <script> & \"quoted\"";
-        var chart = Chart.Create().Size(520, 320).XLabels("First", "Second", "Third")
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("observed-values"), name, ChartPoints.FromValues(3, 7, 5)));
+        var chart = new Chart().Size(520, 320).XLabels("First", "Second", "Third")
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("observed-values"), name, ChartPoints.FromValues(3, 7, 5)));
         var html = chart.ToInteractiveHtmlFragmentWithoutAssets();
         using var metadata = Metadata(html);
         var series = metadata.RootElement.GetProperty("series")[0];
@@ -41,7 +41,7 @@ public sealed class HtmlPreparedInteractionTests {
 
     [Fact]
     public void DecimatedInteractiveTargetsRetainOriginalPointIndicesWithoutALegend() {
-        var chart = Chart.Create().Legend(false).AddSeries(ChartSeries.CreateDecimated(new ChartSeriesId("latency"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, Math.Sin(index / 3d))), 12));
+        var chart = new Chart().Legend(false).Series(ChartSeries.CreateDecimated(new ChartSeriesId("latency"), "Latency", ChartSeriesKind.Line, Enumerable.Range(0, 100).Select(index => new ChartPoint(index, Math.Sin(index / 3d))), 12));
         var html = chart.ToInteractiveHtmlFragmentWithoutAssets();
         using var metadata = Metadata(html);
         Assert.Equal(chart.Series[0].SourcePointIndices, metadata.RootElement.GetProperty("series")[0].GetProperty("indices").EnumerateArray().Select(item => item.GetInt32()));

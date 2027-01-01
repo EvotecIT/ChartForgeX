@@ -4,9 +4,9 @@ public static class ErrorBarRecipe {
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options"))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().XLabels("Same day", "Premium", "Express", "Standard", "Return", "Bulk").YAxis(y => y.Title("Delivery time (hours)"));
+        var chart = new Chart().XLabels("Same day", "Premium", "Express", "Standard", "Return", "Bulk").YAxis(y => y.Title("Delivery time (hours)"));
         if (variant == "sparse") {
-            return chart.AddSeries(ChartSeries.CreateErrorBar(new ChartSeriesId("domestic"), "Domestic", new[] {
+            return chart.Series(ChartSeries.CreateErrorBar(new ChartSeriesId("domestic"), "Domestic", new[] {
                 new ChartErrorBar(1, 7, yBounds: new ChartErrorBounds(5, 10)), new ChartErrorBar(2, 14, yBounds: new ChartErrorBounds(10, 20)) }));
         }
         // Median hours per service; each pair sits either side of its category. Same-day delivery is domestic only.
@@ -20,6 +20,6 @@ public static class ErrorBarRecipe {
             new ChartErrorBar(6.14, 160, yBounds: new ChartErrorBounds(120, 214)) });
         // Delivery takes no negative time, so the scale starts at zero rather than below the shortest range.
         chart.Options.YAxis.Min = 0;
-        return chart.AddSeries(domestic).AddSeries(international);
+        return chart.Series(domestic).Series(international);
     }
 }

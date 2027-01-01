@@ -57,8 +57,8 @@ public sealed class MixedReportChartTests {
     [Fact]
     public void SecondaryThresholdsUseTheSecondaryScaleInSvgAndPng() {
         var chart = VolumeAndLatency().YAxis(y => y.Bounds(0, 2000)).SecondaryYAxis(y => y.Bounds(0, 200))
-            .AddHorizontalLine(1000, "Half volume").AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning 100 ms")
-            .AddHorizontalBand(1500, 2000, "High volume").AddHorizontalBand(150, 200, ChartAxisSide.Secondary, "Critical");
+            .HorizontalLine(1000, "Half volume").HorizontalLine(100, ChartAxisSide.Secondary, "Warning 100 ms")
+            .HorizontalBand(1500, 2000, "High volume").HorizontalBand(150, 200, ChartAxisSide.Secondary, "Critical");
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var lines = prepared.Scene.Nodes.OfType<VisualScenePath>().Where(node => node.Role == "annotation-line").ToArray();
         Assert.Equal(2, lines.Length);
@@ -76,7 +76,7 @@ public sealed class MixedReportChartTests {
         var plain = VolumeAndLatency();
         var before = plain.Prepare(VisualExportRequest.ForChart(plain).Context);
         const double threshold = 4000; // Larger than observations on either axis.
-        plain.AddHorizontalLine(threshold, ChartAxisSide.Secondary, "Timeout");
+        plain.HorizontalLine(threshold, ChartAxisSide.Secondary, "Timeout");
         var after = plain.Prepare(VisualExportRequest.ForChart(plain).Context);
         Assert.Equal(before.YProjection!.Maximum, after.YProjection!.Maximum);
         Assert.True(before.SecondaryYProjection!.Maximum < threshold);
@@ -85,10 +85,10 @@ public sealed class MixedReportChartTests {
 
     [Fact]
     public void ASecondaryThresholdPreservesTheOnlyValueAxisReadout() {
-        var chart = Chart.Create().SecondaryYAxis(y => y.Bounds(0, 200))
-            .AddLine("Latency", new[] { new ChartPoint(1, 20), new ChartPoint(2, 150) });
+        var chart = new Chart().SecondaryYAxis(y => y.Bounds(0, 200))
+            .Line("Latency", new[] { new ChartPoint(1, 20), new ChartPoint(2, 150) });
         chart.Series[0].SecondaryAxis();
-        chart.AddHorizontalBand(100, 120, ChartAxisSide.Secondary, "Warning");
+        chart.HorizontalBand(100, 120, ChartAxisSide.Secondary, "Warning");
 
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var value = Assert.IsType<ChartDataAxisProjection>(prepared.Scene.DataProjection?.Y);
@@ -99,11 +99,11 @@ public sealed class MixedReportChartTests {
     [InlineData("Deploy 2026.11.2", false)]
     [InlineData("Deploy 2026.11.2\nUpdate 337\nFleet notice\nLong adoption window", true)]
     public void EventCaptionMovesAboveAFullPlotInsteadOfBeingDropped(string caption, bool shortened) {
-        var chart = Chart.Create().Size(800, 420).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+        var chart = new Chart().Size(800, 420).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
             .YAxis(y => y.Title("Requests per hour").Bounds(0, 100)).SecondaryYAxis(y => y.Title("Latency (ms)"))
-            .AddBar("Requests", Hourly(_ => 100)).AddLine("Latency", Hourly(i => 40 + i));
+            .Bar("Requests", Hourly(_ => 100)).Line("Latency", Hourly(i => 40 + i));
         chart.Series[1].SecondaryAxis();
-        chart.AddVerticalLine(Start.AddHours(20), caption);
+        chart.VerticalLine(Start.AddHours(20), caption);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Equal(shortened, prepared.Diagnostics.Any(diagnostic => diagnostic.Code == "cartesian.annotation-label-overflow"));
         var plot = prepared.Regions.Single(region => region.Role == "cartesian-plot").Bounds;
@@ -117,8 +117,8 @@ public sealed class MixedReportChartTests {
 
     [Fact]
     public void VisibleCategoryFitOmitsSecondaryThresholdsOutsideTheFittedScale() {
-        var chart = VolumeAndLatency().AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning")
-            .AddHorizontalBand(120, 150, ChartAxisSide.Secondary, "Critical");
+        var chart = VolumeAndLatency().HorizontalLine(100, ChartAxisSide.Secondary, "Warning")
+            .HorizontalBand(120, 150, ChartAxisSide.Secondary, "Critical");
         var view = new ChartCartesianViewport(x: new ChartAxisWindow(Start.ToOADate(), Start.AddHours(10).ToOADate()),
             valueDomain: ChartValueDomain.VisibleCategories);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context, view);
@@ -130,31 +130,31 @@ public sealed class MixedReportChartTests {
     [Fact]
     public void DateTimeEventOverlaysMatchTheirNumericInstants() {
         var local = DateTime.SpecifyKind(Start.AddHours(12), DateTimeKind.Unspecified);
-        var byDate = VolumeAndLatency().AddVerticalLine(local, "Deploy").AddVerticalBand(Start.AddHours(30), Start.AddHours(34), "Outage");
-        var byNumber = VolumeAndLatency().AddVerticalLine(Start.AddHours(12).ToOADate(), "Deploy")
-            .AddVerticalBand(Start.AddHours(30).ToOADate(), Start.AddHours(34).ToOADate(), "Outage");
+        var byDate = VolumeAndLatency().VerticalLine(local, "Deploy").VerticalBand(Start.AddHours(30), Start.AddHours(34), "Outage");
+        var byNumber = VolumeAndLatency().VerticalLine(Start.AddHours(12).ToOADate(), "Deploy")
+            .VerticalBand(Start.AddHours(30).ToOADate(), Start.AddHours(34).ToOADate(), "Outage");
         Assert.Equal(byNumber.ToSvg(), byDate.ToSvg());
     }
 
     [Fact]
     public void UnsupportedThresholdCombinationsAreRejectedInsteadOfDrawnOnTheWrongScale() {
-        var primaryOnly = Chart.Create().AddLine("Latency", Hourly(i => 40 + i)).AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning");
+        var primaryOnly = new Chart().Line("Latency", Hourly(i => 40 + i)).HorizontalLine(100, ChartAxisSide.Secondary, "Warning");
         Assert.Contains("requires a series owning that axis", Assert.Throws<InvalidOperationException>(() => primaryOnly.ToSvg()).Message);
 
-        var additional = Chart.Create().AddLine("Latency", Hourly(i => 40 + i)).AddLine("Errors", Hourly(i => i));
-        additional.Series[1].ValueAxis(additional.AddValueAxis(ChartAxisPlacement.End, "Errors"));
-        additional.AddHorizontalBand(5, 10, ChartAxisSide.Secondary, "Error budget");
+        var additional = new Chart().Line("Latency", Hourly(i => 40 + i)).Line("Errors", Hourly(i => i));
+        additional.Series[1].ValueAxis(additional.ValueAxis(ChartAxisPlacement.End, "Errors"));
+        additional.HorizontalBand(5, 10, ChartAxisSide.Secondary, "Error budget");
         Assert.Throws<InvalidOperationException>(() => additional.ToPng());
 
-        var horizontal = Chart.Create().AddHorizontalBar("Requests", new[] { new ChartPoint(1, 28), new ChartPoint(2, 34) })
-            .AddLine("Latency", new[] { new ChartPoint(1, 120), new ChartPoint(2, 95) });
+        var horizontal = new Chart().HorizontalBar("Requests", new[] { new ChartPoint(1, 28), new ChartPoint(2, 34) })
+            .Line("Latency", new[] { new ChartPoint(1, 120), new ChartPoint(2, 95) });
         horizontal.Options.Lines.Orientation = ChartOrientation.Horizontal;
         horizontal.Series[1].SecondaryAxis();
-        horizontal.AddHorizontalLine(100, ChartAxisSide.Secondary, "Warning");
+        horizontal.HorizontalLine(100, ChartAxisSide.Secondary, "Warning");
         Assert.Contains("vertical Cartesian", Assert.Throws<NotSupportedException>(() => horizontal.ToSvg()).Message);
 
-        var pie = Chart.Create().AddPie("Share", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
-        pie.AddAnnotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 1, null, "Limit", ChartColor.FromHex("#B91C1C"), 1) { ValueAxis = ChartAxisSide.Secondary });
+        var pie = new Chart().Pie("Share", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) });
+        pie.Annotation(new ChartAnnotation(ChartAnnotationKind.HorizontalLine, 1, null, "Limit", ChartColor.FromHex("#B91C1C"), 1) { ValueAxis = ChartAxisSide.Secondary });
         Assert.Throws<NotSupportedException>(() => pie.ToSvg());
 
         var vertical = new ChartAnnotation(ChartAnnotationKind.VerticalLine, 1, null, "Deploy", ChartColor.FromHex("#B91C1C"), 1);
@@ -165,7 +165,7 @@ public sealed class MixedReportChartTests {
     [Fact]
     public void SavedAndConnectedHtmlKeepSecondaryThresholdsAndClipEventOverlaysToTheWindow() {
         var chart = MixedReportRecipe.Create("secondary-thresholds").Size(900, 460).SecondaryYAxis(y => y.Bounds(0, 300));
-        var page = chart.ToInteractiveHtmlPage();
+        var page = chart.ToInteractiveHtml();
         Assert.Contains("data-cfx-value-axis=\"Secondary\"", page, StringComparison.Ordinal);
 
         var renderer = new HtmlInteractiveChartRenderer();
@@ -183,9 +183,9 @@ public sealed class MixedReportChartTests {
     }
 
     private static Chart VolumeAndLatency() {
-        var chart = Chart.Create().Size(800, 420).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("requests"), "Requests", Hourly(i => 1200 + 400 * Math.Cos(i / 7.0))))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency", Hourly(i => 40 + 30 * Math.Sin(i / 5.0))));
+        var chart = new Chart().Size(800, 420).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("requests"), "Requests", Hourly(i => 1200 + 400 * Math.Cos(i / 7.0))))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("latency"), "Latency", Hourly(i => 40 + 30 * Math.Sin(i / 5.0))));
         chart.Series[1].SecondaryAxis();
         return chart;
     }

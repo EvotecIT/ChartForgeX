@@ -15,7 +15,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(ChartSelectionMode.Single)]
     public async Task SelectionChangesBubbleWithoutCompareAndRespectActivationModeAndEscape(ChartSelectionMode mode) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LinkedBars().ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(LinkedBars().ToInteractiveHtml(options => {
             Fit(options); options.Tooltip.PinOnSelect = false;
             options.Interaction.SelectionMode = mode;
             options.Interaction.Disable(ChartInteractionFeatures.CompareMarkers);
@@ -55,7 +55,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [InlineData(true)]
     public async Task PublicSelectionAndHighlightCommandsMatchSourceFactsSilentlyAndRestoreIndependentState(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LinkedBars(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(LinkedBars(dark).ToInteractiveHtml(options => {
             Fit(options); options.Tooltip.PinOnSelect = false;
             options.Highlight.DimOthersWhileSelected = true;
             options.Interaction.Disable(ChartInteractionFeatures.CompareMarkers | ChartInteractionFeatures.StateBookmarks);
@@ -135,8 +135,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         var series = ChartSeries.CreateHistogram(new ChartSeriesId("histogram"), "Duration", new[] { .2, .4, 1, 1.5 },
             ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 2 }))
             .ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("second"), new ChartObservationId("boundary"), new ChartObservationId("third") });
-        var chart = Chart.Create().Size(640, 360).AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Fit), 820, 600);
+        var chart = new Chart().Size(640, 360).Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Fit), 820, 600);
         var page = session.Page;
         await BindLinkedEventsAsync(page);
         var result = await page.EvaluateAsync<JsonElement>("""
@@ -163,8 +163,8 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     private static Chart LinkedBars(bool dark = false) {
         var series = ChartSeries.CreateBar(new ChartSeriesId("orders"), "Orders", new[] { new ChartPoint(0, 34), new ChartPoint(1, 52), new ChartPoint(2, 41) })
             .ObservationIds(new[] { new ChartObservationId("north"), new ChartObservationId("south"), new ChartObservationId("west") });
-        return Chart.Create().Size(640, 360).Theme(ChartForgeX.Themes.VisualTheme.Graphite()).ThemeMode(dark ? ChartForgeX.ThemeMode.Dark : ChartForgeX.ThemeMode.Light)
-            .XLabels(new[] { new ChartAxisLabel(0, "North"), new ChartAxisLabel(1, "South"), new ChartAxisLabel(2, "West") }).YAxis(y => y.Bounds(0, 60)).AddSeries(series);
+        return new Chart().Size(640, 360).Theme(ChartForgeX.Themes.VisualTheme.Graphite()).ThemeMode(dark ? ChartForgeX.ThemeMode.Dark : ChartForgeX.ThemeMode.Light)
+            .XLabels(new[] { new ChartAxisLabel(0, "North"), new ChartAxisLabel(1, "South"), new ChartAxisLabel(2, "West") }).YAxis(y => y.Bounds(0, 60)).Series(series);
     }
     private static string LinkedPoint(string id) => "[data-cfx-role=point][data-cfx-observation-id=" + id + "]";
     private static Task<int> LinkedSelectionCountAsync(IPage page) => page.EvaluateAsync<int>("()=>chartController.getSelection().length");

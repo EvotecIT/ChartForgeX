@@ -11,7 +11,7 @@ using ChartForgeX.Typography;
 var artifact = MermaidMixedCaptionSourceExample.Create({{FAMILY}}, {{VARIANT}}, ThemeMode.{{MODE}});
 File.WriteAllText("caption.svg", artifact.ToSvg());
 File.WriteAllBytes("caption.png", artifact.ToPng());
-File.WriteAllText("caption.html", artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
+File.WriteAllText("caption.html", artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }));
 File.WriteAllText("caption.json", artifact.ToInterchangeJson());
 
 {{SOURCE}}

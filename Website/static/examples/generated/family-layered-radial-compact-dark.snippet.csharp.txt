@@ -23,7 +23,7 @@ var completion = ChartSeries.CreateLayeredRadial(new ChartSeriesId("completion")
     new ChartRadialLayer("Verified", 58) { RadiusRatio = .7, StrokeRatio = .13, SweepAngleDegrees = 240, StartAngleDegrees = -30, SeparatorCount = 8 },
     new ChartRadialLayer("Complete", 42) { RadiusRatio = .4, StrokeRatio = .13, SweepAngleDegrees = 360 }
 });
-var chart = Chart.Create().XLabels("North", "South", "East", "West", "Central", "Online").AddSeries(completion);
+var chart = new Chart().XLabels("North", "South", "East", "West", "Central", "Online").Series(completion);
 
 #region Output
 var context = new VisualRenderContext(
@@ -32,5 +32,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

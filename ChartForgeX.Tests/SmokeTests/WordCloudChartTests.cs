@@ -8,10 +8,10 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void WordCloudTermsRenderWeightedLayout() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(760, 430)
             .Theme(VisualTheme.Graphite())
-            .AddWordCloud("Topics", new[] {
+            .WordCloud("Topics", new[] {
                 new ChartWordCloudItem("Security", 100),
                 new ChartWordCloudItem("Automation", 82),
                 new ChartWordCloudItem("Reports", 64),
@@ -27,10 +27,10 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("font-size=\"46\"", StringComparison.Ordinal), "Word cloud terms should scale important words up.");
         Assert(chart.ToPng().Length > 64, "Word clouds should render PNG output.");
 
-        var expressive = Chart.Create()
+        var expressive = new Chart()
             .Size(760, 430)
             .WordCloud(w => w.FontRange(18, 54).Angles(new double[] { -30, 0, 30 }))
-            .AddWordCloud("Topics", new[] {
+            .WordCloud("Topics", new[] {
                 new ChartWordCloudItem("Security", 100),
                 new ChartWordCloudItem("Automation", 50),
                 new ChartWordCloudItem("Reports", 10)
@@ -41,9 +41,9 @@ internal static partial class SmokeTests {
         Assert(expressiveSvg.Contains("rotate(-30", StringComparison.Ordinal), "Word cloud angles should control deterministic term rotation.");
         Assert(expressive.ToPng().Length > 64, "Word cloud customization should render PNG output.");
 
-        var colored = Chart.Create()
+        var colored = new Chart()
             .Size(760, 430)
-            .AddWordCloud("Topics", new[] {
+            .WordCloud("Topics", new[] {
                 new ChartWordCloudItem("Security", 100, ChartColor.FromRgb(14, 165, 233)),
                 new ChartWordCloudItem("Automation", 50, ChartColor.FromRgb(236, 72, 153)),
                 new ChartWordCloudItem("Reports", 10)
@@ -53,10 +53,10 @@ internal static partial class SmokeTests {
         Assert(coloredSvg.Contains("data-cfx-text=\"Automation\"", StringComparison.Ordinal) && coloredSvg.Contains("fill=\"#EC4899\"", StringComparison.Ordinal), "Word cloud term colors should apply per term.");
         Assert(colored.ToPng().Length > 64, "Word cloud term colors should render PNG output.");
 
-        var curated = Chart.Create()
+        var curated = new Chart()
             .Size(760, 430)
             .WordCloud(w => w.MaxTerms(3).Density(1.6))
-            .AddWordCloud("Topics", new[] {
+            .WordCloud("Topics", new[] {
                 new ChartWordCloudItem("Security", 100),
                 new ChartWordCloudItem("Automation", 90),
                 new ChartWordCloudItem("Reports", 80),

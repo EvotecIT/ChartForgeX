@@ -9,12 +9,12 @@ public sealed class TopologySwimlaneShallowDefaultControls {
     [InlineData(TopologyLayoutDirection.LeftToRight)] [InlineData(TopologyLayoutDirection.RightToLeft)]
     [InlineData(TopologyLayoutDirection.TopToBottom)] [InlineData(TopologyLayoutDirection.BottomToTop)]
     public void ShallowExistingPublicApiCapturesExactSvgPngAndPortableDefaults(TopologyLayoutDirection direction) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 500, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
-            .AddAutoGroup("first", "First", subtitle: "Direct lane", iconId: "common:server").AddAutoGroup("second", "Second")
-            .AddAutoNode("free", "External", groupId: null, width: 108, height: 48)
-            .AddAutoNode("a", "Accept", groupId: "first", width: 144, height: 64)
-            .AddAutoNode("b", "Build", groupId: "first", width: 144, height: 64)
-            .AddAutoNode("c", "Check", groupId: "second", width: 144, height: 64);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 500, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction)
+            .Group("first", "First", n => n.Subtitle("Direct lane").IconId("common:server")).Group("second", "Second")
+            .Node("free", "External", n => n.Width(108).Height(48))
+            .Node("a", "Accept", n => n.GroupId("first").Width(144).Height(64))
+            .Node("b", "Build", n => n.GroupId("first").Width(144).Height(64))
+            .Node("c", "Check", n => n.GroupId("second").Width(144).Height(64));
         for (var index = 0; index < chart.Nodes.Count; index++) {
             chart.Nodes[index].Metadata["layer"] = (index % 3).ToString(System.Globalization.CultureInfo.InvariantCulture);
             chart.Nodes[index].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[index].PreserveDisplayModeSize = true;

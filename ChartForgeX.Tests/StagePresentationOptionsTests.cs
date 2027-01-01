@@ -66,9 +66,9 @@ public sealed class StagePresentationOptionsTests {
     }
 
     internal static Chart Create(bool pyramid, ChartFunnelForm form, ChartOrientation orientation, int width = 800, int height = 520) {
-        var chart = Chart.Create().Size(width, height).ShowHeader(false).Legend(false).DataLabels().XLabels("Intake", "Review", "Complete");
+        var chart = new Chart().Size(width, height).ShowHeader(false).Legend(false).DataLabels().XLabels("Intake", "Review", "Complete");
         var points = new[] { new ChartPoint(1, 100), new ChartPoint(2, 75), new ChartPoint(3, 25) };
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("stages"), "Stages", pyramid ? ChartSeriesKind.Pyramid : ChartSeriesKind.Funnel, points)
+        chart.Series(new ChartSeries(new ChartSeriesId("stages"), "Stages", pyramid ? ChartSeriesKind.Pyramid : ChartSeriesKind.Funnel, points)
             .ObservationIds(new[] { new ChartObservationId("intake"), new ChartObservationId("review"), new ChartObservationId("complete") }));
         chart.Funnel(options => { options.Form = form; options.Orientation = orientation; });
         chart.Pyramid(options => options.Orientation = orientation);

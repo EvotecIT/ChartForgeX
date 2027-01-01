@@ -39,22 +39,22 @@ public sealed class AutoThemeGanttTests {
     }
 
     private static Chart Sections(ThemeMode mode) {
-        var chart = Chart.Create().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode).AddGanttTask("Research", 1, 4, 0).AddGanttTask("Build", 3, 8, 0);
+        var chart = new Chart().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode).GanttTask("Research", 1, 4, 0).GanttTask("Build", 3, 8, 0);
         chart.Series[0].LaneGroup = "Design"; chart.Series[1].LaneGroup = "Delivery";
         return chart;
     }
 
     private static Chart OpenTask(ThemeMode mode) {
-        var chart = Chart.Create().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode);
-        foreach (var name in new[] { "Plan", "Build", "Ship", "Support" }) chart.AddGanttTask(name, Start, Start.AddDays(6), 0);
+        var chart = new Chart().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode);
+        foreach (var name in new[] { "Plan", "Build", "Ship", "Support" }) chart.GanttTask(name, Start, Start.AddDays(6), 0);
         chart.XAxis(axis => axis.Bounds(Start.ToOADate(), Start.AddDays(8).ToOADate()));
         chart.Series[3].ReplaceGanttItems(new[] { ChartGanttItem.OpenEnded(Start) });
         return chart;
     }
 
-    private static Chart OpenLane(ThemeMode mode) => Chart.Create().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode).GanttLaneNow(Start.AddDays(3))
+    private static Chart OpenLane(ThemeMode mode) => new Chart().Size(800, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode).GanttLaneNow(Start.AddDays(3))
         .StateCategories((mode == ThemeMode.Dark ? VisualDesignTokens.GraphiteDark() : VisualDesignTokens.GraphiteLight()).Status.SeverityCategories())
-        .AddGanttLane("Support", new[] { new ChartGanttLaneItem(Start, null, "critical") });
+        .GanttLane("Support", new[] { new ChartGanttLaneItem(Start, null, "critical") });
 
     private static IEnumerable<string> Fills(Chart chart, string role) => XDocument.Parse(chart.ToSvg()).Descendants()
         .Where(element => (string?)element.Attribute("data-cfx-role") == role).Select(element => (string)element.Attribute("fill")!);

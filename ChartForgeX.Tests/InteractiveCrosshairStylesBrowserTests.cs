@@ -71,7 +71,7 @@ public sealed class InteractiveCrosshairStylesBrowserTests {
     public async Task StyledLinesDoNotEnableADisabledGuideOrPreventTooltips() {
         if (!Enabled) return;
         var chart = Observation(true, false);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Crosshair.Stroke = ChartColor.FromRgb(37, 99, 235);
@@ -114,14 +114,14 @@ public sealed class InteractiveCrosshairStylesBrowserTests {
     }
 
     private static Chart Observation(bool graphite, bool dark) {
-        var chart = Chart.Create().Size(800, 440).Legend(false).ShowHeader(false)
+        var chart = new Chart().Size(800, 440).Legend(false).ShowHeader(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), "Reading", new[] { new ChartPoint(5, 5) }));
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("reading-source"), "Reading", new[] { new ChartPoint(5, 5) }));
         return chart;
     }
 
-    private static string Render(Chart chart, Action<HtmlChartCrosshairOptions>? configure = null, bool showLabel = true) => chart.ToInteractiveHtmlPage(options => {
+    private static string Render(Chart chart, Action<HtmlChartCrosshairOptions>? configure = null, bool showLabel = true) => chart.ToInteractiveHtml(options => {
         options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.SynchronizedCharts;
         options.Interaction.GroupName = "crosshair-style-proof";
         options.Tooltip.Mode = HtmlChartTooltipMode.Single;

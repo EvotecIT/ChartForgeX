@@ -11,9 +11,9 @@ namespace ChartForgeX.Tests;
 
 public sealed partial class InteractiveTooltipPositionBrowserTests {
     private const string Reading = PointTarget + "[data-cfx-series=\"0\"][data-cfx-point=\"0\"]";
-    private static Chart Observations(bool dark) => Chart.Create().Size(800, 440).Title("Tooltip screen placement")
+    private static Chart Observations(bool dark) => new Chart().Size(800, 440).Title("Tooltip screen placement")
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-        .AddScatter("Reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 6), new ChartPoint(9.5, 2) });
+        .Scatter("Reading", new[] { new ChartPoint(3, 5), new ChartPoint(7, 6), new ChartPoint(9.5, 2) });
 
     private static async Task<double[]> PointerAsync(IPage page, string selector = Reading, double offsetX = 0, double offsetY = 0) {
         var box = await BoxAsync(page, selector);

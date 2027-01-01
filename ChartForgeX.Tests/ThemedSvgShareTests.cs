@@ -60,7 +60,7 @@ public sealed class ThemedSvgShareTests {
     public void MarkText_OnAPaleCallerColour_StaysReadable() {
         // A strong cell of a pale series colour would get the white surface as text; the text colour contrasts more.
         var chart = Host(Light).Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always))
-            .XLabels("A", "B", "C").AddHeatmapRow("Pale", new[] { 1d, 50, 100 }, ChartColor.FromHex("#FFE066"));
+            .XLabels("A", "B", "C").HeatmapRow("Pale", new[] { 1d, 50, 100 }, ChartColor.FromHex("#FFE066"));
         var texts = MarkTexts(chart.ToSvg(), Surface(Light));
         Assert.Equal(3, texts.Count);
         foreach (var (fill, text, label) in texts) Assert.True(Contrast(fill, text) >= 3, $"'{label}' is {text.ToHex()} on {fill.ToHex()}.");
@@ -206,10 +206,10 @@ public sealed class ThemedSvgShareTests {
     [Fact]
     public void PaintTokens_CannotBeForgedFromChartText_AndExportReferencesResolve() {
         var label = "\uFDD0L\uFDD1 and \uFDD0LFFFFFFFF\uFDD1";
-        var chart = Build("line", Light).AddHorizontalLine(3, label).Title(label);
+        var chart = Build("line", Light).HorizontalLine(3, label).Title(label);
         var svg = chart.ToSvg();
         AssertNotResolved(svg);
-        var themed = Build("line", Light).AddHorizontalLine(3, label).Title(label).SvgColorVariables(Light.ToSvgColorVariables()).ToSvg();
+        var themed = Build("line", Light).HorizontalLine(3, label).Title(label).SvgColorVariables(Light.ToSvgColorVariables()).ToSvg();
         AssertNotResolved(themed);
         AssertReferencesResolve(XDocument.Parse(svg));
         AssertReferencesResolve(XDocument.Parse(themed));
@@ -219,8 +219,8 @@ public sealed class ThemedSvgShareTests {
 
         var icon = new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service)
             .Artwork(TopologyIconArtwork.InlineSvg("<path d='M0 0h24v24H0z'/><desc>" + Forged + "</desc>", "0 0 24 24"));
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("vendor", "Vendor").AddIcon(icon));
-        var topology = TopologyChart.Create().AddIconNode("a", Forged, "vendor:service", 100, 100, catalog: catalog);
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("vendor", "Vendor").Icon(icon));
+        var topology = new TopologyChart().Node("a", Forged, 100, 100, n => n.Icon("vendor:service", catalog));
         AssertNotResolved(topology.ToSvg(new TopologyRenderOptions { IconCatalog = catalog, SvgColorVariables = Light.ToSvgColorVariables() }));
     }
 
@@ -229,9 +229,9 @@ public sealed class ThemedSvgShareTests {
         var tokens = new VisualDesignTokens();
         tokens.Warning = tokens.Palette[0];
         string color = tokens.Palette[0].ToHex();
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400))
-            .AddAutoGroup("g", "Group", TopologyHealthStatus.Warning, color: ChartColorText.Parse(color))
-            .AddAutoNode("n", "Node", TopologyNodeKind.Server, TopologyHealthStatus.Warning, groupId: "g", subtitle: "Subtitle", color: ChartColorText.Parse(color))
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 400))
+            .Group("g", "Group", n => n.Status(TopologyHealthStatus.Warning).Color(ChartColorText.Parse(color)))
+            .Node("n", "Node", node => node.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("g").Subtitle("Subtitle").Color(ChartColorText.Parse(color)))
             .Theme(new VisualTheme(tokens, tokens));
         var svg = XDocument.Parse(chart.ToSvg(new TopologyRenderOptions {
             LegendMode = TopologyLegendMode.Auto, SvgColorVariables = tokens.ToSvgColorVariables()
@@ -338,7 +338,7 @@ public sealed class ThemedSvgShareTests {
     }
 
     /// <summary>A chart as a report host creates it: token colours and font, transparent, no card, plot surface, or header.</summary>
-    private static Chart Host(VisualDesignTokens tokens, int width = 640, int height = 320) => Chart.Create()
+    private static Chart Host(VisualDesignTokens tokens, int width = 640, int height = 320) => new Chart()
         .Size(width, height).Theme(new VisualTheme(tokens, tokens)).TransparentBackground().ShowCard(false).ShowPlotBackground(false).ShowHeader(false)
         .MarkBackdrop(ChartMarkBackdrop.Card);
 
@@ -346,45 +346,45 @@ public sealed class ThemedSvgShareTests {
         var day = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
         switch (family) {
             case "gauge":
-                return Host(tokens).AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
+                return Host(tokens).Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness",
                     new ChartGaugeValue(74, targets: new[] { new ChartGaugeTarget(90) }))).Gauge(o => o.Bands.Add(new(60, 80, ChartSeriesState.Warning)));
             case "bullet":
-                return Host(tokens).AddBullet("Coverage", 74, 90).AddBullet("TLS", 92, 80);
+                return Host(tokens).Bullet("Coverage", 74, 90).Bullet("TLS", 92, 80);
             case "funnel":
-                return Host(tokens).XLabels("Detected", "Fixed", "Verified").AddFunnel("Findings", Points(100, 75, 60));
+                return Host(tokens).XLabels("Detected", "Fixed", "Verified").Funnel("Findings", Points(100, 75, 60));
             case "sankey":
-                return Host(tokens).AddSankey("Flow", new[] { new ChartNode("Assessment", "Assessment"), new ChartNode("Fixed", "Fixed"), new ChartNode("Monitoring", "Monitoring") }, new[] { new ChartFlowLink("flow-1", "Assessment", "Fixed", 50), new ChartFlowLink("flow-2", "Monitoring", "Fixed", 20) });
+                return Host(tokens).Sankey("Flow", new[] { new ChartNode("Assessment", "Assessment"), new ChartNode("Fixed", "Fixed"), new ChartNode("Monitoring", "Monitoring") }, new[] { new ChartFlowLink("flow-1", "Assessment", "Fixed", 50), new ChartFlowLink("flow-2", "Monitoring", "Fixed", 20) });
             case "treemap":
-                return Host(tokens).AddTreemap("Files", new[] { new ChartHierarchyItem("One", "One", value: 50), new ChartHierarchyItem("Two", "Two", value: 30), new ChartHierarchyItem("Three", "Three", value: 20) });
+                return Host(tokens).Treemap("Files", new[] { new ChartHierarchyItem("One", "One", value: 50), new ChartHierarchyItem("Two", "Two", value: 30), new ChartHierarchyItem("Three", "Three", value: 20) });
             case "line":
-                return Host(tokens).AddLine("Inbound", Points(1, 3, 2, 5)).AddLine("Outbound", Points(2, 1, 3, 2));
+                return Host(tokens).Line("Inbound", Points(1, 3, 2, 5)).Line("Outbound", Points(2, 1, 3, 2));
             case "bars":
-                return Host(tokens).AddBar("Changes", Points(3, 7, 5, 2)).AddBar("Deletes", Points(1, 2, 4, 3));
+                return Host(tokens).Bar("Changes", Points(3, 7, 5, 2)).Bar("Deletes", Points(1, 2, 4, 3));
             case "flat-histogram":
-                return Host(tokens).Bars(b => b.Style(ChartBarStyle.Flat)).AddHistogram("Latency", new[] { 1d, 2, 2, 3, 3, 3, 4, 5, 5, 6 }, 5);
+                return Host(tokens).Bars(b => b.Style(ChartBarStyle.Flat)).Histogram("Latency", new[] { 1d, 2, 2, 3, 3, 3, 4, 5, 5, 6 }, 5);
             case "calendar":
-                return Host(tokens, 760, 230).AddCalendarHeatmap("Changes", Enumerable.Range(0, 60).Select(i => new ChartCalendarHeatmapItem(new DateTime(2026, 7, 1).AddDays(i), i % 6 == 0 ? 0 : i % 9)).ToArray());
+                return Host(tokens, 760, 230).CalendarHeatmap("Changes", Enumerable.Range(0, 60).Select(i => new ChartCalendarHeatmapItem(new DateTime(2026, 7, 1).AddDays(i), i % 6 == 0 ? 0 : i % 9)).ToArray());
             case "heatmap":
                 var heatmap = Host(tokens).XLabels("A", "B", "C", "D")
-                    .AddHeatmapRow("DC01", new[] { 0d, 3, 7, 12 }).AddHeatmapRow("DC02", new[] { 5d, 0, 2, 9 });
+                    .HeatmapRow("DC01", new[] { 0d, 3, 7, 12 }).HeatmapRow("DC02", new[] { 5d, 0, 2, 9 });
                 heatmap.Options.Heatmap.RelativeScale = true;
                 return heatmap;
             case "state-timeline":
                 var states = tokens.Status.OperationalStateCategories();
                 return Host(tokens, 720, 280).StateCategories(states.ToArray())
-                    .AddStateTimelineLane("DC01", new[] { new ChartStateTimelineSegment(day, day.AddHours(6), "up"), new ChartStateTimelineSegment(day.AddHours(6), day.AddHours(8), "down"), new ChartStateTimelineSegment(day.AddHours(8), day.AddHours(12), "notObservable") })
-                    .AddStateTimelineLane("DC02", new[] { new ChartStateTimelineSegment(day, day.AddHours(5), "unknown"), new ChartStateTimelineSegment(day.AddHours(5), day.AddHours(12), "maintenance") });
+                    .StateTimelineLane("DC01", new[] { new ChartStateTimelineSegment(day, day.AddHours(6), "up"), new ChartStateTimelineSegment(day.AddHours(6), day.AddHours(8), "down"), new ChartStateTimelineSegment(day.AddHours(8), day.AddHours(12), "notObservable") })
+                    .StateTimelineLane("DC02", new[] { new ChartStateTimelineSegment(day, day.AddHours(5), "unknown"), new ChartStateTimelineSegment(day.AddHours(5), day.AddHours(12), "maintenance") });
             case "heatmap-values":
                 // Counts across the whole ramp, from a neutral zero to the strongest step, with the value in every cell.
                 var counts = Host(tokens, 720, 280).Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).XLabels("1", "2", "3", "4", "5", "6", "7", "8");
-                for (var row = 0; row < 3; row++) counts.AddHeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 8, 8).Select(value => (double)value).ToArray());
+                for (var row = 0; row < 3; row++) counts.HeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 8, 8).Select(value => (double)value).ToArray());
                 counts.Options.Heatmap.RelativeScale = true;
                 return counts;
             case "semantic-values":
                 // Status colours from negative through warning to positive, with the value in every cell.
                 var semantic = Host(tokens, 720, 280).Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).XLabels("1", "2", "3", "4", "5", "6", "7", "8");
                 semantic.Options.Heatmap.Scale = ChartHeatmapScale.Semantic;
-                for (var row = 0; row < 3; row++) semantic.AddHeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 8, 8).Select(value => value * 100.0 / 23).ToArray());
+                for (var row = 0; row < 3; row++) semantic.HeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 8, 8).Select(value => value * 100.0 / 23).ToArray());
                 return semantic;
             case "categorical-text":
                 // As report views draw them: up is quiet, and an outlined state stands for could not evaluate.
@@ -395,41 +395,41 @@ public sealed class ThemedSvgShareTests {
                 }).ToList();
                 var keys = operational.Select(state => state.Key).ToArray();
                 var matrix = Host(tokens, 760, 260).Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).StateCategories(operational.ToArray()).XLabels(keys);
-                for (var row = 0; row < 3; row++) matrix.AddHeatmapCategoryRow("Site " + (row + 1).ToString(CultureInfo.InvariantCulture), keys.Select((key, column) => (ChartHeatmapCell?)new ChartHeatmapCell(key, (row * 7 + column).ToString(CultureInfo.InvariantCulture))).ToArray());
+                for (var row = 0; row < 3; row++) matrix.HeatmapCategoryRow("Site " + (row + 1).ToString(CultureInfo.InvariantCulture), keys.Select((key, column) => (ChartHeatmapCell?)new ChartHeatmapCell(key, (row * 7 + column).ToString(CultureInfo.InvariantCulture))).ToArray());
                 return matrix;
             case "hexbin-values":
                 var hexbin = Host(tokens, 720, 320).DataLabels();
-                for (var row = 0; row < 3; row++) hexbin.AddHexbinHeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 6, 6).Select(value => (double)value).ToArray());
+                for (var row = 0; row < 3; row++) hexbin.HexbinHeatmapRow("Row " + (row + 1).ToString(CultureInfo.InvariantCulture), Enumerable.Range(row * 6, 6).Select(value => (double)value).ToArray());
                 hexbin.Options.Heatmap.RelativeScale = true;
                 return hexbin;
             case "gantt-lanes":
                 var lanes = tokens.Status.OperationalStateCategories();
                 var start = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc);
                 return Host(tokens, 760, 420).StateCategories(lanes.ToArray())
-                    .AddGanttLane("Changes", lanes.Take(4).Select((state, index) => new ChartGanttLaneItem(start.AddHours(index * 6), start.AddHours(index * 6 + 5), state.Key, state.Label)).ToArray())
-                    .AddGanttLane("Patching", lanes.Skip(4).Select((state, index) => new ChartGanttLaneItem(start.AddHours(index * 8), start.AddHours(index * 8 + 7), state.Key, state.Label)).ToArray());
+                    .GanttLane("Changes", lanes.Take(4).Select((state, index) => new ChartGanttLaneItem(start.AddHours(index * 6), start.AddHours(index * 6 + 5), state.Key, state.Label)).ToArray())
+                    .GanttLane("Patching", lanes.Skip(4).Select((state, index) => new ChartGanttLaneItem(start.AddHours(index * 8), start.AddHours(index * 8 + 7), state.Key, state.Label)).ToArray());
             default:
-                return Host(tokens).AddDonut("Outcomes", new[] { new ChartPoint(0, 5), new ChartPoint(1, 3), new ChartPoint(2, 2) });
+                return Host(tokens).Donut("Outcomes", new[] { new ChartPoint(0, 5), new ChartPoint(1, 3), new ChartPoint(2, 2) });
         }
     }
 
-    private static TopologyChart Diagram() => TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(640, 360))
-        .AddAutoGroup("waw", "Warsaw", TopologyHealthStatus.Healthy)
-        .AddAutoNode("dc1", "DC01", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, groupId: "waw")
-        .AddAutoNode("dc2", "DC02", TopologyNodeKind.Server, TopologyHealthStatus.Warning, groupId: "waw")
-        .AddAutoNode("dc3", "DC03", TopologyNodeKind.Server, TopologyHealthStatus.Critical)
-        .AddEdge("a", "dc1", "dc2").AddEdge("b", "dc2", "dc3");
+    private static TopologyChart Diagram() => new TopologyChart().Id("sites").Viewport(new TopologyViewport(640, 360))
+        .Group("waw", "Warsaw", n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("dc1", "DC01", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("waw"))
+        .Node("dc2", "DC02", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("waw"))
+        .Node("dc3", "DC03", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical))
+        .Edge("a", "dc1", "dc2").Edge("b", "dc2", "dc3");
 
-    private static TopologyChart ArrowDiagram() => TopologyChart.Create().Id("sites").Viewport(new TopologyViewport(720, 400))
-        .AddAutoGroup("waw", "Warsaw", TopologyHealthStatus.Healthy)
-        .AddAutoNode("dc1", "DC01", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, groupId: "waw")
-        .AddAutoNode("dc2", "DC02", TopologyNodeKind.Server, TopologyHealthStatus.Warning, groupId: "waw")
-        .AddAutoNode("dc3", "DC03", TopologyNodeKind.Server, TopologyHealthStatus.Critical)
-        .AddAutoNode("dc4", "DC04", TopologyNodeKind.Server, TopologyHealthStatus.Unknown)
-        .AddEdge("a", "dc1", "dc2", status: TopologyHealthStatus.Warning, direction: VisualLinkDirection.Forward)
-        .AddEdge("b", "dc2", "dc3", status: TopologyHealthStatus.Critical, direction: VisualLinkDirection.Bidirectional)
-        .AddEdge("c", "dc3", "dc4", direction: VisualLinkDirection.Forward, color: ChartColor.FromHex("#9A5B13"))
-        .AddEdge("d", "dc1", "dc4", status: TopologyHealthStatus.Healthy, direction: VisualLinkDirection.Forward)
+    private static TopologyChart ArrowDiagram() => new TopologyChart().Id("sites").Viewport(new TopologyViewport(720, 400))
+        .Group("waw", "Warsaw", n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("dc1", "DC01", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("waw"))
+        .Node("dc2", "DC02", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("waw"))
+        .Node("dc3", "DC03", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical))
+        .Node("dc4", "DC04", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Unknown))
+        .Edge("a", "dc1", "dc2", n => n.Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward))
+        .Edge("b", "dc2", "dc3", n => n.Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional))
+        .Edge("c", "dc3", "dc4", n => n.Direction(VisualLinkDirection.Forward).Color(ChartColor.FromHex("#9A5B13")))
+        .Edge("d", "dc1", "dc4", n => n.Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
         .UpdateEdge("c", e => e.SourceMarker(TopologyMarkerKind.Circle).TargetMarker(TopologyMarkerKind.Arrow))
         .UpdateEdge("d", e => e.SourceMarker(null).TargetMarker(TopologyMarkerKind.Diamond))
         .UpdateEdge("d", e => e.Muted());

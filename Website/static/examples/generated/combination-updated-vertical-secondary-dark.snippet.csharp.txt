@@ -31,10 +31,10 @@ ChartSeries reference;
 reference = ChartSeries.CreateBubble(new ChartSeriesId("reference"), "On-time share",
     new[] { new ChartBubble(1, .72, 8), new ChartBubble(2, .86, 12), new ChartBubble(3, .79, 10), new ChartBubble(4, .91, 14) });
 reference.ObservationIds(Ids("north-central", "north-remote", "south-central", "south-remote"));
-var chart = Chart.Create().Size(800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+var chart = new Chart().Size(800, 460).Theme(VisualTheme.Graphite()).ThemeMode(mode)
     .Title("Orders by location").Subtitle("Source identities survive updates; an absent order count stays absent")
     .Legend().DataLabels(false)
-    .AddSeries(observed).AddSeries(reference);
+    .Series(observed).Series(reference);
 chart.XLabels(labels)
     .YAxis(y => y.Title("Orders"));
 chart.YAxis(axis => { axis.Min = 0; axis.Max = 70; });
@@ -56,7 +56,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class SupportedCombinationRecipe {

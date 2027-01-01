@@ -36,9 +36,9 @@ public sealed class SvgColorVariablesApplyTests {
     [Fact]
     public void Apply_RenderedChart_MatchesThePatternReplacement() {
         var variables = Variables();
-        var svg = ChartForgeX.Core.Chart.Create().Size(500, 300).Title("Apply")
-            .AddBar("A", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }, ChartColor.FromHex("#1E40AF"))
-            .AddLine("B", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1) }, ChartColor.FromHex("#FFFFFF")).ToSvg();
+        var svg = new ChartForgeX.Core.Chart().Size(500, 300).Title("Apply")
+            .Bar("A", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }, ChartColor.FromHex("#1E40AF"))
+            .Line("B", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1) }, ChartColor.FromHex("#FFFFFF")).ToSvg();
         var applied = variables.Apply(svg);
         Assert.Equal(Reference(variables, svg), applied);
         Assert.Contains("var(--bench-blue", applied, StringComparison.Ordinal);

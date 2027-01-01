@@ -15,13 +15,13 @@ public sealed class SameValueColorPresentationTests {
     [InlineData(ChartSeriesKind.HexbinHeatmap)]
     [InlineData(ChartSeriesKind.CalendarHeatmap)]
     public void PositiveLegacyKeysFormatOnlyObservedValuesAndEmittedSamples(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(800, 440).DataLabels(false);
-        if (kind == ChartSeriesKind.CalendarHeatmap) chart.AddCalendarHeatmap("Positive", new[] {
+        var chart = new Chart().Size(800, 440).DataLabels(false);
+        if (kind == ChartSeriesKind.CalendarHeatmap) chart.CalendarHeatmap("Positive", new[] {
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 10),
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 6), 20)
         });
-        else if (kind == ChartSeriesKind.HexbinHeatmap) chart.AddHexbinHeatmapRow("Positive", new double?[] { 10, 20 });
-        else chart.AddHeatmapRow("Positive", new double?[] { 10, 20 });
+        else if (kind == ChartSeriesKind.HexbinHeatmap) chart.HexbinHeatmapRow("Positive", new double?[] { 10, 20 });
+        else chart.HeatmapRow("Positive", new double?[] { 10, 20 });
         var calls = new Dictionary<double, int>();
         chart.Heatmap(heatmap => heatmap.ColorDimension(options => options.ValueFormat = ChartValueFormat.Custom(value => {
             if (value < 10 || value > 20) throw new InvalidOperationException("Only the positive measurement domain can be formatted.");

@@ -21,7 +21,7 @@ public static class MermaidArchitectureRendering {
         options ??= new MermaidTopologyRenderOptions();
         using var sourceScope = MermaidResourceGuard.BeginIfAbsent(document.CapturedResourceLimits);
         if (document.Alignments.Count > 0) MermaidResourceGuard.ValidateDocument(document);
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-architecture" : options.Id!.Trim())
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
@@ -29,7 +29,7 @@ public static class MermaidArchitectureRendering {
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
 
         foreach (var group in document.Groups) {
-            chart.AddAutoGroup(group.Id, Caption(group.Title, group.Id).PlainText, TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-architecture-group", iconId: MermaidArchitectureIcons.NativeId(group.Icon));
+            chart.Group(group.Id, Caption(group.Title, group.Id).PlainText, n => n.Status(TopologyHealthStatus.Unknown).IconId(MermaidArchitectureIcons.NativeId(group.Icon)).CssClass("cfx-mermaid-architecture-group"));
             var topologyGroup = chart.Groups[chart.Groups.Count - 1];
             topologyGroup.LabelContent = Caption(group.Title, group.Id);
             topologyGroup.ShowLabel = !string.IsNullOrWhiteSpace(group.Title);
@@ -41,7 +41,7 @@ public static class MermaidArchitectureRendering {
         }
 
         foreach (var service in document.Services) {
-            chart.AddAutoNode(service.Id, Caption(service.Title, service.Id).PlainText, ServiceKind(service.Icon), TopologyHealthStatus.Unknown, groupId: service.GroupId, width: 150, height: 72, cssClass: "cfx-mermaid-architecture-service", iconId: MermaidArchitectureIcons.NativeId(service.Icon));
+            chart.Node(service.Id, Caption(service.Title, service.Id).PlainText, n => n.Kind(ServiceKind(service.Icon)).Status(TopologyHealthStatus.Unknown).GroupId(service.GroupId).Width(150).Height(72).IconId(MermaidArchitectureIcons.NativeId(service.Icon)).CssClass("cfx-mermaid-architecture-service"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.LabelContent = Caption(service.Title, service.Id);
             node.ShowLabel = !string.IsNullOrWhiteSpace(service.Title);
@@ -53,7 +53,7 @@ public static class MermaidArchitectureRendering {
         }
 
         foreach (var junction in document.Junctions) {
-            chart.AddAutoNode(junction.Id, junction.Id, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, groupId: junction.GroupId, width: 12, height: 12, cssClass: "cfx-mermaid-architecture-junction");
+            chart.Node(junction.Id, junction.Id, n => n.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Unknown).GroupId(junction.GroupId).Width(12).Height(12).CssClass("cfx-mermaid-architecture-junction"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             // A junction is only the point where edges meet; its id is not a caption.
             node.Shape = TopologyNodeShape.Circle; node.PreserveDisplayModeSize = true;
@@ -72,7 +72,7 @@ public static class MermaidArchitectureRendering {
             var sourceId = ResolveEndpointNodeId(source, groupLookup, serviceGroups, junctionGroups);
             var targetId = ResolveEndpointNodeId(target, groupLookup, serviceGroups, junctionGroups);
             var caption = item.Label == null ? null : Caption(item.Label, string.Empty);
-            chart.AddEdge("mermaid-architecture-edge-" + index.ToString(CultureInfo.InvariantCulture), sourceId, targetId, caption?.PlainText, TopologyEdgeKind.Connectivity, TopologyHealthStatus.Unknown, Direction(item.Operator), TopologyEdgeRouting.Orthogonal);
+            chart.Edge("mermaid-architecture-edge-" + index.ToString(CultureInfo.InvariantCulture), sourceId, targetId, caption?.PlainText, n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Unknown).Direction(Direction(item.Operator)).Routing(TopologyEdgeRouting.Orthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.LabelContent = caption;
             edge.SourcePort = Port(source.Side); edge.TargetPort = Port(target.Side);

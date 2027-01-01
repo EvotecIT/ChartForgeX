@@ -14,7 +14,7 @@ internal static partial class ChartPairedSamples {
             if (a < first.Count && b < second.Count && first[a].X == second[b].X) {
                 split |= first[a].BreakBefore || second[b].BreakBefore;
                 points.Add(new ChartDifferencePoint(first[a].X, first[a].Y, second[b].Y,
-                    split || missing && policy == ChartMissingDataPolicy.Gap && points.Count > 0));
+                    split || missing && policy == ChartMissingDataPolicy.Gap && points.Count > 0, first[a].IsDate && second[b].IsDate));
                 firstIndices.Add(a++); secondIndices.Add(b++); missing = false; split = false;
             } else if (b >= second.Count || a < first.Count && first[a].X < second[b].X) {
                 split |= first[a++].BreakBefore; missing = true;

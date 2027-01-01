@@ -22,7 +22,7 @@ public sealed class MapCompositionDepthBrowserTests {
         if (!Enabled) return;
         var initial = Fixture(width, mode); var updated = Fixture(width, mode);
         var summary = updated.Series[2]; summary.UpdateRegionValue(2, new ChartRegionMapItem("W", 35)); updated.MoveSeries(summary, 0);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Options), width + 24, 900);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Options), width + 24, 900);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.depthMap = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         Assert.Equal(3, await page.Locator("[data-cfx-role='map-color-scale-source']").CountAsync());

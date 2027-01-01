@@ -31,7 +31,7 @@ public sealed class BarCrosshairBrowserTests {
         var chart = Shape(shape);
         var axis = shape == "horizontal" ? chart.Options.XAxis : shape == "secondary" ? chart.Options.SecondaryYAxis : chart.Options.YAxis;
         axis.Reversed = reversed; axis.Min = -100; axis.Max = 150;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.KeyboardNavigation;
         }), 900, 560, waitForOwnedFonts: false);
@@ -54,7 +54,7 @@ public sealed class BarCrosshairBrowserTests {
     public async Task ABarCutByAZoomedWindowKeepsItsGuideAtThePlotEdge() {
         if (!Enabled) return;
         var chart = Shape("vertical").YAxis(y => y.Bounds(-100, 150));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.Zoom;
         }), 900, 560);
         var page = session.Page;
@@ -70,7 +70,7 @@ public sealed class BarCrosshairBrowserTests {
     public async Task ABarStillGrowingInIsReadAtItsFinalEnd() {
         if (!Enabled) return;
         var chart = Shape("vertical").YAxis(y => y.Bounds(-100, 150));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.KeyboardNavigation;
         }), 900, 560, waitForOwnedFonts: false);
@@ -103,25 +103,25 @@ public sealed class BarCrosshairBrowserTests {
         """, new { horizontal, reversed });
 
     private static Chart Shape(string shape) {
-        var chart = Chart.Create().Size(800, 440).Legend(false);
+        var chart = new Chart().Size(800, 440).Legend(false);
         ChartPoint[] Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
         switch (shape) {
-            case "horizontal": return chart.AddHorizontalBar("Readings", Points(124, -60, 90));
-            case "lollipop": return chart.AddLollipop("Readings", Points(124, -60, 90));
+            case "horizontal": return chart.HorizontalBar("Readings", Points(124, -60, 90));
+            case "lollipop": return chart.Lollipop("Readings", Points(124, -60, 90));
             case "unmarked lollipop":
-                chart.AddLollipop("Readings", Points(124, -60, 90));
+                chart.Lollipop("Readings", Points(124, -60, 90));
                 chart.Series[0].Markers.Enabled = false;
                 return chart;
-            case "waterfall": return chart.AddWaterfall("Steps", Points(50, 30, -20));
-            case "range": return chart.AddRangeBar("Ranges", new[] { new ChartInterval(1, 10, 30), new ChartInterval(2, 20, 60), new ChartInterval(3, 35, 90) });
+            case "waterfall": return chart.Waterfall("Steps", Points(50, 30, -20));
+            case "range": return chart.RangeBar("Ranges", new[] { new ChartInterval(1, 10, 30), new ChartInterval(2, 20, 60), new ChartInterval(3, 35, 90) });
             case "stacked":
                 chart.Options.Bars.Mode = ChartBarMode.Stacked;
-                return chart.AddBar("First", Points(30, 40, 20)).AddBar("Second", Points(40, -30, 40));
+                return chart.Bar("First", Points(30, 40, 20)).Bar("Second", Points(40, -30, 40));
             case "secondary":
-                chart.AddBar("Readings", Points(124, -60, 90));
+                chart.Bar("Readings", Points(124, -60, 90));
                 chart.Series[0].ValueAxis = ChartAxisSide.Secondary;
                 return chart;
-            default: return chart.AddBar("Readings", Points(124, -60, 90));
+            default: return chart.Bar("Readings", Points(124, -60, 90));
         }
     }
 }

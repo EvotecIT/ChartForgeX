@@ -8,7 +8,7 @@ public static partial class VisualArtifactInterchangeMapping {
     /// <summary>Rebuilds editable native directory rows from validated portable semantics and presentation.</summary>
     /// <remarks>Import creates a new block and row collection; immutable row values and themes may be shared safely.
     /// Source language and extension metadata remain on the envelope. After editing rows or typography, call
-    /// TreeViewBlock.WithNaturalSize before rendering. No SVG fallback, CSS, icon pack or filesystem is consulted.</remarks>
+    /// TreeViewBlock.NaturalSize before rendering. No SVG fallback, CSS, icon pack or filesystem is consulted.</remarks>
     public static TreeViewBlock ToTreeViewBlock(this VisualArtifactInterchangeEnvelope envelope) {
         if (envelope == null) throw new ArgumentNullException(nameof(envelope));
         envelope.Validate();
@@ -23,7 +23,7 @@ public static partial class VisualArtifactInterchangeMapping {
     // Validation and reconstruction share the same native object builder; native measurement owns graph and frame limits.
     internal static TreeViewBlock CreateTreeViewBlock(VisualArtifactInterchangeEnvelope envelope) {
         var source = envelope.TreeView!;
-        var block = TreeViewBlock.Create().Title(envelope.Title).Subtitle(envelope.Subtitle)
+        var block = new TreeViewBlock().Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Theme(source.Theme).ThemeMode(source.ThemeMode).TransparentBackground(source.TransparentBackground)
             .ShowCard(source.ShowCard).RasterScale(source.RasterScale);
         block.Options.Padding = source.Padding; block.Options.HostOwnsFrame = source.HostOwnsFrame;
@@ -32,7 +32,7 @@ public static partial class VisualArtifactInterchangeMapping {
         block.Options.Accessibility.Description = envelope.AccessibleDescription;
         block.Options.Accessibility.Language = envelope.Language;
         block.Options.Accessibility.IsDecorative = envelope.IsDecorative;
-        foreach (var item in source.Items) block.AddItem(item);
+        foreach (var item in source.Items) block.Item(item);
         if (envelope.Width.HasValue) block.Options.Size = new ChartSize((int)envelope.Width.Value, (int)envelope.Height!.Value);
         return block;
     }

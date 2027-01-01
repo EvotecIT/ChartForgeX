@@ -12,9 +12,9 @@ internal static class ResponsiveRadialFixture {
         var names = new[] { "Microsoft 365 E3", "Microsoft 365 E5", "Exchange Online Plan 1", "Power BI Pro", "Visio Plan 2", "Project Plan 3" };
         if (longName) names[2] += " with an extended archive and compliance service description";
         var values = new double[] { 412, 268, 190, 120, 64, 31 };
-        var chart = Chart.Create().Size(1100, 420).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(1100, 420).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Licences by product").Subtitle("Assigned seats, October 2026").XLabels(names);
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("licences"), "Licences", other ? ChartSeriesKind.Pie : ChartSeriesKind.Donut,
+        chart.Series(new ChartSeries(new ChartSeriesId("licences"), "Licences", other ? ChartSeriesKind.Pie : ChartSeriesKind.Donut,
             values.Select((value, index) => new ChartPoint(index + 1, value))));
         chart.Options.Pie.CenterLabel = "Licences";
         if (other) chart.Options.Pie.MaxSlices = 4;

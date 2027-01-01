@@ -16,10 +16,10 @@ public sealed class InteractiveKeyboardFocusRecoveryBrowserTests {
         if (!Enabled) return;
         var chart = StatusLines(dark);
         if (!synchronized) chart.Size(900, 420);
-        var html = synchronized ? new[] { chart, chart }.ToInteractiveHtmlDashboardPage(options => {
+        var html = synchronized ? new[] { chart, chart }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
-        }) : chart.ToInteractiveHtmlPage();
+        }) : chart.ToInteractiveHtml();
         await using var session = await OpenAsync(html, synchronized ? 700 : 340, synchronized ? 1000 : 560);
         var page = session.Page;
         var roots = page.Locator(".cfx-interactive-chart");
@@ -47,7 +47,7 @@ public sealed class InteractiveKeyboardFocusRecoveryBrowserTests {
     [BrowserFact]
     public async Task MutingAllFocusedDataRecoversToTheLegendForKeyboardUnmute() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(true).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(true).ToInteractiveHtml());
         var page = session.Page;
         var root = page.Locator(".cfx-interactive-chart");
         await root.Locator(Point(1, 3)).FocusAsync();
@@ -76,7 +76,7 @@ public sealed class InteractiveKeyboardFocusRecoveryBrowserTests {
     [BrowserFact]
     public async Task SynchronizedMutePreservesEligibleDataControlAndExternalHostFocus() {
         if (!Enabled) return;
-        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
         }).Replace("<main ", "<button id=\"host-control\">Host control</button><main ", StringComparison.Ordinal);

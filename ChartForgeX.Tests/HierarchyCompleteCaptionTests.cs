@@ -106,13 +106,13 @@ public sealed class HierarchyCompleteCaptionTests {
                 nodes.Add(new ChartNode(child, "Region " + (char)('A' + leaf))); links.Add(new ChartTreeLink(id, child));
             }
         }
-        var chart = Chart.Create().Legend(false).DataLabels().AddTree("Operations", nodes, links);
+        var chart = new Chart().Legend(false).DataLabels().Tree("Operations", nodes, links);
         chart.Series[0].DataLabelStyle(style => style.FontSize(12));
         return chart;
     }
 
     internal static Chart Treemap() {
-        var chart = Chart.Create().Legend(false).DataLabels().AddTreemap("Operations", new[] {
+        var chart = new Chart().Legend(false).DataLabels().Treemap("Operations", new[] {
             new ChartHierarchyItem("group", "Operations"),
             new ChartHierarchyItem("region", Name, "group", 28),
             new ChartHierarchyItem("other", "Other regions", "group", 72)

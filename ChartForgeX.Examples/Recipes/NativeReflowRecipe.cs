@@ -12,8 +12,8 @@ internal static class NativeReflowRecipe {
             series = kind == "bar" ? ChartSeries.CreateBar(id, "Delivery", points) : kind == "line" ? ChartSeries.CreateLine(id, "Delivery", points) : throw new ArgumentOutOfRangeException(nameof(kind));
         }
         if (kind != "raw") series.ObservationIds(new[] { new ChartObservationId("earlier"), new ChartObservationId("current"), new ChartObservationId("later") });
-        var chart = Chart.Create().Title("Native visibility").Subtitle("Hide an authored source observation or group")
-            .Size(width, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(true).DataLabels(true).AddSeries(series);
+        var chart = new Chart().Title("Native visibility").Subtitle("Hide an authored source observation or group")
+            .Size(width, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(true).DataLabels(true).Series(series);
         chart.Options.Legend.ShowPoints = true; return chart;
     }
     internal static ChartVisibilityView View(string kind, bool hidden) => new(hidden ? new[] {

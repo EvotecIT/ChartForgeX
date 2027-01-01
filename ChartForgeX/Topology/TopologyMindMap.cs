@@ -66,7 +66,7 @@ public sealed class TopologyMindMapOptions {
 /// </summary>
 public static class TopologyMindMapExtensions {
     /// <summary>Adds parent-child items as a centered mind map with balanced left and right branches.</summary>
-    public static TopologyChart AddMindMap(this TopologyChart chart, IEnumerable<TopologyHierarchyItem> items, TopologyMindMapOptions? options = null) {
+    public static TopologyChart MindMap(this TopologyChart chart, IEnumerable<TopologyHierarchyItem> items, TopologyMindMapOptions? options = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         if (items == null) throw new ArgumentNullException(nameof(items));
         options ??= new TopologyMindMapOptions();
@@ -96,7 +96,7 @@ public static class TopologyMindMapExtensions {
             var kind = item.Kind == TopologyNodeKind.Generic && isRoot ? TopologyNodeKind.Hub : item.Kind;
             var width = item.Width ?? NodeWidthForLevel(options, defaultStyleLevel);
             var height = item.Height ?? NodeHeightForLevel(options, defaultStyleLevel);
-            chart.AddAutoNode(item.Id, item.Label, kind, item.Status, item.GroupId, item.Subtitle, width: width, height: height, symbol: item.Symbol, color: item.Color, iconId: item.IconId);
+            chart.Node(item.Id, item.Label, n => n.Kind(kind).Status(item.Status).GroupId(item.GroupId).Subtitle(item.Subtitle).Width(width).Height(height).Symbol(item.Symbol).IconId(item.IconId).Color(item.Color));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.BackgroundColor = item.BackgroundColor;
             node.DisplayMode = NodeDisplayForLevel(options, defaultStyleLevel);
@@ -112,7 +112,7 @@ public static class TopologyMindMapExtensions {
 
         foreach (var item in materialized.OrderBy(item => item.Id, StringComparer.Ordinal)) {
             if (string.IsNullOrWhiteSpace(item.ParentId)) continue;
-            chart.AddEdge(EdgeId(options.EdgeIdPrefix, item.ParentId!, item.Id), item.ParentId!, item.Id, kind: options.EdgeKind, status: options.EdgeStatus, direction: options.EdgeDirection, routing: options.EdgeRouting);
+            chart.Edge(EdgeId(options.EdgeIdPrefix, item.ParentId!, item.Id), item.ParentId!, item.Id, n => n.Kind(options.EdgeKind).Status(options.EdgeStatus).Direction(options.EdgeDirection).Routing(options.EdgeRouting));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.IsMuted = options.MutedEdges;
             if (options.UseParentColorForEdges && byId.TryGetValue(item.ParentId!, out var parent) && parent.Color != null) edge.Color = parent.Color;

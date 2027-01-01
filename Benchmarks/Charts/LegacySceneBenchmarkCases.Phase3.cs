@@ -31,49 +31,49 @@ public static partial class LegacySceneBenchmarkCases {
 #else
         var theme = CurrentTheme();
 #endif
-        var chart = Chart.Create().Size(Width, Height).Theme(theme).Title(Title)
+        var chart = new Chart().Size(Width, Height).Theme(theme).Title(Title)
             .Subtitle("One prepared scene for SVG and native PNG").Legend().Padding(24, 24, 24, 24).Raster(p => p.OutputScale(1).SupersamplingScale(2));
         switch (fixture) {
             case "matrix":
                 chart.XLabels(Enumerable.Range(1, 12).Select(index => "Slot " + index).ToArray());
-                for (var row = 0; row < 8; row++) chart.AddHeatmapRow("Lane " + (row + 1), Enumerable.Range(0, 12)
+                for (var row = 0; row < 8; row++) chart.HeatmapRow("Lane " + (row + 1), Enumerable.Range(0, 12)
                     .Select(column => new ChartPoint(column + 1, (row * 17 + column * 7) % 101)));
                 break;
             case "calendar":
 #if LEGACY_CHART_API
-                chart.AddCalendarHeatmap("Daily checks", Enumerable.Range(0, 120).Where(index => index % 7 != 0)
+                chart.CalendarHeatmap("Daily checks", Enumerable.Range(0, 120).Where(index => index % 7 != 0)
                     .Select(index => new ChartCalendarHeatmapItem(new DateTime(2025, 1, 1).AddDays(index), index % 9 == 0 ? 0 : (index * 13) % 37)), firstDayOfWeek: DayOfWeek.Monday);
 #else
                 chart.Calendar(options => options.FirstDayOfWeek = DayOfWeek.Monday)
-                    .AddCalendarHeatmap("Daily checks", Enumerable.Range(0, 120).Where(index => index % 7 != 0)
+                    .CalendarHeatmap("Daily checks", Enumerable.Range(0, 120).Where(index => index % 7 != 0)
                         .Select(index => new ChartCalendarHeatmapItem(new DateTime(2025, 1, 1).AddDays(index), index % 9 == 0 ? 0 : (index * 13) % 37)));
 #endif
                 break;
             case "progress":
-                chart.AddProgressBars("Completion", new double[] { 0, 27, 49, 73, 88, 100 }
+                chart.ProgressBars("Completion", new double[] { 0, 27, 49, 73, 88, 100 }
                     .Select((value, index) => new ChartProgressItem("Group " + (index + 1), value)), 100);
                 break;
             case "polar":
-                for (var series = 0; series < 2; series++) chart.AddPolar("Sweep " + (series + 1), Enumerable.Range(0, 24)
+                for (var series = 0; series < 2; series++) chart.Polar("Sweep " + (series + 1), Enumerable.Range(0, 24)
                     .Select(index => new ChartPoint(index / 4d, 20 + (index * 7 + series * 13) % 47)));
                 break;
             case "map":
-                chart.AddDottedMap("Locations", MapItems());
+                chart.DottedMap("Locations", MapItems());
                 break;
             case "treemap":
 #if LEGACY_CHART_API
-                chart.AddTreemap("Capacity", Enumerable.Range(0, 12).Select(index => new ChartHierarchyItem("Pool " + (index + 1), 10 + (index * 17) % 73)));
+                chart.Treemap("Capacity", Enumerable.Range(0, 12).Select(index => new ChartHierarchyItem("Pool " + (index + 1), 10 + (index * 17) % 73)));
 #else
-                chart.AddTreemap("Capacity", Enumerable.Range(0, 12).Select(index => new ChartHierarchyItem("pool-" + (index + 1), "Pool " + (index + 1), value: 10 + (index * 17) % 73)));
+                chart.Treemap("Capacity", Enumerable.Range(0, 12).Select(index => new ChartHierarchyItem("pool-" + (index + 1), "Pool " + (index + 1), value: 10 + (index * 17) % 73)));
 #endif
                 break;
             case "sankey":
 #if LEGACY_CHART_API
                 var legacyLinks = SankeyLinks();
-                chart.AddSankey("Requests", legacyLinks);
+                chart.Sankey("Requests", legacyLinks);
                 LegacySankeyLabels.Add(chart, legacyLinks.SelectMany(link => new[] { link.Source, link.Target }).Distinct(StringComparer.Ordinal).ToArray());
 #else
-                chart.AddSankey("Requests", new[] { new ChartNode("Input A", "Input A"), new ChartNode("Queue A", "Queue A"), new ChartNode("Queue B", "Queue B"), new ChartNode("Input B", "Input B"), new ChartNode("Complete", "Complete"), new ChartNode("Retry", "Retry") }, SankeyLinks());
+                chart.Sankey("Requests", new[] { new ChartNode("Input A", "Input A"), new ChartNode("Queue A", "Queue A"), new ChartNode("Queue B", "Queue B"), new ChartNode("Input B", "Input B"), new ChartNode("Complete", "Complete"), new ChartNode("Retry", "Retry") }, SankeyLinks());
 #endif
                 break;
             default: throw new ArgumentOutOfRangeException(nameof(fixture));
@@ -104,7 +104,7 @@ public static partial class LegacySceneBenchmarkCases {
 #endif
 
     private static TopologyChart CreateTopology() {
-        var chart = TopologyChart.Create().Id("scene-topology").Title(Title)
+        var chart = new TopologyChart().Id("scene-topology").Title(Title)
             .Subtitle("One prepared scene for SVG and native PNG").Viewport(new TopologyViewport(Width, Height, 24))
             .LayoutMode(TopologyLayoutMode.Layered);
 #if LEGACY_CHART_API
@@ -114,10 +114,8 @@ public static partial class LegacySceneBenchmarkCases {
 #endif
         chart.DefaultRenderOptions = new TopologyRenderOptions { IncludeLegend = false, FitContentToViewport = true,
             WrapNodeLabels = true, RasterScale = 1, RasterSupersampling = 2 };
-        for (var index = 0; index < 12; index++) chart.AddAutoNode("node-" + index, "Service " + (index + 1),
-            status: index % 4 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy, width: 112, height: 48);
-        for (var index = 1; index < 12; index++) chart.AddEdge("edge-" + index, "node-" + ((index - 1) / 2), "node-" + index,
-            "Link " + index, routing: TopologyEdgeRouting.Orthogonal);
+        for (var index = 0; index < 12; index++) chart.Node("node-" + index, "Service " + (index + 1), n => n.Status(index % 4 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).Width(112).Height(48));
+        for (var index = 1; index < 12; index++) chart.Edge("edge-" + index, "node-" + ((index - 1) / 2), "node-" + index, "Link " + index, n => n.Routing(TopologyEdgeRouting.Orthogonal));
         return chart;
     }
 

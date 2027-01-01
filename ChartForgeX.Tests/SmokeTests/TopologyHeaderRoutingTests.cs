@@ -6,14 +6,14 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyEdgesCanAvoidGroupHeaders() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("group-header-route")
             .Viewport(new TopologyViewport(620, 320, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("middle", "Bridgehead Region", 225, 95, 170, 120, TopologyHealthStatus.Warning)
-            .AddNode("left", "Left Hub", 40, 80, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 100, height: 60)
-            .AddNode("right", "Right Hub", 420, 80, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, width: 100, height: 60)
-            .AddEdge("hub-link", "left", "right", "64 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            .Group("middle", "Bridgehead Region", 225, 95, 170, 120, n => n.Status(TopologyHealthStatus.Warning))
+            .Node("left", "Left Hub", 40, 80, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(100).Height(60))
+            .Node("right", "Right Hub", 420, 80, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).Width(100).Height(60))
+            .Edge("hub-link", "left", "right", "64 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("hub-link", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
 
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false });

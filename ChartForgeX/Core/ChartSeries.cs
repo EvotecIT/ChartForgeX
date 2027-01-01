@@ -82,15 +82,17 @@ public sealed partial class ChartSeries {
         get => _fillPattern;
         set {
             if (!Enum.IsDefined(typeof(ChartFillPattern), value)) throw new ArgumentOutOfRangeException(nameof(value), value, "Unknown fill pattern.");
-            _fillPattern = value;
+            _fillPattern = value; HasExplicitFillPattern = true;
         }
     }
+
+    internal bool HasExplicitFillPattern { get; private set; }
 
     /// <summary>
     /// Gets optional point-level fill patterns. Null entries fall back to the series fill pattern.
     /// For relationship series, these ordinals refer to Nodes.
     /// </summary>
-    public List<ChartFillPattern?> PointFillPatterns { get; } = new();
+    public List<ChartFillPattern?> PointFillPatterns { get; private set; } = new();
 
     /// <summary>
     /// Gets or sets the full heatmap column span for masked matrix rows.
@@ -330,7 +332,7 @@ public sealed partial class ChartSeries {
     }
 
     /// <summary>
-    /// Draws the series against an additional value axis created by <see cref="Chart.AddValueAxis"/>.
+    /// Draws the series against an additional value axis created by <see cref="Chart.ValueAxis"/>.
     /// </summary>
     /// <param name="axis">The additional axis of the chart this series belongs to.</param>
     /// <returns>The current series.</returns>
@@ -356,7 +358,7 @@ public sealed partial class ChartSeries {
         _points.AddRange(ChartGuards.Points(points, nameof(points)));
         DetachedSampleSlots = ChartMissingSlots.EmptyPositions(points);
         if (UsesTypedObservations && _points.Count > 0) throw new ArgumentException("This series kind requires typed observations. Use its typed series factory or chart Add method.", nameof(points));
-        if (IsRelationshipKind(kind) && _points.Count > 0) throw new ArgumentException("Relationship series use typed nodes, links or items. Use AddSankey, AddChord, AddTree, AddSunburst or AddTreemap.", nameof(points));
+        if (IsRelationshipKind(kind) && _points.Count > 0) throw new ArgumentException("Relationship series use typed nodes, links or items. Call Sankey, Chord, Tree, Sunburst or Treemap on the chart.", nameof(points));
         SourcePointCount = _points.Count;
     }
 

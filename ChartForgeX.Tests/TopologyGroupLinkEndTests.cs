@@ -38,9 +38,9 @@ public sealed class TopologyGroupLinkEndTests {
     [InlineData(TopologyLayoutDirection.BottomToTop, TopologyLayoutDirection.TopToBottom)]
     public void TopologyLinksThatLeaveAGroupHaveTheirOwnPlaceOnTheBox(TopologyLayoutDirection direction, TopologyLayoutDirection inside) {
         foreach (var placement in new[] { TopologyRankPlacement.Aligned, default }) {
-            var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction).AddAutoGroup("domain", "Domain")
-                .AddAutoNode("a", "A", groupId: "domain").AddAutoNode("b", "B", groupId: "domain").AddAutoNode("c", "C")
-                .AddEdge("inside", "a", "b", "contains").AddEdge("leaving", "b", "c", "follows");
+            var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction).Group("domain", "Domain")
+                .Node("a", "A", n => n.GroupId("domain")).Node("b", "B", n => n.GroupId("domain")).Node("c", "C")
+                .Edge("inside", "a", "b", "contains").Edge("leaving", "b", "c", "follows");
             chart.RankPlacement = placement;
             chart.Groups[0].LayoutDirection = inside;
 
@@ -75,13 +75,13 @@ public sealed class TopologyGroupLinkEndTests {
     [InlineData(TopologyEdgePort.Bottom, 6, 6, 32 / 3.0)]
     public void LinksBesideAPlannedOneStayApartOnAShapedBox(TopologyEdgePort side, int others, int plannedPosition, double apart) {
         var right = side == TopologyEdgePort.Right;
-        var chart = TopologyChart.Create().AddNode("box", "Box", 0, 460, width: 80, height: 80);
+        var chart = new TopologyChart().Node("box", "Box", 0, 460, n => n.Width(80).Height(80));
         chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
         if (!right) (chart.Nodes[0].X, chart.Nodes[0].Y) = (460, 0);
         for (var i = 0; i <= others; i++) {
             var across = 120.0 * i;
-            chart.AddNode("n" + i, "N", right ? 400 : across, right ? across : 400, width: 80, height: 80);
-            chart.AddEdge("e" + i, "box", "n" + i, null);
+            chart.Node("n" + i, "N", right ? 400 : across, right ? across : 400, node => node.Width(80).Height(80));
+            chart.Edge("e" + i, "box", "n" + i);
             var edge = chart.Edges[i];
             (edge.Routing, edge.SourcePort, edge.TargetPort) = (TopologyEdgeRouting.Orthogonal, side, right ? TopologyEdgePort.Left : TopologyEdgePort.Top);
             if (i != plannedPosition) continue;
@@ -108,12 +108,12 @@ public sealed class TopologyGroupLinkEndTests {
     [InlineData(TopologyEdgePort.Right, new[] { -30.0, 10.0 }, 4, 10)]
     public void LinksUseTheRoomBetweenPlannedOnesOnASmallBox(TopologyEdgePort side, double[] planned, int others, double apart) {
         var right = side == TopologyEdgePort.Right;
-        var chart = TopologyChart.Create().AddNode("box", "Box", right ? 0 : 460, right ? 460 : 0, width: 80, height: 80);
+        var chart = new TopologyChart().Node("box", "Box", right ? 0 : 460, right ? 460 : 0, n => n.Width(80).Height(80));
         chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
         for (var i = 0; i < planned.Length + others; i++) {
             var across = 120.0 * i;
-            chart.AddNode("n" + i, "N", right ? 400 : across, right ? across : 400, width: 80, height: 80);
-            chart.AddEdge("e" + i, "box", "n" + i, null);
+            chart.Node("n" + i, "N", right ? 400 : across, right ? across : 400, node => node.Width(80).Height(80));
+            chart.Edge("e" + i, "box", "n" + i);
             var edge = chart.Edges[i];
             (edge.Routing, edge.SourcePort, edge.TargetPort) = (TopologyEdgeRouting.Orthogonal, side, right ? TopologyEdgePort.Left : TopologyEdgePort.Top);
             if (i >= planned.Length) continue;

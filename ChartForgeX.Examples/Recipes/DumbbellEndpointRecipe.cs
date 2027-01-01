@@ -15,8 +15,8 @@ public static class DumbbellEndpointRecipe {
                 options.EndMarker.Shape = ChartMarkerShape.Diamond; options.EndMarker.Radius = 8;
                 options.EndMarker.Fill = colors.Palette[0]; options.EndMarker.Stroke = colors.Surface; options.EndMarker.StrokeWidth = 1;
             });
-        var chart = Chart.Create().XLabels("Standard", "Express", "Premium", "Bulk", "Return")
-            .Legend(true).DataLabels(false).AddSeries(capacity)
+        var chart = new Chart().XLabels("Standard", "Express", "Premium", "Bulk", "Return")
+            .Legend(true).DataLabels(false).Series(capacity)
             .ValueFormat(ChartValueFormat.Number("0", CultureInfo.InvariantCulture));
         if (variant.EndsWith("horizontal", StringComparison.Ordinal)) {
             chart.Options.DumbbellOrientation = ChartOrientation.Horizontal;

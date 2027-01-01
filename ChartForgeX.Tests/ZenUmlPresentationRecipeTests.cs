@@ -16,7 +16,7 @@ public sealed class ZenUmlPresentationRecipeTests {
         Assert.Contains("var artifact=ZenUmlPresentationRecipe.Create",program,StringComparison.Ordinal);
         Assert.DoesNotContain("ChartForgeX.Examples",program,StringComparison.Ordinal);Assert.DoesNotContain("node_modules",program,StringComparison.Ordinal);
         Assert.Contains("File.WriteAllBytes",program,StringComparison.Ordinal);Assert.Contains("ToInterchangeJson",program,StringComparison.Ordinal);
-        var svg=artifact.ToSvg();var png=artifact.ToPng();var json=artifact.ToInterchangeJson();var html=artifact.ToHtmlPage();
+        var svg=artifact.ToSvg();var png=artifact.ToPng();var json=artifact.ToInterchangeJson();var html=artifact.ToHtml();
         if(Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is {Length:>0} output) {
             Directory.CreateDirectory(output);var path=Path.Combine(output,"zen-program-"+family+"-"+variant+(dark?"-dark":"-light"));
             File.WriteAllText(path+".Program.cs",program);File.WriteAllText(path+".expected.svg",svg);File.WriteAllBytes(path+".expected.png",png);

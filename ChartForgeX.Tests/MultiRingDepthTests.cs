@@ -66,8 +66,8 @@ public sealed class MultiRingDepthTests {
             .RadialBand(new ChartRadialBand(.2, .65)).PointSliceOffset(0, .35).Color(innerColor);
         var outer = new ChartSeries(new ChartSeriesId("outer"), "Outer", ChartSeriesKind.Donut, new[] { new ChartPoint(1, 1) })
             .RadialBand(new ChartRadialBand(.7, 1)).Color(outerColor);
-        var chart = Chart.Create().Size(620, 500).ShowHeader(false).Legend(false).DataLabels(false).Pie(p => p.ShowCenterLabel(false))
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(inner).AddSeries(outer);
+        var chart = new Chart().Size(620, 500).ShowHeader(false).Legend(false).DataLabels(false).Pie(p => p.ShowCenterLabel(false))
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(inner).Series(outer);
         var before = Prepare(chart); var mark = before.Scene.Nodes.OfType<VisualSceneSlice>().Single(slice => slice.Id == "series-1-point-0");
         var innerMark = before.Scene.Nodes.OfType<VisualSceneSlice>().Single(slice => slice.Id == "series-0-point-0");
         Assert.Equal(.65 * mark.Outer, innerMark.Outer, 9); Assert.Equal(mark.Cy + innerMark.Outer * .35, innerMark.Cy, 9);
@@ -122,13 +122,13 @@ public sealed class MultiRingDepthTests {
     [InlineData(ChartSeriesKind.Donut, ChartDataLabelConnectorStyle.Curve)]
     public void RemovingNewCompositionOptInsRestoresTheExactOrdinaryOneRingExports(ChartSeriesKind kind, ChartDataLabelConnectorStyle style) {
         var source = new ChartSeries(new ChartSeriesId("original"), "Original", kind, new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
-        var chart = Chart.Create().Size(700, 480).ShowHeader(false).Legend(false).DataLabels()
-            .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).XLabels("Alpha", "Beta").AddSeries(source);
+        var chart = new Chart().Size(700, 480).ShowHeader(false).Legend(false).DataLabels()
+            .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).XLabels("Alpha", "Beta").Series(source);
         chart.Options.DataLabels.ConnectorStyle = style; source.DataLabelPlacement = ChartDataLabelPlacement.Outside;
         var original = Prepare(chart); var svg = original.ToSvg(); var png = original.ToPng();
         source.RadialBand = new ChartRadialBand(.18, .48); source.PointSliceOffset(0, .15);
         var second = new ChartSeries(new ChartSeriesId("second"), "Second", kind, new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }).RadialBand(new ChartRadialBand(.62, 1));
-        chart.AddSeries(second); Assert.NotEqual(svg, Prepare(chart).ToSvg());
+        chart.Series(second); Assert.NotEqual(svg, Prepare(chart).ToSvg());
         chart.RemoveSeries(second); source.RadialBand = null; source.PointSliceOffset(0, 0);
         Assert.Equal(svg, Prepare(chart).ToSvg()); Assert.Equal(png, Prepare(chart).ToPng());
         Assert.Equal(svg, original.ToSvg()); Assert.Equal(png, original.ToPng());
@@ -194,7 +194,7 @@ public sealed class MultiRingDepthTests {
     }
 
     internal static Chart Fixture(bool dark, int width, bool automatic) {
-        var chart = Chart.Create().Size(width, 540).ShowHeader(false).Legend(false).Pie(p => p.ShowCenterLabel(false))
+        var chart = new Chart().Size(width, 540).ShowHeader(false).Legend(false).Pie(p => p.ShowCenterLabel(false))
             .DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent)).XLabels("Alpha", "Beta")
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         if (automatic) chart.RadialBandAllocation(new ChartRadialBandAllocation(.18, .14));
@@ -203,7 +203,7 @@ public sealed class MultiRingDepthTests {
                 index == 0 ? new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) } : new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) })
                 .ObservationIds(new[] { new ChartObservationId("alpha"), new ChartObservationId("beta") });
             if (!automatic) series.RadialBand(index == 0 ? new ChartRadialBand(.18, .48) : new ChartRadialBand(.62, 1));
-            series.DataLabelPlacement = ChartDataLabelPlacement.Outside; chart.AddSeries(series);
+            series.DataLabelPlacement = ChartDataLabelPlacement.Outside; chart.Series(series);
         }
         return chart;
     }

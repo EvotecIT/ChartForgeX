@@ -12,7 +12,7 @@ public sealed partial class Chart {
     /// <param name="values">The paired values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddDumbbell(string name, IEnumerable<ChartDumbbell> values, ChartColor? color = null) {
+    public Chart Dumbbell(string name, IEnumerable<ChartDumbbell> values, ChartColor? color = null) {
         var series = ChartSeries.CreateDumbbell(name, values, color);
         AppendSeries(series);
         return this;

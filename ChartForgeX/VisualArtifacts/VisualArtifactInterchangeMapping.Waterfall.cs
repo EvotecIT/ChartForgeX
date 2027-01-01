@@ -24,14 +24,14 @@ public static partial class VisualArtifactInterchangeMapping {
 
     internal static Chart CreateWaterfallChart(VisualArtifactInterchangeEnvelope envelope) {
         var source = envelope.Waterfall!;
-        var chart = Chart.Create().Title(envelope.Title).Subtitle(envelope.Subtitle);
+        var chart = new Chart().Title(envelope.Title).Subtitle(envelope.Subtitle);
         var points = source.TypedItems ? Array.Empty<ChartPoint>() : source.DeltaPoints.ToArray();
         var series = source.AutomaticSeriesId
             ? new ChartSeries(source.SeriesName, ChartSeriesKind.Waterfall, points)
             : new ChartSeries(new ChartSeriesId(source.SeriesId), source.SeriesName, ChartSeriesKind.Waterfall, points);
         if (source.TypedItems) series.ReplaceWaterfallItems(source.Items);
         if (source.AutomaticSeriesId) chart.AddRestoredAutomaticSeries(series, WaterfallAutomaticSequence(source.SeriesId));
-        else chart.AddSeries(series);
+        else chart.Series(series);
         series.Color = source.Color; series.StateRole = source.StateRole; series.FillPattern = source.FillPattern;
         series.ShowInLegend = source.ShowInLegend; series.SemanticRole = source.SemanticRole;
         series.ValueAxis = source.ValueAxis; series.ShowDataLabels = source.SeriesShowDataLabels;

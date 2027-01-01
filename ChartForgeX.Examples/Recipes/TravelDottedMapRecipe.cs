@@ -3,20 +3,20 @@ public static class TravelDottedMapRecipe {
     /// <summary>Creates the dark report map shared by the gallery and standalone download.</summary>
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Dark) {
         if (variant != "wide") throw new ArgumentOutOfRangeException(nameof(variant));
-        return Chart.Create()
+        return new Chart()
             .Title("Travel Map")
             .Subtitle("Dotted world layer with highlighted longitude and latitude points")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Size(800, 457)
             .Legend(false)
             .DataLabels()
-            .AddDottedMap("Visited", new[] {
+            .DottedMap("Visited", new[] {
                 new ChartMapPoint("Indonesia", 113.9213, -0.7893, ChartColor.FromRgb(34, 197, 94)),
                 new ChartMapPoint("Spain", -3.7038, 40.4168, ChartColor.FromRgb(34, 197, 94)),
                 new ChartMapPoint("United States", -98.5795, 39.8283, ChartColor.FromRgb(34, 197, 94)),
                 new ChartMapPoint("Norway", 8.4689, 60.4720, ChartColor.FromRgb(59, 130, 246))
             })
-            .AddMapConnectorBetweenPoints("United States to Spain", "United States", "Spain", ChartColor.FromRgb(34, 197, 94))
-            .AddMapConnectorBetweenPoints("Spain to Indonesia", "Spain", "Indonesia", ChartColor.FromRgb(59, 130, 246));
+            .MapConnectorBetweenPoints("United States to Spain", "United States", "Spain", ChartColor.FromRgb(34, 197, 94))
+            .MapConnectorBetweenPoints("Spain to Indonesia", "Spain", "Indonesia", ChartColor.FromRgb(59, 130, 246));
     }
 }

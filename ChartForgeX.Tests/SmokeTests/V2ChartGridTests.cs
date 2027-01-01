@@ -13,7 +13,7 @@ public sealed class V2ChartGridTests {
     [InlineData(ThemeMode.Dark)]
     public void GridRetainsSpanPackingSharedAxesAndScopedChildGeometryInFixedViewport(ThemeMode mode) {
         var first = Line("First", 1, 4); var second = Line("Second", 2, 8); var third = Line("Third", 3, 6);
-        var grid = ChartGrid.Create().Title("Comparison").Columns(2).Gap(12).PanelFit(VisualPanelFit.Stretch)
+        var grid = new ChartGrid().Title("Comparison").Columns(2).Gap(12).PanelFit(VisualPanelFit.Stretch)
             .Add(first).Add(second).Add(third, columnSpan: 2).ShareAxes();
         var prepared = grid.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 480)), themeMode: mode,
             frame: new VisualFrame(showLegend: false, showSurface: true)));
@@ -38,7 +38,7 @@ public sealed class V2ChartGridTests {
     [Fact]
     public void PaginatedGridRetainsAccessibilityVariablesAndEmptyColumnsIndependently() {
         var variables = new SvgColorVariables().Add("--grid-surface", ChartColor.White, SvgColorRole.Surface);
-        var grid = ChartGrid.Create().Columns(2).SvgColorVariables(variables).Add(Line("One", 1, 2))
+        var grid = new ChartGrid().Columns(2).SvgColorVariables(variables).Add(Line("One", 1, 2))
             .Add(Line("Two", 3, 4)).Add(Line("Three", 5, 6)).ShareAxes();
         grid.Accessibility.TextAlternative("Three metrics", "Shared value range", "pl-PL");
         var pages = grid.Paginate(2);
@@ -60,13 +60,13 @@ public sealed class V2ChartGridTests {
 
     [Fact]
     public void InsufficientPanelGapSpaceProducesDiagnosticWithoutInvalidChildGeometry() {
-        var grid = ChartGrid.Create().Columns(2).Gap(1000).Add(Line("One", 1, 2)).Add(Line("Two", 3, 4));
+        var grid = new ChartGrid().Columns(2).Gap(1000).Add(Line("One", 1, 2)).Add(Line("Two", 3, 4));
         var prepared = grid.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(120, 100), padding: 8)));
         Assert.Contains(prepared.Diagnostics, diagnostic => diagnostic.Code == "grid.insufficient-space");
         Assert.DoesNotContain("NaN", prepared.ToSvg()); Assert.Equal(120, prepared.ToRgbaImage().Width);
-        Assert.Throws<InvalidOperationException>(() => ChartGrid.Create().Prepare(new VisualRenderContext()));
+        Assert.Throws<InvalidOperationException>(() => new ChartGrid().Prepare(new VisualRenderContext()));
     }
 
-    private static Chart Line(string title, double first, double second) => Chart.Create().Title(title).AddLine("Values",
+    private static Chart Line(string title, double first, double second) => new Chart().Title(title).Line("Values",
         new[] { new ChartPoint(0, first), new ChartPoint(1, second) });
 }

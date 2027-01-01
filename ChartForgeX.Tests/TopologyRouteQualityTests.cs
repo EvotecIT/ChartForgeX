@@ -59,12 +59,12 @@ public sealed class TopologyRouteQualityTests {
     [Fact]
     public void ScatteredCards_AreStillPlannedWhenGridLinesAreMerged() {
         // 150 cards that share no rows or columns produce far more grid lines than the search holds.
-        var chart = TopologyChart.Create().Id("scattered").Viewport(new TopologyViewport(4200, 3200, 24)).Legend((TopologyLegend?)null);
+        var chart = new TopologyChart().Id("scattered").Viewport(new TopologyViewport(4200, 3200, 24)).Legend((TopologyLegend?)null);
         for (var i = 0; i < 150; i++) {
-            chart.AddNode("n" + i, "N" + i, 60 + i % 15 * 270 + i * 0.7, 60 + i / 15 * 300 + i % 15 * 9.3, width: 60, height: 40);
+            chart.Node("n" + i, "N" + i, 60 + i % 15 * 270 + i * 0.7, 60 + i / 15 * 300 + i % 15 * 9.3, node => node.Width(60).Height(40));
         }
 
-        for (var i = 0; i + 16 < 150; i += 3) chart.AddEdge("e" + i, "n" + i, "n" + (i + 16), routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        for (var i = 0; i + 16 < 150; i += 3) chart.Edge("e" + i, "n" + i, "n" + (i + 16), node => node.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         var report = chart.Prepare(DenseRouteFixture.Options(legend: false)).Analyze();
         var quality = RouteQuality.Measure(report);
         Assert.All(report.Edges, edge => Assert.Equal(TopologyEdgeRouter.PlannedCorridor, edge.Corridor));
@@ -73,12 +73,12 @@ public sealed class TopologyRouteQualityTests {
 
     [Fact]
     public void NamedPort_KeepsItsPositionWhenLanesAreSeparated() {
-        var chart = TopologyChart.Create().Id("named-lanes").Viewport(new TopologyViewport(900, 520, 24)).Legend((TopologyLegend?)null)
-            .AddNode("hub", "Hub", 120, 220, width: 60, height: 44)
-            .AddNodePort("hub", "upper", TopologyEdgePort.Right, 0.2);
+        var chart = new TopologyChart().Id("named-lanes").Viewport(new TopologyViewport(900, 520, 24)).Legend((TopologyLegend?)null)
+            .Node("hub", "Hub", 120, 220, n => n.Width(60).Height(44))
+            .NodePort("hub", "upper", TopologyEdgePort.Right, 0.2);
         for (var i = 0; i < 4; i++) {
-            chart.AddNode("leaf" + i, "Leaf " + i, 640, 60 + i * 110, width: 60, height: 44)
-                .AddEdge("link" + i, "hub", "leaf" + i, routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            chart.Node("leaf" + i, "Leaf " + i, 640, 60 + i * 110, n => n.Width(60).Height(44))
+                .Edge("link" + i, "hub", "leaf" + i, n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
                 .UpdateEdge("link" + i, e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         }
 

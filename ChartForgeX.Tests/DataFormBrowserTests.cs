@@ -33,7 +33,7 @@ public sealed class DataFormBrowserTests {
 
     [BrowserFact]
     public async Task ALongLineFromDotNetDrawsASmallShapeAndReadsItsSpike() {
-        var chart = Chart.Create().Title("Requests").AddLine("Requests", Enumerable.Range(0, 100_000).Select(index => new ChartPoint(index + 1, index == 61_803 ? 987 : index % 5)));
+        var chart = new Chart().Title("Requests").Line("Requests", Enumerable.Range(0, 100_000).Select(index => new ChartPoint(index + 1, index == 61_803 ? 987 : index % 5)));
         await using var session = await OpenAsync(Page("<div id=\"line\">" + Data(chart, "long", hover: true) + "</div>", hover: true));
         var page = session.Page;
         var at = await page.EvaluateAsync<float[]>("""
@@ -51,9 +51,9 @@ public sealed class DataFormBrowserTests {
     }
 
     private static Chart Orders(ChartSeriesKind kind = ChartSeriesKind.Line, ChartStepPosition? step = null) {
-        var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
+        var chart = new Chart().Title("Orders").XLabels("North", "South", "West");
         foreach (var (name, points) in new[] { ("Open", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 4, null, 7 })), ("Closed", ChartPoints.FromValues(2, 3, 1)) }) {
-            _ = kind == ChartSeriesKind.StackedArea ? chart.AddStackedArea(name, points) : chart.AddLine(name, points);
+            _ = kind == ChartSeriesKind.StackedArea ? chart.StackedArea(name, points) : chart.Line(name, points);
             if (step is { } position) {
                 chart.Series[chart.Series.Count - 1].Interpolation = ChartInterpolation.Step;
                 chart.Series[chart.Series.Count - 1].StepPosition = position;
@@ -74,7 +74,7 @@ public sealed class DataFormBrowserTests {
     [InlineData("stacked-area", false)]
     [InlineData("stacked-area", true)]
     public async Task PointerAndKeyboardReadTheSameSampleAcrossEverySeries(string kind, bool time) {
-        var chart = Chart.Create().Title("Orders");
+        var chart = new Chart().Title("Orders");
         if (time) chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, true);
         else chart.XLabels("North", "South", "West");
         chart.Options.YAxis.LabelFormatter = ChartDataFixtures.Duration;
@@ -84,11 +84,11 @@ public sealed class DataFormBrowserTests {
         var open = ChartPoints.FromXY(xs, new double?[] { 4, null, 7 });
         var closed = ChartPoints.FromXY(xs, new double?[] { 2, 3, 1 });
         _ = kind switch {
-            "area" => chart.AddArea("Open", open).AddArea("Closed", closed),
-            "step-line" => chart.AddStepLine("Open", open).AddStepLine("Closed", closed),
-            "step-area" => chart.AddStepArea("Open", open).AddStepArea("Closed", closed),
-            "stacked-area" => chart.AddStackedArea("Open", open).AddStackedArea("Closed", closed),
-            _ => chart.AddLine("Open", open).AddLine("Closed", closed)
+            "area" => chart.Area("Open", open).Area("Closed", closed),
+            "step-line" => chart.StepLine("Open", open).StepLine("Closed", closed),
+            "step-area" => chart.StepArea("Open", open).StepArea("Closed", closed),
+            "stacked-area" => chart.StackedArea("Open", open).StackedArea("Closed", closed),
+            _ => chart.Line("Open", open).Line("Closed", closed)
         };
 
         var fragment = Data(chart, "hover", hover: true);

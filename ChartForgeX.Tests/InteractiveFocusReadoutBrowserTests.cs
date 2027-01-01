@@ -280,16 +280,16 @@ public sealed class InteractiveFocusReadoutBrowserTests {
     private static string Page(ChartSeriesKind kind, bool dark, bool exact = false) {
         var current = new[] { new ChartPoint(1, 4), new ChartPoint(2, 7), new ChartPoint(3, 5), new ChartPoint(4, 9) };
         var previous = new[] { new ChartPoint(1, 3), new ChartPoint(2, 6), new ChartPoint(3, 8), new ChartPoint(4, 2) };
-        var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Findings by week").Legend();
         foreach (var (name, points) in new[] { ("Current", current), ("Previous", previous) })
             _ = kind switch {
-                ChartSeriesKind.Bar => chart.AddBar(name, points),
-                ChartSeriesKind.HorizontalBar => chart.AddHorizontalBar(name, points),
-                ChartSeriesKind.Line => chart.AddLine(name, points),
-                _ => chart.AddScatter(name, points)
+                ChartSeriesKind.Bar => chart.Bar(name, points),
+                ChartSeriesKind.HorizontalBar => chart.HorizontalBar(name, points),
+                ChartSeriesKind.Line => chart.Line(name, points),
+                _ => chart.Scatter(name, points)
             };
-        return chart.ToInteractiveHtmlPage(options => {
+        return chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.IncludeResetButton = true;
             if (exact) options.Tooltip.Range = HtmlChartTooltipRange.Exact;

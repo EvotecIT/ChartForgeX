@@ -14,8 +14,8 @@ public sealed partial class Chart {
     /// <param name="binCount">The number of histogram bins.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<double> values, int binCount = 10, ChartColor? color = null) =>
-        AddHistogram(name, values, binCount, ChartHistogramEncoding.Value, color);
+    public Chart Histogram(string name, IEnumerable<double> values, int binCount = 10, ChartColor? color = null) =>
+        Histogram(name, values, binCount, ChartHistogramEncoding.Value, color);
 
     /// <summary>Adds observation counts with automatically aligned bins and explicit value, density or probability encoding.</summary>
     /// <param name="name">The series name.</param>
@@ -24,13 +24,13 @@ public sealed partial class Chart {
     /// <param name="encoding">The bar-height encoding; probability normalization uses all observations in this series.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<double> values, int binCount, ChartHistogramEncoding encoding, ChartColor? color = null) {
+    public Chart Histogram(string name, IEnumerable<double> values, int binCount, ChartHistogramEncoding encoding, ChartColor? color = null) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         if (binCount < 1) throw new ArgumentOutOfRangeException(nameof(binCount), binCount, "Histogram bin count must be at least one.");
 
         var materialized = values.ToArray();
         if (materialized.Length == 0) throw new ArgumentException("Automatic histogram layouts require at least one observation; supply an explicit layout for empty input.", nameof(values));
-        return AddHistogram(name, materialized, ChartHistogramBinLayout.FromCount(materialized.Min(), materialized.Max(), binCount), encoding, color);
+        return Histogram(name, materialized, ChartHistogramBinLayout.FromCount(materialized.Min(), materialized.Max(), binCount), encoding, color);
     }
 
     /// <summary>
@@ -41,8 +41,8 @@ public sealed partial class Chart {
     /// <param name="layout">The shared bin layout.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<double> values, ChartHistogramBinLayout layout, ChartColor? color = null) =>
-        AddHistogram(name, values, layout, ChartHistogramEncoding.Value, color);
+    public Chart Histogram(string name, IEnumerable<double> values, ChartHistogramBinLayout layout, ChartColor? color = null) =>
+        Histogram(name, values, layout, ChartHistogramEncoding.Value, color);
 
     /// <summary>Adds observation counts using an explicit layout and value or density heights. Empty input retains every bin.</summary>
     /// <param name="name">The series name.</param>
@@ -51,9 +51,9 @@ public sealed partial class Chart {
     /// <param name="encoding">Value heights or count per measurement unit with full-bin rectangular area.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<double> values, ChartHistogramBinLayout layout, ChartHistogramEncoding encoding, ChartColor? color = null) {
+    public Chart Histogram(string name, IEnumerable<double> values, ChartHistogramBinLayout layout, ChartHistogramEncoding encoding, ChartColor? color = null) {
         if (values == null) throw new ArgumentNullException(nameof(values));
-        return AddHistogram(name, values.Select(value => new ChartPoint(value, 1)), layout, ChartHistogramAggregation.Count, encoding, color);
+        return Histogram(name, values.Select(value => new ChartPoint(value, 1)), layout, ChartHistogramAggregation.Count, encoding, color);
     }
 
     /// <summary>Adds histogram aggregates from measurements in X and signed quantities in Y, preserving source observations and empty bins.</summary>
@@ -64,7 +64,7 @@ public sealed partial class Chart {
     /// <param name="encoding">Value heights or quantity per actual measurement width.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<ChartPoint> observations, ChartHistogramBinLayout layout,
+    public Chart Histogram(string name, IEnumerable<ChartPoint> observations, ChartHistogramBinLayout layout,
         ChartHistogramAggregation aggregation, ChartHistogramEncoding encoding = ChartHistogramEncoding.Value, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateHistogram(name, observations, layout, aggregation, encoding, color));
         return this;
@@ -78,7 +78,7 @@ public sealed partial class Chart {
     /// <param name="encoding">Raw height, quantity density, probability or probability density. Probability uses Count or nonnegative Sum.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddHistogram(string name, IEnumerable<ChartHistogramObservation> observations, ChartHistogramBinLayout layout,
+    public Chart Histogram(string name, IEnumerable<ChartHistogramObservation> observations, ChartHistogramBinLayout layout,
         ChartHistogramAggregation aggregation, ChartHistogramEncoding encoding = ChartHistogramEncoding.Value, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateHistogram(name, observations, layout, aggregation, encoding, color));
         return this;

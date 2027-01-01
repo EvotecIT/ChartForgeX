@@ -73,12 +73,12 @@ public sealed class ChartAxisWindowExtendedFamilyTests {
         };
         if (kind is not (ChartSeriesKind.Candlestick or ChartSeriesKind.Ohlc)) series.Markers(markers => markers.Enabled = true);
         for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("tuple-" + index));
-        return Chart.Create().Legend(false).AddSeries(series);
+        return new Chart().Legend(false).Series(series);
     }
 
     [Fact]
     public void DenseFinancialWindowUsesVisibleNativeSlotsForReadableBodies() {
-        var chart = Chart.Create().Legend(false).XAxis(x => x.Bounds(0, 99)).AddCandlestick("Daily",
+        var chart = new Chart().Legend(false).XAxis(x => x.Bounds(0, 99)).Candlestick("Daily",
             Enumerable.Range(0, 100).Select(index => new ChartCandlestick(index, 20, 40, 10, 30)));
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 380)), VisualTheme.Graphite());
         var full = chart.Prepare(context);

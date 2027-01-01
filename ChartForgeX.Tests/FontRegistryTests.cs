@@ -37,7 +37,7 @@ public sealed class FontRegistryTests : IDisposable {
     public void GridTitleUsesTheRequestedNumericFaceFromItsTheme() {
         if (!TryGetGeorgia(out var regular,out var bold)) return;
         FontRegistry.Register(Family,regular,weight:600); FontRegistry.Register(Family,bold,weight:700);
-        var grid=ChartGrid.Create().Theme(VisualTheme.Graphite().WithFontFamily(Family)).Title("Numeric grid title").Add(BarChart(Family));
+        var grid=new ChartGrid().Theme(VisualTheme.Graphite().WithFontFamily(Family)).Title("Numeric grid title").Add(BarChart(Family));
         grid.TitleStyle.FontWeight=600;
         byte[] semibold=grid.ToPng();
         grid.TitleStyle.FontWeight=700;
@@ -125,7 +125,7 @@ public sealed class FontRegistryTests : IDisposable {
         var canvas = new PngVisualCanvasRenderer().RenderImage(Canvas(Family));
         Assert.Equal(new PngVisualCanvasRenderer().RenderImage(Canvas("Georgia")).Pixels, canvas.Pixels);
 
-        var style = TextStyle.Create(24, ChartColors.White);
+        var style = new TextStyle(24, ChartColors.White);
         style.Font = FontSpec.FromFamily(Family);
         style.Font.Weight = 700;
         Assert.Same(TrueTypeFont.TryLoadFromPath(Path.GetFullPath(bold)), TypographyFontResolver.ResolveFace(style.Font).Font!.Root);
@@ -194,16 +194,16 @@ public sealed class FontRegistryTests : IDisposable {
         return File.Exists(regular) && File.Exists(bold);
     }
 
-    private static Chart BarChart(string family) => Chart.Create()
+    private static Chart BarChart(string family) => new Chart()
         .Title("Readership")
         .Theme(VisualTheme.Graphite().WithFontFamily(family)).ThemeMode(ThemeMode.Dark)
         .Size(360, 220)
         .XLabels("A", "B", "C")
-        .AddBar("Issues", ChartPoints.FromValues(12, 18, 9));
+        .Bar("Issues", ChartPoints.FromValues(12, 18, 9));
 
     private static VisualCanvas Canvas(string family) =>
-        VisualCanvas.Create(400, 80).BackdropStyle(VisualCanvasBackdropStyle.Transparent).Theme(VisualTheme.Graphite().WithFontFamily(family))
-            .AddText(10, 10, 380, "Registered canvas text", 24, ChartColors.White, emphasized: true);
+        new VisualCanvas(400, 80).BackdropStyle(VisualCanvasBackdropStyle.Transparent).Theme(VisualTheme.Graphite().WithFontFamily(family))
+            .Text(10, 10, 380, "Registered canvas text", 24, ChartColors.White, emphasized: true);
 
     private static byte[] Svg(string family, int weight) =>
         Render("<text x=\"8\" y=\"40\" font-size=\"28\" font-family=\"" + family + "\" font-weight=\"" + weight.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\">Hamburgefonstiv</text>");

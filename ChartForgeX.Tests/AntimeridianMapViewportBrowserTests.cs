@@ -21,7 +21,7 @@ public sealed class AntimeridianMapViewportBrowserTests {
     public async Task RawSeamTargetsRetainDistinctIdsThroughSelectionNativeUpdateFitAndDownloads(string variant, ThemeMode mode) {
         if (!Enabled) return;
         var chart = DatelineMapRecipe.Create(variant, mode); var width = variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 800;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), width + 24, 850);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), width + 24, 850);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.datelineChart = ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart')); }");
         var east = page.Locator(Point("seam-east")); var west = page.Locator(Point("seam-west"));

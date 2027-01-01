@@ -29,7 +29,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class AxisControlRecipe {
@@ -39,8 +39,8 @@ static class AxisControlRecipe {
     // The automatic range ends on the stepped powers around the data: 0.01 and 1M.
     internal static Chart Payloads() {
         var sizes = new[] { 0.8, 3.5, 12, 48, 260, 900, 4_100, 18_000, 72_000 };
-        return Chart.Create().XAxis(x => x.Title("Request")).YAxis(y => y.Title("Payload (KB)"))
-            .AddLine("Payload", sizes.Select((size, index) => new ChartPoint(index + 1, size)).ToArray())
+        return new Chart().XAxis(x => x.Title("Request")).YAxis(y => y.Title("Payload (KB)"))
+            .Line("Payload", sizes.Select((size, index) => new ChartPoint(index + 1, size)).ToArray())
             .YAxis(axis => axis.LogarithmicScale().TickStep(2));
     }
 }

@@ -70,14 +70,14 @@ public sealed class TopologyCompoundViewTests {
 
     [Fact]
     public void StatusSelectedShellToShellEdgeRestoresOnlyItsEndpointGroups() {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoGroup("root", "Parent", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("g", "Child", TopologyHealthStatus.Healthy)
-            .AddAutoGroup("h", "Other", TopologyHealthStatus.Healthy)
-            .AddAutoNode("a", "A", status: TopologyHealthStatus.Healthy, groupId: "g")
-            .AddAutoNode("b", "B", status: TopologyHealthStatus.Healthy, groupId: "h")
-            .AddAutoNode("z", "Visible", status: TopologyHealthStatus.Warning)
-            .AddEdge("e", "g", "h", status: TopologyHealthStatus.Warning);
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered)
+            .Group("root", "Parent", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("g", "Child", n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("h", "Other", n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("a", "A", n => n.Status(TopologyHealthStatus.Healthy).GroupId("g"))
+            .Node("b", "B", n => n.Status(TopologyHealthStatus.Healthy).GroupId("h"))
+            .Node("z", "Visible", n => n.Status(TopologyHealthStatus.Warning))
+            .Edge("e", "g", "h", n => n.Status(TopologyHealthStatus.Warning));
         chart.Groups[1].ParentGroupId = "root";
         var view = new TopologyView { IncludeNodeGroups = false };
         view.HealthStatuses.Add(TopologyHealthStatus.Warning);
@@ -109,7 +109,7 @@ public sealed class TopologyCompoundViewTests {
         Assert.Single(facts.Edges);
         Assert.Empty(facts.Groups);
 
-        chart.AddAutoGroup("selected", "Selected");
+        chart.Group("selected", "Selected");
         chart.Nodes[0].GroupId = "selected";
         chart.Nodes[1].GroupId = "selected";
         view = new TopologyView { GroupIds = { "selected" } };
@@ -130,18 +130,18 @@ public sealed class TopologyCompoundViewTests {
 
     private static TopologyRenderOptions Options(TopologyView view) => new() { View = view, IncludeLegend = false };
 
-    private static TopologyChart Fixture(bool reverse = false) => TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered)
-        .AddAutoGroup("g", "Group", TopologyHealthStatus.Healthy)
-        .AddAutoNode("a", "Member", TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "g")
-        .AddAutoNode("b", "Outside", TopologyNodeKind.Network, TopologyHealthStatus.Warning)
-        .AddAutoNode("c", "Other", TopologyNodeKind.Server, TopologyHealthStatus.Healthy)
-        .AddEdge("e", reverse ? "b" : "g", reverse ? "g" : "b", "relation", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning)
-        .AddEdge("other", "g", "c", kind: TopologyEdgeKind.Connectivity, status: TopologyHealthStatus.Healthy);
+    private static TopologyChart Fixture(bool reverse = false) => new TopologyChart().LayoutMode(TopologyLayoutMode.Layered)
+        .Group("g", "Group", n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("a", "Member", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("g"))
+        .Node("b", "Outside", n => n.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Warning))
+        .Node("c", "Other", n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy))
+        .Edge("e", reverse ? "b" : "g", reverse ? "g" : "b", "relation", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning))
+        .Edge("other", "g", "c", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy));
 
-    private static TopologyChart SameIdFixture() => TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered)
-        .AddAutoGroup("g", "Shell", TopologyHealthStatus.Healthy)
-        .AddAutoNode("g", "Authored node", status: TopologyHealthStatus.Warning)
-        .AddAutoNode("b", "Outside", status: TopologyHealthStatus.Warning)
-        .AddAutoNode("a", "Member", status: TopologyHealthStatus.Healthy, groupId: "g")
-        .AddEdge("e", "g", "b", status: TopologyHealthStatus.Warning);
+    private static TopologyChart SameIdFixture() => new TopologyChart().LayoutMode(TopologyLayoutMode.Layered)
+        .Group("g", "Shell", n => n.Status(TopologyHealthStatus.Healthy))
+        .Node("g", "Authored node", n => n.Status(TopologyHealthStatus.Warning))
+        .Node("b", "Outside", n => n.Status(TopologyHealthStatus.Warning))
+        .Node("a", "Member", n => n.Status(TopologyHealthStatus.Healthy).GroupId("g"))
+        .Edge("e", "g", "b", n => n.Status(TopologyHealthStatus.Warning));
 }

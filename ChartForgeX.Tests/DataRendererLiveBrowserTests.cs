@@ -146,7 +146,7 @@ public sealed class DataRendererLiveBrowserTests {
     public async Task OverlappingPeriodsKeepTheNativePaintOrder() {
         if (!Enabled) return;
         var start = ChartDataFixtures.Start;
-        var chart = Chart.Create().StateCategories(ChartDataFormTests.States).AddStateTimelineLane("DC1", new[] {
+        var chart = new Chart().StateCategories(ChartDataFormTests.States).StateTimelineLane("DC1", new[] {
             new ChartStateTimelineSegment(start, start.AddHours(4), "down"), new ChartStateTimelineSegment(start, start.AddHours(10), "up") });
         await using var session = await OpenAsync(Page(Host(chart, new HtmlWidthSetOptions(), "order")), 700, 400);
         Assert.Equal(new[] { "down", "up" }, await session.Page.EvaluateAsync<string[]>("()=>Array.from(document.querySelectorAll('#order [data-cfx-category][data-cfx-state]'),node=>node.dataset.cfxState)"));

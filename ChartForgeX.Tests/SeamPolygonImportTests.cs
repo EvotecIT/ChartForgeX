@@ -101,15 +101,15 @@ public sealed class SeamPolygonImportTests {
         var ordinary = ChartMapGeoJson.ToMapDefinition("ordinary", "Ordinary", json);
         Assert.Equal("M1 -1L11 -1L11 -11L1 -11L1 -1Z", ordinary.Regions[0].Path); Assert.Null(ordinary.PolygonViewport);
         Assert.Null(ordinary.Regions[0].Feature); Assert.Null(ordinary.Regions[0].GeoJsonGeometry);
-        var baseline = Chart.Create().Size(480, 320).Legend(false).AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", ordinary, new[] { new ChartRegionMapItem("A", 1) }));
+        var baseline = new Chart().Size(480, 320).Legend(false).Series(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", ordinary, new[] { new ChartRegionMapItem("A", 1) }));
         var before = MapLabelClusterDepthTests.Prepare(baseline); var original = ordinary.Regions[0];
         var changed = original.WithFeature(new ChartMapFeature("inert", "{\"color\":\"not paint\"}"));
         var decorated = new ChartMapDefinition(ordinary.Id, ordinary.Name, ordinary.Bounds, new[] { changed });
-        var chart = Chart.Create().Size(480, 320).Legend(false).AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", decorated, new[] { new ChartRegionMapItem("A", 1) }));
+        var chart = new Chart().Size(480, 320).Legend(false).Series(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", decorated, new[] { new ChartRegionMapItem("A", 1) }));
         Assert.Equal(before.ToPng(), MapLabelClusterDepthTests.Prepare(chart).ToPng());
         Assert.Equal(original.Path, changed.WithFeature(null).Path); Assert.Null(changed.WithFeature(null).Feature);
         var cleared = new ChartMapDefinition(ordinary.Id, ordinary.Name, ordinary.Bounds, new[] { changed.WithFeature(null) });
-        var reset = Chart.Create().Size(480, 320).Legend(false).AddSeries(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", cleared, new[] { new ChartRegionMapItem("A", 1) }));
+        var reset = new Chart().Size(480, 320).Legend(false).Series(ChartSeries.CreateRegionMap(new ChartSeriesId("ordinary"), "Ordinary", cleared, new[] { new ChartRegionMapItem("A", 1) }));
         Assert.Equal(before.ToSvg(), MapLabelClusterDepthTests.Prepare(reset).ToSvg());
     }
 

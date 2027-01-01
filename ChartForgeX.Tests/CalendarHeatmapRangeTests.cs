@@ -9,7 +9,7 @@ namespace ChartForgeX.Tests;
 public sealed class CalendarHeatmapRangeTests {
     [Fact]
     public void TinyObservedRange_MapsTheMaximumToHighIntensity() {
-        var chart = Chart.Create().AddCalendarHeatmap("Tiny", new[] {
+        var chart = new Chart().CalendarHeatmap("Tiny", new[] {
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5), 0),
             new ChartCalendarHeatmapItem(new DateTime(2026, 1, 6), 1e-9)
         });

@@ -62,9 +62,9 @@ public sealed class InnerShadowPresentationTests {
 
     [Fact]
     public void KnownEditableFamilyCannotSilentlyDropInnerAppearanceOnModelImport() {
-        var model = SequenceArtifact.Create("inner-editable").Width(480).Height(480)
-            .AddParticipant("review", "Review").AddParticipant("archive", "Archive")
-            .AddMessage("review", "archive", "Save");
+        var model = new SequenceArtifact("inner-editable").Width(480).Height(480)
+            .Participant("review", "Review").Participant("archive", "Archive")
+            .Message("review", "archive", "Save");
         var prepared = model.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(480, 480), 20)));
         var plain = VisualArtifactInterchangeEnvelope.FromJson(prepared.ToArtifact().ToInterchangeJson());
         var styled = prepared.WithInnerShadow(new VisualInnerShadow(ChartColor.Black, 1, 1, 1));

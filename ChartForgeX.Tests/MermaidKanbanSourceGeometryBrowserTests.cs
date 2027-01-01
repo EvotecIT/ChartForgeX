@@ -14,7 +14,7 @@ public sealed class MermaidKanbanSourceGeometryBrowserTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var result = MermaidRenderer.Render(MermaidKanbanSourceGeometryTests.Fixture(), MermaidKanbanSourceGeometryTests.Options(dark, width));
         Assert.Empty(result.Diagnostics); var artifact = result.Artifact!; var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 850);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 850);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, message) => errors.Add(message);
         var observed = await page.EvaluateAsync<JsonElement>("""
             () => {

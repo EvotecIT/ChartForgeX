@@ -13,7 +13,7 @@ public sealed class PreparedChordTests {
         new(new VisualLayoutOptions(new VisualSize(width, height)), theme: VisualTheme.Graphite(), themeMode: mode, frame: new VisualFrame(showLegend: false));
     internal static XElement[] Role(PreparedVisual visual, string role) => XDocument.Parse(visual.ToSvg()).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == role).ToArray();
     private static double Number(XElement node, string name) => double.Parse(node.Attribute("data-cfx-" + name)!.Value, CultureInfo.InvariantCulture);
-    private static Chart Independent(double first, double second) => Chart.Create().AddChord("Weights", new[] {
+    private static Chart Independent(double first, double second) => new Chart().Chord("Weights", new[] {
         new ChartNode("a", "Support"), new ChartNode("b", "Support"), new ChartNode("c", "Other"), new ChartNode("d", "Other")
     }, new[] { new ChartFlowLink("ab", "a", "b", first), new ChartFlowLink("cd", "c", "d", second) });
 
@@ -39,7 +39,7 @@ public sealed class PreparedChordTests {
 
     [Fact]
     public void ReciprocalParallelAndSelfRibbonsKeepDistinctSlotsIdsAndActualDirection() {
-        var chart = Chart.Create().AddChord("Transfers", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
+        var chart = new Chart().Chord("Transfers", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
             new ChartFlowLink("forward", "a", "b", 7), new ChartFlowLink("reverse", "b", "a", 3),
             new ChartFlowLink("parallel", "a", "b", 2), new ChartFlowLink("self", "a", "a", 1)
         });
@@ -59,12 +59,12 @@ public sealed class PreparedChordTests {
 
     [Fact]
     public void ZeroAndPrecisionCollapsedFactsRemainSemanticWithoutMinimumGeometry() {
-        var zero = Chart.Create().AddChord("Zero", new[] { new ChartNode("a", "A"), new ChartNode("b", "B") }, new[] { new ChartFlowLink("zero", "a", "b", 0) }).Prepare(Context());
+        var zero = new Chart().Chord("Zero", new[] { new ChartNode("a", "A"), new ChartNode("b", "B") }, new[] { new ChartFlowLink("zero", "a", "b", 0) }).Prepare(Context());
         Assert.Single(Role(zero, "chord-link")); Assert.Equal(2, Role(zero, "chord-node").Length);
         Assert.DoesNotContain(zero.Scene.Nodes, node => node.Role == "chord-ribbon" || node.Role == "chord-node-mark");
         Assert.Contains(zero.Diagnostics, item => item.Code == "chord.no-positive-flow");
         Assert.All(zero.Regions, region => { Assert.Equal(0, region.Bounds.Width); Assert.Equal(0, region.Bounds.Height); });
-        var empty = Chart.Create().AddChord("Empty", Array.Empty<ChartNode>(), Array.Empty<ChartFlowLink>()).Prepare(Context());
+        var empty = new Chart().Chord("Empty", Array.Empty<ChartNode>(), Array.Empty<ChartFlowLink>()).Prepare(Context());
         Assert.Contains(empty.Diagnostics, item => item.Code == "chord.no-positive-flow");
         var tiny = Independent(double.Epsilon, 1e308).Prepare(Context());
         var collapsed = Role(tiny, "chord-link")[0];
@@ -115,7 +115,7 @@ public sealed class PreparedChordTests {
 
     [Fact]
     public void SvgSerializationEscapesAuthoredIdentityAndPreservesRawWeights() {
-        var chart = Chart.Create().AddChord("Flows <&>", new[] { new ChartNode("a<&>", "Support <&>"), new ChartNode("b\"'", "Support <&>") },
+        var chart = new Chart().Chord("Flows <&>", new[] { new ChartNode("a<&>", "Support <&>"), new ChartNode("b\"'", "Support <&>") },
             new[] { new ChartFlowLink("link<&>\"", "a<&>", "b\"'", 3.125) });
         var prepared = chart.Prepare(Context()); var link = Assert.Single(Role(prepared, "chord-link"));
         Assert.Equal("link<&>\"", (string?)link.Attribute("data-cfx-target-id"));
@@ -133,7 +133,7 @@ public sealed class PreparedChordTests {
 
     [Fact]
     public void DistinctAnglesWithCollapsedNativeEndpointsAndThicknessAreDiagnosed() {
-        var chart = Chart.Create().AddChord("Precision", new[] { new ChartNode("a", "Tiny"), new ChartNode("b", "B"), new ChartNode("c", "C") },
+        var chart = new Chart().Chord("Precision", new[] { new ChartNode("a", "Tiny"), new ChartNode("b", "B"), new ChartNode("c", "C") },
             new[] { new ChartFlowLink("tiny-self", "a", "a", 1e-20), new ChartFlowLink("large", "b", "c", 1) }).Chord(options => options.StartAngleDegrees = 0);
         var prepared = chart.Prepare(Context()); var tiny = Role(prepared, "chord-link")[0];
         Assert.True(Number(tiny, "source-sweep") > 0);

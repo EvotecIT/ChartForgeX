@@ -84,8 +84,8 @@ public sealed class TopologyPreparedFrameRequestTests {
         } finally {File.Delete(path);}
     }
     private static TopologyChart Source() {
-        var chart=TopologyChart.Create().Id("finite-frame-request").Title("Model heading").Subtitle("Model subtitle").Viewport(new TopologyViewport(760, 520, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("from","From",80,140,width:100,height:60).AddNode("to","To",420,210,width:100,height:60);
+        var chart=new TopologyChart().Id("finite-frame-request").Title("Model heading").Subtitle("Model subtitle").Viewport(new TopologyViewport(760, 520, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("from", "From", 80, 140, n => n.Width(100).Height(60)).Node("to", "To", 420, 210, n => n.Width(100).Height(60));
         chart.Theme=VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family);foreach(var node in chart.Nodes){node.Shape=TopologyNodeShape.Rectangle;node.ShowStatusBadge=false;node.PreserveDisplayModeSize=true;}return chart;
     }
     private static void Capture(string name,PreparedVisual value) {

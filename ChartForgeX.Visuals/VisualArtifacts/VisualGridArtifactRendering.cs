@@ -14,7 +14,7 @@ public static class VisualGridArtifactRendering {
         VisualArtifactSourceLanguage sourceLanguage = VisualArtifactSourceLanguage.Native) {
         if (grid == null) throw new ArgumentNullException(nameof(grid));
         var layout = VisualGridLayout.FromGrid(grid);
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(id) ? "visual-grid" : id!.Trim(),
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(id) ? "visual-grid" : id!.Trim(),
             VisualArtifactKind.ChartGrid, grid);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = grid.Title;

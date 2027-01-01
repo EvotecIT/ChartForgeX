@@ -164,13 +164,6 @@ public sealed class TextStyleOverride {
 
     internal int ResolveFontWeight(int fallback) => FontWeight ?? fallback;
 
-    internal TextStyleOverride WithDefaultFontWeight(int weight) {
-        if (FontWeight != null) return this;
-        var copy = (TextStyleOverride)MemberwiseClone();
-        copy.FontWeight = weight;
-        return copy;
-    }
-
     internal TextStyleOverride WithDefaultFontFamily(string family) {
         if (FontFamily != null) return this;
         var copy = (TextStyleOverride)MemberwiseClone();

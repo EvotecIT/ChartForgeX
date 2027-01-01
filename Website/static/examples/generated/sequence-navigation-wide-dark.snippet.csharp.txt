@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var model=SequenceArtifact.Create("sequence-navigation").Width(1000).Height(820).AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Save");
+var model=new SequenceArtifact("sequence-navigation").Width(1000).Height(820).Participant("A","Review").Participant("B","Archive").Message("A","B","Save");
 model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:64,participantMinimumHeight:60,participantSpacing:8);
 model.Participants[0].NavigationLinks=new[]{new VisualNavigationLink("Guide","#guide"),new VisualNavigationLink("Status","#status")};
 model.ThemeMode=mode;
@@ -30,5 +30,5 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion

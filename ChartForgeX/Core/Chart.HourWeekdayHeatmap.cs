@@ -46,7 +46,7 @@ public sealed partial class Chart {
     /// <see cref="ChartHeatmapOptions.RelativeScale"/>, and it cannot be combined with other series. When the x-axis
     /// title is empty it becomes <see cref="ChartLabels.HourOfDay"/> (default <c>Hour of day</c>) followed by the zone
     /// designator in parentheses.</remarks>
-    public Chart AddHourWeekdayHeatmap(IEnumerable<ChartTimedValue> values, ChartTimeAggregation aggregation = ChartTimeAggregation.Count, TimeZoneInfo? timeZone = null, DayOfWeek firstDayOfWeek = DayOfWeek.Monday, ChartColor? color = null, IReadOnlyList<string>? dayNames = null, string? timeZoneLabel = null) {
+    public Chart HourWeekdayHeatmap(IEnumerable<ChartTimedValue> values, ChartTimeAggregation aggregation = ChartTimeAggregation.Count, TimeZoneInfo? timeZone = null, DayOfWeek firstDayOfWeek = DayOfWeek.Monday, ChartColor? color = null, IReadOnlyList<string>? dayNames = null, string? timeZoneLabel = null) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         if (dayNames != null && (dayNames.Count != DaysPerWeek || dayNames.Any(string.IsNullOrWhiteSpace))) throw new ArgumentException("Day names must contain seven non-empty entries indexed by DayOfWeek.", nameof(dayNames));
         if (_hourWeekdayHeatmapOwned || Series.Count != 0) throw new InvalidOperationException("An hour-by-weekday heatmap owns the whole chart and requires an empty chart.");

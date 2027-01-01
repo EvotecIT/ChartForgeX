@@ -13,7 +13,7 @@ public sealed class TerminalStoryRasterTimingTests {
     public void ShortStoryKeepsItsCadenceAndACompletedFrameWithoutAnExtraFullHold(RasterAnimationFormat format, int framesPerSecond, int[] delays) {
         var story = ReadyStory();
         Assert.Equal(0.22, TerminalStoryLayout.Build(story).DurationSeconds, 6);
-        var options = TerminalStoryAnimationOptions.Create().FramesPerSecond(framesPerSecond)
+        var options = new TerminalStoryAnimationOptions().FramesPerSecond(framesPerSecond)
             .EndHoldSeconds(0).Loop(false).MaximumFrames(delays.Length);
         var controls = ExportContainerInfo.Animation(Encode(story, format, options), format);
         Assert.Equal(delays, controls.DelaysCentiseconds);
@@ -24,7 +24,7 @@ public sealed class TerminalStoryRasterTimingTests {
     [InlineData(RasterAnimationFormat.Gif)]
     [InlineData(RasterAnimationFormat.Apng)]
     public void EndHoldStartsAtQuantizedCompletionAndUsesAResidualLastDelay(RasterAnimationFormat format) {
-        var options = TerminalStoryAnimationOptions.Create().FramesPerSecond(2)
+        var options = new TerminalStoryAnimationOptions().FramesPerSecond(2)
             .EndHoldSeconds(1.23).Loop().MaximumFrames(4);
         var controls = ExportContainerInfo.Animation(Encode(ReadyStory().ShowFinalPrompt(), format, options), format);
         // Logical completion is .22s; the completed sample starts at .50s.
@@ -39,16 +39,16 @@ public sealed class TerminalStoryRasterTimingTests {
     [InlineData(RasterAnimationFormat.Gif)]
     [InlineData(RasterAnimationFormat.Apng)]
     public void ZeroDurationStoryExportsOneCompletedFrame(RasterAnimationFormat format) {
-        var story = TerminalStory.Create().Width(480).RasterScale(1)
+        var story = new TerminalStory().Width(480).RasterScale(1)
             .InitialDelaySeconds(0).CharactersPerSecond(42).LineDelaySeconds(0).ShowFinalPrompt(false).Blank();
         Assert.Equal(0, TerminalStoryLayout.Build(story).DurationSeconds);
-        var options = TerminalStoryAnimationOptions.Create().FramesPerSecond(2).EndHoldSeconds(0).Loop(false);
+        var options = new TerminalStoryAnimationOptions().FramesPerSecond(2).EndHoldSeconds(0).Loop(false);
         var controls = ExportContainerInfo.Animation(Encode(story, format, options), format);
         Assert.Equal(new[] { 1 }, controls.DelaysCentiseconds);
         Assert.Equal(1, controls.PlayCount);
     }
 
-    private static TerminalStory ReadyStory() => TerminalStory.Create().Width(480).RasterScale(1)
+    private static TerminalStory ReadyStory() => new TerminalStory().Width(480).RasterScale(1)
         .InitialDelaySeconds(0).CharactersPerSecond(42).LineDelaySeconds(0).ShowFinalPrompt(false).Output("ready");
 
     private static byte[] Encode(TerminalStory story, RasterAnimationFormat format, TerminalStoryAnimationOptions options) =>

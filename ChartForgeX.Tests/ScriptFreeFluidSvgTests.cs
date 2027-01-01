@@ -254,9 +254,9 @@ public sealed class ScriptFreeFluidSvgTests {
     [Trait("BrowserSuite", "Compatibility")]
     public async Task FluidColumns_KeepTheirPreparedThicknessAtEveryHostWidth() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Core.Chart.Create().Bars(b => b.Stacked()).XLabels("Mon", "Tue", "Wed")
-            .AddBar("Updates", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 2) })
-            .AddBar("Notes", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 4) });
+        var chart = new Core.Chart().Bars(b => b.Stacked()).XLabels("Mon", "Tue", "Wed")
+            .Bar("Updates", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 2) })
+            .Bar("Notes", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 4) });
         var svg = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 240), 8))).ToSvg(new VisualSvgOptions("columns").WithFluidWidth());
         await using var session = await InteractiveChartBrowser.OpenAsync("<style>html,body{margin:0}</style><main>" + svg + "</main>", 320, 300);
         double? prepared = null; double? previousCenter = null;

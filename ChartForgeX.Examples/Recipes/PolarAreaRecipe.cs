@@ -8,12 +8,12 @@ public static class PolarAreaRecipe {
             var reversedRevenue = new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.PolarArea,
                 new[] { new ChartPoint(1, 92), new ChartPoint(2, 0), new ChartPoint(3, 58), new ChartPoint(4, 74) })
                 .PointColor(0, ChartColor.FromHex("#2563EB")).PointFillPattern(2, ChartFillPattern.DiagonalForward);
-            return Chart.Create().XLabels("North", "East", "South", "West").DataLabels().AddSeries(reversedRevenue)
+            return new Chart().XLabels("North", "East", "South", "West").DataLabels().Series(reversedRevenue)
                 .XAxis(axis => axis.Reversed());
         }
         var points = (variant == "sparse" ? new[] { 1, 3, 6 } : Enumerable.Range(1, 6))
             .Select(index => new ChartPoint(index, 20 + index * 7 % 29));
         var revenue = new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.PolarArea, points);
-        return Chart.Create().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other").AddSeries(revenue);
+        return new Chart().XLabels("Subscriptions", "Consulting", "Support", "Licenses", "Training", "Other").Series(revenue);
     }
 }

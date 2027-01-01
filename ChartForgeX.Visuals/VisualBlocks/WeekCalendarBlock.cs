@@ -12,15 +12,15 @@ namespace ChartForgeX.VisualBlocks;
 public sealed class WeekCalendarBlock : FactualVisualBlock<WeekCalendarBlock> {
     private readonly List<WeekCalendarEvent> _events = new();
     private DateTime[] _days;
-    private WeekCalendarBlock(DateTime firstDay) {
+    /// <summary>Creates a week that starts on the given date.</summary>
+    /// <param name="firstDay">The first of seven days.</param>
+    public WeekCalendarBlock(DateTime firstDay) {
         if (firstDay.Date > DateTime.MaxValue.Date.AddDays(-7)) throw new ArgumentOutOfRangeException(nameof(firstDay));
         FirstDay = firstDay.Date;
         _days = Week().ToArray();
         Options.Size = new ChartSize(960, 540);
     }
 
-    /// <summary>Starts a seven-day view on the supplied date. No machine clock or time zone is consulted.</summary>
-    public static WeekCalendarBlock Create(DateTime firstDay) => new(firstDay);
     /// <summary>First date of the week, including when that weekday is hidden.</summary>
     public DateTime FirstDay { get; }
     /// <summary>Visible dates in chronological order.</summary>
@@ -73,11 +73,11 @@ public sealed class WeekCalendarBlock : FactualVisualBlock<WeekCalendarBlock> {
     }
 
     /// <summary>Add a timed event. Convert both endpoints to the display zone before calling.</summary>
-    public WeekCalendarBlock AddEvent(string title, DateTime start, DateTime end, Tone? tone = null, ChartColor? color = null, bool outlined = false) =>
+    public WeekCalendarBlock Event(string title, DateTime start, DateTime end, Tone? tone = null, ChartColor? color = null, bool outlined = false) =>
         Add(new WeekCalendarEvent(title, start, end, false, tone ?? Tone.Info, color, outlined));
 
     /// <summary>Add a date span. The end date is exclusive and defaults to the following day.</summary>
-    public WeekCalendarBlock AddAllDayEvent(string title, DateTime start, DateTime? endExclusive = null, Tone? tone = null, ChartColor? color = null, bool outlined = false) =>
+    public WeekCalendarBlock AllDayEvent(string title, DateTime start, DateTime? endExclusive = null, Tone? tone = null, ChartColor? color = null, bool outlined = false) =>
         Add(new WeekCalendarEvent(title, start.Date, endExclusive?.Date ?? start.Date.AddDays(1), true, tone ?? Tone.Info, color, outlined));
 
     private WeekCalendarBlock Add(WeekCalendarEvent item) {

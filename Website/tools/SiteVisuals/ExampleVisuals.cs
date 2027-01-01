@@ -15,25 +15,25 @@ internal static class ExampleVisuals {
         examples["static-chart"] = Save(output, "static-chart", nameof(DeploymentHealthWebsiteRecipe), new[] { "chart", "save", "points" },
             mode => StaticChart(mode).ToSvg("cfx-ex-chart"),
             mode => StaticChart(mode).ToPng(),
-            mode => StaticChart(mode).ToHtmlPage());
+            mode => StaticChart(mode).ToHtml());
 
         examples["report-grid"] = Save(output, "report-grid", nameof(CpuBySiteWebsiteRecipe), new[] { "records", "grid", "save", "record" },
             mode => ReportGrid(mode).ToSvg("cfx-ex-grid"),
             mode => ReportGrid(mode).ToPng(),
-            mode => ReportGrid(mode).ToHtmlPage());
+            mode => ReportGrid(mode).ToHtml());
 
         examples["organization-hierarchy"] = Save(output, "organization-hierarchy", nameof(PlatformTeamWebsiteRecipe), new[] { "people", "chart", "save", "helpers" },
             mode => TeamHierarchy(mode).ToSvg(),
             mode => TeamHierarchy(mode).ToPng(),
-            mode => TeamHierarchy(mode).ToHtmlPage());
+            mode => TeamHierarchy(mode).ToHtml());
 
         // The interactive example's output is the explorer page itself; the static SVG is its card image.
-        var estate = output.Pair("examples/interactive-topology", (_, dark) => Estate().ToGraphSvg(configure: options => {
+        var estate = output.Pair("examples/interactive-topology", (_, dark) => Estate().ToSvg(configure: options => {
             options.Width = 1180;
             options.Height = 640;
             options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
         }));
-        output.Text("examples/interactive-topology.html", Estate().ToGraphExplorerHtmlPage(options => {
+        output.Text("examples/interactive-topology.html", Estate().ToGraphExplorerHtml(options => {
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
             options.ThemeMode = ThemeMode.Auto;
             options.IncludeThemeToggle = true;

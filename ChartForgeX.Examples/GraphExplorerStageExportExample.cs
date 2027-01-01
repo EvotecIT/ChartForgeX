@@ -4,7 +4,7 @@ using ChartForgeX.Interactivity.Html;
 internal static class GraphExplorerStageExportExample {
     public static void Write(string output) {
         var graph = Build();
-        graph.ToGraphExplorerHtmlPage(options => {
+        graph.ToGraphExplorerHtml(options => {
             options.PageTitle = "2,000 Object Interactive Estate";
         }).SaveText(Path.Combine(output, "graph-2000-interactive.html"));
 
@@ -19,7 +19,7 @@ internal static class GraphExplorerStageExportExample {
     }
 
     private static GraphScene Build() {
-        var graph = GraphScene.Create("graph-2000-estate", "2,000 Object Global Estate");
+        var graph = new GraphScene("graph-2000-estate", "2,000 Object Global Estate");
         graph.Subtitle = "Explore 2,001 objects with Barnes-Hut physics and direct hierarchy drill-down, or use the five script-free SVG/PNG stages in reports and generated documentation.";
         graph.Options.Features = GraphSceneFeatures.Explorer | GraphSceneFeatures.HierarchyNavigation | GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.DragNodes | GraphSceneFeatures.Export | GraphSceneFeatures.PerformanceTelemetry;
         graph.Options.Layout.Mode = GraphLayoutMode.Hierarchical;
@@ -55,7 +55,7 @@ internal static class GraphExplorerStageExportExample {
         for (var index = 0; index < 1340; index++) AddNode(graph, "workload-" + index.ToString("0000"), "Workload " + (index + 1).ToString("0000"), "platform-" + (index % 400).ToString("000"), 5, "workload", index % 211 == 0 ? "critical" : index % 79 == 0 ? "warning" : "healthy", 3.8, string.Empty, null);
 
         foreach (var node in graph.Nodes.Where(node => node.ParentId != null)) {
-            graph.AddEdge(node.ParentId + "-" + node.Id, node.ParentId!, node.Id, configure: edge => {
+            graph.Edge(node.ParentId + "-" + node.Id, node.ParentId!, node.Id, configure: edge => {
                 edge.Kind = "contains";
                 edge.LayoutDirected = true;
                 edge.Directed = true;
@@ -67,7 +67,7 @@ internal static class GraphExplorerStageExportExample {
     }
 
     private static void AddNode(GraphScene graph, string id, string label, string? parentId, int level, string kind, string status, double size, string icon, string? image) {
-        graph.AddNode(id, label, node => {
+        graph.Node(id, label, node => {
             node.ParentId = parentId;
             node.Level = level;
             node.GroupId = level <= 1 ? id : AncestorGroup(parentId);

@@ -37,10 +37,10 @@ public sealed class TopologyAlignmentReviewCausalTests {
     }
 
     internal static TopologyChart CompartmentChart(TopologyLayoutDirection global, TopologyLayoutDirection inherited, TopologyAlignmentKind kind) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(global)
-            .AddAutoGroup("outer", "Outer").AddAutoGroup("inner", "Inner")
-            .AddAutoGroup("first", "First").AddAutoGroup("second", "Second")
-            .AddAutoNode("a", "A", groupId: "first", width: 140, height: 60).AddAutoNode("b", "B", groupId: "second", width: 140, height: 60);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(900, 700)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(global)
+            .Group("outer", "Outer").Group("inner", "Inner")
+            .Group("first", "First").Group("second", "Second")
+            .Node("a", "A", n => n.GroupId("first").Width(140).Height(60)).Node("b", "B", n => n.GroupId("second").Width(140).Height(60));
         chart.Groups.Single(group => group.Id == "outer").LayoutDirection = inherited;
         chart.Groups.Single(group => group.Id == "inner").ParentGroupId = "outer";
         foreach (var group in chart.Groups.Where(group => group.Id is "first" or "second")) { group.ParentGroupId = "inner"; group.Presentation = TopologyGroupPresentation.Compartment; }

@@ -63,8 +63,8 @@ public sealed class TopologyExternalCaptionPolicyTests {
     }
 
     internal static TopologyChart Source(TopologyNodeDisplayMode mode) {
-        var chart=TopologyChart.Create().Id("external-caption-policy").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
-            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).AddNode("node","Literal caption",210,150,width:180,height:90);
+        var chart=new TopologyChart().Id("external-caption-policy").Title("").Viewport(new TopologyViewport(640, 400, 24)).LayoutMode(TopologyLayoutMode.Manual)
+            .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Node("node", "Literal caption", 210, 150, n => n.Width(180).Height(90));
         var node=chart.Nodes[0];node.DisplayMode=mode;node.Shape=TopologyNodeShape.Rectangle;node.IconShape=TopologyIconShape.Router;
         node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;node.Color=ChartColor.FromHex("#2563EB");
         if(mode==TopologyNodeDisplayMode.Artwork)node.Artwork=TopologyIconArtwork.Portrait(new ChartForgeX.Raster.RgbaImage(2,1,new byte[]{255,0,0,255,0,255,0,128}));

@@ -14,7 +14,7 @@ internal static partial class Program {
         inner.DataLabelPlacement = ChartDataLabelPlacement.Inside;
         var outer = new ChartSeries(new ChartSeriesId("current"), "Current", ChartSeriesKind.Pie,
             new[] { new ChartPoint(1, 1), new ChartPoint(2, 1) }).RadialBand(new ChartRadialBand(.65, 1));
-        var chart = Chart.Create().Size(520, 340).Legend(false).AddSeries(inner).AddSeries(outer);
+        var chart = new Chart().Size(520, 340).Legend(false).Series(inner).Series(outer);
         var prepared = chart.Prepare(DepthContext(chart, showLegend: false));
         var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var points = XDocument.Parse(svg).Descendants().Where(node => (string?)node.Attribute("data-cfx-role") == "radial-point").ToArray();
@@ -37,8 +37,8 @@ internal static partial class Program {
             "Packed multiring explosion lost its source displacement fact.");
         PackageAssertions.Png(callouts.ToPng());
         inner.ShowDataLabels = false;
-        var ordinary = Chart.Create().Size(520, 340).ShowHeader(false).Legend(false)
-            .AddDonut("Ordinary", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1) });
+        var ordinary = new Chart().Size(520, 340).ShowHeader(false).Legend(false)
+            .Donut("Ordinary", new[] { new ChartPoint(1, 3), new ChartPoint(2, 1) });
         var defaultSvg = ordinary.ToSvg(); var defaultPng = ordinary.ToPng();
         ordinary.Series[0].RadialBand(new ChartRadialBand(.1, .7));
         PackageAssertions.Require(ordinary.ToSvg() != defaultSvg, "Packed explicit single-band geometry was ignored.");

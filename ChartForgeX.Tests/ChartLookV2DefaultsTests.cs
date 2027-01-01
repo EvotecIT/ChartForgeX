@@ -88,7 +88,7 @@ public sealed class ChartLookV2DefaultsTests {
     public void HistogramBinsStayContiguousSquareAndEmptyBinsHaveNoCaption() {
         var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 });
         var series = ChartSeries.CreateHistogram(new ChartSeriesId("observations"), "Observations", new[] { .2, .4, .8, 1.2, 1.8, 2.5, 6.1, 7.5, 9 }, layout);
-        var chart = Chart.Create().DataLabels().AddSeries(series);
+        var chart = new Chart().DataLabels().Series(series);
         chart.Options.XAxis.Bounds(0, 10);
         var prepared = Prepare(chart, 800, 440);
         var bars = BarBounds(prepared).Where(bounds => bounds.Height > 0).OrderBy(bounds => bounds.Left).ToArray();

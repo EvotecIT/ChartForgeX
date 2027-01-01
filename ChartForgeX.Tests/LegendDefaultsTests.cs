@@ -30,7 +30,7 @@ public sealed class LegendDefaultsTests {
     [InlineData(70)]
     [InlineData(90)]
     public void GaugeLegendUsesTheDrawnValueColor(double value) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(480, 340).Legend(true).AddGauge("Score", value);
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(480, 340).Legend(true).Gauge("Score", value);
         var svg = XDocument.Parse(chart.ToSvg());
         var arc = Assert.Single(svg.Descendants(), e => (string?)e.Attribute("data-cfx-role") == "gauge-value");
         var item = Assert.Single(svg.Descendants(), e => (string?)e.Attribute("data-cfx-role") == "legend-entry");
@@ -45,9 +45,9 @@ public sealed class LegendDefaultsTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SliceNameValueAndPercentBelongToOneItemWithMeasuredGaps(bool donut) {
-        var chart = Chart.Create().Size(700, 440).XLabels("Completed", "Pending");
+        var chart = new Chart().Size(700, 440).XLabels("Completed", "Pending");
         var points = new[] { new ChartPoint(1, 70), new ChartPoint(2, 30) };
-        if (donut) chart.AddDonut("Work", points); else chart.AddPie("Work", points);
+        if (donut) chart.Donut("Work", points); else chart.Pie("Work", points);
         var context = VisualExportRequest.ForChart(chart).Context;
         var items = XDocument.Parse(chart.ToSvg()).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "legend-entry").ToArray();
         Assert.Equal(2, items.Length);
@@ -82,14 +82,14 @@ public sealed class LegendDefaultsTests {
     private static bool IsLegend(XElement e) => (string?)e.Attribute("data-cfx-role") == "legend-entry";
 
     private static Chart Create(string kind) {
-        var chart = Chart.Create().Size(480, 340);
+        var chart = new Chart().Size(480, 340);
         var points = new[] { new ChartPoint(0, 40) };
         return kind switch {
-            "histogram" => chart.AddHistogram("Values", new[] { 12d, 14d, 18d }, 2),
-            "gauge" => chart.AddGauge("Values", 75),
-            "pie" => chart.AddPie("Values", points),
-            "donut" => chart.AddDonut("Values", points),
-            _ => chart.AddBar("Values", points)
+            "histogram" => chart.Histogram("Values", new[] { 12d, 14d, 18d }, 2),
+            "gauge" => chart.Gauge("Values", 75),
+            "pie" => chart.Pie("Values", points),
+            "donut" => chart.Donut("Values", points),
+            _ => chart.Bar("Values", points)
         };
     }
 }

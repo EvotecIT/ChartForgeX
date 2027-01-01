@@ -34,10 +34,10 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData(true)]
     public async Task SynchronizedResetRestoresBothPeerSourceWindowsAndClearsItsResetControl(bool visibleCategories) {
         if (!Enabled) return;
-        Chart Data() => Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 100))
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("readings"), "Readings",
+        Chart Data() => new Chart().Size(680, 340).XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 100))
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("readings"), "Readings",
                 new[] { new ChartPoint(0, 10), new ChartPoint(6, 50), new ChartPoint(12, 90) }));
-        var html = new[] { Data(), Data() }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { Data(), Data() }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.GroupName = "linked-windows";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.StateBookmarks);

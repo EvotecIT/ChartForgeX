@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Builds stacked request volumes and normalized stepped capacity shares.</summary>
@@ -34,7 +34,7 @@ public static class StackedAreaRecipe {
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options" or "missing-zero" or "compact-missing-zero" or "missing-gap" or "compact-missing-gap"))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is "missing-zero" or "compact-missing-zero" or "missing-gap" or "compact-missing-gap") {
             var policy = variant.EndsWith("gap", StringComparison.Ordinal) ? ChartStackedAreaMissingDataPolicy.Gap : ChartStackedAreaMissingDataPolicy.Zero;
             var received = new ChartSeries(new ChartSeriesId("received"), "Received", ChartSeriesKind.StackedArea,
@@ -45,7 +45,7 @@ public static class StackedAreaRecipe {
                 .StackedAreaMissingData(policy);
             chart.Title(policy == ChartStackedAreaMissingDataPolicy.Gap ? "Missing contribution cuts the stack" : "Missing contribution has zero height")
                 .XLabels("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday").YAxis(y => y.Title("Requests"))
-                .AddSeries(received).AddSeries(processed);
+                .Series(received).Series(processed);
         }
         else if (variant is "options" or "compact-options") {
             var completed = new ChartSeries(new ChartSeriesId("completed"), "Completed", ChartSeriesKind.StackedArea,
@@ -55,13 +55,13 @@ public static class StackedAreaRecipe {
                 new[] { 55d, 45, 20, 45, 30 }.Select((value, point) => new ChartPoint(point + 1, value)))
                 .NormalizedTo(100).Interpolation(ChartInterpolation.Step, ChartStepPosition.Middle);
             chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri").YAxis(y => y.Title("Share (%)"))
-                .AddSeries(completed).AddSeries(remaining);
+                .Series(completed).Series(remaining);
             chart.Options.YAxis.Bounds(0, 100).LabelBy(Percent);
         }
         else {
             var requests = new ChartSeries(new ChartSeriesId("requests"), "Requests", ChartSeriesKind.StackedArea, Observations(variant, 0));
             var followUps = new ChartSeries(new ChartSeriesId("follow-ups"), "Follow-ups", ChartSeriesKind.StackedArea, Observations(variant, -10));
-            chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").AddSeries(requests).AddSeries(followUps);
+            chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").Series(requests).Series(followUps);
         }
         return chart;
     }

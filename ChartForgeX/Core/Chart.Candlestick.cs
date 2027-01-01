@@ -12,7 +12,7 @@ public sealed partial class Chart {
     /// <param name="candles">The open, high, low, and close values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddCandlestick(string name, IEnumerable<ChartCandlestick> candles, ChartColor? color = null) {
+    public Chart Candlestick(string name, IEnumerable<ChartCandlestick> candles, ChartColor? color = null) {
         var series = ChartSeries.CreateCandlestick(name, candles, color);
         AppendSeries(series);
         return this;

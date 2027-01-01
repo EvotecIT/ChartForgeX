@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Shows assessment states as categorical heatmap cells.</summary>
@@ -38,10 +38,10 @@ public static class HeatmapCategoryRecipe {
         var secondary = ChartSeries.CreateHeatmapCategoryRow(new ChartSeriesId("secondary"), "Secondary", new ChartHeatmapCell?[] {
             new("pass"), new("pass"), new("warning"), new("pass")
         }, "Production");
-        return Chart.Create().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
+        return new Chart().StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
                 new ChartStateCategory("warning", "Review", colors.Status.Medium.Fill, ChartStatePattern.Hatched),
                 new ChartStateCategory("critical", "Unavailable", colors.Status.Critical.Fill, ChartStatePattern.CrossHatched))
             .XLabels("Identity", "Network", "Storage", "Backup")
-            .AddSeries(primary).AddSeries(secondary);
+            .Series(primary).Series(secondary);
     }
 }

@@ -28,12 +28,10 @@ public sealed class TimelineDiagramBlock : VisualBlock<TimelineDiagramBlock> {
     public IReadOnlyList<TimelinePeriod> Periods => _periodView;
     /// <summary>Gets or sets the reading direction.</summary>
     public TimelineDiagramDirection Direction { get => _direction; set { VisualBlockGuards.EnumDefined(value, nameof(value)); _direction = value; } }
-    /// <summary>Creates an empty categorical timeline.</summary>
-    public static TimelineDiagramBlock Create() => new();
     /// <summary>Adds a phase with a stable identity independent of its display label.</summary>
-    public TimelineDiagramBlock AddSection(string id, string label) { _sections.Add(new TimelineSection(id, label)); return this; }
+    public TimelineDiagramBlock Section(string id, string label) { _sections.Add(new TimelineSection(id, label)); return this; }
     /// <summary>Adds a period and its ordered events, without inventing a numeric duration.</summary>
-    public TimelineDiagramBlock AddPeriod(string id, string label, IEnumerable<string> events, string? sectionId = null) {
+    public TimelineDiagramBlock Period(string id, string label, IEnumerable<string> events, string? sectionId = null) {
         _periods.Add(new TimelinePeriod(id, label, events, sectionId)); return this;
     }
 }

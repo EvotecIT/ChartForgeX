@@ -11,7 +11,7 @@ public sealed class IshikawaRecipeSourceTests {
         var program = ExampleRecipeSource.EmitIshikawa(variant, mode); var block = IshikawaDepthRecipe.Create(variant, mode);
         Assert.Contains("IshikawaDepthRecipe.Create(\"" + variant + "\", mode)", program);
         Assert.Contains("File.WriteAllText(\"fishbone.svg\", model.ToSvg());", program); Assert.Contains("File.WriteAllBytes(\"fishbone.png\", model.ToPng());", program);
-        Assert.Contains("File.WriteAllText(\"fishbone.html\", artifact.ToHtmlPage());", program); Assert.Contains("public static class IshikawaDepthRecipe", program);
+        Assert.Contains("File.WriteAllText(\"fishbone.html\", artifact.ToHtml());", program); Assert.Contains("public static class IshikawaDepthRecipe", program);
         Assert.Contains("artifact.HtmlSizing = VisualArtifactHtmlSizing.PreserveSize;", program); Assert.DoesNotContain("{{", program); Assert.DoesNotContain("ChartForgeX.Mermaid", program); Assert.DoesNotContain("FontRegistry.Register", program);
         Assert.Equal(28, FishboneNaturalLayoutTests.Facts(block).Count); Assert.Contains(".NaturalSize(", program); Assert.NotEmpty(block.ToPng());
         var exact = ExampleRecipeSource.EmitIshikawa(variant, mode, galleryTypography: true);

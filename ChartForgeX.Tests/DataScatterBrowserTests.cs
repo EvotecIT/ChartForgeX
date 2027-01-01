@@ -48,12 +48,12 @@ public sealed class DataScatterBrowserTests {
     public async Task ItsPointsAndCaptionsAreThoseOfTheNativeDrawing(string shape, int width = 640, int height = 380) {
         if (!Enabled) return;
         var random = new Random(3);
-        var chart = Chart.Create().Title("Points").Size(width, height);
+        var chart = new Chart().Title("Points").Size(width, height);
         for (var series = 0; series < 2; series++) {
             var x = Enumerable.Range(0, 12).Select(index => shape == "time" ? ChartDataFixtures.Start.AddMinutes(index * 17 + series).ToOADate() : Math.Round(random.NextDouble() * 40, 2) - (shape == "negative" ? 60 : 0)).ToArray();
             var y = Enumerable.Range(0, 12).Select(index => shape == "missing" && index % 4 == 1 ? (double?)null
                 : shape == "large" ? 4_000_000_000 + random.Next() : Math.Round(random.NextDouble() * 90 - (shape == "negative" ? 120 : 0), 1)).ToArray();
-            chart.AddScatter("S" + series, ChartPoints.FromXY(x, y));
+            chart.Scatter("S" + series, ChartPoints.FromXY(x, y));
         }
         if (shape == "time") chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, true);
         await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(chart, Zoom, "chart") + "<div id=\"native\">" + chart.ToSvg() + "</div>", width), width + 40, 900);
@@ -133,7 +133,7 @@ public sealed class DataScatterBrowserTests {
     [BrowserFact]
     public async Task AnAreaWithoutPointsSaysSoAndLeadsBack() {
         if (!Enabled) return;
-        var data = Chart.Create().Title("Two").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) });
+        var data = new Chart().Title("Two").Size(640, 380).Scatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(3, 3) });
         await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, Zoom, "chart"), 700), 760, 700);
         var page = session.Page;
         await page.EvaluateAsync(Setup);
@@ -159,7 +159,7 @@ public sealed class DataScatterBrowserTests {
     [BrowserFact]
     public async Task ReplacingASeriesFitsTheEndNobodyChose() {
         if (!Enabled) return;
-        var data = Chart.Create().Title("Two").Size(640, 380).AddScatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+        var data = new Chart().Title("Two").Size(640, 380).Scatter("Load", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
         data.Options.XAxis.Min = 0;
         data.Options.YAxis.Max = 50;
         await using var session = await OpenAsync(DataRendererLiveBrowserTests.Page(DataRendererLiveBrowserTests.Host(data, Zoom, "chart"), 700), 760, 700);

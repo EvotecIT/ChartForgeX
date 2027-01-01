@@ -17,11 +17,11 @@ public sealed partial class CartesianPlotRegionBrowserTests {
     [InlineData(true, 800)]
     public async Task BackgroundAndCaptionRemainPassiveWhilePointsKeepPointerAndKeyboardActions(bool dark, int width) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(width, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(width, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Planning zone").Legend(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10))
-            .AddScatter("Observed", new[] { new ChartPoint(2, 3), new ChartPoint(8, 7) })
-            .AddPlotRegion(new(ChartColor.FromHex("#5c9e75"), label: "Background guidance", opacity: .2));
-        var html = chart.ToInteractiveHtmlPage(options => {
+            .Scatter("Observed", new[] { new ChartPoint(2, 3), new ChartPoint(8, 7) })
+            .PlotRegion(new(ChartColor.FromHex("#5c9e75"), label: "Background guidance", opacity: .2));
+        var html = chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);

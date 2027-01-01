@@ -32,22 +32,22 @@ public static partial class LegacySceneBenchmarkCases {
 #else
         var theme = CurrentTheme();
 #endif
-        var chart = Chart.Create().Size(Width, Height).Theme(theme).Title(Title)
+        var chart = new Chart().Size(Width, Height).Theme(theme).Title(Title)
             .Subtitle("One prepared scene for SVG and native PNG").Legend().Padding(24, 24, 24, 24).Raster(p => p.OutputScale(1))
             .XLabels(Enumerable.Range(1, fixture.EndsWith("bars", StringComparison.Ordinal) ? 24 : 7).Select(index => "Day " + index).ToArray());
         // Explicit marker density keeps the same marks visible in the two rendering paths.
         chart.Options.Lines.MarkerMode = ChartLineMarkerMode.All;
         switch (fixture) {
-            case "donut": chart.AddDonut("Findings", Points(0)); break;
-            case "cartesian": chart.AddLine("Observed", Points(0)).AddArea("Expected", Points(1)).AddBar("Capacity", Points(2)); break;
+            case "donut": chart.Donut("Findings", Points(0)); break;
+            case "cartesian": chart.Line("Observed", Points(0)).Area("Expected", Points(1)).Bar("Capacity", Points(2)); break;
             case "grouped-bars": case "stacked-bars":
-                for (var series = 0; series < 3; series++) chart.AddBar("Measure " + (series + 1), Enumerable.Range(0, 24)
+                for (var series = 0; series < 3; series++) chart.Bar("Measure " + (series + 1), Enumerable.Range(0, 24)
                     .Select(index => new ChartPoint(index + 1, index % 6 == 0 ? 0 : (index * 7 + series * 11) % 61 - 30)));
                 if (fixture == "stacked-bars") chart.Bars(b => b.Stacked());
                 break;
-            case "scatter": chart.AddScatter("Samples", Enumerable.Range(0, 500)
+            case "scatter": chart.Scatter("Samples", Enumerable.Range(0, 500)
                 .Select(index => new ChartPoint(index / 5d, 50 + 30 * Math.Sin(index * .37) + index % 17))); break;
-            case "dense-line": chart.AddLine("Signal", Enumerable.Range(0, 1000)
+            case "dense-line": chart.Line("Signal", Enumerable.Range(0, 1000)
                 .Select(index => new ChartPoint(index / 10d, 50 + 30 * Math.Sin(index * .03) + index % 11, index > 0 && index % 200 == 0))); break;
         }
         if (fixture == "scatter" || fixture == "dense-line") chart.Options.XAxis.Labels.Clear();

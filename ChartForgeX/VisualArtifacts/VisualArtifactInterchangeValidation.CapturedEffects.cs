@@ -43,7 +43,7 @@ internal static partial class VisualArtifactInterchangeValidation {
                 _ = VisualSceneRasterRenderer.CalculateAllocation(new VisualSize(envelope.Width.Value, envelope.Height.Value),
                     options.Scale, options.Supersampling, options.PixelBudget);
             } else if (!terminal && effect.Blur != null) {
-                throw new NotSupportedException("Blur requires an explicit terminal CaptureLayer frame; no root WithBlur policy is represented.");
+                throw new NotSupportedException("Blur requires an explicit terminal CaptureLayer frame; a blur on the whole drawing cannot be stored.");
             }
             if (effect.Mask is not { } mask) continue;
             _ = new VisualRenderOptions(scale: mask.PixelsPerUnit);

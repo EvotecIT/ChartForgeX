@@ -76,7 +76,7 @@ public sealed class FinancialDatumStyleTests {
 
     [Fact]
     public void DatumConfigurationRejectsWrongFamilyAndOhlcFillWithoutInstallingPartialStyles() {
-        var line = Chart.Create().AddLine("Samples", new[] { new ChartPoint(1, 2) }).Series[0];
+        var line = new Chart().Line("Samples", new[] { new ChartPoint(1, 2) }).Series[0];
         Assert.Throws<InvalidOperationException>(() => line.FinancialValue(0, options => options.Stroke = Blue));
         var chart = FinancialMarkOptionsTests.Prices(ChartSeriesKind.Ohlc);
         var series = chart.Series[0]; var before = Prepare(chart).ToSvg();

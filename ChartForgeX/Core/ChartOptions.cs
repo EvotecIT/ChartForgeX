@@ -57,7 +57,7 @@ public sealed partial class ChartOptions {
     /// </summary>
     public VisualTheme Theme {
         get => _theme;
-        set { _theme = value ?? throw new ArgumentNullException(nameof(value)); _resolvedTheme = null; }
+        set { _theme = value ?? throw new ArgumentNullException(nameof(value)); _resolvedTheme = null; Legend.ApplyTheme(value); Pie.ApplyTheme(value); }
     }
 
     /// <summary>Gets or sets the explicit color-palette mode.</summary>

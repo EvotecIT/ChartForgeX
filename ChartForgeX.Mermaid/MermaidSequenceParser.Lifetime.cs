@@ -1,3 +1,4 @@
+using ChartForgeX.Core;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -11,7 +12,7 @@ internal static partial class MermaidSequenceParser {
         if (!StartsCommand(text, "title") && !text.StartsWith("title:", StringComparison.OrdinalIgnoreCase)) return false;
         var title = text.Substring(5).Trim().TrimStart(':').Trim();
         if (title.Length == 0) Invalid(result, span, "Sequence title must contain text.");
-        else document.Title = Unquote(title);
+        else document.Title = SourceText.Unquote(title);
         return true;
     }
 
@@ -67,14 +68,14 @@ internal static partial class MermaidSequenceParser {
         var box = new MermaidSequenceParticipantBox(span);
         if (token.Equals("transparent", StringComparison.OrdinalIgnoreCase) || SvgRasterColor.TryParse(token, out _)) {
             box.Color = token;
-            box.Label = Unquote(body.Substring(length).Trim());
+            box.Label = SourceText.Unquote(body.Substring(length).Trim());
         } else if (token.StartsWith("rgb(", StringComparison.OrdinalIgnoreCase) || token.StartsWith("rgba(", StringComparison.OrdinalIgnoreCase)
             || token.StartsWith("hsl(", StringComparison.OrdinalIgnoreCase) || token.StartsWith("hsla(", StringComparison.OrdinalIgnoreCase)) {
             box.Color = token;
-            box.Label = Unquote(body.Substring(length).Trim());
+            box.Label = SourceText.Unquote(body.Substring(length).Trim());
             MermaidParserUtilities.Add(result, span, MermaidDiagnosticSeverity.Warning,
                 "Sequence box color is retained without native application: " + token, MermaidDiagnosticCodes.UnsupportedStatement);
-        } else box.Label = Unquote(body);
+        } else box.Label = SourceText.Unquote(body);
         document.ParticipantBoxes.Add(box);
         open = box;
         return true;

@@ -10,7 +10,7 @@ internal static class NativeVectorGlassExamples {
                 var stem = Path.Combine(output, "native-vector-glass-" + variant + "-" + mode);
                 File.WriteAllText(stem + ".svg", canvas.ToSvg());
                 File.WriteAllBytes(stem + ".png", canvas.ToPng());
-                File.WriteAllText(stem + ".html", canvas.ToHtmlPage());
+                File.WriteAllText(stem + ".html", canvas.ToHtml());
                 File.WriteAllText(stem + ".csharp.txt", ExampleRecipeSource.EmitNativeVectorGlass(variant, mode));
             }
         }

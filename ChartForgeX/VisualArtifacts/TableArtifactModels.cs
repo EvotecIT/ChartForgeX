@@ -112,11 +112,15 @@ public sealed class TableArtifact {
     /// <summary>Gets table metadata for host adapters and exporters.</summary>
     public Dictionary<string, string> Metadata { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Creates a new table artifact.</summary>
-    public static TableArtifact Create(string id) => new() { Id = id };
+    /// <summary>Creates an empty instance to fill in.</summary>
+    public TableArtifact() { }
+
+    /// <summary>Creates a table with a stable identifier.</summary>
+    /// <param name="id">The identifier.</param>
+    public TableArtifact(string id) { Id = id; }
 
     /// <summary>Adds a table column.</summary>
-    public TableArtifact AddColumn(string id, string label, TableArtifactColumnType type = TableArtifactColumnType.Text, TextAlignment alignment = TextAlignment.Left, double? width = null) {
+    public TableArtifact Column(string id, string label, TableArtifactColumnType type = TableArtifactColumnType.Text, TextAlignment alignment = TextAlignment.Left, double? width = null) {
         if (_rows.Count > 0) throw new InvalidOperationException("Table artifact columns cannot be added after rows have been populated.");
         if (ContainsColumn(id)) throw new ArgumentException("Table artifact column ids must be unique.", nameof(id));
         _columns.Add(new TableArtifactColumn(id, label, type, alignment, width));
@@ -124,7 +128,7 @@ public sealed class TableArtifact {
     }
 
     /// <summary>Adds an in-memory row used by static previews and small table hosts.</summary>
-    public TableArtifact AddRow(string key, params object?[] values) {
+    public TableArtifact Row(string key, params object?[] values) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         if (_columns.Count == 0) throw new InvalidOperationException("Define table artifact columns before adding rows.");
         if (values.Length != _columns.Count) throw new ArgumentException("Row value count must match table artifact column count.", nameof(values));

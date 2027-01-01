@@ -90,7 +90,7 @@ public sealed class RoundedRadialSeriesTests {
     }
 
     internal static Chart Frame() {
-        var chart = Chart.Create().Size(600, 440).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false).DataLabels(false);
+        var chart = new Chart().Size(600, 440).ShowHeader(false).Axes(false).ShowGrid(false).Legend(false).DataLabels(false);
         UseFixtureFont(chart); return chart;
     }
     internal static void UseFixtureFont(Chart chart) {

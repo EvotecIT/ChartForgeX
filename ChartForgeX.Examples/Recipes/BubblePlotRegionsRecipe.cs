@@ -11,11 +11,11 @@ public static class BubblePlotRegionsRecipe {
             new ChartBubble(1.2, 8.2, 12), new ChartBubble(3.2, 5.1, 36), new ChartBubble(5.9, 4.2, 20),
             new ChartBubble(8.1, 3.8, 49), new ChartBubble(8.7, 7.9, 16)
         });
-        return Chart.Create().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).DataLabels(false)
-            .XAxis(x => x.Title("Delay (hours)")).YAxis(y => y.Title("Available capacity (score)")).AddSeries(queues)
+        return new Chart().XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).DataLabels(false)
+            .XAxis(x => x.Title("Delay (hours)")).YAxis(y => y.Title("Available capacity (score)")).Series(queues)
             .Bubble(options => { options.MinimumRadius = 5; options.MaximumRadius = 14; })
-            .AddPlotRegion(new(ChartColor.FromHex("#5487b8"), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
+            .PlotRegion(new(ChartColor.FromHex("#5487b8"), xMinimum: 2, xMaximum: 7, yMinimum: 3, yMaximum: 7,
                 label: "Target", opacity: .16))
-            .AddPlotRegion(new(ChartColor.FromHex("#ba6d67"), xMinimum: 7, yMaximum: 3, label: "Review", opacity: .18));
+            .PlotRegion(new(ChartColor.FromHex("#ba6d67"), xMinimum: 7, yMaximum: 3, label: "Review", opacity: .18));
     }
 }

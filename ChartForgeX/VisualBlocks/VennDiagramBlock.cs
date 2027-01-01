@@ -24,9 +24,6 @@ public sealed class VennDiagramBlock : VisualBlock<VennDiagramBlock> {
     /// <summary>Gets a concise accessibility label.</summary>
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Venn diagram" : Title);
 
-    /// <summary>Creates a Venn diagram block.</summary>
-    public static VennDiagramBlock Create() => new();
-
     /// <summary>Measures the real circular intersections and their quantitative fit in the current frame.</summary>
     public VennDiagramLayout MeasureLayout() {
         var content = VisualBlockRendering.ContentRect(Options);
@@ -36,19 +33,19 @@ public sealed class VennDiagramBlock : VisualBlock<VennDiagramBlock> {
     }
 
     /// <summary>Adds a Venn set.</summary>
-    public VennDiagramBlock AddSet(string id, string? label = null, double size = 10) {
+    public VennDiagramBlock Set(string id, string? label = null, double size = 10) {
         _sets.Add(new VennSet(id, label ?? id, size));
         return this;
     }
 
     /// <summary>Adds an intersection between two or three sets.</summary>
-    public VennDiagramBlock AddIntersection(IEnumerable<string> setIds, string? label = null, double size = 1) {
+    public VennDiagramBlock Intersection(IEnumerable<string> setIds, string? label = null, double size = 1) {
         _intersections.Add(new VennIntersection(setIds, label ?? string.Empty, size));
         return this;
     }
 
     /// <summary>Adds an extra text label for a set or intersection.</summary>
-    public VennDiagramBlock AddText(IEnumerable<string> setIds, string id, string? label = null) {
+    public VennDiagramBlock Text(IEnumerable<string> setIds, string id, string? label = null) {
         _textNodes.Add(new VennTextNode(setIds, id, label ?? id));
         return this;
     }

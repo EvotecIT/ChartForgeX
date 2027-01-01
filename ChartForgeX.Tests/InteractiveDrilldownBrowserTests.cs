@@ -33,7 +33,7 @@ public sealed class InteractiveDrilldownBrowserTests {
     [InlineData(HtmlChartRuntime.Standalone, ChartSeriesKind.Line)]
     public async Task PointerAndKeyboardOpenEmbeddedChildrenAndBreadcrumbsRestoreSelectionWindowAndFocus(HtmlChartRuntime runtime, ChartSeriesKind kind) {
         if (!Enabled) return;
-        var html = Quarters(kind).ToInteractiveHtmlPage(options => {
+        var html = Quarters(kind).ToInteractiveHtml(options => {
             options.Runtime = runtime;
             options.Interaction.ChartId = "sales";
             options.Interaction.Enable(ChartInteractionFeatures.Zoom);
@@ -116,10 +116,10 @@ public sealed class InteractiveDrilldownBrowserTests {
     public async Task HostCallbackSuppliesOnDemandChildrenAndRejectionsKeepTheParent() {
         if (!Enabled) return;
         var renderer = new HtmlInteractiveChartRenderer();
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.Interaction.ChartId = "sales";
-            options.Drilldown.AddOnDemand("Q3", "Q3 by region").AddOnDemand("Q4", "Q4 by region")
-                .Add("Q1", Regions("Q1"), configure: child => child.Drilldown.AddOnDemand("North", "North sites"));
+            options.Drilldown.OnDemand("Q3", "Q3 by region").OnDemand("Q4", "Q4 by region")
+                .Add("Q1", Regions("Q1"), configure: child => child.Drilldown.OnDemand("North", "North sites"));
         });
         await using var session = await OpenAsync(html, 760, 620);
         var page = session.Page;
@@ -179,10 +179,10 @@ public sealed class InteractiveDrilldownBrowserTests {
             options.Adaptive.Breakpoint = 560;
             options.Adaptive.NarrowWidth = 360;
         }
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
-            if (onDemand) options.Drilldown.AddOnDemand("Q1", "Q1 by region");
+            if (onDemand) options.Drilldown.OnDemand("Q1", "Q1 by region");
             else options.Drilldown.Add("Q1", Regions("Q1"), configure: ConfigureChild);
         });
         await using var session = await OpenAsync(html, 820, 700);
@@ -262,7 +262,7 @@ public sealed class InteractiveDrilldownBrowserTests {
     [InlineData(false)]
     public async Task ExternalDrilldownHandlesSceneReplacementAndRetryableLoadFailure(bool replaceScene) {
         if (!Enabled) return;
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.ExternalAssets = new HtmlAssetReferences("https://chartforgex.test/assets");
             options.Drilldown.Add("Q1", Regions("Q1"));
         });

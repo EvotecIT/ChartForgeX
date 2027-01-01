@@ -13,7 +13,7 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
     public async Task OverflowCommandsFollowDurableIdentityAndReleaseDetachedPagesAcrossUpdateAndDisposal() {
         if (!Enabled) return;
         void Configure(HtmlChartInteractionOptions options) => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
-        await using var session = await OpenAsync(DenseSeries(false).ToInteractiveHtmlPage(Configure), 390, 900);
+        await using var session = await OpenAsync(DenseSeries(false).ToInteractiveHtml(Configure), 390, 900);
         var page = session.Page;
         await page.EvaluateAsync("""
             ()=>{
@@ -72,11 +72,11 @@ public sealed partial class InteractiveLegendOverflowBrowserTests {
     public async Task AdaptiveOverflowRestoresAnIndividuallyMutedKeyAndKeepsDisclosurePreferenceWhenTheWideLegendFits() {
         if (!Enabled) return;
         var labels = new[] { "Service request measures North", "Service request measures South", "Service request measures West" };
-        var chart = Chart.Create().Size(1100, 360).Title("Adaptive legend access").Legend()
+        var chart = new Chart().Size(1100, 360).Title("Adaptive legend access").Legend()
             .Legend(l => l.MaxRows(1)).Theme(VisualTheme.Graphite());
-        for (var index = 0; index < labels.Length; index++) chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("area-" + index), labels[index],
+        for (var index = 0; index < labels.Length; index++) chart.Series(ChartSeries.CreateLine(new ChartSeriesId("area-" + index), labels[index],
             new[] { new ChartPoint(0, index + 2), new ChartPoint(1, index + 4) }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive), 1440, 900);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive), 1440, 900);
         var page = session.Page;
         Assert.Equal(0, await page.Locator(Panel).CountAsync());
         await page.Locator("[data-cfx-role=legend-item][data-cfx-series='2']").FocusAsync();

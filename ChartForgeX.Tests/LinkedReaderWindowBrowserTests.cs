@@ -64,7 +64,7 @@ public sealed class LinkedReaderWindowBrowserTests {
     [BrowserFact]
     public async Task AWindowThatEqualsALegendFitIsTheReadersOnlyWhenAskedFor() {
         if (!Enabled) return;
-        await using var session = await OpenSavedAsync(Lines().AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)), Lines()); var page = session.Page;
+        await using var session = await OpenSavedAsync(Lines().Line("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)), Lines()); var page = session.Page;
         await page.EvaluateAsync("()=>charts[0].root.querySelector('[data-cfx-role=legend-item][data-cfx-series=\"1\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
         await SettlePresentationAsync(page);
         var fit = (await ViewAsync(page, 0)).GetProperty("y"); var low = fit.GetProperty("minimum").GetDouble(); var high = fit.GetProperty("maximum").GetDouble();
@@ -98,7 +98,7 @@ public sealed class LinkedReaderWindowBrowserTests {
         // A horizontal chart shares neither axis with a vertical one. A logarithmic chart shares X but cannot show a linear window.
         var peer = Lines();
         if (invalid) peer.XAxis(x => x.Scale(ChartScaleKind.Logarithmic));
-        else { peer = Chart.Create().Size(680, 340).XAxis(x => x.Bounds(0, 90)).AddSeries(Shared()); peer.Options.Lines.Orientation = ChartOrientation.Horizontal; }
+        else { peer = new Chart().Size(680, 340).XAxis(x => x.Bounds(0, 90)).Series(Shared()); peer.Options.Lines.Orientation = ChartOrientation.Horizontal; }
         await using var session = await OpenSavedAsync(Lines(), peer); var page = session.Page;
         var before = (await ViewAsync(page, 1)).GetRawText();
         await page.Locator(".cfx-interactive-chart").First.Locator(Point(0, 3)).FocusAsync(); await page.Keyboard.PressAsync("Space");
@@ -155,7 +155,7 @@ public sealed class LinkedReaderWindowBrowserTests {
     [BrowserFact]
     public async Task ABookmarkWithoutAValueWindowLeavesTheLinkedChartsFitAlone() {
         if (!Enabled) return;
-        await using var session = await OpenSavedAsync(Lines(), Lines().AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76))); var page = session.Page;
+        await using var session = await OpenSavedAsync(Lines(), Lines().Line("Large", Points(70, 75, 78, 71, 79, 74, 72, 76))); var page = session.Page;
         await page.EvaluateAsync("()=>charts[1].root.querySelector('[data-cfx-role=legend-item][data-cfx-series=\"1\"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
         await SettlePresentationAsync(page);
         var fit = (await ViewAsync(page, 1)).GetProperty("y"); var low = fit.GetProperty("minimum").GetDouble(); var high = fit.GetProperty("maximum").GetDouble();
@@ -177,7 +177,7 @@ public sealed class LinkedReaderWindowBrowserTests {
     public async Task ALegendFitOutlivesADeclinedBookmarkAndReturnsWithItsOwn(bool declined) {
         if (!Enabled) return;
         HtmlChartSection Section(int chart) => new HtmlInteractiveChartRenderer().PrepareSection(
-            chart == 1 ? Lines().AddLine("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)) : Lines(),
+            chart == 1 ? Lines().Line("Large", Points(70, 75, 78, 71, 79, 74, 72, 76)) : Lines(),
             chart == 0 ? new ChartCartesianViewport(x: new ChartAxisWindow(2, 7), valueDomain: ChartValueDomain.VisibleCategories) : null, options => {
                 options.IdScope = "legend-fit-" + chart; options.Interaction.ChartId = "legend-fit-" + chart; options.Interaction.GroupName = "reader-windows";
                 options.Interaction.Features = Enum.GetValues<ChartInteractionFeatures>().Aggregate((all, feature) => all | feature);
@@ -214,7 +214,7 @@ public sealed class LinkedReaderWindowBrowserTests {
     [InlineData(false)]
     public async Task EveryLinkedChartReturnsToItsFullViewAfterAHostDisconnects(bool reset) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(new[] { Lines(), Lines(), Lines() }.ToInteractiveHtmlDashboardPage(options => {
+        await using var session = await OpenAsync(new[] { Lines(), Lines(), Lines() }.ToInteractiveHtmlDashboard(options => {
             options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
             options.Interaction.Features = ChartInteractionFeatures.Zoom | ChartInteractionFeatures.SynchronizedCharts;
         }), 980, 1400);
@@ -435,7 +435,7 @@ public sealed class LinkedReaderWindowBrowserTests {
         if (!Enabled) return;
         HtmlChartSection Section(int chart) {
             var source = Lines();
-            if (twoValueAxes) { source.AddLine("Rate", Points(1, 2, 3, 4, 3, 2, 1, 2)); source.Series[1].ValueAxis = ChartAxisSide.Secondary; }
+            if (twoValueAxes) { source.Line("Rate", Points(1, 2, 3, 4, 3, 2, 1, 2)); source.Series[1].ValueAxis = ChartAxisSide.Secondary; }
             return new HtmlInteractiveChartRenderer().PrepareSection(source, chart == 0 ? new ChartCartesianViewport(y: new ChartAxisWindow(20, 50)) : null, options => {
                 options.IdScope = "authored-" + chart; options.Interaction.ChartId = "authored-" + chart; options.Interaction.GroupName = "reader-windows";
                 options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
@@ -458,7 +458,7 @@ public sealed class LinkedReaderWindowBrowserTests {
     }
 
     private static async Task<HtmlTinkerX.HtmlBrowserSession> OpenSavedAsync(Chart first, Chart second) {
-        var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboardPage(options => {
+        var session = await OpenAsync(new[] { first, second }.ToInteractiveHtmlDashboard(options => {
             options.Runtime = HtmlChartRuntime.Full; options.Columns = 1; options.Interaction.GroupName = "reader-windows";
             options.Interaction.Features = Enum.GetValues<ChartInteractionFeatures>().Aggregate((all, feature) => all | feature);
         }), 980, 1400);
@@ -547,7 +547,7 @@ public sealed class LinkedReaderWindowBrowserTests {
         }
     }
 
-    private static Chart Lines() => Chart.Create().Size(680, 340).YAxis(y => y.Bounds(0, 80)).AddSeries(Shared());
+    private static Chart Lines() => new Chart().Size(680, 340).YAxis(y => y.Bounds(0, 80)).Series(Shared());
     // Linked charts match a selection by series and observation identity.
     private static ChartSeries Shared(bool reversed = false) => Series(reversed ? Readings.Reverse().ToArray() : Readings);
     private static ChartSeries Series(double[] readings) {
@@ -595,8 +595,8 @@ public sealed class LinkedReaderWindowBrowserTests {
             }
         }
         private Chart Source(int chart, bool noted) {
-            var source = Chart.Create().Size(680, 340).AddSeries(_readings == null ? Shared(chart == 1) : Series(_readings[chart]));
-            if (noted && _readings != null && !_horizontal[chart]) source.AddAnnotation(ChartAnnotation.Note(new ChartPoint(4, 40), "Note", ChartForgeX.Primitives.ChartColor.FromRgb(37, 99, 235), new ChartAnnotationId("note")));
+            var source = new Chart().Size(680, 340).Series(_readings == null ? Shared(chart == 1) : Series(_readings[chart]));
+            if (noted && _readings != null && !_horizontal[chart]) source.Annotation(ChartAnnotation.Note(new ChartPoint(4, 40), "Note", ChartForgeX.Primitives.ChartColor.FromRgb(37, 99, 235), new ChartAnnotationId("note")));
             if (_horizontal[chart]) source.Options.Lines.Orientation = ChartOrientation.Horizontal;
             return source;
         }
@@ -606,8 +606,8 @@ public sealed class LinkedReaderWindowBrowserTests {
             options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.StateBookmarks | ChartInteractionFeatures.SynchronizedCharts);
             if (plain) return;
             options.Interaction.Enable(ChartInteractionFeatures.Pan | ChartInteractionFeatures.StepPlayback);
-            options.Interaction.AddScenario("review", "Review readings", scenario => scenario
-                .AddSeriesStep(new ChartSeriesId("readings"), "Readings").AddSeriesStep(new ChartSeriesId("readings"), "Readings again"));
+            options.Interaction.Scenario("review", "Review readings", scenario => scenario
+                .SeriesStep(new ChartSeriesId("readings"), "Readings").SeriesStep(new ChartSeriesId("readings"), "Readings again"));
         });
     }
 }

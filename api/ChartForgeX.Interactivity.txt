@@ -1,0 +1,805 @@
+# Public API of ChartForgeX.Interactivity, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Graph : static class
+ChartForgeX.Graph.static ChartForgeX.Interactivity.GraphScene Scene(System.String id, System.String title, System.Action<ChartForgeX.Interactivity.GraphScene>? configure = null)
+ChartForgeX.Interactivity.ChartBrushAxis : enum System.Int32
+ChartForgeX.Interactivity.ChartBrushAxis.const ChartForgeX.Interactivity.ChartBrushAxis X = 1
+ChartForgeX.Interactivity.ChartBrushAxis.const ChartForgeX.Interactivity.ChartBrushAxis XY = 0
+ChartForgeX.Interactivity.ChartInteractionFeatures : enum System.Int32
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Brush = 64
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures CompareMarkers = 8192
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Crosshair = 4096
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures DeepLinks = 2048
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Export = 256
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures FocusTrail = 16384
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures HierarchyNavigation = 131072
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures KeyboardNavigation = 8
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures LegendToggles = 4
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures None = 0
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Pan = 32
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures ReportReview = 12303
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures RevealLabels = 32768
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Scenarios = 512
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Selection = 2
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Sonification = 262144
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures StateBookmarks = 65536
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures StepPlayback = 1024
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures SynchronizedCharts = 128
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Tooltips = 1
+ChartForgeX.Interactivity.ChartInteractionFeatures.const ChartForgeX.Interactivity.ChartInteractionFeatures Zoom = 16
+ChartForgeX.Interactivity.ChartInteractionOptions : sealed class
+ChartForgeX.Interactivity.ChartInteractionOptions..ctor()
+ChartForgeX.Interactivity.ChartInteractionOptions.ChartForgeX.Interactivity.ChartBrushAxis BrushAxis { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.ChartForgeX.Interactivity.ChartInteractionFeatures Features { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.ChartForgeX.Interactivity.ChartInteractionOptions Disable(ChartForgeX.Interactivity.ChartInteractionFeatures features)
+ChartForgeX.Interactivity.ChartInteractionOptions.ChartForgeX.Interactivity.ChartInteractionOptions Enable(ChartForgeX.Interactivity.ChartInteractionFeatures features)
+ChartForgeX.Interactivity.ChartInteractionOptions.ChartForgeX.Interactivity.ChartSelectionMode SelectionMode { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.System.Boolean EnableDeepLinkState { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.System.Boolean HasFeature(ChartForgeX.Interactivity.ChartInteractionFeatures feature)
+ChartForgeX.Interactivity.ChartInteractionOptions.System.Collections.Generic.List<ChartForgeX.Interactivity.ChartInteractionScenario> Scenarios { get; }
+ChartForgeX.Interactivity.ChartInteractionOptions.System.String? ActiveScenarioId { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.System.String? ChartId { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.System.String? GroupName { get; set; }
+ChartForgeX.Interactivity.ChartInteractionOptions.static ChartForgeX.Interactivity.ChartInteractionOptions ReportReview()
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent : static class
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions ActiveScenarioId(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions BrushAxis(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, ChartForgeX.Interactivity.ChartBrushAxis value)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions ChartId(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions EnableDeepLinkState(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions Features(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, ChartForgeX.Interactivity.ChartInteractionFeatures value)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions GroupName(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions Scenario(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, ChartForgeX.Interactivity.ChartInteractionScenario item)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions Scenario(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.Action<ChartForgeX.Interactivity.ChartInteractionScenario> configure)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions Scenarios(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.ChartInteractionScenario> items)
+ChartForgeX.Interactivity.ChartInteractionOptionsFluent.static ChartForgeX.Interactivity.ChartInteractionOptions SelectionMode(ChartForgeX.Interactivity.ChartInteractionOptions chartInteractionOptions, ChartForgeX.Interactivity.ChartSelectionMode value)
+ChartForgeX.Interactivity.ChartInteractionScenario : sealed class
+ChartForgeX.Interactivity.ChartInteractionScenario..ctor()
+ChartForgeX.Interactivity.ChartInteractionScenario.ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode FocusMode { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.Boolean AutoPlay { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.Boolean LoopPlayback { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.Collections.Generic.List<ChartForgeX.Interactivity.ChartInteractionScenarioStep> Steps { get; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.Int32 PlaybackDelayMilliseconds { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.String Id { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.String Label { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.String? Color { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenario.System.String? Description { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions : static class
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionOptions ActiveScenario(ChartForgeX.Interactivity.ChartInteractionOptions options, System.String scenarioId)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionOptions DeepLinkState(ChartForgeX.Interactivity.ChartInteractionOptions options, System.Boolean enabled = True)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionOptions Scenario(ChartForgeX.Interactivity.ChartInteractionOptions options, System.String id, System.String label, System.Action<ChartForgeX.Interactivity.ChartInteractionScenario>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario AnnotationStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String annotationId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario ElementStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String elementId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario LegendStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String legendId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario LinkStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String linkId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario Metadata(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String key, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario NodeStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String nodeId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario PointStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String pointId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario RegionStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String regionId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario RoleStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String role, System.String valueOrLabel, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario SeriesStep(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String seriesId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenario Step(ChartForgeX.Interactivity.ChartInteractionScenario scenario, System.String targetKind, System.String targetId, System.String? label = null, System.String? description = null, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep>? configure = null)
+ChartForgeX.Interactivity.ChartInteractionScenarioExtensions.static ChartForgeX.Interactivity.ChartInteractionScenarioStep Metadata(ChartForgeX.Interactivity.ChartInteractionScenarioStep step, System.String key, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent : static class
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario AutoPlay(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.Boolean value = True)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Color(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Description(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario FocusMode(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Id(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.String value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Label(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.String value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario LoopPlayback(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.Boolean value = True)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario PlaybackDelayMilliseconds(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.Int32 value)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Step(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, ChartForgeX.Interactivity.ChartInteractionScenarioStep item)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Step(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.Action<ChartForgeX.Interactivity.ChartInteractionScenarioStep> configure)
+ChartForgeX.Interactivity.ChartInteractionScenarioFluent.static ChartForgeX.Interactivity.ChartInteractionScenario Steps(ChartForgeX.Interactivity.ChartInteractionScenario chartInteractionScenario, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.ChartInteractionScenarioStep> items)
+ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode : enum System.Int32
+ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode.const ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode Highlight = 0
+ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode.const ChartForgeX.Interactivity.ChartInteractionScenarioFocusMode Spotlight = 1
+ChartForgeX.Interactivity.ChartInteractionScenarioStep : sealed class
+ChartForgeX.Interactivity.ChartInteractionScenarioStep..ctor()
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.Nullable<System.Int32> DurationMilliseconds { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.String TargetId { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.String TargetKind { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.String? Description { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStep.System.String? Label { get; set; }
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent : static class
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent.static ChartForgeX.Interactivity.ChartInteractionScenarioStep Description(ChartForgeX.Interactivity.ChartInteractionScenarioStep chartInteractionScenarioStep, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent.static ChartForgeX.Interactivity.ChartInteractionScenarioStep DurationMilliseconds(ChartForgeX.Interactivity.ChartInteractionScenarioStep chartInteractionScenarioStep, System.Nullable<System.Int32> value)
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent.static ChartForgeX.Interactivity.ChartInteractionScenarioStep Label(ChartForgeX.Interactivity.ChartInteractionScenarioStep chartInteractionScenarioStep, System.String? value)
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent.static ChartForgeX.Interactivity.ChartInteractionScenarioStep TargetId(ChartForgeX.Interactivity.ChartInteractionScenarioStep chartInteractionScenarioStep, System.String value)
+ChartForgeX.Interactivity.ChartInteractionScenarioStepFluent.static ChartForgeX.Interactivity.ChartInteractionScenarioStep TargetKind(ChartForgeX.Interactivity.ChartInteractionScenarioStep chartInteractionScenarioStep, System.String value)
+ChartForgeX.Interactivity.ChartInteractionTargetKinds : static class
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Annotation = "annotation"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Element = "element"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Legend = "legend"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Link = "link"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Node = "node"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Point = "point"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Region = "region"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Role = "role"
+ChartForgeX.Interactivity.ChartInteractionTargetKinds.const System.String Series = "series"
+ChartForgeX.Interactivity.ChartSelectionMode : enum System.Int32
+ChartForgeX.Interactivity.ChartSelectionMode.const ChartForgeX.Interactivity.ChartSelectionMode Replace = 1
+ChartForgeX.Interactivity.ChartSelectionMode.const ChartForgeX.Interactivity.ChartSelectionMode Single = 2
+ChartForgeX.Interactivity.ChartSelectionMode.const ChartForgeX.Interactivity.ChartSelectionMode Toggle = 0
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions : sealed class (ChartForgeX.Interactivity.GraphPhysicsSolverOptions)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions..ctor()
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions.System.Double GravitationalConstant { get; set; }
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions.System.Double Theta { get; set; }
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent : static class
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions AvoidOverlap(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions CentralGravity(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions Damping(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions GravitationalConstant(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions SpringConstant(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions SpringLength(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions Theta(ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions graphBarnesHutPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphClusterMode : enum System.Int32
+ChartForgeX.Interactivity.GraphClusterMode.const ChartForgeX.Interactivity.GraphClusterMode Adaptive = 2
+ChartForgeX.Interactivity.GraphClusterMode.const ChartForgeX.Interactivity.GraphClusterMode ByGroup = 1
+ChartForgeX.Interactivity.GraphClusterMode.const ChartForgeX.Interactivity.GraphClusterMode Explicit = 0
+ChartForgeX.Interactivity.GraphClusterMode.const ChartForgeX.Interactivity.GraphClusterMode Hybrid = 3
+ChartForgeX.Interactivity.GraphClusterOptions : sealed class
+ChartForgeX.Interactivity.GraphClusterOptions..ctor()
+ChartForgeX.Interactivity.GraphClusterOptions.ChartForgeX.Interactivity.GraphClusterMode Mode { get; set; }
+ChartForgeX.Interactivity.GraphClusterOptions.System.Boolean Adaptive { get; set; }
+ChartForgeX.Interactivity.GraphClusterOptions.System.Boolean CollapseOnLoad { get; set; }
+ChartForgeX.Interactivity.GraphClusterOptions.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphClusterRule> Rules { get; }
+ChartForgeX.Interactivity.GraphClusterOptions.System.Int32 MinimumClusterSize { get; set; }
+ChartForgeX.Interactivity.GraphClusterOptions.System.Int32 TargetClusterSize { get; set; }
+ChartForgeX.Interactivity.GraphClusterOptionsFluent : static class
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions Adaptive(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions CollapseOnLoad(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions MinimumClusterSize(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions Mode(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, ChartForgeX.Interactivity.GraphClusterMode value)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions Rule(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, ChartForgeX.Interactivity.GraphClusterRule item)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions Rules(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.GraphClusterRule> items)
+ChartForgeX.Interactivity.GraphClusterOptionsFluent.static ChartForgeX.Interactivity.GraphClusterOptions TargetClusterSize(ChartForgeX.Interactivity.GraphClusterOptions graphClusterOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphClusterRule : sealed class
+ChartForgeX.Interactivity.GraphClusterRule.ChartForgeX.Interactivity.GraphClusterRuleKind RuleKind { get; }
+ChartForgeX.Interactivity.GraphClusterRule.System.Boolean Collapsed { get; set; }
+ChartForgeX.Interactivity.GraphClusterRule.System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean>? Predicate { get; }
+ChartForgeX.Interactivity.GraphClusterRule.System.Int32 MinimumConnections { get; }
+ChartForgeX.Interactivity.GraphClusterRule.System.String Id { get; }
+ChartForgeX.Interactivity.GraphClusterRule.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.GraphClusterRule.System.String? Label { get; set; }
+ChartForgeX.Interactivity.GraphClusterRule.System.String? NodeId { get; }
+ChartForgeX.Interactivity.GraphClusterRule.static ChartForgeX.Interactivity.GraphClusterRule Connections(System.String nodeId, System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean>? neighbourFilter = null, System.String idPrefix = "connection")
+ChartForgeX.Interactivity.GraphClusterRule.static ChartForgeX.Interactivity.GraphClusterRule Hubs(System.Int32 minimumConnections = 3, System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean>? neighbourFilter = null, System.String idPrefix = "hub")
+ChartForgeX.Interactivity.GraphClusterRule.static ChartForgeX.Interactivity.GraphClusterRule Outliers(System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean>? leafFilter = null, System.String idPrefix = "outliers")
+ChartForgeX.Interactivity.GraphClusterRule.static ChartForgeX.Interactivity.GraphClusterRule Where(System.String id, System.String label, System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean> predicate)
+ChartForgeX.Interactivity.GraphClusterRuleFluent : static class
+ChartForgeX.Interactivity.GraphClusterRuleFluent.static ChartForgeX.Interactivity.GraphClusterRule Collapsed(ChartForgeX.Interactivity.GraphClusterRule graphClusterRule, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphClusterRuleFluent.static ChartForgeX.Interactivity.GraphClusterRule Kind(ChartForgeX.Interactivity.GraphClusterRule graphClusterRule, System.String? value)
+ChartForgeX.Interactivity.GraphClusterRuleFluent.static ChartForgeX.Interactivity.GraphClusterRule Label(ChartForgeX.Interactivity.GraphClusterRule graphClusterRule, System.String? value)
+ChartForgeX.Interactivity.GraphClusterRuleKind : enum System.Int32
+ChartForgeX.Interactivity.GraphClusterRuleKind.const ChartForgeX.Interactivity.GraphClusterRuleKind Connections = 3
+ChartForgeX.Interactivity.GraphClusterRuleKind.const ChartForgeX.Interactivity.GraphClusterRuleKind Hubs = 1
+ChartForgeX.Interactivity.GraphClusterRuleKind.const ChartForgeX.Interactivity.GraphClusterRuleKind Outliers = 2
+ChartForgeX.Interactivity.GraphClusterRuleKind.const ChartForgeX.Interactivity.GraphClusterRuleKind Predicate = 0
+ChartForgeX.Interactivity.GraphEdgeArrowShape : enum System.Int32
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Arrow = 0
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Bar = 3
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Circle = 4
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Diamond = 5
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Triangle = 2
+ChartForgeX.Interactivity.GraphEdgeArrowShape.const ChartForgeX.Interactivity.GraphEdgeArrowShape Vee = 1
+ChartForgeX.Interactivity.GraphEdgeShape : enum System.Int32
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape ContinuousCurve = 3
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape Curve = 1
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape DynamicCurve = 2
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape Line = 0
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape Polyline = 5
+ChartForgeX.Interactivity.GraphEdgeShape.const ChartForgeX.Interactivity.GraphEdgeShape SelfReference = 4
+ChartForgeX.Interactivity.GraphEdgeStyle : sealed class
+ChartForgeX.Interactivity.GraphEdgeStyle..ctor()
+ChartForgeX.Interactivity.GraphEdgeStyle.ChartForgeX.Interactivity.GraphEdgeArrowShape MiddleArrowShape { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.ChartForgeX.Interactivity.GraphEdgeArrowShape SourceArrowShape { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.ChartForgeX.Interactivity.GraphEdgeArrowShape TargetArrowShape { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Boolean Hidden { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Boolean Physics { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Double ArrowScale { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Nullable<System.Double> HoverWidth { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Nullable<System.Double> SelectionWidth { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Nullable<System.Double> Value { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.Nullable<System.Double> Width { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.String? Color { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.String? DashPattern { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyle.System.String? LabelColor { get; set; }
+ChartForgeX.Interactivity.GraphEdgeStyleFluent : static class
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle ArrowScale(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Double value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle Color(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle DashPattern(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle Hidden(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle HoverWidth(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle LabelColor(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle MiddleArrowShape(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, ChartForgeX.Interactivity.GraphEdgeArrowShape value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle Physics(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle SelectionWidth(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle SourceArrowShape(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, ChartForgeX.Interactivity.GraphEdgeArrowShape value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle TargetArrowShape(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, ChartForgeX.Interactivity.GraphEdgeArrowShape value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle Value(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.GraphEdgeStyleFluent.static ChartForgeX.Interactivity.GraphEdgeStyle Width(ChartForgeX.Interactivity.GraphEdgeStyle graphEdgeStyle, System.Nullable<System.Double> value)
+ChartForgeX.Interactivity.GraphEdgeWidthScale : sealed class
+ChartForgeX.Interactivity.GraphEdgeWidthScale..ctor()
+ChartForgeX.Interactivity.GraphEdgeWidthScale.System.Double MaximumWidth { get; set; }
+ChartForgeX.Interactivity.GraphEdgeWidthScale.System.Double MinimumWidth { get; set; }
+ChartForgeX.Interactivity.GraphEdgeWidthScaleFluent : static class
+ChartForgeX.Interactivity.GraphEdgeWidthScaleFluent.static ChartForgeX.Interactivity.GraphEdgeWidthScale MaximumWidth(ChartForgeX.Interactivity.GraphEdgeWidthScale graphEdgeWidthScale, System.Double value)
+ChartForgeX.Interactivity.GraphEdgeWidthScaleFluent.static ChartForgeX.Interactivity.GraphEdgeWidthScale MinimumWidth(ChartForgeX.Interactivity.GraphEdgeWidthScale graphEdgeWidthScale, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions : sealed class (ChartForgeX.Interactivity.GraphPhysicsSolverOptions)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions..ctor()
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions.System.Double GravitationalConstant { get; set; }
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions.System.Double Theta { get; set; }
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent : static class
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions AvoidOverlap(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions CentralGravity(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions Damping(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions GravitationalConstant(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions SpringConstant(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions SpringLength(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions Theta(ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions graphForceAtlas2PhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions : sealed class (ChartForgeX.Interactivity.GraphPhysicsSolverOptions)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions..ctor()
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions.System.Double NodeDistance { get; set; }
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions.System.Double Strength { get; set; }
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent : static class
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions AvoidOverlap(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions CentralGravity(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions Damping(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions NodeDistance(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions SpringConstant(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions SpringLength(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions Strength(ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions graphHierarchicalRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphHierarchyOptions : sealed class
+ChartForgeX.Interactivity.GraphHierarchyOptions..ctor()
+ChartForgeX.Interactivity.GraphHierarchyOptions.System.Boolean AutoFitOnNavigate { get; set; }
+ChartForgeX.Interactivity.GraphHierarchyOptions.System.Boolean DrillDownOnActivate { get; set; }
+ChartForgeX.Interactivity.GraphHierarchyOptions.System.Boolean IncludeAncestorBreadcrumbs { get; set; }
+ChartForgeX.Interactivity.GraphHierarchyOptions.System.Int32 InitialDepth { get; set; }
+ChartForgeX.Interactivity.GraphHierarchyOptions.System.String? InitialRootNodeId { get; set; }
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent : static class
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchyOptions AutoFitOnNavigate(ChartForgeX.Interactivity.GraphHierarchyOptions graphHierarchyOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchyOptions DrillDownOnActivate(ChartForgeX.Interactivity.GraphHierarchyOptions graphHierarchyOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchyOptions IncludeAncestorBreadcrumbs(ChartForgeX.Interactivity.GraphHierarchyOptions graphHierarchyOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchyOptions InitialDepth(ChartForgeX.Interactivity.GraphHierarchyOptions graphHierarchyOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphHierarchyOptionsFluent.static ChartForgeX.Interactivity.GraphHierarchyOptions InitialRootNodeId(ChartForgeX.Interactivity.GraphHierarchyOptions graphHierarchyOptions, System.String? value)
+ChartForgeX.Interactivity.GraphInteractionOptions : sealed class
+ChartForgeX.Interactivity.GraphInteractionOptions..ctor()
+ChartForgeX.Interactivity.GraphInteractionOptions.ChartForgeX.Interactivity.GraphNodeDragBehavior NodeDragBehavior { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Boolean ReheatAfterClusterChange { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Boolean ReheatAfterDrag { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Boolean ReheatAfterGraphChange { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Boolean ReheatAfterHierarchyChange { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Boolean SimulateConnectedNodesWhileDragging { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptions.System.Double DragMomentum { get; set; }
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent : static class
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions DragMomentum(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Double value)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions NodeDragBehavior(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, ChartForgeX.Interactivity.GraphNodeDragBehavior value)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions ReheatAfterClusterChange(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions ReheatAfterDrag(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions ReheatAfterGraphChange(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions ReheatAfterHierarchyChange(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphInteractionOptionsFluent.static ChartForgeX.Interactivity.GraphInteractionOptions SimulateConnectedNodesWhileDragging(ChartForgeX.Interactivity.GraphInteractionOptions graphInteractionOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphLayoutDirection : enum System.Int32
+ChartForgeX.Interactivity.GraphLayoutDirection.const ChartForgeX.Interactivity.GraphLayoutDirection BottomToTop = 1
+ChartForgeX.Interactivity.GraphLayoutDirection.const ChartForgeX.Interactivity.GraphLayoutDirection LeftToRight = 2
+ChartForgeX.Interactivity.GraphLayoutDirection.const ChartForgeX.Interactivity.GraphLayoutDirection RightToLeft = 3
+ChartForgeX.Interactivity.GraphLayoutDirection.const ChartForgeX.Interactivity.GraphLayoutDirection TopToBottom = 0
+ChartForgeX.Interactivity.GraphLayoutMode : enum System.Int32
+ChartForgeX.Interactivity.GraphLayoutMode.const ChartForgeX.Interactivity.GraphLayoutMode Hierarchical = 1
+ChartForgeX.Interactivity.GraphLayoutMode.const ChartForgeX.Interactivity.GraphLayoutMode StructuredPrepared = 0
+ChartForgeX.Interactivity.GraphLayoutOptions : sealed class
+ChartForgeX.Interactivity.GraphLayoutOptions..ctor()
+ChartForgeX.Interactivity.GraphLayoutOptions.ChartForgeX.Interactivity.GraphLayoutDirection Direction { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.ChartForgeX.Interactivity.GraphLayoutMode Mode { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.System.Boolean InferLevelsFromEdges { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.System.Double ComponentSpacing { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.System.Double LevelSeparation { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.System.Double NodeSpacing { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptions.System.Nullable<System.Int32> Seed { get; set; }
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent : static class
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions ComponentSpacing(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, System.Double value)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions Direction(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, ChartForgeX.Interactivity.GraphLayoutDirection value)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions InferLevelsFromEdges(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions LevelSeparation(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, System.Double value)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions Mode(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, ChartForgeX.Interactivity.GraphLayoutMode value)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions NodeSpacing(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, System.Double value)
+ChartForgeX.Interactivity.GraphLayoutOptionsFluent.static ChartForgeX.Interactivity.GraphLayoutOptions Seed(ChartForgeX.Interactivity.GraphLayoutOptions graphLayoutOptions, System.Nullable<System.Int32> value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions : sealed class
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions..ctor()
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Boolean CollapseClustersOnLoad { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Double DetailScaleThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Double OverviewScaleThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Int32 CanvasPreferredNodeThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Int32 ClusterNodeThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Int32 CompactNodeThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Int32 HideEdgeLabelsThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptions.System.Int32 WebGlPreferredNodeThreshold { get; set; }
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent : static class
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions CanvasPreferredNodeThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions ClusterNodeThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions CollapseClustersOnLoad(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions CompactNodeThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions DetailScaleThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Double value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions HideEdgeLabelsThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions OverviewScaleThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Double value)
+ChartForgeX.Interactivity.GraphLevelOfDetailOptionsFluent.static ChartForgeX.Interactivity.GraphLevelOfDetailOptions WebGlPreferredNodeThreshold(ChartForgeX.Interactivity.GraphLevelOfDetailOptions graphLevelOfDetailOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphManipulationOptions : sealed class
+ChartForgeX.Interactivity.GraphManipulationOptions..ctor()
+ChartForgeX.Interactivity.GraphManipulationOptions.ChartForgeX.Interactivity.GraphManipulationOptions EnableEditing()
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanAddEdges { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanAddNodes { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanDeleteEdges { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanDeleteNodes { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanDragGroups { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanEditEdges { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanEditNodes { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean CanPersistPositions { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Boolean ConfirmDestructiveChanges { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptions.System.Int32 MaximumHistoryEntries { get; set; }
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent : static class
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanAddEdges(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanAddNodes(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanDeleteEdges(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanDeleteNodes(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanDragGroups(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanEditEdges(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanEditNodes(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions CanPersistPositions(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions ConfirmDestructiveChanges(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphManipulationOptionsFluent.static ChartForgeX.Interactivity.GraphManipulationOptions MaximumHistoryEntries(ChartForgeX.Interactivity.GraphManipulationOptions graphManipulationOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphNodeDragBehavior : enum System.Int32
+ChartForgeX.Interactivity.GraphNodeDragBehavior.const ChartForgeX.Interactivity.GraphNodeDragBehavior PinOnDrop = 0
+ChartForgeX.Interactivity.GraphNodeDragBehavior.const ChartForgeX.Interactivity.GraphNodeDragBehavior ReleaseAndReheat = 1
+ChartForgeX.Interactivity.GraphNodeShape : enum System.Int32
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Box = 1
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Card = 12
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Circle = 0
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Database = 9
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Diamond = 5
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Ellipse = 3
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Image = 2
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape RectangularImage = 11
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Square = 4
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Star = 8
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Text = 10
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape Triangle = 6
+ChartForgeX.Interactivity.GraphNodeShape.const ChartForgeX.Interactivity.GraphNodeShape TriangleDown = 7
+ChartForgeX.Interactivity.GraphNodeStyle : sealed class
+ChartForgeX.Interactivity.GraphNodeStyle..ctor()
+ChartForgeX.Interactivity.GraphNodeStyle.System.Boolean Shadow { get; set; }
+ChartForgeX.Interactivity.GraphNodeStyle.System.String? BackgroundColor { get; set; }
+ChartForgeX.Interactivity.GraphNodeStyle.System.String? BorderColor { get; set; }
+ChartForgeX.Interactivity.GraphNodeStyle.System.String? LabelBackgroundColor { get; set; }
+ChartForgeX.Interactivity.GraphNodeStyle.System.String? LabelColor { get; set; }
+ChartForgeX.Interactivity.GraphNodeStyleFluent : static class
+ChartForgeX.Interactivity.GraphNodeStyleFluent.static ChartForgeX.Interactivity.GraphNodeStyle BackgroundColor(ChartForgeX.Interactivity.GraphNodeStyle graphNodeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphNodeStyleFluent.static ChartForgeX.Interactivity.GraphNodeStyle BorderColor(ChartForgeX.Interactivity.GraphNodeStyle graphNodeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphNodeStyleFluent.static ChartForgeX.Interactivity.GraphNodeStyle LabelBackgroundColor(ChartForgeX.Interactivity.GraphNodeStyle graphNodeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphNodeStyleFluent.static ChartForgeX.Interactivity.GraphNodeStyle LabelColor(ChartForgeX.Interactivity.GraphNodeStyle graphNodeStyle, System.String? value)
+ChartForgeX.Interactivity.GraphNodeStyleFluent.static ChartForgeX.Interactivity.GraphNodeStyle Shadow(ChartForgeX.Interactivity.GraphNodeStyle graphNodeStyle, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphPerformanceOptions : sealed class
+ChartForgeX.Interactivity.GraphPerformanceOptions..ctor()
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 FrameBudgetMilliseconds { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveCanvasEdges { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveCanvasNodes { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveSvgEdges { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveSvgNodes { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveWebGlEdges { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 MaxInteractiveWebGlNodes { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 TelemetrySampleInterval { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 WarmupFrameCount { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptions.System.Int32 WorkerProgressInterval { get; set; }
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent : static class
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions FrameBudgetMilliseconds(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveCanvasEdges(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveCanvasNodes(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveSvgEdges(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveSvgNodes(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveWebGlEdges(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions MaxInteractiveWebGlNodes(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions TelemetrySampleInterval(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions WarmupFrameCount(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPerformanceOptionsFluent.static ChartForgeX.Interactivity.GraphPerformanceOptions WorkerProgressInterval(ChartForgeX.Interactivity.GraphPerformanceOptions graphPerformanceOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPhysicsOptions : sealed class
+ChartForgeX.Interactivity.GraphPhysicsOptions..ctor()
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions BarnesHut { get; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions ForceAtlas2 { get; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions HierarchicalRepulsion { get; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphPhysicsSolver Solver { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions Stabilization { get; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions Repulsion { get; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.Boolean AdaptiveTimestep { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.Double MaxVelocity { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.Double MinVelocity { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.Double Timestep { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.String ToJson()
+ChartForgeX.Interactivity.GraphPhysicsOptions.System.Void ApplyJson(System.String json)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent : static class
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions AdaptiveTimestep(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions BarnesHut(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Action<ChartForgeX.Interactivity.GraphBarnesHutPhysicsOptions> configure)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions ForceAtlas2(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Action<ChartForgeX.Interactivity.GraphForceAtlas2PhysicsOptions> configure)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions HierarchicalRepulsion(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Action<ChartForgeX.Interactivity.GraphHierarchicalRepulsionPhysicsOptions> configure)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions MaxVelocity(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions MinVelocity(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions Repulsion(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Action<ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions> configure)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions Solver(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, ChartForgeX.Interactivity.GraphPhysicsSolver value)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions Stabilization(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Action<ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions> configure)
+ChartForgeX.Interactivity.GraphPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsOptions Timestep(ChartForgeX.Interactivity.GraphPhysicsOptions graphPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphPhysicsSolver : enum System.Int32
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver BarnesHut = 3
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver ForceAtlas2 = 4
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver HierarchicalRepulsion = 5
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver None = 0
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver Repulsion = 2
+ChartForgeX.Interactivity.GraphPhysicsSolver.const ChartForgeX.Interactivity.GraphPhysicsSolver StaticPrepared = 1
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions : abstract class
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.System.Double AvoidOverlap { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.System.Double CentralGravity { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.System.Double Damping { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.System.Double SpringConstant { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.System.Double SpringLength { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsSolverOptions.protected .ctor()
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions : sealed class
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions..ctor()
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions.System.Boolean Fit { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions.System.Int32 Iterations { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions.System.Int32 UpdateInterval { get; set; }
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptionsFluent : static class
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions Enabled(ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions graphPhysicsStabilizationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions Fit(ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions graphPhysicsStabilizationOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions Iterations(ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions graphPhysicsStabilizationOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphPhysicsStabilizationOptionsFluent.static ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions UpdateInterval(ChartForgeX.Interactivity.GraphPhysicsStabilizationOptions graphPhysicsStabilizationOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions : sealed class (ChartForgeX.Interactivity.GraphPhysicsSolverOptions)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions..ctor()
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions.System.Double NodeDistance { get; set; }
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions.System.Double Strength { get; set; }
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent : static class
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions AvoidOverlap(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions CentralGravity(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions Damping(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions NodeDistance(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions SpringConstant(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions SpringLength(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphRepulsionPhysicsOptionsFluent.static ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions Strength(ChartForgeX.Interactivity.GraphRepulsionPhysicsOptions graphRepulsionPhysicsOptions, System.Double value)
+ChartForgeX.Interactivity.GraphScene : sealed class
+ChartForgeX.Interactivity.GraphScene..ctor()
+ChartForgeX.Interactivity.GraphScene..ctor(System.String id, System.String title)
+ChartForgeX.Interactivity.GraphScene.ChartForgeX.Interactivity.GraphSceneOptions Options { get; }
+ChartForgeX.Interactivity.GraphScene.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.GraphScene.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneCluster> Clusters { get; }
+ChartForgeX.Interactivity.GraphScene.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneEdge> Edges { get; }
+ChartForgeX.Interactivity.GraphScene.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneNode> Nodes { get; }
+ChartForgeX.Interactivity.GraphScene.System.String Id { get; set; }
+ChartForgeX.Interactivity.GraphScene.System.String Title { get; set; }
+ChartForgeX.Interactivity.GraphScene.System.String? Subtitle { get; set; }
+ChartForgeX.Interactivity.GraphScene.System.Void Validate()
+ChartForgeX.Interactivity.GraphSceneCluster : sealed class
+ChartForgeX.Interactivity.GraphSceneCluster..ctor()
+ChartForgeX.Interactivity.GraphSceneCluster.System.Boolean Collapsed { get; set; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.Collections.Generic.List<System.String> NodeIds { get; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.String Id { get; set; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.String Label { get; set; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.GraphSceneCluster.System.String? ParentClusterId { get; set; }
+ChartForgeX.Interactivity.GraphSceneClusterExtensions : static class
+ChartForgeX.Interactivity.GraphSceneClusterExtensions.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.GraphSceneCluster> GetEffectiveClusters(ChartForgeX.Interactivity.GraphScene scene)
+ChartForgeX.Interactivity.GraphSceneEdge : sealed class
+ChartForgeX.Interactivity.GraphSceneEdge..ctor()
+ChartForgeX.Interactivity.GraphSceneEdge.ChartForgeX.Interactivity.GraphEdgeShape Shape { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.ChartForgeX.Interactivity.GraphEdgeStyle Style { get; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean Dashed { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean Directed { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean LayoutDirected { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean MiddleArrow { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean ShowLabel { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean SourceArrow { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Boolean TargetArrow { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphScenePoint> RoutePoints { get; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Double Curvature { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Double Length { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.Double Weight { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String Id { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String SourceNodeId { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String TargetNodeId { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String? Label { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String? Status { get; set; }
+ChartForgeX.Interactivity.GraphSceneEdge.System.String? Tooltip { get; set; }
+ChartForgeX.Interactivity.GraphSceneExtensions : static class
+ChartForgeX.Interactivity.GraphSceneExtensions.static ChartForgeX.Interactivity.GraphScene Cluster(ChartForgeX.Interactivity.GraphScene scene, System.String id, System.String label, System.String[] nodeIds, System.Action<ChartForgeX.Interactivity.GraphSceneCluster>? configure = null)
+ChartForgeX.Interactivity.GraphSceneExtensions.static ChartForgeX.Interactivity.GraphScene Edge(ChartForgeX.Interactivity.GraphScene scene, System.String id, System.String sourceNodeId, System.String targetNodeId, System.String? label = null, System.Action<ChartForgeX.Interactivity.GraphSceneEdge>? configure = null)
+ChartForgeX.Interactivity.GraphSceneExtensions.static ChartForgeX.Interactivity.GraphScene Node(ChartForgeX.Interactivity.GraphScene scene, System.String id, System.String label, System.Action<ChartForgeX.Interactivity.GraphSceneNode>? configure = null)
+ChartForgeX.Interactivity.GraphSceneFeatures : enum System.Int32
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures BoxSelection = 65536
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Clustering = 256
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures DragNodes = 32
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Explorer = 201503
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Export = 2048
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Filtering = 8
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures HierarchyNavigation = 32768
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures History = 262144
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures IncrementalUpdates = 1024
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures LevelOfDetail = 512
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Manipulation = 16384
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures MultiSelection = 2
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures NeighborhoodFocus = 4096
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures None = 0
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures PerformanceTelemetry = 8192
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures RuntimePhysics = 64
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Search = 4
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Selection = 1
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Stabilization = 128
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures StateSnapshots = 131072
+ChartForgeX.Interactivity.GraphSceneFeatures.const ChartForgeX.Interactivity.GraphSceneFeatures Viewport = 16
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions : sealed class
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions..ctor()
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions.System.Int32 Hops { get; set; }
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions.System.Int32 MaximumEdges { get; set; }
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions.System.Int32 MaximumNodes { get; set; }
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions.System.Int32 NeighborOffset { get; set; }
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptionsFluent : static class
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptionsFluent.static ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions Hops(ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions graphSceneNeighborhoodOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptionsFluent.static ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions MaximumEdges(ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions graphSceneNeighborhoodOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptionsFluent.static ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions MaximumNodes(ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions graphSceneNeighborhoodOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphSceneNeighborhoodOptionsFluent.static ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions NeighborOffset(ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions graphSceneNeighborhoodOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphSceneNeighborhoodPlanner : static class
+ChartForgeX.Interactivity.GraphSceneNeighborhoodPlanner.static ChartForgeX.Interactivity.GraphSceneStage CreateNeighborhood(ChartForgeX.Interactivity.GraphScene scene, System.String rootNodeId, System.Action<ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions>? configure = null)
+ChartForgeX.Interactivity.GraphSceneNode : sealed class
+ChartForgeX.Interactivity.GraphSceneNode..ctor()
+ChartForgeX.Interactivity.GraphSceneNode.ChartForgeX.Interactivity.GraphNodeShape Shape { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.ChartForgeX.Interactivity.GraphNodeStyle Style { get; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Boolean Fixed { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Boolean HasExplicitPosition { get; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Boolean Hidden { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Collections.Generic.Dictionary<System.String, System.String> Metadata { get; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Double Size { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Double X { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Double Y { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.Nullable<System.Int32> Level { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String Id { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String Label { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? BadgeText { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? ClusterId { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? GroupId { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? IconText { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? ImageAlt { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? ImageUrl { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? ParentId { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? SecondaryLabel { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? Status { get; set; }
+ChartForgeX.Interactivity.GraphSceneNode.System.String? Tooltip { get; set; }
+ChartForgeX.Interactivity.GraphSceneOptions : sealed class
+ChartForgeX.Interactivity.GraphSceneOptions..ctor()
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphClusterOptions Cluster { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphEdgeWidthScale EdgeWidthScale { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphHierarchyOptions Hierarchy { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphInteractionOptions Interaction { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphLayoutOptions Layout { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphLevelOfDetailOptions LevelOfDetail { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphManipulationOptions Manipulation { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphPerformanceOptions Performance { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphPhysicsOptions Physics { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphSceneFeatures Features { get; set; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions Neighborhood { get; }
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphSceneOptions Disable(ChartForgeX.Interactivity.GraphSceneFeatures features)
+ChartForgeX.Interactivity.GraphSceneOptions.ChartForgeX.Interactivity.GraphSceneOptions Enable(ChartForgeX.Interactivity.GraphSceneFeatures features)
+ChartForgeX.Interactivity.GraphSceneOptions.System.Boolean HasFeature(ChartForgeX.Interactivity.GraphSceneFeatures feature)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent : static class
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Cluster(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphClusterOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions EdgeWidthScale(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphEdgeWidthScale> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Features(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, ChartForgeX.Interactivity.GraphSceneFeatures value)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Hierarchy(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphHierarchyOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Interaction(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphInteractionOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Layout(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphLayoutOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions LevelOfDetail(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphLevelOfDetailOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Manipulation(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphManipulationOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Neighborhood(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphSceneNeighborhoodOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Performance(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphPerformanceOptions> configure)
+ChartForgeX.Interactivity.GraphSceneOptionsFluent.static ChartForgeX.Interactivity.GraphSceneOptions Physics(ChartForgeX.Interactivity.GraphSceneOptions graphSceneOptions, System.Action<ChartForgeX.Interactivity.GraphPhysicsOptions> configure)
+ChartForgeX.Interactivity.GraphScenePatch : sealed class
+ChartForgeX.Interactivity.GraphScenePatch..ctor()
+ChartForgeX.Interactivity.GraphScenePatch.System.Boolean RemoveIncidentReferences { get; set; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneCluster> UpsertClusters { get; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneEdge> UpsertEdges { get; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<ChartForgeX.Interactivity.GraphSceneNode> UpsertNodes { get; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<System.String> RemoveClusterIds { get; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<System.String> RemoveEdgeIds { get; }
+ChartForgeX.Interactivity.GraphScenePatch.System.Collections.Generic.List<System.String> RemoveNodeIds { get; }
+ChartForgeX.Interactivity.GraphScenePatchExtensions : static class
+ChartForgeX.Interactivity.GraphScenePatchExtensions.static ChartForgeX.Interactivity.GraphScenePatchResult ApplyPatch(ChartForgeX.Interactivity.GraphScene scene, ChartForgeX.Interactivity.GraphScenePatch patch)
+ChartForgeX.Interactivity.GraphScenePatchResult : struct
+ChartForgeX.Interactivity.GraphScenePatchResult.System.Int32 ClusterCount { get; }
+ChartForgeX.Interactivity.GraphScenePatchResult.System.Int32 EdgeCount { get; }
+ChartForgeX.Interactivity.GraphScenePatchResult.System.Int32 NodeCount { get; }
+ChartForgeX.Interactivity.GraphScenePoint : struct
+ChartForgeX.Interactivity.GraphScenePoint..ctor(System.Double x, System.Double y)
+ChartForgeX.Interactivity.GraphScenePoint.System.Double X { get; }
+ChartForgeX.Interactivity.GraphScenePoint.System.Double Y { get; }
+ChartForgeX.Interactivity.GraphSceneStage : sealed class
+ChartForgeX.Interactivity.GraphSceneStage.ChartForgeX.Interactivity.GraphSceneStageKind Kind { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Boolean IsFullScene { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Collections.Generic.IReadOnlyList<System.String> FrontierNodeIds { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Collections.Generic.IReadOnlyList<System.String> VisibleEdgeIds { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Collections.Generic.IReadOnlyList<System.String> VisibleNodeIds { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 BoundaryEdgeCount { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 Depth { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 HiddenEdgeCount { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 HiddenNodeCount { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 Index { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.Int32 ScopeNodeCount { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.String Name { get; }
+ChartForgeX.Interactivity.GraphSceneStage.System.String? RootNodeId { get; }
+ChartForgeX.Interactivity.GraphSceneStageKind : enum System.Int32
+ChartForgeX.Interactivity.GraphSceneStageKind.const ChartForgeX.Interactivity.GraphSceneStageKind Hierarchy = 0
+ChartForgeX.Interactivity.GraphSceneStageKind.const ChartForgeX.Interactivity.GraphSceneStageKind Neighborhood = 1
+ChartForgeX.Interactivity.GraphSceneStageOptions : sealed class
+ChartForgeX.Interactivity.GraphSceneStageOptions..ctor()
+ChartForgeX.Interactivity.GraphSceneStageOptions.System.Boolean IncludeFullScene { get; set; }
+ChartForgeX.Interactivity.GraphSceneStageOptions.System.Collections.Generic.List<System.Int32> Depths { get; }
+ChartForgeX.Interactivity.GraphSceneStageOptions.System.Int32 StageCount { get; set; }
+ChartForgeX.Interactivity.GraphSceneStageOptions.System.String? RootNodeId { get; set; }
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent : static class
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent.static ChartForgeX.Interactivity.GraphSceneStageOptions Depth(ChartForgeX.Interactivity.GraphSceneStageOptions graphSceneStageOptions, System.Int32 item)
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent.static ChartForgeX.Interactivity.GraphSceneStageOptions Depths(ChartForgeX.Interactivity.GraphSceneStageOptions graphSceneStageOptions, System.Collections.Generic.IEnumerable<System.Int32> items)
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent.static ChartForgeX.Interactivity.GraphSceneStageOptions IncludeFullScene(ChartForgeX.Interactivity.GraphSceneStageOptions graphSceneStageOptions, System.Boolean value = True)
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent.static ChartForgeX.Interactivity.GraphSceneStageOptions RootNodeId(ChartForgeX.Interactivity.GraphSceneStageOptions graphSceneStageOptions, System.String? value)
+ChartForgeX.Interactivity.GraphSceneStageOptionsFluent.static ChartForgeX.Interactivity.GraphSceneStageOptions StageCount(ChartForgeX.Interactivity.GraphSceneStageOptions graphSceneStageOptions, System.Int32 value)
+ChartForgeX.Interactivity.GraphSceneStagePlanner : static class
+ChartForgeX.Interactivity.GraphSceneStagePlanner.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.GraphSceneStage> CreateStages(ChartForgeX.Interactivity.GraphScene scene, System.Action<ChartForgeX.Interactivity.GraphSceneStageOptions>? configure = null)
+ChartForgeX.Interactivity.GraphSceneSuperTopologyExtensions : static class
+ChartForgeX.Interactivity.GraphSceneSuperTopologyExtensions.static ChartForgeX.Interactivity.GraphSceneOptions SuperTopologyDefaults(ChartForgeX.Interactivity.GraphSceneOptions options, System.Boolean enableManipulation = False)
+ChartForgeX.Interactivity.VisNetworkClusterCommand : sealed class
+ChartForgeX.Interactivity.VisNetworkClusterCommand..ctor()
+ChartForgeX.Interactivity.VisNetworkClusterCommand.ChartForgeX.Interactivity.VisNetworkClusterMethod Method { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.Func<ChartForgeX.Interactivity.GraphSceneNode, System.Boolean>? Predicate { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.Nullable<System.Int32> HubSize { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? ClusterEdgePropertiesJson { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? ClusterNodePropertiesJson { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? GroupName { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? JoinCondition { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? NodeId { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterCommand.System.String? ProcessProperties { get; set; }
+ChartForgeX.Interactivity.VisNetworkClusterMethod : enum System.Int32
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod Cluster = 0
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod ClusterByConnection = 1
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod ClusterByGroup = 4
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod ClusterByHubsize = 2
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod ClusterOutliers = 3
+ChartForgeX.Interactivity.VisNetworkClusterMethod.const ChartForgeX.Interactivity.VisNetworkClusterMethod OpenCluster = 5
+ChartForgeX.Interactivity.VisNetworkEdge : sealed class
+ChartForgeX.Interactivity.VisNetworkEdge..ctor()
+ChartForgeX.Interactivity.VisNetworkEdge.ChartForgeX.Interactivity.GraphEdgeStyle Style { get; }
+ChartForgeX.Interactivity.VisNetworkEdge.ChartForgeX.Interactivity.VisNetworkSmoothType Smooth { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.Boolean ArrowsFrom { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.Boolean ArrowsMiddle { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.Boolean ArrowsTo { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.Boolean Dashes { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.Nullable<System.Double> Length { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.String From { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.String Id { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.String To { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.VisNetworkEdge.System.String? Label { get; set; }
+ChartForgeX.Interactivity.VisNetworkGraph : sealed class
+ChartForgeX.Interactivity.VisNetworkGraph..ctor()
+ChartForgeX.Interactivity.VisNetworkGraph.ChartForgeX.Interactivity.GraphScene ToGraphScene(System.String id, System.String title)
+ChartForgeX.Interactivity.VisNetworkGraph.ChartForgeX.Interactivity.VisNetworkGraph Edge(System.String id, System.String from, System.String to, System.String? label = null, System.Action<ChartForgeX.Interactivity.VisNetworkEdge>? configure = null)
+ChartForgeX.Interactivity.VisNetworkGraph.ChartForgeX.Interactivity.VisNetworkGraph Node(System.String id, System.String label, System.Action<ChartForgeX.Interactivity.VisNetworkNode>? configure = null)
+ChartForgeX.Interactivity.VisNetworkGraph.ChartForgeX.Interactivity.VisNetworkOptions Options { get; }
+ChartForgeX.Interactivity.VisNetworkGraph.System.Collections.Generic.Dictionary<System.String, ChartForgeX.Interactivity.VisNetworkGroupOptions> Groups { get; }
+ChartForgeX.Interactivity.VisNetworkGraph.System.Collections.Generic.List<ChartForgeX.Interactivity.VisNetworkEdge> Edges { get; }
+ChartForgeX.Interactivity.VisNetworkGraph.System.Collections.Generic.List<ChartForgeX.Interactivity.VisNetworkNode> Nodes { get; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkGroupOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkGroupOptions.ChartForgeX.Interactivity.GraphNodeStyle Style { get; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.Nullable<ChartForgeX.Interactivity.VisNetworkNodeShape> Shape { get; set; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.Nullable<System.Double> Size { get; set; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.String? Icon { get; set; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.String? Image { get; set; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.String? Kind { get; set; }
+ChartForgeX.Interactivity.VisNetworkGroupOptions.System.String? Label { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.ChartForgeX.Interactivity.GraphLayoutDirection Direction { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.System.Boolean InferLevelsFromEdges { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.System.Double ComponentSpacing { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.System.Double LevelSeparation { get; set; }
+ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions.System.Double NodeSpacing { get; set; }
+ChartForgeX.Interactivity.VisNetworkInteractionOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkInteractionOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkInteractionOptions.System.Boolean DragNodes { get; set; }
+ChartForgeX.Interactivity.VisNetworkInteractionOptions.System.Boolean Hover { get; set; }
+ChartForgeX.Interactivity.VisNetworkInteractionOptions.System.Boolean NavigationButtons { get; set; }
+ChartForgeX.Interactivity.VisNetworkLayoutOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkLayoutOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkLayoutOptions.ChartForgeX.Interactivity.VisNetworkHierarchicalLayoutOptions Hierarchical { get; }
+ChartForgeX.Interactivity.VisNetworkLayoutOptions.System.Nullable<System.Int32> RandomSeed { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkManipulationOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean AddEdge { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean AddNode { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean DeleteEdge { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean DeleteNode { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean EditEdge { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean EditNode { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.VisNetworkManipulationOptions.System.Boolean PersistPositions { get; set; }
+ChartForgeX.Interactivity.VisNetworkMigration : static class
+ChartForgeX.Interactivity.VisNetworkMigration.static ChartForgeX.Interactivity.VisNetworkMigrationResult Translate(System.String id, System.String title, ChartForgeX.Interactivity.VisNetworkMigrationInput input)
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic : sealed class
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic.ChartForgeX.Interactivity.VisNetworkMigrationOutcome Outcome { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic.System.Int32 Count { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic.System.String Message { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic.System.String Path { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic.virtual System.String ToString()
+ChartForgeX.Interactivity.VisNetworkMigrationInput : sealed class
+ChartForgeX.Interactivity.VisNetworkMigrationInput..ctor()
+ChartForgeX.Interactivity.VisNetworkMigrationInput.System.Collections.Generic.List<ChartForgeX.Interactivity.VisNetworkClusterCommand> Clustering { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationInput.System.String? EdgesJson { get; set; }
+ChartForgeX.Interactivity.VisNetworkMigrationInput.System.String? NodesJson { get; set; }
+ChartForgeX.Interactivity.VisNetworkMigrationInput.System.String? OptionsJson { get; set; }
+ChartForgeX.Interactivity.VisNetworkMigrationOutcome : enum System.Int32
+ChartForgeX.Interactivity.VisNetworkMigrationOutcome.const ChartForgeX.Interactivity.VisNetworkMigrationOutcome Approximated = 1
+ChartForgeX.Interactivity.VisNetworkMigrationOutcome.const ChartForgeX.Interactivity.VisNetworkMigrationOutcome Mapped = 0
+ChartForgeX.Interactivity.VisNetworkMigrationOutcome.const ChartForgeX.Interactivity.VisNetworkMigrationOutcome NotNeeded = 2
+ChartForgeX.Interactivity.VisNetworkMigrationOutcome.const ChartForgeX.Interactivity.VisNetworkMigrationOutcome Unsupported = 3
+ChartForgeX.Interactivity.VisNetworkMigrationResult : sealed class
+ChartForgeX.Interactivity.VisNetworkMigrationResult.ChartForgeX.Interactivity.GraphScene Scene { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationResult.System.Collections.Generic.IEnumerable<ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic> Unsupported { get; }
+ChartForgeX.Interactivity.VisNetworkMigrationResult.System.Collections.Generic.IReadOnlyList<ChartForgeX.Interactivity.VisNetworkMigrationDiagnostic> Diagnostics { get; }
+ChartForgeX.Interactivity.VisNetworkNode : sealed class
+ChartForgeX.Interactivity.VisNetworkNode..ctor()
+ChartForgeX.Interactivity.VisNetworkNode.ChartForgeX.Interactivity.GraphNodeStyle Style { get; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Boolean Fixed { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Nullable<ChartForgeX.Interactivity.VisNetworkNodeShape> Shape { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Nullable<System.Double> Size { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Nullable<System.Double> X { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Nullable<System.Double> Y { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.Nullable<System.Int32> Level { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.String Id { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.String Label { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.String? Group { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.String? Icon { get; set; }
+ChartForgeX.Interactivity.VisNetworkNode.System.String? Image { get; set; }
+ChartForgeX.Interactivity.VisNetworkNodeShape : enum System.Int32
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Box = 3
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Circle = 1
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape CircularImage = 7
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Database = 4
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Diamond = 8
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Dot = 0
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Ellipse = 2
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Icon = 13
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Image = 6
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Square = 9
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Star = 10
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Text = 5
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape Triangle = 11
+ChartForgeX.Interactivity.VisNetworkNodeShape.const ChartForgeX.Interactivity.VisNetworkNodeShape TriangleDown = 12
+ChartForgeX.Interactivity.VisNetworkOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkOptions.ChartForgeX.Interactivity.VisNetworkInteractionOptions Interaction { get; }
+ChartForgeX.Interactivity.VisNetworkOptions.ChartForgeX.Interactivity.VisNetworkLayoutOptions Layout { get; }
+ChartForgeX.Interactivity.VisNetworkOptions.ChartForgeX.Interactivity.VisNetworkManipulationOptions Manipulation { get; }
+ChartForgeX.Interactivity.VisNetworkOptions.ChartForgeX.Interactivity.VisNetworkPhysicsOptions Physics { get; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions : sealed class
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions..ctor()
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.ChartForgeX.Interactivity.GraphPhysicsSolver Solver { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Boolean AdaptiveTimestep { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Boolean Enabled { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Double Damping { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Double LinkDistance { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Double Repulsion { get; set; }
+ChartForgeX.Interactivity.VisNetworkPhysicsOptions.System.Int32 StabilizationIterations { get; set; }
+ChartForgeX.Interactivity.VisNetworkSmoothType : enum System.Int32
+ChartForgeX.Interactivity.VisNetworkSmoothType.const ChartForgeX.Interactivity.VisNetworkSmoothType Continuous = 2
+ChartForgeX.Interactivity.VisNetworkSmoothType.const ChartForgeX.Interactivity.VisNetworkSmoothType Disabled = 0
+ChartForgeX.Interactivity.VisNetworkSmoothType.const ChartForgeX.Interactivity.VisNetworkSmoothType Dynamic = 1
+ChartForgeX.Interactivity.VisNetworkSmoothType.const ChartForgeX.Interactivity.VisNetworkSmoothType SelfReference = 3

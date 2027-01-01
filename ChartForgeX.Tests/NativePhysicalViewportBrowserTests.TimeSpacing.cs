@@ -186,10 +186,10 @@ public sealed partial class NativePhysicalViewportBrowserTests {
                 primary.ObservationId(index, new ChartObservationId("dated-" + index));
                 secondary.ObservationId(index, new ChartObservationId("companion-" + index));
             }
-            _source = Chart.Create().Size(width, 460).Title(unit ? "Calendar month bands" : "Ordinal observation dates")
+            _source = new Chart().Size(width, 460).Title(unit ? "Calendar month bands" : "Ordinal observation dates")
                 .FontFamily(BrowserProofFonts.Family).Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend(false).DataLabels(false)
                 .Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).YAxis(y => y.Bounds(0, 10)).SecondaryYAxis(s => s.Bounds(0, 1000))
-                .AddSeries(primary).AddSeries(secondary);
+                .Series(primary).Series(secondary);
             _source.Options.XAxis.TimeSpacing(unit ? ChartTimeSpacing.Unit(new ChartTimeTickInterval(ChartTimeTickUnit.Month)) : ChartTimeSpacing.Ordinal)
                 .LabelBy(value => DateTime.FromOADate(value).ToString("MMM dd", CultureInfo.InvariantCulture));
             _source.Options.XAxis.Reversed = reversed;

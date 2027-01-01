@@ -23,7 +23,7 @@ public sealed class InteractiveColorLegendPresentationBrowserTests {
         dimension.LegendStyle = style;
         if (kind == ChartSeriesKind.TileMap) chart.Map(m => m.ScaleLegendPosition(ChartMapScaleLegendPosition.Right));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), width + 24, 600);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single), width + 24, 600);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var prefix = kind == ChartSeriesKind.TileMap ? "map-scale" : kind == ChartSeriesKind.Heatmap ? "heatmap-scale" : "color-scale-0";
         Assert.Equal(style.ToString().ToLowerInvariant(), await page.Locator("[data-cfx-role='" + prefix + "']").GetAttributeAsync("data-cfx-legend-style"));

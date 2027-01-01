@@ -13,17 +13,17 @@ public sealed class PolarPointDescriptionTests {
     [InlineData(ChartSeriesKind.Radar, true)]
     public void AuthoredDescriptionsKeepSeriesCategoryCapturedFormattingAndRawIdentity(ChartSeriesKind kind, bool mixed) {
         var calls = new Dictionary<double, int>();
-        var chart = Chart.Create().Size(500, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(500, 400).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels(false).YAxis(y => y.Bounds(0, 100)).XLabels("North", "East", "South")
             .FormatValuesBy(value => {
                 calls[value] = calls.GetValueOrDefault(value) + 1;
                 return value.ToString("0.0", CultureInfo.GetCultureInfo("pl-PL")) + " units";
             });
-        if (mixed) chart.AddRadialColumn("Observed", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
+        if (mixed) chart.RadialColumn("Observed", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) });
         var points = new[] { new ChartPoint(1, 12.5), new ChartPoint(2, 0), new ChartPoint(3, 30) };
         var target = new ChartSeries(new ChartSeriesId("target-source"), "Target", kind, points);
         if (kind == ChartSeriesKind.Radar) target.Radar(options => options.Form = ChartLineAreaForm.Line);
-        chart.AddSeries(target);
+        chart.Series(target);
         var series = mixed ? 1 : 0;
         target.PointLabel(2, "Authored caption");
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -55,10 +55,10 @@ public sealed class PolarPointDescriptionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MissingRadarGeometryKeepsDerivedIdentityWithoutAnAuthoredDescription(bool mixed) {
-        var chart = Chart.Create().Size(500, 400).XLabels("North", "East", "South").YAxis(y => y.Bounds(0, 100));
+        var chart = new Chart().Size(500, 400).XLabels("North", "East", "South").YAxis(y => y.Bounds(0, 100));
         var observations = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) };
-        if (mixed) chart.AddRadialColumn("Observed", observations); else chart.AddRadar("Observed", observations);
-        chart.AddRadarLine("Target", new[] { new ChartPoint(1, 0), new ChartPoint(3, 80) });
+        if (mixed) chart.RadialColumn("Observed", observations); else chart.Radar("Observed", observations);
+        chart.RadarLine("Target", new[] { new ChartPoint(1, 0), new ChartPoint(3, 80) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var missing = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Single(node => node.Id == "series-1-missing-category-1");
         Assert.Equal("missing-category-zero", missing.Metadata["data-cfx-derived"]);

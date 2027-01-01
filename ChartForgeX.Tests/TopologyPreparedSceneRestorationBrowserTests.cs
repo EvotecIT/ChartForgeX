@@ -14,7 +14,7 @@ public sealed class TopologyPreparedSceneRestorationBrowserTests {
         var source = TopologyPreparedSceneRestorationCausalTests.Source(true).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         var saved = source.Prepare().ToInterchangeEnvelope(); var chart = VisualArtifactInterchangeEnvelope.FromJson(saved.ToJson()).ToTopologyChart();
         var artifact = chart.ToVisualArtifact(); var after = artifact.ToInterchangeEnvelope();
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 760);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""
             () => {
                 const svg=document.querySelector('svg'), frame=svg.getBoundingClientRect();

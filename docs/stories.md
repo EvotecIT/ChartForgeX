@@ -17,7 +17,7 @@ var editor = StorySourceTimeline.Create(StorySourceText.Create("", "csharp"))
     .Type("Console.WriteLine(\"Ready\");", TimeSpan.FromSeconds(2))
     .Pause(TimeSpan.FromSeconds(2));
 
-var story = VisualStory.Create("Write and run")
+var story = new VisualStory("Write and run")
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
     .Format(VisualStoryFormat.Widescreen);
 story.Scene("write", "Write the source", 4)
@@ -36,12 +36,12 @@ File.WriteAllText("poster.svg", prepared.ToSvg());
 File.WriteAllText("story.svg", prepared.ToAnimatedSvg(frames));
 File.WriteAllText("story.txt", prepared.ToTranscript());
 using var gif = File.Create("story.gif");
-prepared.WriteAnimation(gif, RasterAnimationFormat.Gif, frames);
+prepared.Save(gif, OutputFormat.Gif, frames);
 ```
 
 `RenderAt(timestamp)` returns independently owned RGBA pixels. `PrepareFrame(timestamp)` retains native geometry for SVG and raster output. Timestamps beyond the authored content show the completed scene; negative timestamps fail. `Chapters` exposes scene start times for seeking. These boundaries are captured at .NET tick precision and also govern frame lookup and export. Repetition belongs to the player or encoded animation, so timestamp rendering always observes one play.
 
-`prepared.ToHtmlPage(frames)` exports a script-free HTML page with the same captured inputs and custom timing. Add the optional browser adapter when the page needs playback controls.
+`prepared.ToHtml(frames)` exports a script-free HTML page with the same captured inputs and custom timing. Add the optional browser adapter when the page needs playback controls.
 
 `VisualStoryPlaybackOptions` controls transitions, the final hold and total plays. A play count of zero repeats indefinitely; one plays once. `VisualStoryFrameOptions` controls cadence, pixel scale and the explicit frame budget. Frame durations sum to one play in .NET ticks. GIF rounds cumulative boundaries to 10 milliseconds to avoid drift at rates such as six frames per second, and validates chapter readability on that display clock. GIF accepts up to 50 frames per second and requires a final delay of at least 20 milliseconds; increase the hold or change cadence when the rounded remainder is shorter. APNG supports up to 60 frames per second and retains fractions within its 16-bit timing precision. Each chapter needs a sample at least half opaque, including its incoming cross-fade, and an opacity-weighted display duration of at least one sampling interval, capped by its authored duration. A cadence that misses this visibility or reveals the final chapter before its boundary fails before producing frames. Default SVG and HTML sampling starts at six frames per second, increases cadence for short chapters, or lowers it for longer plays, while staying within 600 frames. If no candidate keeps every chapter readable within that limit, export fails before embedding frames and requires explicit sampling options. Supplied options retain their requested cadence and frame budget.
 
@@ -100,7 +100,7 @@ Embedded `TerminalStory` panels play commands, output and tab changes at the cur
 Configure a terminal's theme and style before authoring its commands. `TerminalThemes` supplies paired palettes for familiar shells, and the shared `VisualTheme` factories work here too:
 
 ```csharp
-var terminal = TerminalStory.Create()
+var terminal = new TerminalStory()
     .Theme(TerminalThemes.PowerShell()).ThemeMode(ThemeMode.Dark)
     .Style(new TerminalStyleOptions {
         Cursor = ChartColor.FromHex("#74C7FF")
@@ -126,7 +126,7 @@ var replay = recorded.Trim(TimeSpan.Zero, TimeSpan.FromSeconds(40))
     .CompressPauses(TimeSpan.FromSeconds(2))
     .Explain(TimeSpan.FromSeconds(1), "The recorded wait is shortened.");
 
-var demonstration = VisualStory.Create("Validation replay").Format(VisualStoryFormat.Widescreen);
+var demonstration = new VisualStory("Validation replay").Format(VisualStoryFormat.Widescreen);
 demonstration.Scene("run", "Run the validation", replay.Duration.TotalSeconds)
     .Panel("terminal", new VisualStoryReplaySurface(replay));
 demonstration.Outcome("result", "24 checks passed", "terminal");

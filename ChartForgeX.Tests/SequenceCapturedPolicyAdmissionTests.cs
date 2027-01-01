@@ -15,8 +15,8 @@ public sealed class SequenceCapturedPolicyAdmissionTests {
     [InlineData("lifeline")]
     [InlineData("surface")]
     public void RepresentedNonLayoutPolicyRestoresItsPairedThemeWithoutChangingStaticPaint(string policy) {
-        var source = SequenceArtifact.Create("captured-non-layout").Width(1000).Height(820)
-            .AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Save");
+        var source = new SequenceArtifact("captured-non-layout").Width(1000).Height(820)
+            .Participant("A","Review").Participant("B","Archive").Message("A","B","Save");
         source.ThemeMode = ThemeMode.Dark;
         source.Theme = VisualTheme.Graphite().Configure(builder => builder.Dark.Background = ChartColor.FromHex("#112233"));
         if (policy == "navigation") source.Participants[0].NavigationLinks = new[] { new VisualNavigationLink("Guide","#guide") };
@@ -34,7 +34,7 @@ public sealed class SequenceCapturedPolicyAdmissionTests {
 
     [Fact]
     public void BareThemeWithoutAnyRepresentedPolicyStillRejects() {
-        var source = SequenceArtifact.Create("bare-theme").AddParticipant("A").AddParticipant("B").AddMessage("A","B","Save");
+        var source = new SequenceArtifact("bare-theme").Participant("A").Participant("B").Message("A","B","Save");
         var envelope = source.ToVisualArtifact().ToInterchangeEnvelope();
         envelope.Sequence!.Theme = VisualTheme.Graphite();
         envelope.Sequence.ThemeMode = ThemeMode.Light;

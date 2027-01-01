@@ -16,7 +16,7 @@ public sealed class TreemapHierarchyTests {
         new ChartHierarchyItem("south-support", "Support", "south-team", 8, 8), new ChartHierarchyItem("reserve", "Reserve", "south-team", 0),
         new ChartHierarchyItem("research", "Research", value: 3)
     };
-    internal static Chart Forest() => Chart.Create().DataLabels(true).AddTreemap("Allocation", ForestItems());
+    internal static Chart Forest() => new Chart().DataLabels(true).Treemap("Allocation", ForestItems());
     internal static PreparedVisual Prepare(Chart chart, bool legend = false) => chart.Prepare(new VisualRenderContext(
         new VisualLayoutOptions(new VisualSize(720, 460)), frame: new VisualFrame(showLegend: legend)));
     internal static XElement[] Targets(PreparedVisual prepared) => XDocument.Parse(prepared.ToSvg()).Descendants()
@@ -25,7 +25,7 @@ public sealed class TreemapHierarchyTests {
 
     [Fact]
     public void ReadingAndWritingDefaultLabelVisibilityPreservesTreemapCaptions() {
-        var chart = Chart.Create().Size(420, 280).AddTreemap("Work", new[] { new ChartHierarchyItem("web", "Web server", value: 4) });
+        var chart = new Chart().Size(420, 280).Treemap("Work", new[] { new ChartHierarchyItem("web", "Web server", value: 4) });
         var visibility = chart.Options.DataLabels.Visible;
         chart.Options.DataLabels.Visible = visibility;
 
@@ -40,7 +40,7 @@ public sealed class TreemapHierarchyTests {
     [InlineData(false, true, true)]
     [InlineData(true, false, false)]
     public void ResolvedLabelVisibilityControlsLeafCaptionsAndGroupHeaderSpace(bool chartLabels, bool? seriesLabels, bool visible) {
-        var chart = Chart.Create().DataLabels(chartLabels).AddTreemap("Work", new[] {
+        var chart = new Chart().DataLabels(chartLabels).Treemap("Work", new[] {
             new ChartHierarchyItem("parent", "Parent"),
             new ChartHierarchyItem("child", "Child", "parent", 6),
             new ChartHierarchyItem("other", "Other", "parent", 4)
@@ -96,7 +96,7 @@ public sealed class TreemapHierarchyTests {
     [InlineData(1e-310, 2e-310)]
     [InlineData(1e308, 3e307)]
     public void LeafSizesPreserveRatiosAcrossTinyAndLargeFiniteRanges(double first, double second) {
-        var chart = Chart.Create().AddTreemap("Sizes", new[] {
+        var chart = new Chart().Treemap("Sizes", new[] {
             new ChartHierarchyItem("group", "Group"), new ChartHierarchyItem("first", "First", "group", first), new ChartHierarchyItem("second", "Second", "group", second)
         }).DataLabels(false).Treemap(options => { options.Gap = 0; options.GroupPadding = 0; options.ShowGroupLabels = false; });
         var prepared = Prepare(chart); var nodes = Targets(prepared).ToDictionary(element => (string)element.Attribute("data-cfx-target-id")!);
@@ -110,9 +110,9 @@ public sealed class TreemapHierarchyTests {
 
     [Fact]
     public void SingletonAndZeroForestsKeepSourcesWithoutFabricatedPositiveArea() {
-        var single = Prepare(Chart.Create().AddTreemap("One", new[] { new ChartHierarchyItem("one", "One", value: 7) }));
+        var single = Prepare(new Chart().Treemap("One", new[] { new ChartHierarchyItem("one", "One", value: 7) }));
         Assert.Single(Targets(single)); Assert.Single(single.Regions, region => region.Role == "treemap-tile");
-        var zero = Prepare(Chart.Create().AddTreemap("Zero", new[] {
+        var zero = Prepare(new Chart().Treemap("Zero", new[] {
             new ChartHierarchyItem("group", "Group"), new ChartHierarchyItem("leaf", "Leaf", "group", 0), new ChartHierarchyItem("standalone", "Standalone", value: 0)
         }));
         Assert.Equal(3, Targets(zero).Length);
@@ -125,7 +125,7 @@ public sealed class TreemapHierarchyTests {
 
     [Fact]
     public void PrecisionCollapsedPositiveLeafRetainsRawFactWithoutGeometry() {
-        var prepared = Prepare(Chart.Create().AddTreemap("Allocation", new[] {
+        var prepared = Prepare(new Chart().Treemap("Allocation", new[] {
             new ChartHierarchyItem("group", "Group"), new ChartHierarchyItem("visible", "Main allocation", "group", 1),
             new ChartHierarchyItem("tiny", "Small allocation", "group", 1e-20)
         }));
@@ -141,7 +141,7 @@ public sealed class TreemapHierarchyTests {
 
     [Fact]
     public void InvalidItemsReferencesCyclesAndAggregatesAreAtomic() {
-        var chart = Chart.Create().AddLine("Existing", new[] { new ChartPoint(1, 2) }); var existing = chart.Series[0];
+        var chart = new Chart().Line("Existing", new[] { new ChartPoint(1, 2) }); var existing = chart.Series[0];
         var invalid = new[] {
             new[] { default(ChartHierarchyItem) },
             new[] { new ChartHierarchyItem("same", "First", value: 1), new ChartHierarchyItem("same", "Second", value: 2) },
@@ -154,7 +154,7 @@ public sealed class TreemapHierarchyTests {
             new[] { new ChartHierarchyItem("a", "A", value: double.MaxValue), new ChartHierarchyItem("b", "B", value: double.MaxValue) }
         };
         foreach (var items in invalid) {
-            Assert.Throws<ArgumentException>(() => chart.AddTreemap("Invalid", items));
+            Assert.Throws<ArgumentException>(() => chart.Treemap("Invalid", items));
             Assert.Same(existing, Assert.Single(chart.Series)); Assert.Equal(2, existing.Points[0].Y);
         }
         Assert.Throws<ArgumentException>(() => new ChartHierarchyItem(" ", "Label", value: 1));
@@ -167,7 +167,7 @@ public sealed class TreemapHierarchyTests {
 
     [Fact]
     public void SourceSnapshotsAndPreparedExportsSurviveInputAndOptionChanges() {
-        var items = ForestItems().ToList(); var chart = Chart.Create().AddTreemap("Allocation", items);
+        var items = ForestItems().ToList(); var chart = new Chart().Treemap("Allocation", items);
         var prepared = Prepare(chart, true); var svg = prepared.ToSvg(); var png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
         items.Clear(); Assert.Equal(9, chart.Series[0].HierarchyItems.Count);
         Assert.Throws<NotSupportedException>(() => ((IList)chart.Series[0].HierarchyItems).Clear());
@@ -181,7 +181,7 @@ public sealed class TreemapHierarchyTests {
     public void ReorderingAndRenamingKeepNodeIdentityWhileSourceOrdinalsFollowInput() {
         var original = Targets(Prepare(Forest())).ToDictionary(node => (string)node.Attribute("data-cfx-target-id")!);
         var reordered = ForestItems().AsEnumerable().Reverse().Select(item => new ChartHierarchyItem(item.Id, item.Id == "south-support" ? "Customer care" : item.Label, item.ParentId, item.Value, item.ColorValue));
-        var nodes = Targets(Prepare(Chart.Create().AddTreemap("Allocation", reordered)));
+        var nodes = Targets(Prepare(new Chart().Treemap("Allocation", reordered)));
         foreach (var node in nodes) {
             var id = (string)node.Attribute("data-cfx-target-id")!;
             Assert.Equal((string?)original[id].Attribute("data-cfx-source-id"), (string?)node.Attribute("data-cfx-source-id"));
@@ -194,9 +194,9 @@ public sealed class TreemapHierarchyTests {
     [Fact]
     public void ForestDepthSharesTheExistingBoundedHierarchyPolicy() {
         var items = Enumerable.Range(0, 513).Select(i => new ChartHierarchyItem("node-" + i, "Node", i == 0 ? null : "node-" + (i - 1), i == 512 ? 1 : null)).ToArray();
-        Assert.Equal(513, Chart.Create().AddTreemap("Bounded", items).Series[0].HierarchyItems.Count);
+        Assert.Equal(513, new Chart().Treemap("Bounded", items).Series[0].HierarchyItems.Count);
         var deeper = items.Take(512).Append(new ChartHierarchyItem("node-512", "Node", "node-511")).Append(new ChartHierarchyItem("node-513", "Leaf", "node-512", 1));
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddTreemap("Too deep", deeper));
+        Assert.Throws<ArgumentException>(() => new Chart().Treemap("Too deep", deeper));
     }
 
     private static bool Overlap(ChartRect a, ChartRect b) => a.Left < b.Right && b.Left < a.Right && a.Top < b.Bottom && b.Top < a.Bottom;

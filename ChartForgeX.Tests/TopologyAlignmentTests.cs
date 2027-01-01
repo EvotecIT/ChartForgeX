@@ -8,9 +8,9 @@ namespace ChartForgeX.Tests;
 
 public sealed class TopologyAlignmentTests {
     private static TopologyChart Chart() {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 600, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 600, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         foreach (var id in new[] { "third", "first", "second", "below" }) {
-            chart.AddAutoNode(id, id, width: 140, height: 60); var node = chart.Nodes.Last();
+            chart.Node(id, id, n => n.Width(140).Height(60)); var node = chart.Nodes.Last();
             node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true;
         }
         return chart;
@@ -36,9 +36,9 @@ public sealed class TopologyAlignmentTests {
 
     [Fact]
     public void ColumnAcrossPreferredHorizontalGroupsFindsTheFeasibleVerticalSeparation() {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 600)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("left", "Left").AddAutoGroup("right", "Right")
-            .AddAutoNode("a", "A", groupId: "left").AddAutoNode("b", "B", groupId: "right");
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 600)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Group("left", "Left").Group("right", "Right")
+            .Node("a", "A", n => n.GroupId("left")).Node("b", "B", n => n.GroupId("right"));
         chart.Alignments.Add(new TopologyAlignment("vertical", TopologyAlignmentKind.Column, new[] { "a", "b" }));
         var prepared = chart.Prepare(); Capture(prepared, "native-alignments-alternative"); var saved = prepared.ToInterchangeEnvelope();
         var a = saved.Nodes.Single(node => node.Id == "a"); var b = saved.Nodes.Single(node => node.Id == "b");
@@ -49,10 +49,10 @@ public sealed class TopologyAlignmentTests {
 
     [Fact]
     public void InterleavedParentShellsAreAGenuineConflictRatherThanAResourceResult() {
-        var chart = TopologyChart.Create().Title("").LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoGroup("one", "One").AddAutoGroup("two", "Two")
-            .AddAutoNode("a", "A", groupId: "one").AddAutoNode("c", "C", groupId: "one")
-            .AddAutoNode("b", "B", groupId: "two").AddAutoNode("d", "D", groupId: "two");
+        var chart = new TopologyChart().Title("").LayoutMode(TopologyLayoutMode.Layered)
+            .Group("one", "One").Group("two", "Two")
+            .Node("a", "A", n => n.GroupId("one")).Node("c", "C", n => n.GroupId("one"))
+            .Node("b", "B", n => n.GroupId("two")).Node("d", "D", n => n.GroupId("two"));
         chart.Alignments.Add(new TopologyAlignment("forward", TopologyAlignmentKind.Row, new[] { "a", "b" }));
         chart.Alignments.Add(new TopologyAlignment("reverse", TopologyAlignmentKind.Row, new[] { "d", "c" }));
         var error = Assert.Throws<TopologyValidationException>(() => chart.Prepare()); Assert.Contains(error.Result.Errors, issue => issue.Code == "alignment-conflict");
@@ -94,7 +94,7 @@ public sealed class TopologyAlignmentTests {
         var chart = Chart(); chart.Alignments.Add(new TopologyAlignment("row", TopologyAlignmentKind.Row, new[] { "first", "second" }));
         if (state == 0) chart.Nodes[0].X = 12;
         if (state == 1) chart.Nodes[0].Metadata["layer"] = "3";
-        if (state == 2) { chart.AddEdge("span", "first", "second"); chart.Edges[0].MinimumRankSpan = 2; }
+        if (state == 2) { chart.Edge("span", "first", "second"); chart.Edges[0].MinimumRankSpan = 2; }
         if (state == 3) chart.LayoutMode = TopologyLayoutMode.DenseGrouped;
         var error = Assert.Throws<TopologyValidationException>(() => chart.Prepare()); Assert.Contains(error.Result.Errors, issue => issue.Code == "alignment-unsupported-state");
         Assert.Equal(state == 0 ? 12 : 0, chart.Nodes[0].X); Assert.Equal(0, chart.Nodes[1].X);
@@ -103,7 +103,7 @@ public sealed class TopologyAlignmentTests {
     [Fact]
     public void AuthoredWaypointsPortsAnchorsAndRoutingSurviveConstrainedPlacementAndTypedImport() {
         var chart = Chart(); chart.Alignments.Add(new TopologyAlignment("row", TopologyAlignmentKind.Row, new[] { "first", "second" }));
-        chart.AddEdge("path", "first", "second"); var edge = chart.Edges[0];
+        chart.Edge("path", "first", "second"); var edge = chart.Edges[0];
         edge.Routing = TopologyEdgeRouting.Straight; edge.SourcePort = TopologyEdgePort.Bottom; edge.TargetPort = TopologyEdgePort.Top;
         edge.Waypoints.Add(new ChartPoint(200, 400)); edge.Waypoints.Add(new ChartPoint(500, 400)); edge.LabelAnchor = new ChartPoint(350, 400);
         var prepared = chart.Prepare(); Capture(prepared, "native-alignments-authored-path"); var saved = prepared.ToInterchangeEnvelope();

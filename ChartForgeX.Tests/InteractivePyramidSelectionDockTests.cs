@@ -17,12 +17,12 @@ public sealed class InteractivePyramidSelectionDockTests {
     public async Task PyramidSelectionControlsPreserveTheNativeLabelsAndViewport(bool dark, ChartOrientation orientation,
         HtmlChartResponsiveLayout layout, int width, int height) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Title("Work allocation").DataLabels()
+        var chart = new Chart().Size(596, 338).Title("Work allocation").DataLabels()
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("Services", "Platform", "Support")
-            .AddPyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) })
+            .Pyramid("Allocation", new[] { new ChartPoint(1, 50), new ChartPoint(2, 30), new ChartPoint(3, 20) })
             .Pyramid(options => { options.Orientation = orientation; options.Reversed = true; options.ValueEncoding = ChartPyramidValueEncoding.Area; });
-        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = layout), width, height);
+        await using var session = await InteractiveChartBrowser.OpenAsync(chart.ToInteractiveHtml(options => options.ResponsiveLayout = layout), width, height);
         var page = session.Page;
         var before = await InteractiveChartBrowser.BoxAsync(page, ".cfx-stage svg");
         for (var point = 0; point < 3; point++) {

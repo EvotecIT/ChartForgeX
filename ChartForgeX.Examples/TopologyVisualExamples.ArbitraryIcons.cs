@@ -3,56 +3,56 @@ using ChartForgeX.Topology;
 
 internal static partial class TopologyVisualExamples {
     private static TopologyIconCatalog BuildSecureAccessIconCatalog() {
-        return TopologyIconCatalog.Default().AddPack(new TopologyIconPack("secure-access", "Secure Access Diagram Icons", vendor: "ChartForgeX sample")
-            .AddTags("secure-access", "sample", "inline-svg")
-            .AddIcon(new TopologyIconDefinition("secure-access", "tenant-cloud", "Tenant Cloud", TopologyNodeKind.Cloud, TopologyIconShape.Cloud) {
+        return TopologyIconCatalog.Default().Pack(new TopologyIconPack("secure-access", "Secure Access Diagram Icons", vendor: "ChartForgeX sample")
+            .Tags("secure-access", "sample", "inline-svg")
+            .Icon(new TopologyIconDefinition("secure-access", "tenant-cloud", "Tenant Cloud", TopologyNodeKind.Cloud, TopologyIconShape.Cloud) {
                 Symbol = "TEN",
                 Color = ChartColor.FromHex("#0E7490"),
                 Category = "Tenant",
                 DisplayMode = TopologyNodeDisplayMode.Icon,
                 Artwork = TopologyIconArtwork.InlineSvg("<path d=\"M14 34 H38 C44 34 48 30 48 24 C48 18 44 14 38 14 C36 7 30 4 24 6 C19 7 15 11 14 16 C8 16 4 20 4 25 C4 31 8 34 14 34 Z\" fill=\"#1D9ED8\"/><path d=\"M25 10 L35 20 L25 30 L15 20 Z M25 15 L20 20 L25 25 L30 20 Z\" fill=\"#FFFFFF\" opacity=\"0.88\"/>", "0 0 52 42")
-            }.AddTags("tenant", "cloud", "identity"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "device-stack", "Device Stack", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop) {
+            }.Tags("tenant", "cloud", "identity"))
+            .Icon(new TopologyIconDefinition("secure-access", "device-stack", "Device Stack", TopologyNodeKind.Endpoint, TopologyIconShape.Desktop) {
                 Symbol = "DEV",
                 Color = ChartColor.FromHex("#334155"),
                 Category = "Endpoint",
                 DisplayMode = TopologyNodeDisplayMode.Tile,
                 Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"10\" y=\"13\" width=\"26\" height=\"19\" rx=\"3\" fill=\"#111827\"/><rect x=\"13\" y=\"16\" width=\"20\" height=\"12\" rx=\"1.8\" fill=\"#F8FAFC\"/><rect x=\"19\" y=\"34\" width=\"8\" height=\"3\" rx=\"1\" fill=\"#111827\"/><rect x=\"5\" y=\"20\" width=\"12\" height=\"20\" rx=\"3\" fill=\"#111827\"/><rect x=\"8\" y=\"25\" width=\"6\" height=\"10\" rx=\"1.2\" fill=\"#F8FAFC\"/>", "0 0 44 44")
-            }.AddTags("device", "client", "endpoint"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "lock", "Policy Lock", TopologyNodeKind.Service, TopologyIconShape.Service) {
+            }.Tags("device", "client", "endpoint"))
+            .Icon(new TopologyIconDefinition("secure-access", "lock", "Policy Lock", TopologyNodeKind.Service, TopologyIconShape.Service) {
                 Symbol = "POL",
                 Color = ChartColor.FromHex("#0E7490"),
                 Category = "Policy",
                 DisplayMode = TopologyNodeDisplayMode.Icon,
                 Artwork = TopologyIconArtwork.InlineSvg("<circle cx=\"22\" cy=\"22\" r=\"18\" fill=\"#0E7490\"/><rect x=\"14\" y=\"20\" width=\"16\" height=\"13\" rx=\"3\" fill=\"#FFFFFF\"/><path d=\"M17 20 v-5 a5 5 0 0 1 10 0 v5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"22\" cy=\"26\" r=\"2\" fill=\"#0E7490\"/>", "0 0 44 44")
-            }.AddTags("policy", "lock", "secure"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "gateway", "Tunnel Gateway", TopologyNodeKind.Gateway, TopologyIconShape.LoadBalancer) {
+            }.Tags("policy", "lock", "secure"))
+            .Icon(new TopologyIconDefinition("secure-access", "gateway", "Tunnel Gateway", TopologyNodeKind.Gateway, TopologyIconShape.LoadBalancer) {
                 Symbol = "GW",
                 Color = ChartColor.FromHex("#0E7490"),
                 Category = "Gateway",
                 Artwork = TopologyIconArtwork.InlineSvg("<rect x=\"6\" y=\"13\" width=\"36\" height=\"18\" rx=\"9\" fill=\"#0E7490\"/><path d=\"M15 22 H31 M26 17 L32 22 L26 27\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>", "0 0 48 44")
-            }.AddTags("gateway", "tunnel"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "saas", "SaaS", TopologyNodeKind.Cloud, TopologyIconShape.Application) {
+            }.Tags("gateway", "tunnel"))
+            .Icon(new TopologyIconDefinition("secure-access", "saas", "SaaS", TopologyNodeKind.Cloud, TopologyIconShape.Application) {
                 Symbol = "365",
                 Color = ChartColor.FromHex("#6366F1"),
                 Category = "Destination",
                 DisplayMode = TopologyNodeDisplayMode.Card,
                 Artwork = TopologyIconArtwork.InlineSvg("<path d=\"M24 5 L40 14 V32 L24 41 L8 32 V14 Z\" fill=\"#6366F1\"/><path d=\"M24 11 L34 17 V29 L24 35 L14 29 V17 Z\" fill=\"#22D3EE\" opacity=\"0.78\"/><path d=\"M24 17 L29 20 V26 L24 29 L19 26 V20 Z\" fill=\"#FFFFFF\" opacity=\"0.92\"/>", "0 0 48 48")
-            }.AddTags("saas", "m365", "cloud"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "internet", "Internet", TopologyNodeKind.Network, TopologyIconShape.Network) {
+            }.Tags("saas", "m365", "cloud"))
+            .Icon(new TopologyIconDefinition("secure-access", "internet", "Internet", TopologyNodeKind.Network, TopologyIconShape.Network) {
                 Symbol = "NET",
                 Color = ChartColor.FromHex("#111827"),
                 Category = "Destination",
                 DisplayMode = TopologyNodeDisplayMode.Card,
                 Artwork = TopologyIconArtwork.InlineSvg("<circle cx=\"24\" cy=\"24\" r=\"18\" fill=\"none\" stroke=\"#111827\" stroke-width=\"3\"/><path d=\"M6 24 H42 M24 6 C16 14 16 34 24 42 M24 6 C32 14 32 34 24 42\" fill=\"none\" stroke=\"#111827\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "0 0 48 48")
-            }.AddTags("internet", "web", "ai"))
-            .AddIcon(new TopologyIconDefinition("secure-access", "datacenter", "Datacenter", TopologyNodeKind.Location, TopologyIconShape.Site) {
+            }.Tags("internet", "web", "ai"))
+            .Icon(new TopologyIconDefinition("secure-access", "datacenter", "Datacenter", TopologyNodeKind.Location, TopologyIconShape.Site) {
                 Symbol = "DC",
                 Color = ChartColor.FromHex("#111827"),
                 Category = "Destination",
                 DisplayMode = TopologyNodeDisplayMode.Card,
                 Artwork = TopologyIconArtwork.InlineSvg("<path d=\"M10 40 V12 H27 L38 23 V40\" fill=\"none\" stroke=\"#111827\" stroke-width=\"3\" stroke-linejoin=\"round\"/><path d=\"M27 12 V23 H38 M16 20 H23 M16 27 H23 M16 34 H23 M30 30 H34 M30 36 H34\" fill=\"none\" stroke=\"#111827\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>", "0 0 48 48")
-            }.AddTags("iaas", "paas", "datacenter")));
+            }.Tags("iaas", "paas", "datacenter")));
     }
 
     private static TopologyIconArtwork BuildServiceEdgeCloudArtwork() {
@@ -95,45 +95,45 @@ internal static partial class TopologyVisualExamples {
         value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     private static TopologyChart BuildSecureAccessArbitraryIconTopology() {
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id("visual-secure-access-arbitrary-icons")
             .Title("Secure Access Arbitrary Icon Topology")
             .Subtitle("Manual relationship diagram using catalog and node-supplied inline SVG artwork, icon-only nodes, gateway bars, panels, dashed tunnels, and destination cards.")
             .Viewport(new TopologyViewport(1280, 655, 22))
             .Theme(VisualTheme.Graphite())
-            .Legend(TopologyLegend.Create("Flow Legend")
-                .AddNodeKind("Tenant", TopologyNodeKind.Cloud, ChartColor.FromHex("#0E7490"), "TEN", iconId: "secure-access:tenant-cloud")
-                .AddNodeKind("Gateway", TopologyNodeKind.Gateway, ChartColor.FromHex("#0E7490"), "GW", iconId: "secure-access:gateway")
-                .AddNodeKind("Destination", TopologyNodeKind.Location, ChartColor.FromHex("#111827"), "DST", iconId: "secure-access:datacenter")
-                .AddEdgeKind("Policy Tunnel", TopologyEdgeKind.AuthenticationPath, ChartColor.FromHex("#0E7490"), TopologyEdgeLineStyle.Dashed)
-                .AddEdgeKind("Service Route", TopologyEdgeKind.DataFlow, ChartColor.FromHex("#0E7490"), TopologyEdgeLineStyle.Solid))
-            .AddGroup("resource-tenant", "Resource Tenant", 22, 43, 248, 282, TopologyHealthStatus.Healthy, symbol: "TEN", color: ChartColor.FromHex("#0E7490"), iconId: "secure-access:tenant-cloud")
-            .AddGroup("home-tenant", "User's Home Tenant", 22, 343, 248, 282, TopologyHealthStatus.Unknown, symbol: "TEN", color: ChartColor.FromHex("#64748B"), iconId: "secure-access:tenant-cloud")
-            .AddArtworkNode("resource-cloud", "Resource Tenant", BuildTenantCloudArtwork(ChartColor.FromHex("#1D9ED8"), true), 52, 68, TopologyNodeKind.Cloud, TopologyHealthStatus.Unknown, "resource-tenant", width: 178, height: 84, symbol: "TEN", color: ChartColor.FromHex("#0E7490"))
-            .AddArtworkNode("resource-devices", "Devices with Global Secure Access clients", BuildClientDeviceArtwork("#111827"), 86, 154, TopologyNodeKind.Endpoint, TopologyHealthStatus.Unknown, "resource-tenant", width: 152, height: 158, symbol: "DEV", color: ChartColor.FromHex("#334155"))
-            .AddArtworkNode("home-cloud", "User Home Tenant", BuildTenantCloudArtwork(ChartColor.FromHex("#8A8A8A"), false), 52, 368, TopologyNodeKind.Cloud, TopologyHealthStatus.Unknown, "home-tenant", width: 178, height: 84, symbol: "TEN", color: ChartColor.FromHex("#64748B"))
-            .AddArtworkNode("home-devices", "Devices with Global Secure Access clients", BuildClientDeviceArtwork("#808080"), 86, 454, TopologyNodeKind.Endpoint, TopologyHealthStatus.Unknown, "home-tenant", width: 152, height: 158, symbol: "DEV", color: ChartColor.FromHex("#64748B"))
-            .AddNode("resource-lock", "Policy", 292, 160, TopologyNodeKind.Service, TopologyHealthStatus.Unknown, width: 44, height: 44, symbol: "POL", iconId: "secure-access:lock", color: ChartColor.FromHex("#0E7490"))
-            .AddNode("home-lock", "Policy", 292, 460, TopologyNodeKind.Service, TopologyHealthStatus.Unknown, width: 44, height: 44, symbol: "POL", iconId: "secure-access:lock", color: ChartColor.FromHex("#0E7490"))
-            .AddArtworkNode("entra", "Microsoft Entra ID / Cross Tenant Access", BuildIdentityCloudArtwork(), 625, 38, TopologyNodeKind.Cloud, TopologyHealthStatus.Unknown, width: 224, height: 114, symbol: "ID", color: ChartColor.FromHex("#1D9ED8"))
-            .AddArtworkNode("service-edge-cloud", "Service Edge Cloud", BuildServiceEdgeCloudArtwork(), 468, 192, TopologyNodeKind.Cloud, TopologyHealthStatus.Unknown, width: 540, height: 292, symbol: "SSE", color: ChartColor.FromHex("#0E7490"))
-            .AddNode("gateway-policy", "Microsoft tunnel gateways", 598, 291, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, width: 308, height: 34, symbol: "GW", iconId: "secure-access:gateway", color: ChartColor.FromHex("#FACC15"), backgroundColor: ChartColor.FromHex("#FEF3C7"))
-            .AddNode("gateway-internet", "Internet Access tunnel gateways", 598, 340, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, width: 308, height: 34, symbol: "GW", iconId: "secure-access:gateway", color: ChartColor.FromHex("#0E7490"))
-            .AddNode("gateway-private", "Private Access tunnel gateways", 598, 390, TopologyNodeKind.Gateway, TopologyHealthStatus.Unknown, width: 308, height: 34, symbol: "GW", iconId: "secure-access:gateway", color: ChartColor.FromHex("#15803D"))
-            .AddNode("sse", "Microsoft's Security Service Edge (SSE) solution", 510, 435, TopologyNodeKind.Service, TopologyHealthStatus.Unknown, width: 500, height: 40, symbol: "SSE", color: ChartColor.FromHex("#334155"), backgroundColor: ChartColor.FromHex("#2F4F83"))
-            .AddArtworkNode("m365", "Microsoft 365", BuildDestinationCardArtwork("Microsoft 365", "m365"), 1085, 45, TopologyNodeKind.Cloud, TopologyHealthStatus.Unknown, width: 170, height: 148, symbol: "365", color: ChartColor.FromHex("#6366F1"))
-            .AddArtworkNode("internet", "AI & Internet", BuildDestinationCardArtwork("AI & Internet", "internet"), 1085, 262, TopologyNodeKind.Network, TopologyHealthStatus.Unknown, width: 170, height: 148, symbol: "NET", color: ChartColor.FromHex("#111827"))
-            .AddArtworkNode("datacenter", "IaaS, PaaS,\nDatacenter", BuildDestinationCardArtwork("IaaS, PaaS\nDatacenter", "datacenter"), 1085, 480, TopologyNodeKind.Location, TopologyHealthStatus.Unknown, width: 170, height: 148, symbol: "DC", color: ChartColor.FromHex("#111827"))
-            .AddEdge("resource-policy", "resource-devices", "resource-lock", "user aware policy distribution", TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Backward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, "over tunnels", color: ChartColor.FromHex("#111827"))
-            .AddEdge("home-policy", "home-devices", "home-lock", "policy tunnel", TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Backward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .AddEdge("resource-gateway", "resource-lock", "gateway-policy", null, TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#111827"))
-            .AddEdge("home-gateway", "home-lock", "gateway-private", null, TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .AddEdge("entra-policy", "entra", "gateway-policy", "policy", TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .AddEdge("gateway-m365", "gateway-policy", "m365", null, TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .AddEdge("gateway-internet-route", "gateway-internet", "internet", null, TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .AddEdge("gateway-private-route", "gateway-private", "datacenter", null, TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, color: ChartColor.FromHex("#0E7490"))
-            .UpdateNode("resource-lock", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge(null))
-            .UpdateNode("home-lock", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge(null))
+            .Legend(new TopologyLegend("Flow Legend")
+                .NodeKind("Tenant", TopologyNodeKind.Cloud, ChartColor.FromHex("#0E7490"), "TEN", iconId: "secure-access:tenant-cloud")
+                .NodeKind("Gateway", TopologyNodeKind.Gateway, ChartColor.FromHex("#0E7490"), "GW", iconId: "secure-access:gateway")
+                .NodeKind("Destination", TopologyNodeKind.Location, ChartColor.FromHex("#111827"), "DST", iconId: "secure-access:datacenter")
+                .EdgeKind("Policy Tunnel", TopologyEdgeKind.AuthenticationPath, ChartColor.FromHex("#0E7490"), TopologyEdgeLineStyle.Dashed)
+                .EdgeKind("Service Route", TopologyEdgeKind.DataFlow, ChartColor.FromHex("#0E7490"), TopologyEdgeLineStyle.Solid))
+            .Group("resource-tenant", "Resource Tenant", 22, 43, 248, 282, node => node.Status(TopologyHealthStatus.Healthy).Symbol("TEN").IconId("secure-access:tenant-cloud").Color(ChartColor.FromHex("#0E7490")))
+            .Group("home-tenant", "User's Home Tenant", 22, 343, 248, 282, node => node.Status(TopologyHealthStatus.Unknown).Symbol("TEN").IconId("secure-access:tenant-cloud").Color(ChartColor.FromHex("#64748B")))
+            .Node("resource-cloud", "Resource Tenant", 52, 68, node => node.Artwork(BuildTenantCloudArtwork(ChartColor.FromHex("#1D9ED8"), true), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Unknown).GroupId("resource-tenant").Width(178).Height(84).Symbol("TEN").Color(ChartColor.FromHex("#0E7490")))
+            .Node("resource-devices", "Devices with Global Secure Access clients", 86, 154, node => node.Artwork(BuildClientDeviceArtwork("#111827"), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Unknown).GroupId("resource-tenant").Width(152).Height(158).Symbol("DEV").Color(ChartColor.FromHex("#334155")))
+            .Node("home-cloud", "User Home Tenant", 52, 368, node => node.Artwork(BuildTenantCloudArtwork(ChartColor.FromHex("#8A8A8A"), false), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Unknown).GroupId("home-tenant").Width(178).Height(84).Symbol("TEN").Color(ChartColor.FromHex("#64748B")))
+            .Node("home-devices", "Devices with Global Secure Access clients", 86, 454, node => node.Artwork(BuildClientDeviceArtwork("#808080"), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Unknown).GroupId("home-tenant").Width(152).Height(158).Symbol("DEV").Color(ChartColor.FromHex("#64748B")))
+            .Node("resource-lock", "Policy", 292, 160, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Unknown).Width(44).Height(44).Symbol("POL").IconId("secure-access:lock").Color(ChartColor.FromHex("#0E7490")))
+            .Node("home-lock", "Policy", 292, 460, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Unknown).Width(44).Height(44).Symbol("POL").IconId("secure-access:lock").Color(ChartColor.FromHex("#0E7490")))
+            .Node("entra", "Microsoft Entra ID / Cross Tenant Access", 625, 38, node => node.Artwork(BuildIdentityCloudArtwork(), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Unknown).Width(224).Height(114).Symbol("ID").Color(ChartColor.FromHex("#1D9ED8")))
+            .Node("service-edge-cloud", "Service Edge Cloud", 468, 192, node => node.Artwork(BuildServiceEdgeCloudArtwork(), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Unknown).Width(540).Height(292).Symbol("SSE").Color(ChartColor.FromHex("#0E7490")))
+            .Node("gateway-policy", "Microsoft tunnel gateways", 598, 291, node => node.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Unknown).Width(308).Height(34).Symbol("GW").IconId("secure-access:gateway").Color(ChartColor.FromHex("#FACC15")).BackgroundColor(ChartColor.FromHex("#FEF3C7")))
+            .Node("gateway-internet", "Internet Access tunnel gateways", 598, 340, node => node.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Unknown).Width(308).Height(34).Symbol("GW").IconId("secure-access:gateway").Color(ChartColor.FromHex("#0E7490")))
+            .Node("gateway-private", "Private Access tunnel gateways", 598, 390, node => node.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Unknown).Width(308).Height(34).Symbol("GW").IconId("secure-access:gateway").Color(ChartColor.FromHex("#15803D")))
+            .Node("sse", "Microsoft's Security Service Edge (SSE) solution", 510, 435, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Unknown).Width(500).Height(40).Symbol("SSE").Color(ChartColor.FromHex("#334155")).BackgroundColor(ChartColor.FromHex("#2F4F83")))
+            .Node("m365", "Microsoft 365", 1085, 45, node => node.Artwork(BuildDestinationCardArtwork("Microsoft 365", "m365"), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Cloud).Status(TopologyHealthStatus.Unknown).Width(170).Height(148).Symbol("365").Color(ChartColor.FromHex("#6366F1")))
+            .Node("internet", "AI & Internet", 1085, 262, node => node.Artwork(BuildDestinationCardArtwork("AI & Internet", "internet"), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Unknown).Width(170).Height(148).Symbol("NET").Color(ChartColor.FromHex("#111827")))
+            .Node("datacenter", "IaaS, PaaS,\nDatacenter", 1085, 480, node => node.Artwork(BuildDestinationCardArtwork("IaaS, PaaS\nDatacenter", "datacenter"), TopologyNodeDisplayMode.Artwork).Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Unknown).Width(170).Height(148).Symbol("DC").Color(ChartColor.FromHex("#111827")))
+            .Edge("resource-policy", "resource-devices", "resource-lock", "user aware policy distribution", node => node.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Backward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).SecondaryLabel("over tunnels").Color(ChartColor.FromHex("#111827")))
+            .Edge("home-policy", "home-devices", "home-lock", "policy tunnel", node => node.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Backward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .Edge("resource-gateway", "resource-lock", "gateway-policy", node => node.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#111827")))
+            .Edge("home-gateway", "home-lock", "gateway-private", node => node.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .Edge("entra-policy", "entra", "gateway-policy", "policy", node => node.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .Edge("gateway-m365", "gateway-policy", "m365", node => node.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .Edge("gateway-internet-route", "gateway-internet", "internet", node => node.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .Edge("gateway-private-route", "gateway-private", "datacenter", node => node.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Color(ChartColor.FromHex("#0E7490")))
+            .UpdateNode("resource-lock", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge((string?)null))
+            .UpdateNode("home-lock", n => n.DisplayMode(TopologyNodeDisplayMode.Icon).Badge((string?)null))
             .UpdateEdge("resource-policy", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))
             .UpdateEdge("home-policy", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))
             .UpdateEdge("resource-gateway", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))

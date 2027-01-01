@@ -17,7 +17,7 @@ public sealed class NumericRadialBrowserTests {
     [InlineData(false, false, true, true)]
     public async Task NumericMarksRetainPointerTooltipKeyboardSelectionAndSeriesLegend(bool bars, bool dark, bool compact, bool nonzero) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(compact ? 360 : 800, compact ? 360 : 440)
+        var chart = new Chart().Size(compact ? 360 : 800, compact ? 360 : 440)
             .Title(bars ? "Regional requests" : "Regional workload")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XLabels("North", "South", "East", "West").Legend().DataLabels(false)
@@ -30,7 +30,7 @@ public sealed class NumericRadialBrowserTests {
         chart.YAxis(y => y.Bounds(nonzero ? 100 : 0, 1600));
         var mark = NumericRadialSeriesTests.Marks(chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene)[0];
         var angle = mark.Start + mark.Sweep * .45; var radius = (mark.Inner + mark.Outer) / 2;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), compact ? 390 : 880, compact ? 460 : 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), compact ? 390 : 880, compact ? 460 : 560);
         var page = session.Page;
         await page.EvaluateAsync("() => { window.cfxSelections = []; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.cfxSelections.push(event.detail)); }");
         var screen = await page.EvaluateAsync<double[]>("point => { const svg = document.querySelector('.cfx-stage > svg'); const p = svg.createSVGPoint(); p.x=point.x; p.y=point.y; const screen=p.matrixTransform(svg.getScreenCTM()); return [screen.x,screen.y]; }",

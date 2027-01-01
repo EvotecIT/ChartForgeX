@@ -33,30 +33,26 @@ public sealed class DrawioDocument
         writer.Write(_sourceXml);
     }
 
-    /// <summary>Saves the native draw.io source as a UTF-8 file using a same-directory replacement.</summary>
+    /// <summary>Saves the native draw.io source as a UTF-8 file, creating its folder when needed. A finished file in the same folder replaces
+    /// an existing one, so a program that has the old diagram open keeps reading it.</summary>
     /// <param name="path">The destination file path.</param>
     public void Save(string path)
     {
         if (path == null) throw new ArgumentNullException(nameof(path));
         var target = Path.GetFullPath(path);
         if (Path.GetFileName(target).Length == 0) throw new ArgumentException("Expected a file path.", nameof(path));
-
-        var temporary = Path.Combine(Path.GetDirectoryName(target)!, "." + Guid.NewGuid().ToString("N") + ".drawio.tmp");
-        bool ownsTemporary = false;
+        var folder = Path.GetDirectoryName(target)!;
+        Directory.CreateDirectory(folder);
+        var temporary = Path.Combine(folder, "." + Guid.NewGuid().ToString("N") + ".drawio.tmp");
         try
         {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                ownsTemporary = true;
-                Save(stream);
-            }
-
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None)) Save(stream);
             if (File.Exists(target)) File.Replace(temporary, target, null);
             else File.Move(temporary, target);
         }
         finally
         {
-            if (ownsTemporary && File.Exists(temporary)) File.Delete(temporary);
+            File.Delete(temporary);
         }
     }
 

@@ -39,11 +39,11 @@ public sealed partial class TopologySwimlaneAutomaticOrderingTests {
         Assert.True(MermaidSwimlaneOrderingCausalTests.Cost(MermaidSwimlaneOrderingCausalTests.Order(first.ToInterchangeEnvelope(),"LR"))<=12);
     }
     private static TopologyChart Chart(TopologyLayoutDirection direction,bool local) {
-        var chart=TopologyChart.Create().Title("").Viewport(new TopologyViewport(1100, 900, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction);
-        foreach(var id in new[]{"A","B","C","D"})chart.AddAutoGroup(id,id);
-        if(local){chart.AddAutoGroup("nested","Nested");chart.Groups.Last().ParentGroupId="A";chart.Groups.Last().LayoutDirection=direction==TopologyLayoutDirection.TopToBottom?TopologyLayoutDirection.LeftToRight:TopologyLayoutDirection.TopToBottom;}
-        foreach(var id in new[]{"a","b","c","d"})chart.AddAutoNode(id,id,groupId:local&&id=="a"?"nested":id.ToUpperInvariant(),width:120,height:56);
+        var chart=new TopologyChart().Title("").Viewport(new TopologyViewport(1100, 900, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction);
+        foreach(var id in new[]{"A","B","C","D"})chart.Group(id, id);
+        if(local){chart.Group("nested", "Nested");chart.Groups.Last().ParentGroupId="A";chart.Groups.Last().LayoutDirection=direction==TopologyLayoutDirection.TopToBottom?TopologyLayoutDirection.LeftToRight:TopologyLayoutDirection.TopToBottom;}
+        foreach(var id in new[]{"a","b","c","d"})chart.Node(id, id, n => n.GroupId(local&&id=="a"?"nested":id.ToUpperInvariant()).Width(120).Height(56));
         foreach(var node in chart.Nodes){node.Metadata["layer"]="0";node.DisplayMode=TopologyNodeDisplayMode.Card;node.PreserveDisplayModeSize=true;}
-        for(var index=0;index<3;index++)chart.AddEdge("ad-"+index,"a","d").AddEdge("bc-"+index,"b","c");return chart;
+        for(var index=0;index<3;index++)chart.Edge("ad-"+index, "a", "d").Edge("bc-"+index, "b", "c");return chart;
     }
 }

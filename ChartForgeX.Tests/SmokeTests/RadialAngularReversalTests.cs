@@ -7,10 +7,10 @@ internal static partial class SmokeTests {
     private static void RadialAngularReversalExportsSupportedFamilies() {
         var points = new[] { new ChartPoint(1, 60), new ChartPoint(2, 80), new ChartPoint(3, 40) };
         var charts = new[] {
-            (Chart.Create().AddRadar("Observed", points).AddRadarLine("Target", points), "radar-outline"),
-            (Chart.Create().AddPolar("Observed", new[] { new ChartPoint(0, 60), new ChartPoint(.7, 80), new ChartPoint(2.8, 40) }), "polar-line"),
-            (Chart.Create().AddPolarArea("Observed", points), "polar-area-segment"),
-            (Chart.Create().AddRadialColumn("Observed", points).AddRadarLine("Target", points), "radial-column")
+            (new Chart().Radar("Observed", points).RadarLine("Target", points), "radar-outline"),
+            (new Chart().Polar("Observed", new[] { new ChartPoint(0, 60), new ChartPoint(.7, 80), new ChartPoint(2.8, 40) }), "polar-line"),
+            (new Chart().PolarArea("Observed", points), "polar-area-segment"),
+            (new Chart().RadialColumn("Observed", points).RadarLine("Target", points), "radial-column")
         };
         foreach (var (chart, role) in charts) {
             chart.XAxis(axis => axis.Reversed());

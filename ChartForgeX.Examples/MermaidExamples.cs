@@ -435,12 +435,12 @@ internal static partial class MermaidExamples {
             if (item.Key == "mermaid-radar-hidden-fractional-guides" && result.Artifact.Model is Chart chart) chart.Options.ShowGrid = false;
             if (item.Key.StartsWith("mermaid-quadrant-source-", StringComparison.Ordinal))
                 File.WriteAllText(Path.Combine(output, item.Key + ".mmd"), item.Value, System.Text.Encoding.UTF8);
-            result.Artifact.SaveSvg(Path.Combine(output, item.Key + ".svg"));
-            result.Artifact.SavePng(Path.Combine(output, item.Key + ".png"));
+            result.Artifact.Save(Path.Combine(output, item.Key + ".svg"));
+            result.Artifact.Save(Path.Combine(output, item.Key + ".png"));
             var htmlPath = Path.Combine(output, item.Key + ".html");
             if (proofTypography)
-                File.WriteAllText(htmlPath, result.Artifact.ToHtmlPage().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal), System.Text.Encoding.UTF8);
-            else result.Artifact.SaveHtml(htmlPath);
+                File.WriteAllText(htmlPath, result.Artifact.ToHtml().Replace("</head>", ExampleTypography.EmbeddedStyle + "</head>", StringComparison.Ordinal), System.Text.Encoding.UTF8);
+            else result.Artifact.Save(htmlPath, OutputFormat.Html);
         }
     }
 }

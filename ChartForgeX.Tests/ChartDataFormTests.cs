@@ -24,13 +24,13 @@ public sealed class ChartDataFormTests {
 
     /// <summary>A service heatmap shaped like a monitoring report's: rows of targets in sites, one cell a day, each with a tooltip and a link.</summary>
     internal static Chart Heatmap(int rows, int days, string? name = null) {
-        var chart = Chart.Create().Size(1100, Math.Min(2400, rows * 12 + 120)).StateCategories(States)
+        var chart = new Chart().Size(1100, Math.Min(2400, rows * 12 + 120)).StateCategories(States)
             .XLabels(Enumerable.Range(0, days).Select(day => Start.AddDays(day - days).ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture)).ToArray());
         for (var row = 0; row < rows; row++) {
             var cells = Enumerable.Range(0, days).Select(day => (row * 7 + day * 3) % 41 == 0 ? (ChartHeatmapCell?)null
                 : new ChartHeatmapCell(States[(row + day) % 13 == 0 ? 2 : (row + day) % 7 == 0 ? 1 : day % 17 == 0 ? 3 : 0].Key,
                     tooltip: "Availability " + (100 - (row + day) % 5) + "%", href: "#target-" + row));
-            chart.AddHeatmapCategoryRow(name ?? "dc" + row.ToString("000", System.Globalization.CultureInfo.InvariantCulture), cells, "Site " + row / 50);
+            chart.HeatmapCategoryRow(name ?? "dc" + row.ToString("000", System.Globalization.CultureInfo.InvariantCulture), cells, "Site " + row / 50);
         }
         return chart;
     }
@@ -87,15 +87,15 @@ public sealed class ChartDataFormTests {
     public void SeriesChartsOfOneKindAreDrawnFromTheirRows(string type) {
         // Lines and areas may have gaps; bars can't.
         var values = type is "line" or "area" or "stacked-area" ? new double?[] { 4, null, 7 } : new double?[] { 4, 1, 7 };
-        var chart = Chart.Create().Title("Orders").XLabels("North", "South", "West");
+        var chart = new Chart().Title("Orders").XLabels("North", "South", "West");
         foreach (var name in new[] { "Open", "Closed" }) {
             var points = ChartPoints.FromXY(new[] { 1d, 2, 3 }, values);
             _ = type switch {
-                "line" => chart.AddLine(name, points),
-                "area" => chart.AddArea(name, points),
-                "stacked-area" => chart.AddStackedArea(name, points),
-                "bar" => chart.AddHorizontalBar(name, points),
-                _ => chart.AddBar(name, points)
+                "line" => chart.Line(name, points),
+                "area" => chart.Area(name, points),
+                "stacked-area" => chart.StackedArea(name, points),
+                "bar" => chart.HorizontalBar(name, points),
+                _ => chart.Bar(name, points)
             };
             if (type == "stacked") chart.Series[chart.Series.Count - 1].StackGroup = "orders";
         }
@@ -116,15 +116,15 @@ public sealed class ChartDataFormTests {
     [InlineData(ChartSeriesKind.Area, ChartStepPosition.Middle, "area", "middle")]
     [InlineData(ChartSeriesKind.StackedArea, ChartStepPosition.End, "stacked-area", "end")]
     public void SteppedSeriesCarryWhereTheyStep(ChartSeriesKind kind, ChartStepPosition? position, string type, string step) {
-        var chart = Chart.Create().XLabels("North", "South", "West");
+        var chart = new Chart().XLabels("North", "South", "West");
         foreach (var name in new[] { "Open", "Closed" }) {
             var points = ChartPoints.FromValues(4, 1, 7);
             _ = kind switch {
-                ChartSeriesKind.StepLine => chart.AddStepLine(name, points),
-                ChartSeriesKind.StepArea => chart.AddStepArea(name, points),
-                ChartSeriesKind.Line => chart.AddLine(name, points),
-                ChartSeriesKind.Area => chart.AddArea(name, points),
-                _ => chart.AddStackedArea(name, points)
+                ChartSeriesKind.StepLine => chart.StepLine(name, points),
+                ChartSeriesKind.StepArea => chart.StepArea(name, points),
+                ChartSeriesKind.Line => chart.Line(name, points),
+                ChartSeriesKind.Area => chart.Area(name, points),
+                _ => chart.StackedArea(name, points)
             };
             if (position is { } at) {
                 chart.Series[chart.Series.Count - 1].Interpolation = ChartInterpolation.Step;
@@ -144,10 +144,10 @@ public sealed class ChartDataFormTests {
     [InlineData(true)]
     public void ThemeDefaultsForASeriesKindDecideHowItIsDrawn(bool helper) {
         Chart Lines(Action<VisualSeriesDefaults> defaults, ChartInterpolation? authored = null) {
-            var chart = Chart.Create().XLabels("A", "B", "C");
-            if (helper) chart.AddLine("Count", ChartPoints.FromValues(1, 2, 3)).AddLine("Total", ChartPoints.FromValues(2, 3, 1));
-            else chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("count"), "Count", ChartPoints.FromValues(1, 2, 3)))
-                .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("total"), "Total", ChartPoints.FromValues(2, 3, 1)));
+            var chart = new Chart().XLabels("A", "B", "C");
+            if (helper) chart.Line("Count", ChartPoints.FromValues(1, 2, 3)).Line("Total", ChartPoints.FromValues(2, 3, 1));
+            else chart.Series(ChartSeries.CreateLine(new ChartSeriesId("count"), "Count", ChartPoints.FromValues(1, 2, 3)))
+                .Series(ChartSeries.CreateLine(new ChartSeriesId("total"), "Total", ChartPoints.FromValues(2, 3, 1)));
             chart.Options.Theme = new VisualThemeBuilder().Series(ChartSeriesKind.Line, defaults).Build();
             if (authored is { } interpolation) foreach (var series in chart.Series) series.Interpolation = interpolation;
             return chart;
@@ -175,12 +175,12 @@ public sealed class ChartDataFormTests {
 
     [Fact]
     public void ChartsTheRendererCannotDrawStayWithTheWidthSet() {
-        var uneven = Chart.Create().AddLine("Uneven", ChartPoints.FromXY(new[] { 1d, 2, 5 }, new double?[] { 1, 2, 3 }));
-        var mixed = Chart.Create().XLabels("A", "B").AddLine("Line", ChartPoints.FromValues(1, 2)).AddBar("Bar", ChartPoints.FromValues(2, 3));
-        var columnsOverTime = Chart.Create().AddBar("Hourly", new[] { new ChartPoint(Start, 1), new ChartPoint(Start.AddHours(1), 2) });
+        var uneven = new Chart().Line("Uneven", ChartPoints.FromXY(new[] { 1d, 2, 5 }, new double?[] { 1, 2, 3 }));
+        var mixed = new Chart().XLabels("A", "B").Line("Line", ChartPoints.FromValues(1, 2)).Bar("Bar", ChartPoints.FromValues(2, 3));
+        var columnsOverTime = new Chart().Bar("Hourly", new[] { new ChartPoint(Start, 1), new ChartPoint(Start.AddHours(1), 2) });
         columnsOverTime.Options.XAxis.TimeScale();
-        foreach (var chart in new[] { Chart.Create().AddPie("Share", ChartPoints.FromValues(1, 2)), uneven, mixed, columnsOverTime,
-                     Chart.Create().AddHeatmapRow("Numeric", new double[] { 1, 2, 3 }) }) {
+        foreach (var chart in new[] { new Chart().Pie("Share", ChartPoints.FromValues(1, 2)), uneven, mixed, columnsOverTime,
+                     new Chart().HeatmapRow("Numeric", new double[] { 1, 2, 3 }) }) {
             Assert.False(HtmlChartRenderer.CanRenderData(chart));
             Assert.False(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
             Assert.Equal(string.Empty, html);
@@ -195,59 +195,59 @@ public sealed class ChartDataFormTests {
         logarithmic.Options.YAxis.LogarithmicScale();
         var bounded = Lines(1, 30);
         bounded.Options.YAxis.Max = 1000;
-        var broken = Chart.Create().XLabels("A", "B", "C").AddLine("Broken", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2, true), new ChartPoint(3, 3) });
-        var manyStates = Chart.Create().XLabels(Enumerable.Range(0, 65).Select(day => "D" + day).ToArray())
+        var broken = new Chart().XLabels("A", "B", "C").Line("Broken", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2, true), new ChartPoint(3, 3) });
+        var manyStates = new Chart().XLabels(Enumerable.Range(0, 65).Select(day => "D" + day).ToArray())
             .StateCategories(Enumerable.Range(0, 65).Select(state => new ChartStateCategory("s" + state, "State " + state, ChartColor.FromHex("#2f9e44"))).ToArray());
-        manyStates.AddHeatmapCategoryRow("dc0", Enumerable.Range(0, 65).Select(state => (ChartHeatmapCell?)new ChartHeatmapCell("s" + state)));
-        var skipped = Chart.Create().XLabels("A", "B", "C").AddLine("Every row", ChartPoints.FromValues(1, 2, 3))
-            .AddLine("Skips B", ChartPoints.FromXY(new[] { 1d, 3 }, new double?[] { 1, 3 }));
-        var belowZero = Chart.Create().XLabels("A", "B").AddLine("Offset", ChartPoints.FromValues(-10, 10));
+        manyStates.HeatmapCategoryRow("dc0", Enumerable.Range(0, 65).Select(state => (ChartHeatmapCell?)new ChartHeatmapCell("s" + state)));
+        var skipped = new Chart().XLabels("A", "B", "C").Line("Every row", ChartPoints.FromValues(1, 2, 3))
+            .Line("Skips B", ChartPoints.FromXY(new[] { 1d, 3 }, new double?[] { 1, 3 }));
+        var belowZero = new Chart().XLabels("A", "B").Line("Offset", ChartPoints.FromValues(-10, 10));
         belowZero.Options.YAxis.Min = 0;
-        var coloured = Chart.Create().XLabels("A", "B").AddBar("Orders", ChartPoints.FromValues(1, 2));
+        var coloured = new Chart().XLabels("A", "B").Bar("Orders", ChartPoints.FromValues(1, 2));
         coloured.Series[0].PointColor(1, ChartColor.FromHex("#e03131"));
-        var empty = Chart.Create().XLabels("Mon", "Tue").AddHeatmapCategoryRow("dc0", new ChartHeatmapCell?[] { null, null });
+        var empty = new Chart().XLabels("Mon", "Tue").HeatmapCategoryRow("dc0", new ChartHeatmapCell?[] { null, null });
         var linked = Heatmap(2, 3);
         linked.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key).WithMarkOptions(new ChartMarkOptions(href: "/details")));
-        var normalized = Chart.Create().XLabels("A", "B").AddBar("Share", ChartPoints.FromValues(1, 2));
+        var normalized = new Chart().XLabels("A", "B").Bar("Share", ChartPoints.FromValues(1, 2));
         normalized.Series[0].StackGroup = "share";
         normalized.Series[0].NormalizedTo = 100;
-        var reversed = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var reversed = new Chart().XLabels("A", "B").Line("Count", ChartPoints.FromValues(1, 2));
         reversed.Options.YAxis.Reversed = true;
-        var steppedApart = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddStepLine("Total", ChartPoints.FromValues(2, 3));
+        var steppedApart = new Chart().XLabels("A", "B").StepLine("Count", ChartPoints.FromValues(1, 2)).StepLine("Total", ChartPoints.FromValues(2, 3));
         steppedApart.Series[1].StepPosition = ChartStepPosition.Start;
-        var stepAndStraight = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddLine("Total", ChartPoints.FromValues(2, 3));
-        var twoStacks = Chart.Create().XLabels("A", "B").AddStackedArea("Up", ChartPoints.FromValues(1, 2)).AddStackedArea("Down", ChartPoints.FromValues(2, 1));
+        var stepAndStraight = new Chart().XLabels("A", "B").StepLine("Count", ChartPoints.FromValues(1, 2)).Line("Total", ChartPoints.FromValues(2, 3));
+        var twoStacks = new Chart().XLabels("A", "B").StackedArea("Up", ChartPoints.FromValues(1, 2)).StackedArea("Down", ChartPoints.FromValues(2, 1));
         twoStacks.Series[1].StackGroup = "other";
-        var alignedGap = Chart.Create().XLabels("A", "B", "C").AddStackedArea("Up", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }))
-            .AddStackedArea("Down", ChartPoints.FromValues(2, 1, 2));
+        var alignedGap = new Chart().XLabels("A", "B", "C").StackedArea("Up", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }))
+            .StackedArea("Down", ChartPoints.FromValues(2, 1, 2));
         foreach (var series in alignedGap.Series) series.StackedAreaMissingData = ChartStackedAreaMissingDataPolicy.Zero;
         // Samples out of row order are joined in the series' order natively, and the browser moves instants between two milliseconds.
-        var descending = Chart.Create().XLabels("A", "B").AddStepLine("Count", new[] { new ChartPoint(2, 10), new ChartPoint(1, 1) });
-        var subMillisecond = Chart.Create().AddStackedArea("Load", new[] { new ChartPoint(46000d, 1), new ChartPoint(46000d + .5 / 86400000d, 2) });
+        var descending = new Chart().XLabels("A", "B").StepLine("Count", new[] { new ChartPoint(2, 10), new ChartPoint(1, 1) });
+        var subMillisecond = new Chart().StackedArea("Load", new[] { new ChartPoint(46000d, 1), new ChartPoint(46000d + .5 / 86400000d, 2) });
         subMillisecond.Options.XAxis.TimeScale();
-        var fractionalMilliseconds = Chart.Create().AddStepLine("Load", new[] { 0, 1.1, 2.7 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
+        var fractionalMilliseconds = new Chart().StepLine("Load", new[] { 0, 1.1, 2.7 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
         fractionalMilliseconds.Options.XAxis.TimeScale();
-        var sameInstant = Chart.Create().AddStepLine("Load", new[] { 0, .01, 1 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
+        var sameInstant = new Chart().StepLine("Load", new[] { 0, .01, 1 }.Select(offset => new ChartPoint(46000d + offset / 86400000d, offset)).ToArray());
         sameInstant.Options.XAxis.TimeScale();
-        var steppedBars = Chart.Create().XLabels("A", "B").AddBar("Count", ChartPoints.FromValues(1, 2));
+        var steppedBars = new Chart().XLabels("A", "B").Bar("Count", ChartPoints.FromValues(1, 2));
         steppedBars.Series[0].Interpolation = ChartInterpolation.Step;
-        var smooth = Chart.Create().XLabels("A", "B").AddArea("Count", ChartPoints.FromValues(1, 2));
+        var smooth = new Chart().XLabels("A", "B").Area("Count", ChartPoints.FromValues(1, 2));
         smooth.Series[0].Interpolation = ChartInterpolation.Smooth;
-        var stackedAcross = Chart.Create().XLabels("A", "B").AddHorizontalBar("Up", ChartPoints.FromValues(1, 2)).AddHorizontalBar("Down", ChartPoints.FromValues(2, 1));
+        var stackedAcross = new Chart().XLabels("A", "B").HorizontalBar("Up", ChartPoints.FromValues(1, 2)).HorizontalBar("Down", ChartPoints.FromValues(2, 1));
         stackedAcross.Options.Bars.Mode = ChartBarMode.Stacked;
         var longTooltip = Heatmap(2, 3);
         longTooltip.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, tooltip: new string('x', 2001)));
         var longName = Heatmap(2, 3, new string('n', 2001));
         var ordinal = Lines(1, 30);
         ordinal.Options.XAxis.TimeSpacing = ChartTimeSpacing.Ordinal;
-        var dashed = Chart.Create().XLabels("A", "B", "C").AddLine("Count", ChartPoints.FromValues(1, 2, 3));
+        var dashed = new Chart().XLabels("A", "B", "C").Line("Count", ChartPoints.FromValues(1, 2, 3));
         dashed.Series[0].StrokeStyleFrom(2.5, new ChartStrokeStyle(dash: new[] { 6d, 5d }));
-        var longTitle = Chart.Create().Title(new string('t', 2001)).XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var longTitle = new Chart().Title(new string('t', 2001)).XLabels("A", "B").Line("Count", ChartPoints.FromValues(1, 2));
         longTitle.Accessibility.Name = "Summary";
-        var longLabel = Chart.Create().XLabels(new string('x', 2001), "B").AddLine("Count", ChartPoints.FromValues(1, 2));
-        var logCategories = Chart.Create().AddLine("Count", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, 2, 3 }));
+        var longLabel = new Chart().XLabels(new string('x', 2001), "B").Line("Count", ChartPoints.FromValues(1, 2));
+        var logCategories = new Chart().Line("Count", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, 2, 3 }));
         logCategories.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
-        var boundedCategories = Chart.Create().XLabels("A", "B", "C").AddLine("Count", ChartPoints.FromValues(1, 2, 3));
+        var boundedCategories = new Chart().XLabels("A", "B", "C").Line("Count", ChartPoints.FromValues(1, 2, 3));
         boundedCategories.Options.XAxis.Max = 5;
         var controlLink = Heatmap(2, 3);
         controlLink.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "\n/details"));
@@ -263,25 +263,25 @@ public sealed class ChartDataFormTests {
             ["sparkline"] = chart => chart.Options.IsSparkline = true, ["unnamed series"] = chart => chart.Series[0].ShowInLegend = false
         };
         foreach (var (name, change) in beside)
-            foreach (var chart in new[] { Lines(2, 30), Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1)) }) {
+            foreach (var chart in new[] { Lines(2, 30), new Chart().XLabels("A", "B").Bar("Up", ChartPoints.FromValues(1, 2)).Bar("Down", ChartPoints.FromValues(2, 1)) }) {
                 change(chart);
                 Assert.False(HtmlChartRenderer.CanRenderData(chart), name);
             }
         var titled = Heatmap(2, 3).Subtitle("Last week");
         Assert.False(HtmlChartRenderer.CanRenderData(titled));
         // A missing value is a gap the data marks, and a zero minimum is fine while nothing is below it.
-        var gap = Chart.Create().XLabels("A", "B", "C").AddLine("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
-        var fromZero = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 10));
+        var gap = new Chart().XLabels("A", "B", "C").Line("Gap", ChartPoints.FromXY(new[] { 1d, 2, 3 }, new double?[] { 1, null, 3 }));
+        var fromZero = new Chart().XLabels("A", "B").Line("Count", ChartPoints.FromValues(1, 10));
         fromZero.Options.YAxis.Min = 0;
         Assert.True(HtmlChartRenderer.CanRenderData(gap));
         // A step line and a line that steps at the same position draw alike; an aligned stack with every value draws as stacked.
-        var stepped = Chart.Create().XLabels("A", "B").AddStepLine("Count", ChartPoints.FromValues(1, 2)).AddLine("Total", ChartPoints.FromValues(2, 3));
+        var stepped = new Chart().XLabels("A", "B").StepLine("Count", ChartPoints.FromValues(1, 2)).Line("Total", ChartPoints.FromValues(2, 3));
         stepped.Series[1].Interpolation = ChartInterpolation.Step;
-        var alignedFull = Chart.Create().XLabels("A", "B").AddStackedArea("Up", ChartPoints.FromValues(1, 2)).AddStackedArea("Down", ChartPoints.FromValues(2, 1));
+        var alignedFull = new Chart().XLabels("A", "B").StackedArea("Up", ChartPoints.FromValues(1, 2)).StackedArea("Down", ChartPoints.FromValues(2, 1));
         foreach (var series in alignedFull.Series) series.StackedAreaMissingData = ChartStackedAreaMissingDataPolicy.Gap;
         Assert.True(HtmlChartRenderer.CanRenderData(stepped));
         Assert.True(HtmlChartRenderer.CanRenderData(alignedFull));
-        var millisecond = Chart.Create().AddStackedArea("Load", new[] { new ChartPoint(46000d, 1), new ChartPoint(46000d + 1 / 86400000d, 2) });
+        var millisecond = new Chart().StackedArea("Load", new[] { new ChartPoint(46000d, 1), new ChartPoint(46000d + 1 / 86400000d, 2) });
         millisecond.Options.XAxis.TimeScale();
         Assert.True(HtmlChartRenderer.CanRenderData(millisecond));
         Assert.True(HtmlChartRenderer.CanRenderData(fromZero));
@@ -294,15 +294,15 @@ public sealed class ChartDataFormTests {
         Assert.True(HtmlChartRenderer.CanRenderData(Lines(4, 250_000)));
         Assert.False(HtmlChartRenderer.CanRenderData(Lines(1, 250_001)));
         Assert.False(HtmlChartRenderer.CanRenderData(Lines(5, 200_001)));
-        Assert.True(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_000]))));
-        Assert.False(HtmlChartRenderer.CanRenderData(Chart.Create().AddBar("Load", ChartPoints.FromValues(new double[10_001]))));
+        Assert.True(HtmlChartRenderer.CanRenderData(new Chart().Bar("Load", ChartPoints.FromValues(new double[10_000]))));
+        Assert.False(HtmlChartRenderer.CanRenderData(new Chart().Bar("Load", ChartPoints.FromValues(new double[10_001]))));
         // Columns stacked by the chart-wide bar mode are drawn stacked, as the width set draws them.
-        var stackedColumns = Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(1, 2)).AddBar("Down", ChartPoints.FromValues(2, 1));
+        var stackedColumns = new Chart().XLabels("A", "B").Bar("Up", ChartPoints.FromValues(1, 2)).Bar("Down", ChartPoints.FromValues(2, 1));
         stackedColumns.Options.Bars.Mode = ChartBarMode.Stacked;
         Assert.Equal("stacked", Block(Data(stackedColumns)).GetProperty("d").GetProperty("type").GetString());
         var linkedHeatmap = Heatmap(2, 3);
         linkedHeatmap.Series[0].UpdateHeatmapCell(0, new ChartHeatmapCell(States[0].Key, href: "/details"));
-        var label2000 = Chart.Create().XLabels(new string('x', 2000), "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var label2000 = new Chart().XLabels(new string('x', 2000), "B").Line("Count", ChartPoints.FromValues(1, 2));
         Assert.True(HtmlChartRenderer.CanRenderData(linkedHeatmap));
         Assert.True(HtmlChartRenderer.CanRenderData(label2000));
     }
@@ -319,14 +319,14 @@ public sealed class ChartDataFormTests {
     [InlineData("tall", "0 20 40 60 80 100")]
     public void ValueTicksAreCleanStepsWithTheValueAxisFormat(string shape, string expected) {
         var chart = shape switch {
-            "stacked" => Chart.Create().XLabels("A", "B").AddBar("Up", ChartPoints.FromValues(2, 3)).AddBar("Down", ChartPoints.FromValues(5, -4)),
-            "count" => Chart.Create().XLabels("A", "B", "C").AddLine("Incidents", ChartPoints.FromValues(3, 7, 2)),
-            "fractional" => Chart.Create().XLabels("A", "B", "C", "D").AddLine("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
-            "flat" => Chart.Create().XLabels("A", "B").AddLine("Idle", ChartPoints.FromValues(0, 0)),
-            "eighths" => Chart.Create().XLabels("A", "B").AddLine("Share", ChartPoints.FromValues(0.3, 0.95)),
+            "stacked" => new Chart().XLabels("A", "B").Bar("Up", ChartPoints.FromValues(2, 3)).Bar("Down", ChartPoints.FromValues(5, -4)),
+            "count" => new Chart().XLabels("A", "B", "C").Line("Incidents", ChartPoints.FromValues(3, 7, 2)),
+            "fractional" => new Chart().XLabels("A", "B", "C", "D").Line("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
+            "flat" => new Chart().XLabels("A", "B").Line("Idle", ChartPoints.FromValues(0, 0)),
+            "eighths" => new Chart().XLabels("A", "B").Line("Share", ChartPoints.FromValues(0.3, 0.95)),
             // A tall chart starts from more ticks, as the native drawing does at the height the browser draws.
-            "tall" => Chart.Create().Size(640, 600).XLabels("A", "B", "C", "D").AddLine("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
-            _ => Chart.Create().XLabels("A", "B").AddHorizontalBar("Size", ChartPoints.FromValues(1400, 230))
+            "tall" => new Chart().Size(640, 600).XLabels("A", "B", "C", "D").Line("Latency", ChartPoints.FromValues(12.4, 81.7, 40.2, 7.9)),
+            _ => new Chart().XLabels("A", "B").HorizontalBar("Size", ChartPoints.FromValues(1400, 230))
         };
         if (shape == "stacked") chart.Options.Bars.Mode = ChartBarMode.Stacked;
         if (shape == "eighths") chart.Options.YAxis.TickStep(0.125);
@@ -347,9 +347,9 @@ public sealed class ChartDataFormTests {
     // The native drawing fits ticks to measured spacing and label density, which the browser doesn't measure.
     [Fact]
     public void AValueAxisFittedToSpacingOrDensityKeepsItsDrawing() {
-        var spaced = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var spaced = new Chart().XLabels("A", "B").Line("Count", ChartPoints.FromValues(1, 2));
         spaced.Options.YAxis.TickSpacing(10000, null);
-        var dense = Chart.Create().XLabels("A", "B").AddLine("Count", ChartPoints.FromValues(1, 2));
+        var dense = new Chart().XLabels("A", "B").Line("Count", ChartPoints.FromValues(1, 2));
         dense.Options.YAxis.LabelDensity = ChartLabelDensity.All;
         Assert.False(HtmlChartRenderer.CanRenderData(spaced));
         Assert.False(HtmlChartRenderer.CanRenderData(dense));
@@ -376,12 +376,12 @@ public sealed class ChartDataFormTests {
 
     /// <summary>An Auto heatmap whose states are the theme's operational states, so the native drawing paints them with theme properties.</summary>
     internal static Chart ThemedHeatmap(ThemeMode mode) {
-        var chart = Chart.Create().Size(800, 260).ThemeMode(mode);
+        var chart = new Chart().Size(800, 260).ThemeMode(mode);
         var states = chart.Options.Theme.Resolve(ThemeMode.Light).ToTokens().Status.OperationalStateCategories()
             .Select(state => state.Key == "up" ? new ChartStateCategory(state.Key, state.Label, state.Color, state.Pattern, ChartStateEmphasis.Quiet) : state).ToArray();
         chart.StateCategories(states).XLabels(states.Select(state => state.Key).ToArray());
         for (var row = 0; row < 3; row++)
-            chart.AddHeatmapCategoryRow("Site " + row, states.Select(state => (ChartHeatmapCell?)new ChartHeatmapCell(state.Key, tooltip: state.Label, href: "#" + state.Key)).ToArray());
+            chart.HeatmapCategoryRow("Site " + row, states.Select(state => (ChartHeatmapCell?)new ChartHeatmapCell(state.Key, tooltip: state.Label, href: "#" + state.Key)).ToArray());
         return chart;
     }
 
@@ -423,7 +423,7 @@ public sealed class ChartDataFormTests {
 
     [Fact]
     public void AnAutoSeriesChartPaintsItsSeriesAsItsLegendDoes() {
-        var chart = Chart.Create().ThemeMode(ThemeMode.Auto).XLabels("North", "South").AddLine("Open", ChartPoints.FromValues(1, 2)).AddLine("Closed", ChartPoints.FromValues(2, 1));
+        var chart = new Chart().ThemeMode(ThemeMode.Auto).XLabels("North", "South").Line("Open", ChartPoints.FromValues(1, 2)).Line("Closed", ChartPoints.FromValues(2, 1));
         var widths = new HtmlChartRenderer().RenderWidths(chart, "chart");
         foreach (var series in Block(Data(chart)).GetProperty("s").EnumerateArray()) {
             var paint = series.GetProperty("c").GetString()!;

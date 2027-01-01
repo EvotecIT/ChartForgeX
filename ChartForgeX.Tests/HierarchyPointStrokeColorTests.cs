@@ -14,8 +14,8 @@ public sealed class HierarchyPointStrokeColorTests {
     [InlineData(ChartSeriesKind.Sunburst)]
     public void AuthoredNodeBorderUsesSharedSceneAndPreparedOutputIsDetached(ChartSeriesKind kind) {
         var items = new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("leaf", "Leaf", "root", 3) };
-        var chart = Chart.Create().DataLabels(false);
-        if (kind == ChartSeriesKind.Treemap) chart.AddTreemap("Work", items); else chart.AddSunburst("Work", items);
+        var chart = new Chart().DataLabels(false);
+        if (kind == ChartSeriesKind.Treemap) chart.Treemap("Work", items); else chart.Sunburst("Work", items);
         var series = chart.Series[0]; var before = chart.ToSvg();
         series.PointStrokeColor(1, ChartColor.FromHex("#FC0349")).StrokeWidth(3);
         var prepared = TreemapHierarchyTests.Prepare(chart); var svg = prepared.ToSvg();
@@ -42,13 +42,13 @@ public sealed class HierarchyPointStrokeColorTests {
 
     [Fact]
     public void HierarchyStrokeIndicesAndUnsupportedFamilyRejectWithoutGrowingAnOrdinalList() {
-        var chart = Chart.Create().AddTreemap("One", new[] { new ChartHierarchyItem("only", "Only", value: 1) });
+        var chart = new Chart().Treemap("One", new[] { new ChartHierarchyItem("only", "Only", value: 1) });
         var series = chart.Series[0];
         Assert.Throws<ArgumentOutOfRangeException>(() => series.PointStrokeColor(-1, ChartColor.Black));
         Assert.Throws<ArgumentOutOfRangeException>(() => series.PointStrokeColor(1, ChartColor.Black));
         Assert.Throws<ArgumentOutOfRangeException>(() => series.PointStrokeColor(1, null));
         Assert.Empty(series.PointStrokeColors);
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Series[0];
+        var line = new Chart().Line("Line", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Series[0];
         Assert.Throws<NotSupportedException>(() => line.PointStrokeColor(0, ChartColor.Black));
         Assert.Empty(line.PointStrokeColors);
     }

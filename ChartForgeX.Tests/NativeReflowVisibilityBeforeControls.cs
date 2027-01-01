@@ -46,7 +46,7 @@ public sealed class NativeReflowVisibilityBeforeControls {
             series.PointColor(1, changedUnpainted ? ChartColor.Black : ChartColor.White);
         }
         if (kind != "raw") series.ObservationIds(new[] { new ChartObservationId("earlier"), new ChartObservationId("current"), new ChartObservationId("later") });
-        return Chart.Create().Size(760, 420).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).AddSeries(series);
+        return new Chart().Size(760, 420).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).Series(series);
     }
     internal static void Capture(HtmlChartSection section, string name) {
         Save(name + ".html", section.Html); Save(name + ".svg", section.PreparedVisual.ToSvg());

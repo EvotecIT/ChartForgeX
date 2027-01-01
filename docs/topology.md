@@ -13,15 +13,15 @@ The HTML adapter reuses native preparations at container width bands, so automat
 `TopologyLayoutMode.Regions` arranges circular nodes inside wrapping regions. At container widths below 640 pixels, the HTML adapter switches to stacked regions, cross-region link rows and overlay chips. The server also prepares this narrow arrangement when the requested SVG width is below 640 pixels. Static output has no script and always includes the used legend entries.
 
 ```csharp
-var map = TopologyChart.Create().Id("services")
+var map = new TopologyChart().Id("services")
     .Viewport(new TopologyViewport(860, 500, 20)).LayoutMode(TopologyLayoutMode.Regions)
-    .AddAutoGroup("north", "North region", subtitle: "Primary processing")
-    .AddAutoGroup("south", "South region", subtitle: "Recovery processing")
-    .AddAutoNode("api", "API", groupId: "north", status: TopologyHealthStatus.Healthy)
-    .AddAutoNode("replica", "REPL", groupId: "south", status: TopologyHealthStatus.Warning)
-    .AddEdge("sync", "api", "replica", "42 s lag", status: TopologyHealthStatus.Warning);
+    .Group("north", "North region", n => n.Subtitle("Primary processing"))
+    .Group("south", "South region", n => n.Subtitle("Recovery processing"))
+    .Node("api", "API", n => n.Status(TopologyHealthStatus.Healthy).GroupId("north"))
+    .Node("replica", "REPL", n => n.Status(TopologyHealthStatus.Warning).GroupId("south"))
+    .Edge("sync", "api", "replica", "42 s lag", n => n.Status(TopologyHealthStatus.Warning));
 map.Nodes[0].Weight = TopologyNodeWeight.Primary;
-map.Nodes[0].AddBadge(new TopologyNodeBadge("crown", "Primary role"));
+map.Nodes[0].Badge(new TopologyNodeBadge("crown", "Primary role"));
 map.Nodes[1].StatusText = "Warning: last update 42 seconds ago";
 var svg = map.ToSvg();
 var page = new HtmlInteractiveTopologyRenderer().RenderPage(map,
@@ -50,25 +50,25 @@ using ChartForgeX.Topology;
 
 var theme = VisualTheme.Graphite();
 var mode = ThemeMode.Dark;
-var trend = Chart.Create().Theme(theme).ThemeMode(mode)
-    .AddLine("Requests", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
-var topology = TopologyChart.Create().Theme(theme).ThemeMode(mode)
-    .AddNode("api", "API", 100, 100, status: TopologyHealthStatus.Healthy);
+var trend = new Chart().Theme(theme).ThemeMode(mode)
+    .Line("Requests", new[] { new ChartPoint(1, 12), new ChartPoint(2, 18) });
+var topology = new TopologyChart().Theme(theme).ThemeMode(mode)
+    .Node("api", "API", 100, 100, n => n.Status(TopologyHealthStatus.Healthy));
 
 var variables = new SvgColorVariables()
-    .AddThemeToken(VisualThemeColorToken.Background, "--report-page")
-    .AddThemeToken(VisualThemeColorToken.Surface, "--report-node-surface")
-    .AddThemeToken(VisualThemeColorToken.ElevatedSurface, "--report-frame")
-    .AddThemeToken(VisualThemeColorToken.Foreground, "--report-text")
-    .AddThemeToken(VisualThemeColorToken.MutedForeground, "--report-secondary-text")
-    .AddThemeToken(VisualThemeColorToken.Positive, "--report-healthy");
+    .ThemeToken(VisualThemeColorToken.Background, "--report-page")
+    .ThemeToken(VisualThemeColorToken.Surface, "--report-node-surface")
+    .ThemeToken(VisualThemeColorToken.ElevatedSurface, "--report-frame")
+    .ThemeToken(VisualThemeColorToken.Foreground, "--report-text")
+    .ThemeToken(VisualThemeColorToken.MutedForeground, "--report-secondary-text")
+    .ThemeToken(VisualThemeColorToken.Positive, "--report-healthy");
 
 var trendSvg = trend.ToSvg();
 var topologySvg = topology.ToSvg(new TopologyRenderOptions { SvgColorVariables = variables });
 var topologyPng = topology.ToPng();
 ```
 
-`AddThemeToken(...)` keeps surface, text and status bindings distinct even when their resolved colors are equal. Define these custom properties in the embedding host to restyle SVG output. Each reference retains the selected theme's concrete fallback; PNG uses those concrete colors. An explicit `Prepare(context)` uses the theme, mode and font from that context.
+`ThemeToken(...)` keeps surface, text and status bindings distinct even when their resolved colors are equal. Define these custom properties in the embedding host to restyle SVG output. Each reference retains the selected theme's concrete fallback; PNG uses those concrete colors. An explicit `Prepare(context)` uses the theme, mode and font from that context.
 
 ## Text measurement and fonts
 
@@ -80,7 +80,7 @@ In installed-font mode, for Arial and recognized DejaVu or Liberation bold compa
 
 ## Model
 
-Regions use `TopologyGroup`: a stable ID, title (`Label`), subtitle, health and optional position. Use `AddAutoGroup` with `GroupGrid` or `DenseGrouped` to pack nodes automatically. Assign `X` and `Y` on individual nodes to keep authored positions. Node dimensions, subtitles, symbols, icons and `Badge` remain caller-owned facts.
+Regions use `TopologyGroup`: a stable ID, title (`Label`), subtitle, health and optional position. Use `Group` with `GroupGrid` or `DenseGrouped` to pack nodes automatically. Assign `X` and `Y` on individual nodes to keep authored positions. Node dimensions, subtitles, symbols, icons and `Badge` remain caller-owned facts.
 
 In a `Layered` layout a group's width and height are its smallest size, and only its coordinates fix it in place. A group added at `0, 0` with a size is therefore placed automatically; set `X` and `Y` on the group to pin it there. Every group encloses its nodes and child groups, and sibling groups never overlap unless authored positions make them. Nodes without a position follow the direction of their edges, also when other nodes in the chart are positioned.
 
@@ -88,12 +88,12 @@ Set `node.ShowHealthRing = true` or call `chart.UpdateNode(id, n => n.ShowHealth
 
 ### Labelled trees
 
-`AddHierarchy` creates a tree from neutral parent/child records. Each child's `ParentEdgeLabel` labels its incoming relationship, and `ParentEdgeStatus` overrides the shared edge health for that relationship. A root has no incoming edge. Node health, badge and optional health ring remain separate from relationship health.
+`Hierarchy` creates a tree from neutral parent/child records. Each child's `ParentEdgeLabel` labels its incoming relationship, and `ParentEdgeStatus` overrides the shared edge health for that relationship. A root has no incoming edge. Node health, badge and optional health ring remain separate from relationship health.
 
 ```csharp
-var hierarchy = TopologyChart.Create().Viewport(new TopologyViewport(800, 520))
+var hierarchy = new TopologyChart().Viewport(new TopologyViewport(800, 520))
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-    .AddHierarchy(new[] {
+    .Hierarchy(new[] {
         new TopologyHierarchyItem("reference", "Reference clock") {
             Status = TopologyHealthStatus.Healthy, Badge = "REF"
         },
@@ -133,15 +133,15 @@ Default group caption ink accounts for the group fill composed over its ancestor
 
 Groups, nodes, and edges can carry `Href`, `Tooltip`, `CssClass`, `Metrics`, and `Metadata`. Edges can also carry explicit `Waypoints` for deterministic manual route bends around dense content. Set `SourcePort` and `TargetPort`, for example with `.UpdateEdge(id, e => e.SourcePort(...).TargetPort(...))`, when a route should attach to a specific node side such as hub-to-hub site links, vertical replication paths, or selected-object connectivity spokes. Use `.UpdateEdge(id, e => e.RouteLane(offset))` to shift the generated orthogonal lane while keeping the endpoints anchored to their ports. Use `.UpdateEdge(id, e => e.LabelOffsetX(x).LabelOffsetY(y))` when a dense monitoring layout needs a latency or transport label nudged away from a nearby site title without changing the route itself. Set `TopologyEdgeRouting.ObstacleAvoidingOrthogonal` when a route should score deterministic Manhattan lanes and prefer paths that avoid nearby node cards, group headers, labels, and already-routed edges. Nodes have an optional `Symbol` for short visual glyphs such as `SQL`, `API`, `DC`, `GC`, initials, or role abbreviations without baking those product roles into ChartForgeX enums. A node can override the chart-wide display mode with `DisplayMode` and can expose a short `Badge`, which is useful for collapsed clusters, counts, roles, or small site markers. The SVG renderer escapes text safely, emits native SVG `<title>` tooltips, emits stable `data-*` attributes including source/target group ids on grouped edges, and wraps linked elements in SVG anchors. Unsafe `javascript:`, `data:`, and `vbscript:` hrefs are skipped.
 
-For Visio-style diagram building, nodes and groups can also reference reusable icon ids through `IconId` or the `.AddIconNode(...)`, `.AddAutoIconNode(...)`, `.NodeIcon(...)`, `.NodesOfKindIcon(...)`, and `.GroupIcon(...)` helpers. `TopologyIconCatalog.Default()` includes product-neutral packs for common infrastructure, network devices, Microsoft Active Directory, cloud elements, and people/teams. Hosts can register vendor packs with `new TopologyIconPack("veeam", "Veeam").AddIcon(...)` or import a portable JSON manifest with `TopologyIconPackJson.FromJson(...)` / `TopologyIconCatalog.AddJsonPack(...)`, then pass the catalog through `TopologyRenderOptions.IconCatalog`. Vendor packs can add pre-built `TopologyIconDefinition` instances, and both packs and icons support `.Metadata(...)` for adapter data such as product family, documentation URL, SKU, or source pack metadata. They also support `.AddTags(...)`, and packs can use `.AddIconTags(...)`, so picker search can handle aliases such as `loadbalancer`, `repo`, `dc`, or vendor vocabulary without changing display labels. Icons map to a generic `TopologyNodeKind`, a renderer-owned `TopologyIconShape`, a fallback symbol, optional color, category, and optional display-mode default. SVG and PNG render explicit glyphs for core stencil shapes such as server, storage, database, application, service, endpoint, certificate, network, switch, router, firewall, load balancer, forest, domain, site, people, and team. SVG, HTML, and PNG can also use `TopologyIconArtwork` for safe inline SVG fragments; SVG and HTML can embed host-managed image hrefs directly, while PNG falls back to the shape/symbol language for image hrefs that do not have dependency-free raster support. One-off diagram artwork can live directly on a node through `TopologyNode.Artwork`, `.AddArtworkNode(...)`, `.AddAutoArtworkNode(...)`, or `.NodeArtwork(...)`, so a large cloud, vendor SVG, or custom symbol does not need a catalog pack when it is not reusable. Group headers that carry an `IconId` use the same glyph language, while explicit `region` / `globe` symbols keep the map-style header mark. `catalog.Search(new TopologyIconCatalogQuery { ... })` gives host pickers a product-neutral way to filter by search text, pack id, vendor, category, tags, and built-in/custom pack source. `catalog.GetPackIds(...)`, `catalog.GetVendors(...)`, `catalog.GetCategories(...)`, and `catalog.GetTags(...)` expose picker facets without forcing a UI into ChartForgeX. `catalog.ToPaletteChart(...)` uses the same filter model through `TopologyIconPaletteOptions`, so hosts can offer built-in and vendor packs from one reusable model. SVG and HTML selection payloads expose icon id, pack, label, shape, artwork type, artwork source, metadata, and tags so a dashboard palette or inspector can work from stable catalog metadata instead of parsing labels.
+For Visio-style diagram building, nodes and groups can also reference reusable icon ids through `IconId` or the `.Node(...)`, `.Node(...)`, `.NodeIcon(...)`, `.NodesOfKindIcon(...)`, and `.GroupIcon(...)` helpers. `TopologyIconCatalog.Default()` includes product-neutral packs for common infrastructure, network devices, Microsoft Active Directory, cloud elements, and people/teams. Hosts can register vendor packs with `new TopologyIconPack("veeam", "Veeam").Icon(...)` or import a portable JSON manifest with `TopologyIconPackJson.FromJson(...)` / `TopologyIconCatalog.JsonPack(...)`, then pass the catalog through `TopologyRenderOptions.IconCatalog`. Vendor packs can add pre-built `TopologyIconDefinition` instances, and both packs and icons support `.Metadata(...)` for adapter data such as product family, documentation URL, SKU, or source pack metadata. They also support `.Tags(...)`, and packs can use `.IconTags(...)`, so picker search can handle aliases such as `loadbalancer`, `repo`, `dc`, or vendor vocabulary without changing display labels. Icons map to a generic `TopologyNodeKind`, a renderer-owned `TopologyIconShape`, a fallback symbol, optional color, category, and optional display-mode default. SVG and PNG render explicit glyphs for core stencil shapes such as server, storage, database, application, service, endpoint, certificate, network, switch, router, firewall, load balancer, forest, domain, site, people, and team. SVG, HTML, and PNG can also use `TopologyIconArtwork` for safe inline SVG fragments; SVG and HTML can embed host-managed image hrefs directly, while PNG falls back to the shape/symbol language for image hrefs that do not have dependency-free raster support. One-off diagram artwork can live directly on a node through `TopologyNode.Artwork`, `.Node(...)`, `.Node(...)`, or `.NodeArtwork(...)`, so a large cloud, vendor SVG, or custom symbol does not need a catalog pack when it is not reusable. Group headers that carry an `IconId` use the same glyph language, while explicit `region` / `globe` symbols keep the map-style header mark. `catalog.Search(new TopologyIconCatalogQuery { ... })` gives host pickers a product-neutral way to filter by search text, pack id, vendor, category, tags, and built-in/custom pack source. `catalog.GetPackIds(...)`, `catalog.GetVendors(...)`, `catalog.GetCategories(...)`, and `catalog.GetTags(...)` expose picker facets without forcing a UI into ChartForgeX. `catalog.ToPaletteChart(...)` uses the same filter model through `TopologyIconPaletteOptions`, so hosts can offer built-in and vendor packs from one reusable model. SVG and HTML selection payloads expose icon id, pack, label, shape, artwork type, artwork source, metadata, and tags so a dashboard palette or inspector can work from stable catalog metadata instead of parsing labels.
 
-Use `AddAutoGroup(id, label, status, ...)` and `AddAutoNode(id, label, kind, status, groupId, ...)` when a host has structured topology facts but does not want to hand-place every item. Pair those helpers with `DenseGrouped`, `ForceDirected`, `GroupGrid`, `HubAndSpoke`, `Layered`, `Matrix`, or `Geographic` layout so examples and product adapters remain data-first instead of SVG- or pixel-first. Coordinate overloads remain available for intentional manual diagrams. For large user or device populations, prefer readable aggregate cards, sampled cohorts, health summaries, or drill-through links over thousands of static dots; SVG and PNG exports are meant to communicate topology, not replace an interactive object explorer.
+Use `Group(id, label, status, ...)` and `Node(id, label, kind, status, groupId, ...)` when a host has structured topology facts but does not want to hand-place every item. Pair those helpers with `DenseGrouped`, `ForceDirected`, `GroupGrid`, `HubAndSpoke`, `Layered`, `Matrix`, or `Geographic` layout so examples and product adapters remain data-first instead of SVG- or pixel-first. Coordinate overloads remain available for intentional manual diagrams. For large user or device populations, prefer readable aggregate cards, sampled cohorts, health summaries, or drill-through links over thousands of static dots; SVG and PNG exports are meant to communicate topology, not replace an interactive object explorer.
 
-Use `.AddHierarchy(...)` when the source data is naturally parent-child, such as forest -> domain -> group -> user, tenant -> subscription -> resource group -> service, team -> manager -> member, or network core -> distribution -> access. Each `TopologyHierarchyItem` can provide an explicit `Level`, or ChartForgeX can infer levels from `ParentId`. `TopologyHierarchyOptions.MinLevel` and `MaxLevel` let a host render levels `0`, `0..1`, `0..2`, `0..3`, or focused windows such as `2..3` from the same source data without rebuilding the model. When `IncludeAncestorContext` is enabled, ancestors below `MinLevel` remain visible as breadcrumb context; disable it for exact level-only slices. Generated nodes receive `Metadata["layer"]`, `Metadata["hierarchy.level"]`, `Metadata["hierarchy.context"]`, `Metadata["hierarchy.layoutPolicy"]`, and optional `Metadata["hierarchy.parentId"]`, then the chart defaults to layered layout. These builder-owned metadata keys remain authoritative when caller metadata is copied. The layered layout centers child buckets beneath their visible parents, routes the first sibling band through a shared bus, and uses one obstacle-checked exterior trunk for later compact or vertical bands so connectors do not cross earlier node cards.
+Use `.Hierarchy(...)` when the source data is naturally parent-child, such as forest -> domain -> group -> user, tenant -> subscription -> resource group -> service, team -> manager -> member, or network core -> distribution -> access. Each `TopologyHierarchyItem` can provide an explicit `Level`, or ChartForgeX can infer levels from `ParentId`. `TopologyHierarchyOptions.MinLevel` and `MaxLevel` let a host render levels `0`, `0..1`, `0..2`, `0..3`, or focused windows such as `2..3` from the same source data without rebuilding the model. When `IncludeAncestorContext` is enabled, ancestors below `MinLevel` remain visible as breadcrumb context; disable it for exact level-only slices. Generated nodes receive `Metadata["layer"]`, `Metadata["hierarchy.level"]`, `Metadata["hierarchy.context"]`, `Metadata["hierarchy.layoutPolicy"]`, and optional `Metadata["hierarchy.parentId"]`, then the chart defaults to layered layout. These builder-owned metadata keys remain authoritative when caller metadata is copied. The layered layout centers child buckets beneath their visible parents, routes the first sibling band through a shared bus, and uses one obstacle-checked exterior trunk for later compact or vertical bands so connectors do not cross earlier node cards.
 
 Set `TopologyHierarchyItem.LayoutPolicy` or `TopologyTeamMember.LayoutPolicy` when one branch needs a different sibling arrangement. The policy inherits through that subtree until another item overrides it. `Auto` keeps direct children in one standard sibling band when it fits and resolves crowded branches to a balanced compact grid. `Standard` always keeps one sibling band perpendicular to the chart flow, `Compact` always uses balanced rows and columns, and `Vertical` stacks direct children in one page-relative column. Consequently, `Standard` and `Vertical` have the same direct-child geometry in a left-to-right or right-to-left chart. `TopologyHierarchyOptions.LayoutPolicy` and `TopologyTeamOptions.LayoutPolicy` set the default for the complete input hierarchy. Prepared nodes expose the resolved geometry through `Metadata["layout.hierarchyPolicy"]`, `layout.row`, and `layout.column`; SVG includes the configured metadata when `IncludeDataAttributes` is enabled.
 
-Use `.AddTeam(...)` for people/team diagrams. It is a small convenience wrapper over `.AddHierarchy(...)`: it creates an optional team root, maps members to `TopologyNodeKind.Person`, preserves `ParentId` reporting lines, and keeps roles in node subtitles. Team diagrams default to self-contained cards instead of external tile labels, so ownership connectors attach outside the card and do not run through names or role text. This keeps team/org charts, ownership views, and "who owns this service" diagrams on the same topology model as network and directory views.
+Use `.Team(...)` for people/team diagrams. It is a small convenience wrapper over `.Hierarchy(...)`: it creates an optional team root, maps members to `TopologyNodeKind.Person`, preserves `ParentId` reporting lines, and keeps roles in node subtitles. Team diagrams default to self-contained cards instead of external tile labels, so ownership connectors attach outside the card and do not run through names or role text. This keeps team/org charts, ownership views, and "who owns this service" diagrams on the same topology model as network and directory views.
 
 When `TopologyRenderOptions.IncludeDataAttributes` is enabled, which is the default, SVG output emits sanitized `data-cfx-meta-*` and `data-cfx-metric-*` attributes for groups, nodes, and edges. Caller-provided `CssClass` tokens are sanitized and appended to the matching SVG element so host wrappers can target product-specific states without ChartForgeX needing product-specific enums.
 
@@ -165,32 +165,32 @@ Use `TopologyScenario` when the full architecture should remain visible but a us
 ```csharp
 using ChartForgeX.Interactivity.Html;
 
-chart.AddScenario("client-request-europe", "Europe request", scenario => scenario
-    .Color(ChartColor.FromHex("#2563EB"))
+chart.Scenario("client-request-europe", "Europe request", scenario => scenario
+    .Color("#2563EB")
     .Metadata("request.type", "client")
-    .AddNodeStep("fra-dc1", "Origin")
-    .AddEdgeStep("fra-lon", "Route", configure: step => step.Metadata("transport", "WAN"))
-    .AddNodeStep("lon-dc2", "Policy")
-    .AddEdgeStep("lon-nyc", "Directory")
-    .AddNodeStep("nyc-dc1", "Lookup"));
+    .NodeStep("fra-dc1", "Origin")
+    .EdgeStep("fra-lon", "Route", configure: step => step.Metadata("transport", "WAN"))
+    .NodeStep("lon-dc2", "Policy")
+    .EdgeStep("lon-nyc", "Directory")
+    .NodeStep("nyc-dc1", "Lookup"));
 
 var options = new TopologyRenderOptions()
     .ActiveScenarioId("client-request-europe")
     .Html(html => html.ScenarioControls())
     .Html(html => html.ScenarioUrlState());
 
-var html = chart.ToInteractiveHtmlPage(options);
+var html = chart.ToInteractiveHtml(options);
 ```
 
 Add `ChartForgeX.Stories` and use `TopologyMotionOptions.RoutePulseForScenario(...)` when a scenario route should become a script-free animated asset. SVG output adds native `<animate>` route pulses without JavaScript, while GIF output samples deterministic PNG frames from the same topology model. The presentation reuses detached prepared geometry for route tours, map arcs, replication flow, failover paths, and README/documentation previews. Static topology render options remain in core.
 
 For plain edge steps, adjacent node steps establish traversal direction when every available adjacent node matches the corresponding endpoint. Steps with an interaction use `Reverse` alone and ignore adjacent nodes. An explicit `Reverse` on a plain edge step always wins. A target-node → edge → source-node sequence traverses the resolved route in reverse; either adjacent node can establish that direction on its own. Edge-only scenarios, explicit edge lists, self-loops, and unrelated or contradictory adjacent nodes retain authored source-to-target order. Both animated SVG and sampled raster use the same resolved plan. Each edge keeps its port-to-port geometry, with separate tour subpaths between edges.
 
-Edge steps can also describe a request flow: `AddMessageStep(edgeId, interaction, label, reverse)` (with `Request`, `Message`, `Response` or `Failure`) records what travels over the edge and in which direction, and `.Payload(text).PayloadFormat(format)` on the step attaches the request or response body. `chart.ResolveScenario(id)` resolves every step to its source, target, label and payload; `chart.ToSequenceArtifact(id)` projects the same scenario into a sequence diagram; `chart.PrepareScenarioStep(id, index)` renders one step highlighted on the unchanged layout; `HtmlScenarioSequence()` adds the payload panel's sequence diagram to interactive pages; and `TopologyCellLayout` draws the topology in terminal cells. [Architecture diagrams and use case playback](architecture-diagrams.md) covers these APIs and the `chartforgex architecture v1` markup that builds such charts from text.
+Edge steps can also describe a request flow: `MessageStep(edgeId, interaction, label, reverse)` (with `Request`, `Message`, `Response` or `Failure`) records what travels over the edge and in which direction, and `.Payload(text).PayloadFormat(format)` on the step attaches the request or response body. `chart.ResolveScenario(id)` resolves every step to its source, target, label and payload; `chart.ToSequenceArtifact(id)` projects the same scenario into a sequence diagram; `chart.PrepareScenarioStep(id, index)` renders one step highlighted on the unchanged layout; `HtmlScenarioSequence()` adds the payload panel's sequence diagram to interactive pages; and `TopologyCellLayout` draws the topology in terminal cells. [Architecture diagrams and use case playback](architecture-diagrams.md) covers these APIs and the `chartforgex architecture v1` markup that builds such charts from text.
 
 ```csharp
+using ChartForgeX;
 using ChartForgeX.Topology;
-using System.IO;
 
 var motion = TopologyMotionOptions.RoutePulseForScenario("client-request-europe")
     .DurationSeconds(4)
@@ -200,15 +200,11 @@ var motion = TopologyMotionOptions.RoutePulseForScenario("client-request-europe"
 
 var staticOptions = new TopologyRenderOptions { IncludeLegend = false }
     .ActiveScenarioId("client-request-europe");
-var presentation = chart.WithMotion(motion, staticOptions);
+var presentation = chart.Motion(motion, staticOptions);
 
-File.WriteAllText("route-tour.svg", presentation.ToSvg());
-File.WriteAllBytes("route-tour.gif", presentation.ToGif());
-File.WriteAllBytes("route-tour.apng", presentation.ToApng());
-using var gifStream = File.Create("route-tour.gif");
-chart.WriteGif(gifStream, staticOptions, motion);
-using var apngStream = File.Create("route-tour.apng");
-chart.WriteApng(apngStream, staticOptions, motion);
+presentation.Save("route-tour.svg");
+presentation.Save("route-tour.gif");
+presentation.Save("route-tour.apng");
 ```
 
 GIF export uses deterministic adaptive and exact local palettes, nearest-colour mapping without error diffusion, and cropped delta frames so brand colors, gradients, and soft route polish survive much better than a fixed web-safe palette without forcing every animation step to store the full canvas. GIF is still an 8-bit indexed format, so it remains a compatibility export for README, documentation, email, and chat surfaces. APNG preserves full RGBA color and crops unchanged frame regions for higher-fidelity animated raster output when the target surface supports it. Animated raster export refuses to sample more than `MaximumRasterFrames`. Sampled frames, render and encoder buffers, and returned encoded output share a 256 MiB ceiling. Both limits are checked against the prepared canvas before sampling frames or opening a destination file; lower the dimensions, output scale, supersampling, frame rate, or duration when an export exceeds them.
@@ -218,8 +214,8 @@ Motion can also target explicit edge ids, which keeps route animation reusable f
 ```csharp
 var mapMotion = TopologyMotionOptions.RoutePulseForEdges("emea-apac", "apac-amer");
 
-chart.SaveGif("wan-routes.gif", motion: mapMotion);
-chart.SaveApng("wan-routes.apng", motion: mapMotion);
+chart.Motion(mapMotion).Save("wan-routes.gif");
+chart.Motion(mapMotion).Save("wan-routes.apng");
 ```
 
 `TopologyLegend.Default()` is intentionally product-neutral and only adds health-status entries. Add node-kind and edge-kind legend entries explicitly for the domain being rendered, for example service dependencies, transport links, replication paths, mappings, ownership, or team relationships. Legend entries can also use `symbol` overrides.
@@ -232,11 +228,11 @@ Set `TopologyRenderOptions.LegendMode` to `Auto`, `AutoWhenMissing`, `Enrich`, o
 
 ```csharp
 var portrait = TopologyIconArtwork.Portrait(image, TopologyPortraitFit.Slice);
-var chart = TopologyChart.Create().AddTeam("team", "Example team", new[] {
+var chart = new TopologyChart().Team("team", "Example team", new[] {
     new TopologyTeamMember("person", "Avery Quinn", "Team lead") { Artwork = portrait }
 });
-chart.SaveSvg("example-team.svg");
-chart.SavePng("example-team.png");
+chart.Save("example-team.svg");
+chart.Save("example-team.png");
 ```
 
 Portraits occupy the node's existing artwork slot; they do not replace its name, role, relationships or stable node ID. Ordinary `TopologyIconArtwork.Image(...)` keeps its existing default fit. Host-managed external references retain their existing native fallback behavior.
@@ -271,9 +267,9 @@ For dense replication, subnet, and connectivity views, combine explicit ports wi
 
 ```csharp
 chart
-    .AddEdge("emea-apac", "emea-hub", "apac-hub", "82 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional)
+    .Edge("emea-apac", "emea-hub", "apac-hub", "82 ms", e => e.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional))
     .UpdateEdge("emea-apac", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
-    .AddEdge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Critical, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+    .Edge("fra-sin", "fra-dc2", "sin-dc1", "238 ms", e => e.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
     .UpdateEdge("fra-sin", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
     .UpdateEdge("fra-sin", edge => edge.RouteLane(24));
 ```
@@ -293,25 +289,25 @@ Use `ForceDirected` when the diagram should settle a readable relationship cloud
 ```csharp
 using ChartForgeX.Topology;
 
-var chart = TopologyChart.Create()
+var chart = new TopologyChart()
     .Id("service-map")
     .Title("Service Dependency Map")
     .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
     .Legend(TopologyLegend.Default()
-        .AddNodeKind("Service", TopologyNodeKind.Service, symbol: "API")
-        .AddNodeKind("Database", TopologyNodeKind.Database, symbol: "SQL")
-        .AddEdgeKind("Dependency", TopologyEdgeKind.Dependency))
-    .AddNode("api", "API", 0, 0, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, symbol: "API")
-    .AddNode("database", "Database", 0, 0, TopologyNodeKind.Database, TopologyHealthStatus.Warning, symbol: "SQL")
-    .AddEdge("api-database", "api", "database", "32 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward);
+        .NodeKind("Service", TopologyNodeKind.Service, symbol: "API")
+        .NodeKind("Database", TopologyNodeKind.Database, symbol: "SQL")
+        .EdgeKind("Dependency", TopologyEdgeKind.Dependency))
+    .Node("api", "API", 0, 0, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Symbol("API"))
+    .Node("database", "Database", 0, 0, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).Symbol("SQL"))
+    .Edge("api-database", "api", "database", "32 ms", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward));
 
 chart.Nodes[0].Metadata["layer"] = "1";
 chart.Nodes[1].Metadata["layer"] = "2";
 
 var svg = chart.ToSvg();
-chart.SaveSvg("service-map.svg");
-chart.SaveHtml("service-map.html");
-chart.SavePng("service-map.png");
+chart.Save("service-map.svg");
+chart.Save("service-map.html");
+chart.Save("service-map.png");
 
 var emeaOnly = chart.ToSvg(new TopologyRenderOptions {
     View = new TopologyView {
@@ -348,29 +344,29 @@ var overviewPanel = chart.ToSvg("overview");
 var detailPanel = chart.ToSvg("detail", new TopologyRenderOptions { View = TopologyView.AroundNode("api", depth: 1) });
 
 var vendorCatalog = TopologyIconCatalog.Default()
-    .AddPack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam")
+    .Pack(new TopologyIconPack("veeam", "Veeam", vendor: "Veeam")
         .Metadata("website", "https://www.veeam.com")
-        .AddTags("backup", "vendor")
-        .AddIcon("backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server, "VBR", ChartColor.FromHex("#00B336"), "Backup")
-        .AddIcon(new TopologyIconDefinition("veeam", "repository", "Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
+        .Tags("backup", "vendor")
+        .Icon("backup-server", "Backup Server", TopologyNodeKind.Server, TopologyIconShape.Server, "VBR", ChartColor.FromHex("#00B336"), "Backup")
+        .Icon(new TopologyIconDefinition("veeam", "repository", "Repository", TopologyNodeKind.Storage, TopologyIconShape.Storage) {
             Symbol = "REPO",
             Color = ChartColor.FromHex("#007A5A"),
             Category = "Backup"
         }
         .Artwork(TopologyIconArtwork.InlineSvg("<rect x=\"8\" y=\"8\" width=\"28\" height=\"8\" rx=\"2\" fill=\"#007A5A\"/><rect x=\"8\" y=\"20\" width=\"28\" height=\"8\" rx=\"2\" fill=\"#00B336\"/><rect x=\"8\" y=\"32\" width=\"28\" height=\"8\" rx=\"2\" fill=\"#007A5A\"/>", "0 0 44 48"))
         .Metadata("product", "Backup and Replication")
-        .AddTags("repo", "repository")));
+        .Tags("repo", "repository")));
 
 var manifestJson = new TopologyIconPack("fortinet", "Fortinet", vendor: "Fortinet")
-    .AddTags("network", "security", "vendor")
-    .AddIcon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
-    .AddIcon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network")
+    .Tags("network", "security", "vendor")
+    .Icon("firewall", "FortiGate Firewall", TopologyNodeKind.Gateway, TopologyIconShape.Firewall, "FG", ChartColor.FromHex("#DA291C"), "Security")
+    .Icon("switch", "FortiSwitch", TopologyNodeKind.Network, TopologyIconShape.NetworkSwitch, "FSW", ChartColor.FromHex("#DA291C"), "Network")
     .ToJsonManifest();
 
-var manifestCatalog = TopologyIconCatalog.Default().AddJsonPack(manifestJson);
+var manifestCatalog = TopologyIconCatalog.Default().JsonPack(manifestJson);
 var importedPack = TopologyIconPackJson.FromJson(manifestJson);
-var fileCatalog = TopologyIconCatalog.Default().AddJsonPackFile("docs/topology-icon-pack.fortinet.json");
-var folderCatalog = TopologyIconCatalog.Default().AddJsonPacksFromDirectory("docs", "topology-icon-pack.*.json");
+var fileCatalog = TopologyIconCatalog.Default().JsonPackFile("docs/topology-icon-pack.fortinet.json");
+var folderCatalog = TopologyIconCatalog.Default().JsonPacksFromDirectory("docs", "topology-icon-pack.*.json");
 
 importedPack.SaveJsonManifest("artifacts/veeam-icon-pack.json");
 var loadedPack = TopologyIconPackJson.LoadJsonManifest("artifacts/veeam-icon-pack.json");
@@ -399,13 +395,13 @@ var tags = vendorCatalog.GetTags();
 var packFolders = vendorCatalog.GetPackSummaries();
 var vendorFolders = vendorCatalog.GetVendorSummaries();
 
-var network = TopologyChart.Create()
+var network = new TopologyChart()
     .Title("Network Diagram")
-    .AddIconNode("fw", "Firewall", "network:firewall", 80, 120, TopologyHealthStatus.Healthy, catalog: vendorCatalog)
-    .AddIconNode("sw", "Core Switch", "network:switch", 260, 120, TopologyHealthStatus.Warning, catalog: vendorCatalog)
-    .AddIconNode("repo", "Backup Repo", "veeam:repository", 440, 120, TopologyHealthStatus.Healthy, catalog: vendorCatalog)
-    .AddEdge("fw-sw", "fw", "sw", "10 Gbps", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy)
-    .AddEdge("sw-repo", "sw", "repo", "backup", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning);
+    .Node("fw", "Firewall", 80, 120, n => n.Icon("network:firewall", vendorCatalog).Status(TopologyHealthStatus.Healthy))
+    .Node("sw", "Core Switch", 260, 120, n => n.Icon("network:switch", vendorCatalog).Status(TopologyHealthStatus.Warning))
+    .Node("repo", "Backup Repo", 440, 120, n => n.Icon("veeam:repository", vendorCatalog).Status(TopologyHealthStatus.Healthy))
+    .Edge("fw-sw", "fw", "sw", "10 Gbps", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy))
+    .Edge("sw-repo", "sw", "repo", "backup", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning));
 
 var networkSvg = network.ToSvg(new TopologyRenderOptions { IconCatalog = vendorCatalog });
 
@@ -422,7 +418,7 @@ vendorSecurity.Vendors.Add("Veeam");
 vendorSecurity.Categories.Add("Backup");
 var filteredPalette = vendorCatalog.ToPaletteChart(vendorSecurity);
 
-var paletteHtml = palette.ToInteractiveHtmlPage(new TopologyRenderOptions {
+var paletteHtml = palette.ToInteractiveHtml(new TopologyRenderOptions {
     IconCatalog = vendorCatalog
 });
 
@@ -448,7 +444,7 @@ svgImport.Pack.SaveJsonManifest("artifacts/icon-packs/topology-icon-pack.microso
 
 Portable icon-pack manifests use the schema id `chartforgex.topology.iconPack`. The core library reads and writes this manifest without external JSON dependencies, so packs can be shipped by host applications, vendor adapters, or report templates while keeping ChartForgeX dependency-free. Host apps can load from strings, `TextReader`, individual files, or deterministic manifest directories, and can save packs back to strings, `TextWriter`, files, or whole manifest folders. `SaveJsonManifestsToDirectory(...)` exports custom/vendor packs by default, while `TopologyIconCatalogExportOptions` can include built-ins, control overwrite behavior, use a query filter, and customize exported file names. `Validate()` on a pack or catalog reports blocking authoring errors and picker-quality warnings, which gives vendor pack tooling a simple preflight before accepting custom packs, including unsafe SVG or image href checks for artwork-backed icons. The normal directory APIs are fail-fast, while `LoadJsonManifestResultsFromDirectory(...)` returns one `TopologyIconPackLoadResult` per file so a picker can load valid packs and still show invalid vendor manifests with clear file-specific errors. `LoadJsonCatalogFromDirectory(...)` goes one step further and returns a `TopologyIconCatalogLoadResult` containing the ready-to-use catalog, successfully loaded packs, skipped packs, failed files, and add-time errors such as duplicate pack ids. `TopologyIconCatalogLoadOptions` lets hosts choose whether built-in packs are included, whether child folders are scanned, and whether duplicate pack ids should report errors, be skipped, or replace the existing pack. Packs loaded from files receive `manifest.path`, `manifest.fileName`, and `manifest.directory` metadata, which lets a host inspector show where a vendor pack came from without maintaining a side table. Runtime `manifest.*` metadata is not written back into portable manifest output. Large generated packs should prefer the sidecar layout documented in `docs/topology-icon-packs.md`, where manifests reference pack-local `svg/*.svg` artwork and optional `previews/*.png` thumbnails instead of embedding large SVG strings in JSON. First-party curated sidecar packs now live under `assets/topology-icons/`, including AD/network, backup, network-security, cloud-productivity, network-infrastructure, geo/incidents, charts/analytics, topology/network, security/risk/certificates, data/ownership/intelligence, people/org/workflow, identity/directory, and Microsoft 365-style collaboration packs, with provenance and license notes beside each manifest. Imported vendor packs live beside them, including the MIT-licensed `assets/topology-icons/tabler-icons/tabler-icons-outline` pack imported from `@tabler/icons` 3.44.0. Small copyable vendor samples live in `docs/topology-icon-pack.veeam.json`, `docs/topology-icon-pack.fortinet.json`, and `docs/topology-icon-pack.azure-example.json`:
 
-Artwork-backed icons add an optional `artwork` object to the icon manifest. Use `svg` for a trusted SVG fragment inside the supplied `svgViewBox`, or `imageHref` for a host-managed asset URL or data URI. The icon still needs `shape`, `symbol`, and `color` because those are the fallback language for unsupported artwork, text-only exports, and hosts that choose not to embed artwork. For diagram-specific artwork that should not become a reusable icon pack, add it directly with `.AddArtworkNode("edge-cloud", "Service Edge", TopologyIconArtwork.InlineSvg(...).PreserveAspectRatio("none"), x, y)` or `.AddArtworkNode("logo", "Logo", TopologyIconArtwork.Image(...), x, y)`, or apply the same `TopologyIconArtwork` instance to an existing node with `.NodeArtwork(...)`; all node-artwork helpers default the node to `TopologyNodeDisplayMode.Artwork` and scale safe SVG or image-href artwork to the full node bounds. PNG output rasterizes safe inline SVG artwork through ChartForgeX's dependency-free SVG raster layer, including common paths, arcs, rectangles, circles, ellipses, lines, polygons, polylines, `fill-rule`, `clip-rule`, `symbol` and `use` references, `clipPath`, `mask`, `pattern`, `linearGradient` and `radialGradient` fills from `defs`, referenced gradient and pattern definitions through `href`, `gradientTransform`, `patternTransform`, `spreadMethod`, nested SVG viewBoxes, presentation attributes, inline style declarations, embedded stylesheet rules for simple element/class/id selectors, same-element compound selectors, and descendant selectors, CSS custom properties with `var()` fallbacks, CSS `rgb()`/`rgba()` color functions, transforms, opacity, stroke caps, joins, dash arrays, `text`/`tspan` runs with basic anchor and baseline alignment, and text fill styling. `.WithoutNodeArtwork(...)` removes a direct override so a node can fall back to its catalog icon artwork and display defaults. If a node has both `IconId` and direct `Artwork`, safe direct artwork wins for SVG/HTML/PNG rendering while the icon id, pack, label, and shape metadata remain available for host inspectors and fallback language. Unsafe or non-embeddable direct artwork is not advertised in renderer metadata and can fall back to safe catalog artwork.
+Artwork-backed icons add an optional `artwork` object to the icon manifest. Use `svg` for a trusted SVG fragment inside the supplied `svgViewBox`, or `imageHref` for a host-managed asset URL or data URI. The icon still needs `shape`, `symbol`, and `color` because those are the fallback language for unsupported artwork, text-only exports, and hosts that choose not to embed artwork. For diagram-specific artwork that should not become a reusable icon pack, add it directly with `.Node("edge-cloud", "Service Edge", TopologyIconArtwork.InlineSvg(...).PreserveAspectRatio("none"), x, y)` or `.Node("logo", "Logo", TopologyIconArtwork.Image(...), x, y)`, or apply the same `TopologyIconArtwork` instance to an existing node with `.NodeArtwork(...)`; all node-artwork helpers default the node to `TopologyNodeDisplayMode.Artwork` and scale safe SVG or image-href artwork to the full node bounds. PNG output rasterizes safe inline SVG artwork through ChartForgeX's dependency-free SVG raster layer, including common paths, arcs, rectangles, circles, ellipses, lines, polygons, polylines, `fill-rule`, `clip-rule`, `symbol` and `use` references, `clipPath`, `mask`, `pattern`, `linearGradient` and `radialGradient` fills from `defs`, referenced gradient and pattern definitions through `href`, `gradientTransform`, `patternTransform`, `spreadMethod`, nested SVG viewBoxes, presentation attributes, inline style declarations, embedded stylesheet rules for simple element/class/id selectors, same-element compound selectors, and descendant selectors, CSS custom properties with `var()` fallbacks, CSS `rgb()`/`rgba()` color functions, transforms, opacity, stroke caps, joins, dash arrays, `text`/`tspan` runs with basic anchor and baseline alignment, and text fill styling. `.WithoutNodeArtwork(...)` removes a direct override so a node can fall back to its catalog icon artwork and display defaults. If a node has both `IconId` and direct `Artwork`, safe direct artwork wins for SVG/HTML/PNG rendering while the icon id, pack, label, and shape metadata remain available for host inspectors and fallback language. Unsafe or non-embeddable direct artwork is not advertised in renderer metadata and can fall back to safe catalog artwork.
 
 For large stencil sources, `TopologyIconSvgPackImporter.ImportSvgPackFromDirectory(...)` turns a folder tree of `.svg` files into the same portable manifest model without adding a renderer dependency. The importer uses the source folder path as the category, omits common `SVG` leaf folders, creates deterministic ids from file names, suffixes duplicate ids, strips non-artwork SVG metadata such as `title`, `desc`, and `metadata`, rejects DTD content, and can skip unsafe SVG fragments before they enter the catalog. It also records source provenance on the pack (`source.url`, `source.revision`, `source.license`, `source.licenseUrl`, `source.licensePath`) and per icon (`source.path`, `source.fileName`, `source.viewBox`). That gives a future asset-import PR a clear audit trail: one reviewed importer command, one pinned source revision, one license file, and generated manifests that explain where every icon came from.
 
@@ -496,9 +492,9 @@ For picker and stencil-browser shells, `GetPackSummaries(...)` and `GetVendorSum
 
 ### Advanced edge contracts and diagnostics
 
-Use `AddNodePort(...)` and `UpdateEdge(id, e => e.SourcePortId(...).TargetPortId(...))` when a route must attach to a stable named endpoint rather than an inferred side. `EdgeStroke(...)` controls per-edge width, opacity, and arbitrary even-length dash patterns. `UpdateEdge(id, e => e.SourceMarker(...).TargetMarker(...))` selects the source and target marker independently, while `e.SourceLabel(...).TargetLabel(...)` places short protocol or port labels beside the endpoints. `e.PreferredLength(...)`, `e.MinimumRankSpan(...)` and `e.RoutingPriority(...)` supply preferred force-layout length, minimum layered rank span, and routing priority; these are deterministic layout hints, not a promise that every constrained route has an exact physical length.
+Use `NodePort(...)` and `UpdateEdge(id, e => e.SourcePortId(...).TargetPortId(...))` when a route must attach to a stable named endpoint rather than an inferred side. `EdgeStroke(...)` controls per-edge width, opacity, and arbitrary even-length dash patterns. `UpdateEdge(id, e => e.SourceMarker(...).TargetMarker(...))` selects the source and target marker independently, while `e.SourceLabel(...).TargetLabel(...)` places short protocol or port labels beside the endpoints. `e.PreferredLength(...)`, `e.MinimumRankSpan(...)` and `e.RoutingPriority(...)` supply preferred force-layout length, minimum layered rank span, and routing priority; these are deterministic layout hints, not a promise that every constrained route has an exact physical length.
 
-Card nodes can use `AddNodeDetail(...)` for typed label/value rows with optional icon, status, and color. `TopologyLayoutPreset.Dense`, `Compact`, `Balanced`, and `Presentation` apply reusable spacing profiles. For authoring tools and CI, `TopologyLayoutDiagnostics.Analyze(...)` returns prepared viewport, group, node, named-port, route, obstacle, and collision geometry. `IncludeLayoutDiagnosticOverlay` draws those bounds and route points in SVG/PNG for debugging and should remain disabled in normal report output.
+Card nodes can use `NodeDetail(...)` for typed label/value rows with optional icon, status, and color. `TopologyLayoutPreset.Dense`, `Compact`, `Balanced`, and `Presentation` apply reusable spacing profiles. For authoring tools and CI, `TopologyLayoutDiagnostics.Analyze(...)` returns prepared viewport, group, node, named-port, route, obstacle, and collision geometry. `IncludeLayoutDiagnosticOverlay` draws those bounds and route points in SVG/PNG for debugging and should remain disabled in normal report output.
 
 The report also measures route quality on the geometry both renderers draw:
 
@@ -507,7 +503,7 @@ The report also measures route quality on the geometry both renderers draw:
 - `TopologyLayoutEdgeDiagnostic.SourceAttached` and `TargetAttached` are false when a horizontal or vertical route end stops beside its node and runs along the side instead of pointing at it. Diagonal and curved ends count as attached when they stop within 14 px of the node.
 - `EdgeLabels` gives each placed edge label's bounds and its distance from the route it names.
 
-Interactive topology HTML is owned by `ChartForgeX.Interactivity.Html`. Add that package and call `ToInteractiveHtmlFragment`, `ToInteractiveHtmlPage`, or `SaveInteractiveHtml`; `HtmlInteractiveTopologyRenderer.Script(...)` provides raw JavaScript for hosts that register assets once. Calling the core HTML API with `Html.Interactions = true` fails with a migration message instead of silently pulling browser behavior into the base package.
+Interactive topology HTML is owned by `ChartForgeX.Interactivity.Html`. Add that package and call `ToInteractiveHtmlFragment`, `ToInteractiveHtml`, or `SaveInteractiveHtml`; `HtmlInteractiveTopologyRenderer.Script(...)` provides raw JavaScript for hosts that register assets once. Calling the core HTML API with `Html.Interactions = true` fails with a migration message instead of silently pulling browser behavior into the base package.
 
 The adapter runtime marks clicked groups, nodes, or edges and dispatches `cfx-topology-select` / `cfx-topology-clear` events. Selection details include the selected id, kind, status, metadata, metrics, group/node/edge context, callout counts, route diagnostics, geographic route-arc diagnostics, and related node/edge/group ids so a host can populate inspector panels without reparsing SVG markup. Nodes are the keyboard tab stops and arrow keys reach their related edges and groups; Enter/Space activates selection, Enter on a linked element follows its link, Escape clears selection, pointer/focus hover highlights related elements and dispatches `cfx-topology-hover` / `cfx-topology-hover-clear`, and arrow keys cycle related topology elements. Set `TopologyRenderOptions.Html.ViewportControls = true` for zoom, pan, fit, and reset; `Html.ExportControls = true` for SVG/PNG export; or `Html.SynchronizedState = true` with `Html.SyncGroupName` to mirror selection and viewport state across same-page topology wrappers.
 
@@ -516,11 +512,11 @@ The adapter runtime marks clicked groups, nodes, or edges and dispatches `cfx-to
 These edge properties change how a link looks in SVG, PNG and the interactive runtime alike.
 
 - **Evidence.** `UpdateEdge(edgeId, e => e.Evidence(TopologyEdgeEvidence.Assumed).EvidenceText("Inferred from KCC connection objects"))` marks a link as assumed or inferred; `Confirmed` marks an observed one. An assumed link is drawn with a short even dash (`4 4`), so it reads apart from the longer warning/critical dash (`8 5`). The dash wins over the status dash, but not over an explicit `LineStyle` or `DashPattern`, and a `Disabled` link keeps its dotted `3 6` pattern. Muted assumed links stay dashed. The evidence and its text are appended to the edge tooltip (`Assumed link: …`) and exposed as `data-edge-evidence` and `data-edge-evidence-text`; the selection panel lists them.
-- **Stripes.** `AddEdgeStripe(edgeId, color, label)` adds one colour band. Two or more stripes replace the single edge colour with repeating 12 px bands, one dashed pass per colour, so a site link can show its transports or a trunk its VLANs. On a dashed (assumed or status) link each band is followed by a short gap. `data-edge-stripes` lists the colours.
-- **Chips.** `AddEdgeChip(edgeId, "cost 100", Tone.Warning, iconId)` adds a small monospace value pill along the route: replication cost, lag, PoE watts. Chips of one edge form a row centred on the route near its middle; the row slides along the route, stacks into a column, or steps off the line to stay clear of nodes, edge labels, endpoint labels and other chips, and stays inside the frame. Layered layouts widen the rank gap for links that carry chips. When no such place exists, the edge's chips are not drawn and the prepared scene reports `topology.edge-chips-omitted`; the values stay in `data-edge-chips` and the selection panel. Each chip is a `topology-edge-chip` group with `data-chip-text` and `data-chip-tone`, and a semantic region with the same id.
+- **Stripes.** `EdgeStripe(edgeId, color, label)` adds one colour band. Two or more stripes replace the single edge colour with repeating 12 px bands, one dashed pass per colour, so a site link can show its transports or a trunk its VLANs. On a dashed (assumed or status) link each band is followed by a short gap. `data-edge-stripes` lists the colours.
+- **Chips.** `EdgeChip(edgeId, "cost 100", Tone.Warning, iconId)` adds a small monospace value pill along the route: replication cost, lag, PoE watts. Chips of one edge form a row centred on the route near its middle; the row slides along the route, stacks into a column, or steps off the line to stay clear of nodes, edge labels, endpoint labels and other chips, and stays inside the frame. Layered layouts widen the rank gap for links that carry chips. When no such place exists, the edge's chips are not drawn and the prepared scene reports `topology.edge-chips-omitted`; the values stay in `data-edge-chips` and the selection panel. Each chip is a `topology-edge-chip` group with `data-chip-text` and `data-chip-tone`, and a semantic region with the same id.
 - **Uplink marker.** `UpdateEdge(edgeId, e => e.UplinkEnd(TopologyEdgeEnd.Target))` prefixes the child end's endpoint label with `↑` (or shows `↑` alone), placed by the same collision-aware endpoint label layout.
 
-Whenever a legend is shown, it gains an `Assumed link` entry (and `Confirmed link` when both kinds are present) and one entry for each labelled stripe colour, unless the caller already listed that evidence or colour. The chart's own `Legend` is not changed. `TopologyLegend.AddEvidence` and `AddEdgeColor` add the same entries by hand. Evidence, stripes, chips and the uplink end travel through the interchange envelope as bounded `chartforgex.edge.*` extensions and are restored by `ToTopologyChart()`.
+Whenever a legend is shown, it gains an `Assumed link` entry (and `Confirmed link` when both kinds are present) and one entry for each labelled stripe colour, unless the caller already listed that evidence or colour. The chart's own `Legend` is not changed. `TopologyLegend.Evidence` and `EdgeColor` add the same entries by hand. Evidence, stripes, chips and the uplink end travel through the interchange envelope as bounded `chartforgex.edge.*` extensions and are restored by `ToTopologyChart()`.
 
 ### Sibling grouping
 
@@ -577,8 +573,8 @@ A chart can carry the options it was designed for: `.DefaultRenderOptions(option
 - Render options can set `.SelectedGroupId("region-id")`, `.SelectedNodeId("node-id")`, and `.SelectedEdgeId("edge-id")` when a static export should show the currently selected site, region, or path without filtering or dimming other elements. SVG emits `data-cfx-selected` and selected classes; PNG renders matching selected outlines.
 - `NodeSurfaceStyle` can render neutral cards, subtle tinted cards, or accent-band cards. Nodes can also set `BackgroundColor`, for example with `.UpdateNode(id, n => n.BackgroundColor(...))`, when a host needs a particular relationship card fill while keeping icons, labels, and exports deterministic.
 - Node kinds can be styled in one reusable pass with `.UpdateNodes(TopologyNodeKind.Certificate, n => n.Color(ChartColor.FromHex("#2563EB")).BackgroundColor(ChartColor.FromHex("#EFF6FF")))`. Use `.NodesOfKindStyle(..., color: ChartColor.FromHex("#2563EB"), backgroundColor: ChartColor.FromHex("#EFF6FF"), iconId: "common:certificate")` when a host wants accent, fill, and icon assignment to be applied together without caring about helper call order. This is useful for relationship cards where certificates, owners, endpoints, services, organizations, or other host-mapped concepts need stable visual identity across several topology diagrams.
-- Edges can set `.UpdateEdge("edge-id", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))` or `Dotted` when relationship type should control line style separately from health status. Use `.UpdateEdge(id, e => e.Color(...))` or the `color` argument on `AddEdge(...)` when relationship type should control route color independently from health status.
-- Legend node entries can use `AddNodeKind(..., symbol: "TLS", backgroundColor: ChartColor.FromHex("#EFF6FF"), iconId: "common:certificate")`, and legend edge entries can use `AddEdgeKind(..., lineStyle: TopologyEdgeLineStyle.Dotted)`, so "verified", "observed", and "inferred" legend keys match the actual markers and route styles instead of always showing generic symbols. An edge entry without a line style follows the edges of its kind: dashed or dotted when every edge of that kind is drawn that way, solid otherwise (including when the edges differ, for example by status).
+- Edges can set `.UpdateEdge("edge-id", e => e.LineStyle(TopologyEdgeLineStyle.Dashed))` or `Dotted` when relationship type should control line style separately from health status. Use `.UpdateEdge(id, e => e.Color(...))` or the `color` argument on `Edge(...)` when relationship type should control route color independently from health status.
+- Legend node entries can use `NodeKind(..., symbol: "TLS", backgroundColor: ChartColor.FromHex("#EFF6FF"), iconId: "common:certificate")`, and legend edge entries can use `EdgeKind(..., lineStyle: TopologyEdgeLineStyle.Dotted)`, so "verified", "observed", and "inferred" legend keys match the actual markers and route styles instead of always showing generic symbols. An edge entry without a line style follows the edges of its kind: dashed or dotted when every edge of that kind is drawn that way, solid otherwise (including when the edges differ, for example by status).
 - Auto, enriched, and merged legends infer shared node-kind accent/background colors, icon ids, edge-kind colors, and edge-kind line styles when every item in that inferred legend bucket uses the same explicit styling. Enrich mode preserves explicit legend labels/order and fills missing marker details from inferred data without adding unrelated inferred rows; merge mode also appends missing inferred rows. Reusable calls such as `.UpdateNodes(kind, ...)`, `.NodesOfKindIcon(...)`, `.NodesOfKindStyle(...)`, and `.UpdateEdges(kind, ...)` keep the legend aligned without hand-building per-chart legend entries.
 - `ArrowMarkerStyle` supports triangle, chevron, diamond, and circular endpoint markers for static SVG/PNG relationship maps where different arrow treatments better match a compact dashboard or evidence-flow view.
 - `EdgeCornerStyle = TopologyEdgeCornerStyle.Rounded` renders orthogonal routes with rounded bends in SVG and PNG while keeping the same deterministic edge points, route diagnostics, labels, and hit metadata.
@@ -603,14 +599,14 @@ var html = renderer.RenderPage(topology);
 The normal extensions also accept a localization callback. Pass `options` explicitly so existing presentation-callback overloads retain their meaning:
 
 ```csharp
-var html = topology.ToInteractiveHtmlPage(options: null, configureLocalization: text => {
+var html = topology.ToInteractiveHtml(options: null, configureLocalization: text => {
     text.Language = "ar";
     text.Direction = HtmlChartTextDirection.RightToLeft;
     text[HtmlChartText.TopologyControls] = "أدوات المخطط";
 });
 
 var report = topology.PrepareReport();
-var reportHtml = report.ToInteractiveHtmlPage(text => {
+var reportHtml = report.ToInteractiveHtml(text => {
     text.Language = "pl-PL";
     text[HtmlChartText.ReportFindPlaceholder] = "Nazwa lub identyfikator";
 });
@@ -654,8 +650,8 @@ var options = new TopologyRenderOptions {
     ReadableDenseLayout = true,
     ShareIncomingTrunks = true
 };
-topology.SaveSvg("shared-inputs.svg", options);
-topology.SavePng("shared-inputs.png", options);
+topology.Save("shared-inputs.svg", options);
+topology.Save("shared-inputs.png", options);
 ```
 
 The generated gallery includes `visual-topology-shared-trunks` and `visual-topology-mixed-routing` as SVG, PNG and static HTML examples. In interactive HTML, the single tail follows the visible active relationship through focus and filters. Live force views keep independent movable routes. Routing is a bounded readability heuristic: it cannot guarantee a crossing-free drawing, and preserving fixed geometry or a named attachment can leave unavoidable overlap.
@@ -694,7 +690,7 @@ for (int i = 0; i < report.Pages.Count; i++) {
 
 Report pages remove visual group containers while retaining each node's original group id in `Metadata["report.sourceGroupId"]`. A card larger than the requested page expands that page; use `AssessReadability(PageWidth, PageHeight)` to detect the resulting fitting cost. Pagination bounds node density, but dense internal connections and long labels still need inspection. Cross-page links are explicit index entries, not automatically rendered continuation connectors.
 
-The HTML adapter renders a complete navigator with `report.ToInteractiveHtmlPage()` from `ChartForgeX.Interactivity.Html`. It mounts one SVG at a time, searches node names and stable ids with at most 20 visible results, and links cross-page relationships to their destination pages. Relationship navigation displays 20 entries per batch with previous/next controls; undisplayed entries remain data rather than hidden buttons. Natural-size scrolling is the default; readers can choose Fit page when an overview matters more than label size. Export SVG or PNG separately for readers without JavaScript.
+The HTML adapter renders a complete navigator with `report.ToInteractiveHtml()` from `ChartForgeX.Interactivity.Html`. It mounts one SVG at a time, searches node names and stable ids with at most 20 visible results, and links cross-page relationships to their destination pages. Relationship navigation displays 20 entries per batch with previous/next controls; undisplayed entries remain data rather than hidden buttons. Natural-size scrolling is the default; readers can choose Fit page when an overview matters more than label size. Export SVG or PNG separately for readers without JavaScript.
 
 ### Node accent sources
 
@@ -724,7 +720,7 @@ File.WriteAllBytes("organization.png", prepared.ToPng());
 
 Parent order remains authoritative; the supplied order only resolves sibling ties. Unlisted siblings retain the ordinary identifier tie order.
 Collapsed IDs under an already collapsed ancestor are retained so expanding that ancestor restores the inner request. Unknown and duplicate IDs reject
-before changing the source. A hierarchy previously filtered by `AddHierarchy` begins at that existing source boundary; excluded inputs are not recovered.
+before changing the source. A hierarchy previously filtered by `Hierarchy` begins at that existing source boundary; excluded inputs are not recovered.
 
 The visible portable envelope keeps its prepared bounds. Its optional `Topology.Hierarchy` block separately retains a typed raw authored source,
 including all captured nodes, relationships, details, embedded artwork, scenarios and annotations. `ToTopologyHierarchySource()` restores that raw graph

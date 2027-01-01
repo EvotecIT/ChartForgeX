@@ -13,7 +13,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     public async Task EndingAnOlderNativeTouchContactKeepsTheNewContactsDeadline(bool stageAcquisition) {
         if (!Enabled) return;
         const int contactDelay = 1000;
-        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtml(options => {
             options.Tooltip.DelayMilliseconds = contactDelay;
             options.Tooltip.Range = stageAcquisition ? HtmlChartTooltipRange.Nearest : HtmlChartTooltipRange.Exact;
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;

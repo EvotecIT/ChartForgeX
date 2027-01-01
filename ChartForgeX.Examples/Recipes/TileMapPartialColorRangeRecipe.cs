@@ -8,8 +8,8 @@ public static class TileMapPartialColorRangeRecipe {
         var colors = VisualTheme.Graphite().Resolve(mode);
         var codes = new[] { "CA", "TX", "NY", "FL", "WA", "IL" };
         var counts = new[] { 0d, 18, 42, 76, 29, 51 };
-        return Chart.Create().Labels(labels => labels.NoData = "Not reported")
-            .AddTileMap("Requests", ChartTileMapCatalog.Get("us-states"),
+        return new Chart().Labels(labels => labels.NoData = "Not reported")
+            .TileMap("Requests", ChartTileMapCatalog.Get("us-states"),
                 codes.Select((code, index) => new ChartRegionMapItem(code, counts[index])), id: new ChartSeriesId("state-requests"))
             .Map(m => m.ShowLabels().ColorScale(ChartColorScale.Sequential(colors.SequentialRamp)
                 .WithValueRange(0, null).WithLabels("None", null, "Observed peak").WithNoDataColor(colors.Border)))

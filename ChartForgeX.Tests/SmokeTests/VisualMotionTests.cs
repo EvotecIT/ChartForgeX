@@ -10,18 +10,18 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VisualMotionTimelineRendersAccessibleScriptFreeStories() {
-        var metric = MetricCard.Create().Metric("Open-source projects", 126);
-        var activity = ActivityTimelineBlock.Create()
+        var metric = new MetricCard().Metric("Open-source projects", 126);
+        var activity = new ActivityTimelineBlock()
             .Title("Recent work")
-            .AddEvent("Released a reusable rendering improvement", "Today");
-        var timeline = VisualMotionTimeline.Create()
+            .Event("Released a reusable rendering improvement", "Today");
+        var timeline = new VisualMotionTimeline()
             .Reveal("title", durationSeconds: 0.9)
             .Fade("subtitle", delaySeconds: 0.15)
             .Rise("metric", delaySeconds: 0.35, distancePixels: 10)
             .Scale("activity", delaySeconds: 0.55)
             .Pulse("activity-accent", delaySeconds: 1.4);
-        var accent = MetricCard.Create().Metric("Maintained packages", 24);
-        var grid = VisualGrid.Create()
+        var accent = new MetricCard().Metric("Maintained packages", 24);
+        var grid = new VisualGrid()
             .Title("Engineering signal")
             .Subtitle("A deterministic visual story")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
@@ -41,12 +41,12 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("Motion is decorative and has a static reduced-motion fallback.", StringComparison.Ordinal), "Animated visual grids should describe the accessibility fallback.");
         Assert(!svg.Contains("<script", StringComparison.OrdinalIgnoreCase), "Visual motion should remain script-free.");
 
-        var html = presentation.ToHtmlPage();
+        var html = presentation.ToHtml();
         Assert(html.Contains("data-cfx-motion=\"timeline\"", StringComparison.Ordinal) && html.Contains("@keyframes cfx-motion", StringComparison.Ordinal), "Visual grid HTML pages should carry the same script-free motion timeline.");
         Assert(html.Contains("data-cfx-motion-target=\"activity\"", StringComparison.Ordinal), "Visual grid HTML panels should retain stable motion targets.");
         Assert(!html.Contains("<script", StringComparison.OrdinalIgnoreCase), "Visual grid HTML motion should remain script-free.");
 
-        var staticGrid = VisualGrid.Create()
+        var staticGrid = new VisualGrid()
             .Title("Engineering signal")
             .Subtitle("A deterministic visual story")
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
@@ -58,16 +58,16 @@ internal static partial class SmokeTests {
     }
 
     private static void VisualMotionKeyframesUseFinalContentIdentity() {
-        var metric = MetricCard.Create().Metric("Maintained packages", 24);
-        var fadeGrid = VisualGrid.Create()
+        var metric = new MetricCard().Metric("Maintained packages", 24);
+        var fadeGrid = new VisualGrid()
             .Title("Engineering signal")
             .Add("metric", metric);
-        var riseGrid = VisualGrid.Create()
+        var riseGrid = new VisualGrid()
             .Title("Engineering signal")
             .Add("metric", metric);
 
-        var fadeSvg = VisualMotionPresentation.Create(fadeGrid, VisualMotionTimeline.Create().Fade("metric")).ToSvg();
-        var riseSvg = VisualMotionPresentation.Create(riseGrid, VisualMotionTimeline.Create().Rise("metric")).ToSvg();
+        var fadeSvg = VisualMotionPresentation.Create(fadeGrid, new VisualMotionTimeline().Fade("metric")).ToSvg();
+        var riseSvg = VisualMotionPresentation.Create(riseGrid, new VisualMotionTimeline().Rise("metric")).ToSvg();
         var fadeDocument = SvgDocument.Parse(fadeSvg);
         var riseDocument = SvgDocument.Parse(riseSvg);
         var fadeId = fadeDocument.Root.GetAttribute("id")!;
@@ -86,25 +86,25 @@ internal static partial class SmokeTests {
 
     private static void VisualMotionTimelineRejectsAmbiguousTargets() {
         AssertThrows<InvalidOperationException>(() => VisualMotionPresentation.Create(
-            VisualGrid.Create().Title("Missing").Add("known", MetricCard.Create().Metric("Known", 1)),
-            VisualMotionTimeline.Create().Fade("unknown")).ToSvg(), "Visual motion should reject targets that are not present in the grid.");
-        AssertThrows<ArgumentException>(() => VisualGrid.Create()
-            .Add("duplicate", MetricCard.Create().Metric("One", 1))
-            .Add("duplicate", MetricCard.Create().Metric("Two", 2)), "Visual grid source target ids should be unique.");
-        AssertThrows<ArgumentException>(() => VisualGrid.Create()
-            .Add("title", MetricCard.Create().Metric("Reserved", 1)), "Visual grid panel targets should not alias the built-in title target.");
-        AssertThrows<ArgumentException>(() => VisualMotionTimeline.Create().Fade("bad target"), "Visual motion target ids should be safe stable tokens.");
-        AssertThrows<ArgumentException>(() => VisualMotionTimeline.Create().Fade("same").Rise("same"), "A timeline should reject competing effects for the same target.");
+            new VisualGrid().Title("Missing").Add("known", new MetricCard().Metric("Known", 1)),
+            new VisualMotionTimeline().Fade("unknown")).ToSvg(), "Visual motion should reject targets that are not present in the grid.");
+        AssertThrows<ArgumentException>(() => new VisualGrid()
+            .Add("duplicate", new MetricCard().Metric("One", 1))
+            .Add("duplicate", new MetricCard().Metric("Two", 2)), "Visual grid source target ids should be unique.");
+        AssertThrows<ArgumentException>(() => new VisualGrid()
+            .Add("title", new MetricCard().Metric("Reserved", 1)), "Visual grid panel targets should not alias the built-in title target.");
+        AssertThrows<ArgumentException>(() => new VisualMotionTimeline().Fade("bad target"), "Visual motion target ids should be safe stable tokens.");
+        AssertThrows<ArgumentException>(() => new VisualMotionTimeline().Fade("same").Rise("same"), "A timeline should reject competing effects for the same target.");
         AssertThrows<ArgumentOutOfRangeException>(
-            () => VisualMotionTimeline.Create().Cascade(Array.Empty<string>(), (VisualMotionEffect)99),
+            () => new VisualMotionTimeline().Cascade(Array.Empty<string>(), (VisualMotionEffect)99),
             "Empty cascades should still validate their requested effect.");
         AssertThrows<ArgumentOutOfRangeException>(
-            () => VisualMotionTimeline.Create().Cascade(Array.Empty<string>(), durationSeconds: 0),
+            () => new VisualMotionTimeline().Cascade(Array.Empty<string>(), durationSeconds: 0),
             "Empty cascades should still validate their requested duration.");
-        var rejectedCascade = VisualMotionTimeline.Create().Fade("existing");
+        var rejectedCascade = new VisualMotionTimeline().Fade("existing");
         AssertThrows<ArgumentException>(() => rejectedCascade.Cascade(new[] { "valid", "bad target" }), "A cascade should validate every prospective cue before mutating the timeline.");
         Assert(rejectedCascade.Cues.Count == 1 && rejectedCascade.Cues[0].TargetId == "existing", "A rejected cascade should leave the timeline unchanged.");
-        var capacityCascade = VisualMotionTimeline.Create();
+        var capacityCascade = new VisualMotionTimeline();
         for (var index = 0; index < 63; index++) {
             capacityCascade.Fade("target-" + index.ToString(CultureInfo.InvariantCulture));
         }
@@ -119,14 +119,14 @@ internal static partial class SmokeTests {
         Assert(enumeratedTargets == 2 && capacityCascade.Cues.Count == 63, "An oversized cascade should enumerate only through the first over-capacity cue and leave the timeline unchanged.");
         var first = new VisualMotionCue("first", VisualMotionEffect.Fade);
         var second = new VisualMotionCue("second", VisualMotionEffect.Rise);
-        var retargeted = VisualMotionTimeline.Create().Add(first).Add(second);
+        var retargeted = new VisualMotionTimeline().Add(first).Add(second);
         second.TargetId = "first";
         AssertThrows<InvalidOperationException>(() => VisualMotionPresentation.Create(
-            VisualGrid.Create().Add("first", MetricCard.Create().Metric("First", 1))
-                .Add("second", MetricCard.Create().Metric("Second", 2)), retargeted).ToSvg(), "Visual motion validation should reject duplicate ids introduced after cues are added.");
+            new VisualGrid().Add("first", new MetricCard().Metric("First", 1))
+                .Add("second", new MetricCard().Metric("Second", 2)), retargeted).ToSvg(), "Visual motion validation should reject duplicate ids introduced after cues are added.");
         AssertThrows<InvalidOperationException>(() => VisualMotionPresentation.Create(
-            VisualGrid.Create().Title("Empty").Add(MetricCard.Create().Metric("One", 1)),
-            VisualMotionTimeline.Create()).ToSvg(), "Visual motion timelines should require at least one cue.");
+            new VisualGrid().Title("Empty").Add(new MetricCard().Metric("One", 1)),
+            new VisualMotionTimeline()).ToSvg(), "Visual motion timelines should require at least one cue.");
         var atomicTiming = new VisualMotionCue("atomic", VisualMotionEffect.Fade).Timing(1, 2);
         AssertThrows<ArgumentOutOfRangeException>(() => atomicTiming.Timing(5, -1), "Visual motion timing should reject an invalid prospective duration.");
         Assert(Math.Abs(atomicTiming.DelaySeconds - 1) < 0.001 && Math.Abs(atomicTiming.DurationSeconds - 2) < 0.001,
@@ -134,7 +134,7 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualMotionCue("valid", (VisualMotionEffect)999), "Visual motion cues should reject unknown effects.");
         AssertThrows<ArgumentOutOfRangeException>(() => new VisualMotionCue("valid", VisualMotionEffect.Rise).DistancePixels(81), "Visual motion cues should keep entrance distances restrained.");
         AssertThrows<InvalidOperationException>(() => VisualMotionPresentation.Create(
-            VisualGrid.Create().Title("Long").Add(MetricCard.Create().Metric("One", 1)),
-            VisualMotionTimeline.Create().Fade("title", delaySeconds: 59.5, durationSeconds: 1)).ToSvg(), "Visual motion cues should complete within the bounded timeline.");
+            new VisualGrid().Title("Long").Add(new MetricCard().Metric("One", 1)),
+            new VisualMotionTimeline().Fade("title", delaySeconds: 59.5, durationSeconds: 1)).ToSvg(), "Visual motion cues should complete within the bounded timeline.");
     }
 }

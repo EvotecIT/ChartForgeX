@@ -94,9 +94,9 @@ public sealed class MermaidXYChartSourceDepthTests {
     public void UnconfiguredNumericSourcePreservesTheOriginalNativeDefaultsAndFallbackLegendNames() {
         const string source = "xychart-beta\ntitle Tickets\nx-axis Month [Jan,Feb,Mar]\ny-axis Count 0 --> 100\nbar [20,50,80]\nline [30,60,90]";
         var actual = new MermaidParser().ParseXYChart(source).Document!.ToChart();
-        var expected = Chart.Create().Title("Tickets").Subtitle("").Size(900, 520).XAxis(x => x.Title("Month")).YAxis(y => y.Title("Count"))
-            .AddBar("Bar 1", new[] { new ChartPoint(1,20), new ChartPoint(2,50), new ChartPoint(3,80) })
-            .AddLine("Line 1", new[] { new ChartPoint(1,30), new ChartPoint(2,60), new ChartPoint(3,90) });
+        var expected = new Chart().Title("Tickets").Subtitle("").Size(900, 520).XAxis(x => x.Title("Month")).YAxis(y => y.Title("Count"))
+            .Bar("Bar 1", new[] { new ChartPoint(1,20), new ChartPoint(2,50), new ChartPoint(3,80) })
+            .Line("Line 1", new[] { new ChartPoint(1,30), new ChartPoint(2,60), new ChartPoint(3,90) });
         expected.Options.YAxis.Min = 0; expected.Options.YAxis.Max = 100;
         for (var index = 0; index < 3; index++) expected.Options.XAxis.Labels.Add(new ChartAxisLabel(index + 1, new[] { "Jan", "Feb", "Mar" }[index]));
         Assert.True(actual.Options.Legend.Visible); Assert.Null(actual.Options.DataLabels.Visible);

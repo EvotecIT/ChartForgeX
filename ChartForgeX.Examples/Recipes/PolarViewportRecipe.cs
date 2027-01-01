@@ -16,9 +16,9 @@ public static partial class PolarViewportRecipe {
         var secondary = new ChartSeries(new ChartSeriesId("secondary"), "Response ratio", ChartSeriesKind.Polar,
             new[] { new ChartPoint(-.25, 1), new ChartPoint(.1, 30), new ChartPoint(.4, 300), new ChartPoint(3, 100, true), new ChartPoint(6.1, 1000) });
         secondary.SecondaryAxis();
-        var chart = Chart.Create().Size(width, 440).Title("Directional response").Subtitle("Sector clipping · independent radius domains")
+        var chart = new Chart().Size(width, 440).Title("Directional response").Subtitle("Sector clipping · independent radius domains")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Legend().DataLabels(false).YAxis(y => y.Bounds(0, 100)).SecondaryYAxis(s => s.Bounds(1, 1000))
-            .AddSeries(primary).AddSeries(secondary);
+            .Series(primary).Series(secondary);
         chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic; chart.Options.ShowPlotBackground = true;
         return chart;
     }

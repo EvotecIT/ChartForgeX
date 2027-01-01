@@ -46,8 +46,8 @@ public sealed class HorizontalPhysicalAxisClosureTests {
     [InlineData(ChartSeriesKind.Waterfall)]
     public async Task RetainedStatisticsUsePhysicalXAfterObservationsBecomeEmpty(ChartSeriesKind kind) {
         var chart = Model(kind);
-        chart.AddStandardDeviationBand("Deviation", chart.Series[0].Points, color: HorizontalRasterAssertions.Band, opacity: 1)
-            .AddMeanLine("Mean", chart.Series[0].Points, HorizontalRasterAssertions.Guide);
+        chart.StandardDeviationBand("Deviation", chart.Series[0].Points, color: HorizontalRasterAssertions.Band, opacity: 1)
+            .MeanLine("Mean", chart.Series[0].Points, HorizontalRasterAssertions.Guide);
         chart.Series[0].Points.Clear();
         var range = ChartRange.FromChart(chart);
         Assert.True(range.MinX < 25 && range.MaxX > 25);
@@ -81,12 +81,12 @@ public sealed class HorizontalPhysicalAxisClosureTests {
     }
 
     private static Chart Model(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(700, 450).ShowHeader(false).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
+        var chart = new Chart().Size(700, 450).ShowHeader(false).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None));
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30), new ChartPoint(4, 40) };
-        if (kind == ChartSeriesKind.HorizontalBar) chart.AddHorizontalBar("Readings", points);
-        else if (kind == ChartSeriesKind.Waterfall) chart.AddWaterfall("Readings", points).Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
-        else if (kind == ChartSeriesKind.StepLine) chart.AddStepLine("Readings", points);
-        else chart.AddLine("Readings", points);
+        if (kind == ChartSeriesKind.HorizontalBar) chart.HorizontalBar("Readings", points);
+        else if (kind == ChartSeriesKind.Waterfall) chart.Waterfall("Readings", points).Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
+        else if (kind == ChartSeriesKind.StepLine) chart.StepLine("Readings", points);
+        else chart.Line("Readings", points);
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         return chart;
     }

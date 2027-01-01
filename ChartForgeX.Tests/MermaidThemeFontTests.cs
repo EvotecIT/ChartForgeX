@@ -125,7 +125,7 @@ public sealed class MermaidThemeFontTests {
     public async Task NativeVariableFontIsObservedInCompactAndWideBrowserHosts(string theme, int width) {
         if (!InteractiveChartBrowser.Enabled) return;
         var artifact = MermaidRenderer.Render("%%{init: {'theme':'" + theme + "','themeVariables':{'fontFamily':'Georgia, serif'}}}%%\nflowchart LR\nA[API] --> B[Store]").Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 460);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 460);
         Assert.Equal(2, await session.Page.Locator("[data-cfx-role='topology-node']").CountAsync());
         Assert.Contains("Georgia", await session.Page.Locator("svg text").First.EvaluateAsync<string>("element => getComputedStyle(element).fontFamily"));
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

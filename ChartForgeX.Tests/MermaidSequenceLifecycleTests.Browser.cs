@@ -30,7 +30,7 @@ public sealed partial class MermaidSequenceLifecycleTests {
     private static async Task ObserveLifecycleAsync(VisualArtifact artifact, bool dark, int width, string surface) {
         var svg = artifact.ToSvg();
         var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 800);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

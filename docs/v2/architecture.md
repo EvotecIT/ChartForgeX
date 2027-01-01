@@ -102,7 +102,7 @@ The [consumer capability ledger](consumer-capabilities.csv) covers [PowerBGInfo]
 
 ## API and catalog closure
 
-The [API conventions](api-conventions.md) define current authoring and update contracts. The [public member inventory](api-ledger.md) records the earlier migration signatures and assembly moves. It is historical migration evidence rather than an exhaustive qualification of current public options. Packed dependency, resource and execution qualification remains independent evidence.
+The [API conventions](api-conventions.md) define current authoring and update contracts. The public surface of every package is recorded in [`api/`](https://github.com/EvotecIT/ChartForgeX/tree/main/api), and a test fails when a change alters it without updating that record.
 
 The [chart capability roadmap](chart-capabilities.csv) explicitly maps all native series kinds through `NativeKinds`, alongside compound workflows. It records existing capabilities, missing options, priority lanes, dependencies and representative acceptance fixtures. `Verification` and `QualificationStatus` bound the current evidence; `FutureAcceptance` describes work that is not established by those fixtures. Priority is driven by real use and architectural reuse. Browser interaction, maps and advanced financial tooling have separate scope from static chart quality. Chart names alone do not establish completeness.
 
@@ -175,7 +175,7 @@ Measured placement retains full semantic text when an optional label cannot fit,
 
 ## Chart option qualification
 
-The generated [API inventory](api-ledger.md) records exported source symbols across the eight assemblies at its pinned revision. Source and local-package qualification remain separate from public package availability and downstream release builds.
+The files in [`api/`](https://github.com/EvotecIT/ChartForgeX/tree/main/api) record the public members of each package.
 
 The current gallery covers supported chart kinds and their declared variants in compact/wide light/dark output. Enabled browser checks exercise the native export matrix and interaction cases, including authored and derived target identities, contributor readout, roving keyboard navigation and retained zero/collapsed facts. Native previews respect their logical width. Representative SVG/browser and PNG outputs are visually inspected; browser font painting remains distinct from native rasterization. Further family options and adapter policies remain explicit in the capability roadmap.
 

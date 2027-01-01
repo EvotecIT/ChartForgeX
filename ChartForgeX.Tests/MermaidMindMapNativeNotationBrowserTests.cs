@@ -16,7 +16,7 @@ public sealed class MermaidMindMapNativeNotationBrowserTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var result = MermaidRenderer.Render(MermaidMindMapNativeNotationTests.Source, MermaidMindMapNativeNotationTests.Options(dark, width));
         Assert.False(result.HasErrors); var artifact = result.Artifact!; var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         Assert.Equal(7, await session.Page.Locator("[data-cfx-role=topology-node]").CountAsync());
         Assert.Equal(6, await session.Page.Locator("[data-cfx-role=topology-edge]").CountAsync());

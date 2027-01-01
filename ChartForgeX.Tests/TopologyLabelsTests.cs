@@ -49,7 +49,7 @@ public sealed class TopologyLabelsTests {
     [Fact]
     public void HtmlPage_TakesTheUntitledNameAndLanguage() {
         var chart = Diagram(null).Labels(labels => labels.UntitledTopology = "Topologia").Accessibility(a => a.Language = "pl");
-        var html = chart.ToHtmlPage();
+        var html = chart.ToHtml();
         Assert.Contains("<title>Topologia</title>", html, StringComparison.Ordinal);
         Assert.Contains("lang=\"pl\"", html, StringComparison.Ordinal);
     }
@@ -69,15 +69,15 @@ public sealed class TopologyLabelsTests {
     }
 
     private static TopologyChart Diagram(string? title) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 360));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(640, 360));
         if (title != null) chart.Title(title);
         return chart
-            .AddAutoGroup("site", "Site")
-            .AddAutoNode("a", "DC01", groupId: "site")
-            .AddAutoNode("b", "DC02", groupId: "site")
-            .AddAutoNode("c", "DC03")
-            .AddEdge("a-b", "a", "b")
-            .AddEdge("b-c", "b", "c");
+            .Group("site", "Site")
+            .Node("a", "DC01", n => n.GroupId("site"))
+            .Node("b", "DC02", n => n.GroupId("site"))
+            .Node("c", "DC03")
+            .Edge("a-b", "a", "b")
+            .Edge("b-c", "b", "c");
     }
 
     private static string Element(XDocument svg, string name) => svg.Root!.Elements().First(element => element.Name.LocalName == name).Value;

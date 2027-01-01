@@ -60,7 +60,7 @@ public sealed class TopologyC4SharedPolicyClosureTests {
     [Fact]
     public void PromotedOrthogonalRoutePreservesNamedOffsetsAndTheMutableSource() {
         var chart = BoundedSource();
-        chart.AddEdge("named", "b", "d");
+        chart.Edge("named", "b", "d");
         var edge = chart.Edges.Last();
         chart.Nodes.Single(node => node.Id == "b").Ports.Add(new TopologyNodePort { Id = "out", Side = TopologyEdgePort.Right, Offset = .35 });
         chart.Nodes.Single(node => node.Id == "d").Ports.Add(new TopologyNodePort { Id = "in", Side = TopologyEdgePort.Left, Offset = .65 });
@@ -85,9 +85,9 @@ public sealed class TopologyC4SharedPolicyClosureTests {
     [InlineData(TopologyNodeShape.Rectangle)]
     [InlineData(TopologyNodeShape.Rounded)]
     public void LabelOnlyPaddingWithoutWidthPolicyUsesTheSharedEnclosedAllocation(TopologyNodeShape shape) {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
             .Viewport(new TopologyViewport(600, 300)).LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoNode("padded", "Complete caption", width: 80, height: 36);
+            .Node("padded", "Complete caption", n => n.Width(80).Height(36));
         var node = chart.Nodes[0]; node.Shape = shape; node.ShowStatusBadge = false;
         node.FitLabelToContent = true; node.PreserveDisplayModeSize = true; node.ContentPadding = 30;
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false });
@@ -104,12 +104,12 @@ public sealed class TopologyC4SharedPolicyClosureTests {
 
     [Fact]
     public void OptedInIconCaptionIsAnActualRouteObstacle() {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
             .Viewport(new TopologyViewport(700, 400)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("source", "Source", 40, 170, width: 70, height: 40)
-            .AddNode("icon", "Wide WWW", 270, 140, width: 28, height: 28)
-            .AddNode("target", "Target", 500, 170, width: 70, height: 40)
-            .AddEdge("connection", "source", "target", routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Node("source", "Source", 40, 170, n => n.Width(70).Height(40))
+            .Node("icon", "Wide WWW", 270, 140, n => n.Width(28).Height(28))
+            .Node("target", "Target", 500, 170, n => n.Width(70).Height(40))
+            .Edge("connection", "source", "target", n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         foreach (var node in chart.Nodes) { node.ShowStatusBadge = false; node.PreserveDisplayModeSize = true; }
         var icon = chart.Nodes[1]; icon.DisplayMode = TopologyNodeDisplayMode.Icon;
         icon.TextStyle = new TextStyleOverride { FontFamily = BrowserProofFonts.Family, FontSize = 36 };

@@ -7,7 +7,7 @@ public static partial class MermaidTopologyRendering {
         var fallback = DiagramDirection(document.Direction);
         foreach (var item in document.Groups) {
             var caption = MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true);
-            chart.AddAutoGroup(item.Id, MermaidLabelText.EntityCaption(caption));
+            chart.Group(item.Id, MermaidLabelText.EntityCaption(caption));
             var group = chart.Groups[chart.Groups.Count - 1];
             group.LabelContent = MermaidInlineCaption.Content(caption, markdownByDefault: true);
             group.ParentGroupId = item.ParentId;

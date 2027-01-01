@@ -15,15 +15,15 @@ public sealed class BoxPlotReadoutCaptureTests {
         var series = ChartSeries.CreateBoxPlot(new ChartSeriesId("latency"), "Latency", 1,
             new[] { .1, 1d, 2, 3, 4, 5, 6, 7, 8, 100.123 })
             .BoxPlotStatistics(options => options.WhiskerPolicy = ChartBoxPlotWhiskerPolicy.Iqr);
-        var chart = Chart.Create().Size(540, 360).Axes(false).ShowHeader(false).Legend(false)
-            .DataLabels(false).XLabels("API").AddSeries(series);
+        var chart = new Chart().Size(540, 360).Axes(false).ShowHeader(false).Legend(false)
+            .DataLabels(false).XLabels("API").Series(series);
         var axis = chart.Options.YAxis;
         if (axisKind == "horizontal") {
             chart.BoxPlot(options => options.Orientation = ChartOrientation.Horizontal);
             axis = chart.Options.XAxis;
         } else if (axisKind == "secondary") {
             series.ValueAxis = ChartAxisSide.Secondary;
-            chart.AddLine("Primary", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
+            chart.Line("Primary", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) });
             chart.Options.YAxis.LabelFormatter = _ => "Primary units must not leak";
             axis = chart.Options.SecondaryYAxis;
         }

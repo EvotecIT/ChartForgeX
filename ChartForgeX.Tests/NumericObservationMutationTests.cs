@@ -14,7 +14,7 @@ public sealed class NumericObservationMutationTests {
             .PointColor(1, ChartColor.FromHex("#123456")).PointLabel(1, "Second")
             .PointFillPattern(1, ChartFillPattern.Crosshatch)
             .PointDataLabelStyle(1, style => style.FontSize = 13);
-        var chart = Chart.Create().DataLabels(false).AddSeries(series);
+        var chart = new Chart().DataLabels(false).Series(series);
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         series.Points.Insert(0, new ChartPoint(0, 5));
         Assert.Equal(4, series.SourcePointCount);
@@ -60,7 +60,7 @@ public sealed class NumericObservationMutationTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => series.Points[30] = new ChartPoint(0, 1));
         Assert.Equal(3, series.SourcePointCount); Assert.Equal(.2, series.PointSliceOffsets[1]);
         Assert.Equal("second", series.ObservationIds[1].Value);
-        Assert.NotEmpty(Prepare(Chart.Create().AddSeries(series)).ToPng());
+        Assert.NotEmpty(Prepare(new Chart().Series(series)).ToPng());
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public sealed class NumericObservationMutationTests {
         Assert.Throws<NotSupportedException>(() => series.Points.Clear());
         Assert.Equal(before, series.Points); Assert.Equal(indices, series.SourcePointIndices);
         Assert.Equal(source.Length, series.SourcePointCount); Assert.Equal("raw-eleven", series.ObservationIds[10].Value);
-        Assert.NotEmpty(Prepare(Chart.Create().AddSeries(series)).ToPng());
+        Assert.NotEmpty(Prepare(new Chart().Series(series)).ToPng());
     }
 
     [Fact]

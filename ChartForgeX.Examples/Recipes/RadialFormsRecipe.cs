@@ -16,7 +16,7 @@ public static class RadialFormsRecipe {
                 options.OutlineStroke = new ChartStrokeStyle(width: 2, dash: new[] { 5d, 3d }); });
         for (var index = 0; index < points.Length; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
         var chart = Frame(width, mode).Title("Directional signal").Subtitle("Two authored runs · independent closed areas")
-            .YAxis(y => y.Bounds(0, 100)).XAxis(axis => axis.LabelFormatter = Degrees).AddSeries(series);
+            .YAxis(y => y.Bounds(0, 100)).XAxis(axis => axis.LabelFormatter = Degrees).Series(series);
         chart.Options.Polar.RotationDegrees = 25; chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Parallel;
         return chart;
     }
@@ -25,7 +25,7 @@ public static class RadialFormsRecipe {
     public static Chart CreateRadar(int width = 800, ThemeMode mode = ThemeMode.Light) {
         var chart = Frame(width, mode).Title("Regional readiness").Subtitle("Rotated coordinates · axis-relative captions")
             .XLabels("North", "East", "South", "West").YAxis(y => y.Bounds(0, 100))
-            .AddRadarLine("Readiness", new[] { new ChartPoint(1, 75), new ChartPoint(2, 60), new ChartPoint(3, 90), new ChartPoint(4, 65) });
+            .RadarLine("Readiness", new[] { new ChartPoint(1, 75), new ChartPoint(2, 60), new ChartPoint(3, 90), new ChartPoint(4, 65) });
         chart.Series[0].Radar(options => options.CurveTension = .1);
         chart.Options.Polar.RotationDegrees = 25;
         chart.Options.XAxis.LabelOrientation = ChartAxisLabelOrientation.Parallel;
@@ -33,7 +33,7 @@ public static class RadialFormsRecipe {
         return chart;
     }
 
-    private static Chart Frame(int width, ThemeMode mode) => Chart.Create().Size(width, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+    private static Chart Frame(int width, ThemeMode mode) => new Chart().Size(width, 420).Theme(VisualTheme.Graphite()).ThemeMode(mode)
         .Legend().DataLabels(false);
     private static string Degrees(double radians) => (radians * 180 / Math.PI).ToString("0", CultureInfo.InvariantCulture) + "°";
 }

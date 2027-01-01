@@ -15,7 +15,7 @@ public sealed class InteractiveKeyboardLifecycleBrowserTests {
     [InlineData(true)]
     public async Task MutedDataLeavesTheComponentWhileItsLegendRemainsReachableForUnmute(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Point(1, 2)).FocusAsync();
         await page.Locator(Legend(1)).FocusAsync();
@@ -93,7 +93,7 @@ public sealed class InteractiveKeyboardLifecycleBrowserTests {
     [BrowserFact]
     public async Task SynchronizedMuteRefreshesThePeerTabEntryWithoutMovingItsFocus() {
         if (!Enabled) return;
-        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { StatusLines(false), StatusLines(false) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);
         });

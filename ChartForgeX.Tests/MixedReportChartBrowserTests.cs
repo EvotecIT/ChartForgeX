@@ -13,12 +13,12 @@ public sealed class MixedReportChartBrowserTests {
 
     [BrowserFact]
     public async Task SavedViewportKeepsALabelLeaderAttachedAtTheEdgeOfThePlot() {
-        var chart = Chart.Create().Size(800, 300).Padding(64, 14, 20, 50).ShowHeader(false).Legend().DataLabels(false)
+        var chart = new Chart().Size(800, 300).Padding(64, 14, 20, 50).ShowHeader(false).Legend().DataLabels(false)
             .YAxis(y => y.Title("Y").Bounds(0, 10))
-            .AddBar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
-            .AddHorizontalLine(5, "A detailed service level objective for every selected region and its monitored production services, "
+            .Bar("Observed", Enumerable.Range(0, 20).Select(index => new ChartPoint(index, 10)))
+            .HorizontalLine(5, "A detailed service level objective for every selected region and its monitored production services, "
                 + "including all regional availability targets, response-time budgets and error-rate requirements");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options =>
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 980, 700);
         var endpoints = await session.Page.EvaluateAsync<double[]>("""
             () => {
@@ -36,7 +36,7 @@ public sealed class MixedReportChartBrowserTests {
     [BrowserFact]
     public async Task SavedViewportClipsEventRangesAndReprojectsSecondaryThresholds() {
         var chart = MixedReportRecipe.Create("secondary-thresholds").Size(900, 460).SecondaryYAxis(y => y.Bounds(0, 300));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options =>
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options =>
             options.Interaction.Enable(ChartInteractionFeatures.Zoom)), 980, 700);
         var page = session.Page;
         var start = new DateTime(2026, 11, 2, 0, 0, 0, DateTimeKind.Utc);
@@ -85,7 +85,7 @@ public sealed class MixedReportChartBrowserTests {
             options.Interaction.Enable(ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
         }
-        await using var session = await OpenAsync(Create().ToInteractiveHtmlPage(Configure), width, 700);
+        await using var session = await OpenAsync(Create().ToInteractiveHtml(Configure), width, 700);
         var page = session.Page;
         Assert.Equal(1, await page.Locator(Root).CountAsync());
         Assert.Equal(shape == "secondary-thresholds" ? 2 : 0, await page.Locator("[data-cfx-role=annotation][data-cfx-value-axis=Secondary]").CountAsync());

@@ -8,7 +8,7 @@ public static partial class ExampleRecipeSource {
         var split = recipe.IndexOf("/// <summary>", StringComparison.Ordinal);
         return "using System;\nusing System.IO;\nusing ChartForgeX.Primitives;\nusing ChartForgeX.Themes;\nusing ChartForgeX.Topology;\nusing ChartForgeX.VisualArtifacts;\n"
             + "var artifact=TopologyCrossingPaintRecipe.Create(\"" + variant + "\",ThemeMode." + mode + ").ToVisualArtifact();\n"
-            + "Directory.CreateDirectory(\"output\");artifact.SaveSvg(\"output/topology.svg\");File.WriteAllBytes(\"output/topology.png\",artifact.ToPng());File.WriteAllText(\"output/topology.html\",artifact.ToHtmlPage());File.WriteAllText(\"output/topology.json\",artifact.ToInterchangeJson());\n"
+            + "Directory.CreateDirectory(\"output\");artifact.Save(\"output/topology.svg\");File.WriteAllBytes(\"output/topology.png\",artifact.ToPng());File.WriteAllText(\"output/topology.html\",artifact.ToHtml());File.WriteAllText(\"output/topology.json\",artifact.ToInterchangeJson());\n"
             + recipe.Substring(split);
     }
 
@@ -20,7 +20,7 @@ public static partial class ExampleRecipeSource {
         var split = recipe.IndexOf("/// <summary>", StringComparison.Ordinal);
         return "using System;\nusing System.IO;\nusing ChartForgeX.Mermaid;\nusing ChartForgeX.Themes;\nusing ChartForgeX.VisualArtifacts;\n"
             + "var artifact=SwimlaneCrossingPaintRecipe.Create(\"" + form + "\",\"" + variant + "\",ThemeMode." + mode + ");\n"
-            + "Directory.CreateDirectory(\"output\");artifact.SaveSvg(\"output/swimlane.svg\");File.WriteAllBytes(\"output/swimlane.png\",artifact.ToPng());File.WriteAllText(\"output/swimlane.html\",artifact.ToHtmlPage());File.WriteAllText(\"output/swimlane.json\",artifact.ToInterchangeJson());\n"
+            + "Directory.CreateDirectory(\"output\");artifact.Save(\"output/swimlane.svg\");File.WriteAllBytes(\"output/swimlane.png\",artifact.ToPng());File.WriteAllText(\"output/swimlane.html\",artifact.ToHtml());File.WriteAllText(\"output/swimlane.json\",artifact.ToInterchangeJson());\n"
             + recipe.Substring(split);
     }
 }

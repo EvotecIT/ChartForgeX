@@ -18,8 +18,8 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-    .AddTreemap("Reconciliation", new[] {
+var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+    .Treemap("Reconciliation", new[] {
         new ChartHierarchyItem("all", "International reconciliation, settlement and regional ownership — complete source caption"),
         new ChartHierarchyItem("processing", "Regional processing reconciliation and settlement allocation", "all", 55),
         new ChartHierarchyItem("regional", "North America processing", "all", 30),
@@ -39,5 +39,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

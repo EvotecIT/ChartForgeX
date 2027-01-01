@@ -17,7 +17,7 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
         var points = new[] { new ChartPoint(3, 5), new ChartPoint(5, 5), new ChartPoint(7, 5) };
         var source = NativeLine("Source", points);
         var peer = NativeLine("Peer", points);
-        var html = new[] { source, peer }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { source, peer }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1; options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.DelayMilliseconds = Delay; options.Tooltip.Range = HtmlChartTooltipRange.Exact;
             options.Interaction.Features = ChartInteractionFeatures.Crosshair | ChartInteractionFeatures.SynchronizedCharts
@@ -76,10 +76,10 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [InlineData(true)]
     public async Task NativeTextAndLegendMovementKeepOneDelayedSemanticTarget(bool legend) {
         if (!Enabled) return;
-        var chart = legend ? Observations(false) : Chart.Create().Size(800, 540).Title("Text readout pacing")
-            .AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100) });
+        var chart = legend ? Observations(false) : new Chart().Size(800, 540).Title("Text readout pacing")
+            .WordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100) });
         var selector = legend ? Legend(0) : "[data-cfx-role=word-cloud-term]";
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             ConfigureDelay(options, "exact"); options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 950, 760);
         var page = session.Page;
@@ -106,6 +106,6 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart NativeLine(string name, ChartPoint[] points) => Chart.Create().Size(800, 540)
-        .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("readings"), name, points));
+    private static Chart NativeLine(string name, ChartPoint[] points) => new Chart().Size(800, 540)
+        .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).Series(ChartSeries.CreateLine(new ChartSeriesId("readings"), name, points));
 }

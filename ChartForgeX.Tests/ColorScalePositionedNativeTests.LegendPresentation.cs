@@ -129,7 +129,7 @@ public sealed partial class ColorScalePositionedNativeTests {
 
     [Fact]
     public void ConstantDomainKeyRemainsOneMappedColorWithoutInventingAValueRange() {
-        var chart = Chart.Create().Size(800, 480).AddScatter("Same", new[] { new ChartPoint(1, 10).WithColorValue(7), new ChartPoint(2, 20).WithColorValue(7) });
+        var chart = new Chart().Size(800, 480).Scatter("Same", new[] { new ChartPoint(1, 10).WithColorValue(7), new ChartPoint(2, 20).WithColorValue(7) });
         chart.Series[0].ColorScale(ChartColorScale.Sequential(Cold, Hot)).ColorDimension(options => options.LegendStyle = ChartColorLegendStyle.Gradient);
         var prepared = Prepare(chart); var document = XDocument.Parse(prepared.ToSvg());
         Assert.Empty(prepared.Scene.Nodes.OfType<VisualSceneGradient>());

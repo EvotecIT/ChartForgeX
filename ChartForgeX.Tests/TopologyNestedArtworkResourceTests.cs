@@ -116,7 +116,7 @@ public sealed class TopologyNestedArtworkResourceTests {
     private static string Document(string body, string viewBox = "0 0 32 32") => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='" + viewBox + "'>" + body + "</svg>";
     private static string Svg(string body, string viewBox = "0 0 32 32") => "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(Document(body, viewBox)));
     private static TopologyChart Chart(params TopologyIconArtwork[] artwork) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(400, 180, 8)).Legend((TopologyLegend?)null); chart.LayoutMode = TopologyLayoutMode.Manual;
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(400, 180, 8)).Legend((TopologyLegend?)null); chart.LayoutMode = TopologyLayoutMode.Manual;
         for (var index = 0; index < artwork.Length; index++) chart.Nodes.Add(new TopologyNode {
             Id = "image-" + index, Label = "Image", X = 16 + index * 60, Y = 30, Width = 32, Height = 32,
             DisplayMode = TopologyNodeDisplayMode.Artwork, Artwork = artwork[index], ShowLabel = false, ShowStatusBadge = false, PreserveDisplayModeSize = true

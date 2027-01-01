@@ -19,7 +19,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     public async Task DifferenceTerminalCannotBorrowRemoteSameDirectionFill(ChartStepPosition position, bool negative, bool reversedSecondary) {
         if (!Enabled) return;
         var chart = Frame();
-        chart.AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("observed"), "Observed", new[] {
+        chart.Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartDifferencePoint(0, negative ? 2 : 8, negative ? 8 : 2),
             new ChartDifferencePoint(1, negative ? 8 : 2, negative ? 2 : 8),
             new ChartDifferencePoint(2, negative ? 2 : 8, negative ? 8 : 2)
@@ -60,9 +60,9 @@ public sealed partial class CartesianFillObservationBrowserTests {
             : new[] { new ChartPoint(0, 2), new ChartPoint(1, 2), new ChartPoint(2, 8) };
         // A terminal observation on the plot edge keeps a bare stem; one inside the plot closes its outer tread.
         var chart = position == ChartStepPosition.Start ? Frame().XAxis(x => x.Bounds(0, 2.2)) : Frame().XAxis(x => x.Bounds(-.2, 2));
-        if (kind == ChartSeriesKind.StepArea) chart.AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, points));
-        else if (kind == ChartSeriesKind.StackedArea) chart.AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StackedArea, points));
-        else chart.AddSeries(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", points));
+        if (kind == ChartSeriesKind.StepArea) chart.Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, points));
+        else if (kind == ChartSeriesKind.StackedArea) chart.Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StackedArea, points));
+        else chart.Series(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", points));
         Configure(chart, position);
         await AssertAvailabilityAsync(chart, position == ChartStepPosition.Start ? 0 : 2, false, $"{kind}-{position}-stem");
     }
@@ -70,7 +70,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     [BrowserFact]
     public async Task ScalarLinearPeakKeepsItsPaintedObservation() {
         if (!Enabled) return;
-        var chart = Frame().AddSeries(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
+        var chart = Frame().Series(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartPoint(0, 2), new ChartPoint(.025, 8), new ChartPoint(.05, 2), new ChartPoint(2, 2)
         }));
         Configure(chart, ChartStepPosition.End);
@@ -85,7 +85,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     public async Task ScalarPeakKeepsItsOwnValueAcrossNativeSurfaces(ChartInterpolation interpolation, bool negative, bool reversedSecondary) {
         if (!Enabled) return;
         var direction = negative ? -1 : 1;
-        var chart = Frame().AddSeries(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
+        var chart = Frame().Series(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartPoint(0, 2 * direction), new ChartPoint(.025, 8 * direction),
             new ChartPoint(.05, 2 * direction), new ChartPoint(2, 2 * direction)
         }));
@@ -100,8 +100,8 @@ public sealed partial class CartesianFillObservationBrowserTests {
     public async Task StackedPeakKeepsItsRawValueAboveAnotherSeries() {
         if (!Enabled) return;
         var chart = Frame().YAxis(y => y.Bounds(0, 12))
-            .AddSeries(new ChartSeries(new ChartSeriesId("base"), "Base", ChartSeriesKind.StackedArea, new[] { new ChartPoint(0, 2), new ChartPoint(.025, 2), new ChartPoint(.05, 2), new ChartPoint(2, 2) }))
-            .AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StackedArea, new[] { new ChartPoint(0, 2), new ChartPoint(.025, 8), new ChartPoint(.05, 2), new ChartPoint(2, 2) }));
+            .Series(new ChartSeries(new ChartSeriesId("base"), "Base", ChartSeriesKind.StackedArea, new[] { new ChartPoint(0, 2), new ChartPoint(.025, 2), new ChartPoint(.05, 2), new ChartPoint(2, 2) }))
+            .Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StackedArea, new[] { new ChartPoint(0, 2), new ChartPoint(.025, 8), new ChartPoint(.05, 2), new ChartPoint(2, 2) }));
         chart.Options.ClipMarksToPlot = true;
         chart.Series[0].Markers(markers => markers.Enabled = false);
         chart.Series[1].Interpolation(ChartInterpolation.Linear)
@@ -112,7 +112,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     [BrowserFact]
     public async Task ScalarPeakOnTheNativeClipBoundaryRemainsAvailable() {
         if (!Enabled) return;
-        var chart = Frame().YAxis(y => y.Bounds(0, 8)).AddSeries(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
+        var chart = Frame().YAxis(y => y.Bounds(0, 8)).Series(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartPoint(0, 2), new ChartPoint(.025, 8), new ChartPoint(.05, 2), new ChartPoint(2, 2)
         }));
         Configure(chart, ChartStepPosition.End);
@@ -123,7 +123,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     [BrowserFact]
     public async Task ScalarPeakOutsideTheNativeClipCannotUseItsPartialFootprint() {
         if (!Enabled) return;
-        var chart = Frame().YAxis(y => y.Bounds(0, 8)).AddSeries(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
+        var chart = Frame().YAxis(y => y.Bounds(0, 8)).Series(ChartSeries.CreateArea(new ChartSeriesId("observed"), "Observed", new[] {
             new ChartPoint(0, 2), new ChartPoint(.025, 8.02), new ChartPoint(.05, 2), new ChartPoint(2, 2)
         }));
         Configure(chart, ChartStepPosition.End);
@@ -137,7 +137,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
     public async Task ScalarStepFillUsesOnlyTheOriginalLocalFootprint(double heldValue, bool available) {
         if (!Enabled) return;
         // On the plot edge the first observation has no closed outer tread, so only its held footprint can paint.
-        var chart = Frame().XAxis(x => x.Bounds(0, 2.2)).AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] {
+        var chart = Frame().XAxis(x => x.Bounds(0, 2.2)).Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] {
             new ChartPoint(0, 8), new ChartPoint(1, heldValue), new ChartPoint(2, heldValue)
         }));
         Configure(chart, ChartStepPosition.Start);
@@ -181,7 +181,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
         if (kind == ChartSeriesKind.RangeArea) chart = Range(kind, new[] {
             new ChartRangeBand(0, overlap ? 0 : 1, overlap ? 10 : 2), new ChartRangeBand(1, 7, 8), new ChartRangeBand(2, 7, 8)
         });
-        else chart = Frame().XAxis(x => x.Bounds(0, 2.2)).AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] { new ChartPoint(0, overlap ? 2 : 8), new ChartPoint(1, 2), new ChartPoint(2, 2) }));
+        else chart = Frame().XAxis(x => x.Bounds(0, 2.2)).Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] { new ChartPoint(0, overlap ? 2 : 8), new ChartPoint(1, 2), new ChartPoint(2, 2) }));
         Configure(chart, ChartStepPosition.Start);
         chart.Series[0].FillPattern(ChartFillPattern.Crosshatch);
         await AssertAvailabilityAsync(chart, 0, overlap, $"{kind}-hatch-{overlap}", patternOnly: true);
@@ -214,18 +214,18 @@ public sealed partial class CartesianFillObservationBrowserTests {
     [BrowserFact]
     public async Task ExplicitEnvelopeStrokeRetainsTheScalarEndpointStem() {
         if (!Enabled) return;
-        var chart = Frame().AddSeries(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] { new ChartPoint(0, 8), new ChartPoint(1, 2), new ChartPoint(2, 2) }));
+        var chart = Frame().Series(new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.StepArea, new[] { new ChartPoint(0, 8), new ChartPoint(1, 2), new ChartPoint(2, 2) }));
         Configure(chart, ChartStepPosition.Start);
         await AssertAvailabilityAsync(chart, 0, true, "scalar-envelope-stroke", envelopeStroke: true);
     }
 
-    private static Chart Frame() => Chart.Create().Size(600, 380).Title("Native fill availability")
+    private static Chart Frame() => new Chart().Size(600, 380).Title("Native fill availability")
         .Theme(VisualTheme.Graphite()).Legend(false).DataLabels(false)
         .XAxis(x => x.Bounds(-.2, 2.2)).YAxis(y => y.Bounds(0, 10)).Lines(l => l.VisualStyle(ChartLineVisualStyle.Plain()));
 
     private static Chart Range(ChartSeriesKind kind, ChartRangeBand[] ranges) {
         var chart = Frame();
-        return kind == ChartSeriesKind.RangeArea ? chart.AddSeries(ChartSeries.CreateRangeArea(new ChartSeriesId("observed"), "Observed", ranges)) : chart.AddSeries(ChartSeries.CreateRangeBand(new ChartSeriesId("observed"), "Observed", ranges));
+        return kind == ChartSeriesKind.RangeArea ? chart.Series(ChartSeries.CreateRangeArea(new ChartSeriesId("observed"), "Observed", ranges)) : chart.Series(ChartSeries.CreateRangeBand(new ChartSeriesId("observed"), "Observed", ranges));
     }
 
     private static void Configure(Chart chart, ChartStepPosition position, bool reversedSecondary = false) {
@@ -246,7 +246,7 @@ public sealed partial class CartesianFillObservationBrowserTests {
         if (patternOnly) css += "[data-cfx-role='area'],[data-cfx-role='range-area'],[data-cfx-role='range-band'],[data-cfx-role='difference-positive'],[data-cfx-role='difference-negative']{fill:none!important}";
         if (hideBase) css += "[data-cfx-role='range-area']{display:none!important}";
         if (envelopeStroke) css += "[data-cfx-role='area']{fill:none!important;stroke:#DF3040!important;stroke-width:2!important}";
-        var html = chart.ToInteractiveHtmlPage().Replace("</head>", "<style>" + css + "</style></head>", StringComparison.Ordinal);
+        var html = chart.ToInteractiveHtml().Replace("</head>", "<style>" + css + "</style></head>", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 800, 560);
         var page = session.Page; var point = page.Locator(Point(seriesIndex, index));
         if (hideBase) {

@@ -26,16 +26,16 @@ public sealed class EnhanceRuntimeBrowserTests {
         ChartPoint Point(int index, double value, string kind) => new ChartPoint(index + 1, value).WithMarkOptions(new ChartMarkOptions(
             keys: Enumerable.Range(0, (int)value).Select(n => kind + "-" + index + "-" + n),
             fields: new Dictionary<string, object> { ["day"] = day.AddDays(index), ["kind"] = kind }));
-        return Chart.Create().Bars(b => b.Stacked()).Legend(true).XLabels("Thu", "Fri", "Sat", "Sun")
-            .AddBar("Updates", new[] { 3d, 2, 4, 1 }.Select((v, i) => Point(i, v, "update")))
-            .AddBar("Notes", new[] { 1d, 2, 1, 2 }.Select((v, i) => Point(i, v, "note")));
+        return new Chart().Bars(b => b.Stacked()).Legend(true).XLabels("Thu", "Fri", "Sat", "Sun")
+            .Bar("Updates", new[] { 3d, 2, 4, 1 }.Select((v, i) => Point(i, v, "update")))
+            .Bar("Notes", new[] { 1d, 2, 1, 2 }.Select((v, i) => Point(i, v, "note")));
     }
 
     private static Chart Trend() {
         var start = new DateTime(2026, 10, 1);
-        return Chart.Create().Legend(true).XAxis(axis => axis.Scale = ChartScaleKind.Time)
-            .AddLine("Updates", Enumerable.Range(0, 4).Select(i => new ChartPoint(start.AddDays(i).ToOADate(), new[] { 3, 2, 4, 1 }[i])))
-            .AddLine("Notes", Enumerable.Range(0, 4).Select(i => new ChartPoint(start.AddDays(i).ToOADate(), new[] { 1, 2, 1, 2 }[i])));
+        return new Chart().Legend(true).XAxis(axis => axis.Scale = ChartScaleKind.Time)
+            .Line("Updates", Enumerable.Range(0, 4).Select(i => new ChartPoint(start.AddDays(i).ToOADate(), new[] { 3, 2, 4, 1 }[i])))
+            .Line("Notes", Enumerable.Range(0, 4).Select(i => new ChartPoint(start.AddDays(i).ToOADate(), new[] { 1, 2, 1, 2 }[i])));
     }
 
     private const string Smoke = """
@@ -76,7 +76,7 @@ public sealed class EnhanceRuntimeBrowserTests {
     public async Task EveryFamily_GetsTheGenericBehavioursWithoutErrors() {
         if (!Enabled) return;
         var body = new StringBuilder();
-        var plain = Chart.Create().AddBar("Plain", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).Prepare(Context()).ToSvg(new VisualSvgOptions("plain"));
+        var plain = new Chart().Bar("Plain", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).Prepare(Context()).ToSvg(new VisualSvgOptions("plain"));
         body.Append("<section id=\"plain-host\">").Append(plain).Append("</section>");
         foreach (var family in ExampleRecipes.ChartFamilies) {
             var id = "family-" + family.Key.ToString().ToLowerInvariant();
@@ -274,7 +274,7 @@ public sealed class EnhanceRuntimeBrowserTests {
     [BrowserFact]
     public async Task LinkedRecords_KeepKeysAndFieldsThatMatchObjectPropertyNames() {
         if (!Enabled) return;
-        var chart = Chart.Create().Legend(false).AddBar("Records", new[] {
+        var chart = new Chart().Legend(false).Bar("Records", new[] {
             new ChartPoint(1, 3).WithMarkOptions(new ChartMarkOptions(keys: new[] {"__proto__", "constructor", "toString"},
                 fields: new Dictionary<string, object> { ["__proto__"] = "keep", ["constructor"] = "record" })),
             new ChartPoint(2, 4).WithMarkOptions(new ChartMarkOptions(keys: new[] {"other"},
@@ -304,9 +304,9 @@ public sealed class EnhanceRuntimeBrowserTests {
     [BrowserFact]
     public async Task DisconnectingLinkedViews_RestoresNativeMarkNavigation() {
         if (!Enabled) return;
-        var source = Chart.Create().Legend(false).AddLine("Source", new[] {
+        var source = new Chart().Legend(false).Line("Source", new[] {
             new ChartPoint(1, 3).WithMarkOptions(new ChartMarkOptions(href: "#record-detail", keys: new[] {"record"})), new ChartPoint(2, 4)
-        }).AddLine("Peer", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })
+        }).Line("Peer", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) })
             .Prepare(Context()).ToSvg(new VisualSvgOptions("source").WithEnhanceHooks());
         var target = Activity().Prepare(Context()).ToSvg(new VisualSvgOptions("target").WithEnhanceHooks());
         await using var session = await OpenAsync(Page("<section id=\"source-host\">" + source + "</section><section id=\"target-host\">" + target + "</section><p id=\"record-detail\">Record detail</p>"), 900, 800);

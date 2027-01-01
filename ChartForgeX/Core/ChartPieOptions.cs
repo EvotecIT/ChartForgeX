@@ -9,7 +9,9 @@ namespace ChartForgeX.Core;
 [Fluent(Copy = nameof(Clone))]
 public sealed class ChartPieOptions {
     internal ChartPieOptions Clone() => (ChartPieOptions)MemberwiseClone();
-    private double _donutInnerRadiusRatio = 0.62;
+    internal const double DefaultInnerRadiusRatio = 0.62;
+    private double? _donutInnerRadiusRatio;
+    private double _themeInnerRadiusRatio = DefaultInnerRadiusRatio;
 
     private string? _donutCenterValue;
 
@@ -23,16 +25,19 @@ public sealed class ChartPieOptions {
 
 
     /// <summary>
-    /// Gets or sets the ratio of the donut hole radius to the outer radius.
+    /// Gets or sets the ratio of the donut hole radius to the outer radius. The theme gives the default.
     /// </summary>
     public double InnerRadiusRatio {
-        get => _donutInnerRadiusRatio;
-        set {
-            ChartGuards.Finite(value, nameof(value));
-            if (value < 0.35 || value > 0.82) throw new ArgumentOutOfRangeException(nameof(value), value, "Donut inner radius ratio must be between 0.35 and 0.82.");
-            _donutInnerRadiusRatio = value;
-        }
+        get => _donutInnerRadiusRatio ?? _themeInnerRadiusRatio;
+        set { ValidateInnerRadiusRatio(value, nameof(value)); _donutInnerRadiusRatio = value; }
     }
+
+    internal static void ValidateInnerRadiusRatio(double value, string name) {
+        ChartGuards.Finite(value, name);
+        if (value < 0.35 || value > 0.82) throw new ArgumentOutOfRangeException(name, value, "Donut inner radius ratio must be between 0.35 and 0.82.");
+    }
+
+    internal void ApplyTheme(ChartForgeX.Themes.VisualTheme theme) => _themeInnerRadiusRatio = theme.DonutInnerRadiusRatio;
 
 
     /// <summary>

@@ -29,7 +29,7 @@ public sealed class DrawioCommonShapesTests {
 
         CheckSvg(result.Artifact.ToSvg());
         CheckPng(result.Artifact.ToPng());
-        Assert.Contains("rotate(-90 ", result.Artifact.ToHtmlPage(), StringComparison.Ordinal);
+        Assert.Contains("rotate(-90 ", result.Artifact.ToHtml(), StringComparison.Ordinal);
 
         var replay = envelope.ToTopologyChart().Prepare().ToArtifact();
         CheckSvg(replay.ToSvg());

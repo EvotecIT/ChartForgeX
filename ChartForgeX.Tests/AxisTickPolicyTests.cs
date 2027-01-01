@@ -16,7 +16,7 @@ public sealed class AxisTickPolicyTests {
         Assert.Equal(new double[] { 0, 25, 50, 75, 100, 125 }, ChartTicks.Generate(axis, 3, 110));
         Assert.Equal(new double[] { -50, -25, 0 }, ChartTicks.GenerateInside(axis, -60, 10));
         // Decimal steps keep their decimal values instead of accumulating binary error (0.30000000000000004).
-        Assert.Equal(new[] { 0, .1, .2, .3, .4, .5 }, ChartTicks.GenerateInside(new ChartAxis().TickStep(.1), 0, .5));
+        Assert.Equal(new double[] { 0, .1, .2, .3, .4, .5 }, ChartTicks.GenerateInside(new ChartAxis().TickStep(.1), 0, .5));
     }
 
     [Fact]
@@ -46,6 +46,16 @@ public sealed class AxisTickPolicyTests {
         Assert.Equal(new double[] { 10, 50, 100 }, ChartTicks.GenerateInside(axis, 5, 120));
         Assert.Equal(new double[] { 0, 10, 50, 100, 500 }, ChartTicks.Generate(axis, 5, 120));
         Assert.Equal(new double[] { 10, 50, 100 }, ChartTicks.ForAxis(axis, 5, 120));
+    }
+
+    [Fact]
+    public void TicksOfVerySmallValuesKeepTheirPositionsAndCaptions() {
+        var chart = new Chart().Size(600, 320).Line("Charge", new[] { new ChartPoint(1, 1e-18), new ChartPoint(2, 3e-18), new ChartPoint(3, 5e-18) });
+        Assert.Equal(new double[] { 0, 1e-18, 2e-18, 3e-18 }, ChartAxisTickPolicy.Linear(0, 3e-18, 1e-18, inside: true));
+        Assert.Equal(new double[] { 0, .1, .2, .3 }, ChartAxisTickPolicy.Linear(0, .3, .1, inside: true));
+        var captions = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Regions.Where(region => region.Role == "axis-y-label").Select(region => region.Label!.Split('(')[0]).ToArray();
+        Assert.True(captions.Length > 3, string.Join("|", captions));
+        Assert.Equal(captions.Length, captions.Distinct().Count());
     }
 
     [Fact]
@@ -88,7 +98,7 @@ public sealed class AxisTickPolicyTests {
         Assert.Contains("limit is 1000", Render(chart => chart.Options.YAxis.Bounds(0, 100).TickStep(.01)).Message);
 
         static InvalidOperationException Render(Action<Chart> configure) {
-            var chart = Chart.Create().Size(480, 300).AddLine("Measured", new[] { new ChartPoint(1, 5), new ChartPoint(2, 50) });
+            var chart = new Chart().Size(480, 300).Line("Measured", new[] { new ChartPoint(1, 5), new ChartPoint(2, 50) });
             configure(chart);
             return Assert.Throws<InvalidOperationException>(() => chart.Prepare(VisualExportRequest.ForChart(chart).Context));
         }
@@ -98,8 +108,8 @@ public sealed class AxisTickPolicyTests {
     [InlineData(null, 50d)]
     [InlineData(220d, null)]
     public void TickSpacingBoundsSteerTheAutomaticSearch(double? minimum, double? maximum) {
-        var chart = Chart.Create().Size(900, 320).ShowHeader(false).Legend(false)
-            .AddLine("Measured", new[] { new ChartPoint(0, 10), new ChartPoint(100, 40) });
+        var chart = new Chart().Size(900, 320).ShowHeader(false).Legend(false)
+            .Line("Measured", new[] { new ChartPoint(0, 10), new ChartPoint(100, 40) });
         var automatic = Pitches(chart);
         chart.Options.XAxis.TickSpacing(minimum, maximum);
         var bounded = Pitches(chart);
@@ -117,13 +127,13 @@ public sealed class AxisTickPolicyTests {
     [Fact]
     public void AutomaticRangesEndOnAuthoredTicksSoBothPlotEdgesCarryCaptions() {
         // A logarithmic step of two powers around 0.8…72,000 ends on 0.01 and 1,000,000.
-        var log = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false)
-            .AddLine("Payload", new[] { new ChartPoint(1, .8), new ChartPoint(2, 72_000) })
+        var log = new Chart().Size(640, 360).ShowHeader(false).Legend(false)
+            .Line("Payload", new[] { new ChartPoint(1, .8), new ChartPoint(2, 72_000) })
             .YAxis(axis => axis.LogarithmicScale().TickStep(2));
         Assert.Equal(new[] { .01, 1, 100, 10_000, 1_000_000 }, Ticks(log));
         // Explicit values keep only their own captions: the zero baseline gets none, and the top ends on 80 without padding.
-        var values = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false)
-            .AddLine("Latency", new[] { new ChartPoint(0, 16), new ChartPoint(1, 73) })
+        var values = new Chart().Size(640, 360).ShowHeader(false).Legend(false)
+            .Line("Latency", new[] { new ChartPoint(0, 16), new ChartPoint(1, 73) })
             .YAxis(axis => axis.TickValues(20, 50, 80));
         Assert.Equal(new double[] { 20, 50, 80 }, Ticks(values));
         var prepared = values.Prepare(VisualExportRequest.ForChart(values).Context);
@@ -140,8 +150,8 @@ public sealed class AxisTickPolicyTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void MinorLinesKeepVisibleInkAndDefaultBandsTintTheThemeGrid(ThemeMode mode) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .AddLine("Measured", new[] { new ChartPoint(0, 12), new ChartPoint(10, 96) })
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .Line("Measured", new[] { new ChartPoint(0, 12), new ChartPoint(10, 96) })
             .YAxis(axis => axis.TickStep(25).MinorTickCount(1).Grid(grid => grid.ShowBands()));
         var nodes = chart.Prepare(VisualExportRequest.ForChart(chart).Context).Scene.Nodes;
         var major = nodes.OfType<VisualSceneLine>().First(node => node.Role == "grid-y").Stroke!.Value;
@@ -158,9 +168,9 @@ public sealed class AxisTickPolicyTests {
     public void AxisGridStepMinorLinesAndBandsPaintTheSameGeometryInSvgAndNativePng() {
         var band = ChartColor.FromHex("#2F7D5B");
         var line = ChartColor.FromHex("#B04A3A");
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .AddLine("Measured", new[] { new ChartPoint(0, 12), new ChartPoint(10, 96) })
+            .Line("Measured", new[] { new ChartPoint(0, 12), new ChartPoint(10, 96) })
             .YAxis(axis => axis.TickStep(25).MinorTickCount(4)
                 .Grid(grid => grid.Color(line).StrokeWidth(1.5).Dash(4, 3).BandOpacity(.2).BandColor(band).ShowBands()));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);

@@ -13,12 +13,12 @@ public sealed class ScheduleEditStateTests {
     private static double Oa(DateTime value) => value.ToOADate();
     private static string N(int hours) => Oa(Day.AddHours(hours)).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
 
-    internal static Chart Plan() => Chart.Create().Size(720, 300).Title("Change window")
+    internal static Chart Plan() => new Chart().Size(720, 300).Title("Change window")
         .StateCategories(new ChartStateCategory("planned", "Planned", ChartColor.FromHex("#2563eb")), new ChartStateCategory("risky", "Risky", ChartColor.FromHex("#d4302f")))
-        .AddGanttLane("DC1", new[] { new ChartGanttLaneItem(Day.AddHours(1), Day.AddHours(4), "planned", "Patch", "KB500"), new ChartGanttLaneItem(Day.AddHours(6), Day.AddHours(8), "risky", "Reboot") },
+        .GanttLane("DC1", new[] { new ChartGanttLaneItem(Day.AddHours(1), Day.AddHours(4), "planned", "Patch", "KB500"), new ChartGanttLaneItem(Day.AddHours(6), Day.AddHours(8), "risky", "Reboot") },
             id: new ChartSeriesId("dc1"))
-        .AddGanttLane("DC2", new[] { new ChartGanttLaneItem(Day.AddHours(2), Day.AddHours(5), "planned", "Backup") }, id: new ChartSeriesId("dc2"))
-        .AddGanttLane("DC3", Array.Empty<ChartGanttLaneItem>(), id: new ChartSeriesId("dc3"));
+        .GanttLane("DC2", new[] { new ChartGanttLaneItem(Day.AddHours(2), Day.AddHours(5), "planned", "Backup") }, id: new ChartSeriesId("dc2"))
+        .GanttLane("DC3", Array.Empty<ChartGanttLaneItem>(), id: new ChartSeriesId("dc3"));
 
     // The state a reader produced: DC1's patch moved one hour and resized, the reboot regrouped to DC3,
     // DC2's backup deleted and a new item added on DC2.
@@ -79,7 +79,7 @@ public sealed class ScheduleEditStateTests {
         var scene = chart.Prepare(request.Context);
         Assert.Equal(chart.ToSvg(), scene.ToSvg());
         Assert.Equal(chart.ToPng(), scene.ToPng(request.RasterOptions));
-        var html = chart.ToInteractiveHtmlPage();
+        var html = chart.ToInteractiveHtml();
         Assert.Equal(3, XDocument.Parse(chart.ToSvg()).Descendants().Count(node => (string?)node.Attribute(ChartDomRoles.RoleAttribute) == ChartDomRoles.GanttLaneItem));
         Assert.Contains("data-cfx-lane-id=\"dc3\"", html, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-schedule-edit=\"", html, StringComparison.Ordinal);
@@ -89,12 +89,12 @@ public sealed class ScheduleEditStateTests {
     public void EditingIsOffByDefaultAndShipsItsBundleOnlyWhenEnabled() {
         var options = new HtmlChartInteractionOptions();
         Assert.False(options.ScheduleEditing.Enabled);
-        var plain = Plan().ToInteractiveHtmlPage();
+        var plain = Plan().ToInteractiveHtml();
         Assert.DoesNotContain("data-cfx-feature=\"schedule-edit\"", plain, StringComparison.Ordinal);
         Assert.DoesNotContain("data-cfx-schedule-source=\"", plain, StringComparison.Ordinal);
         Assert.Equal(Plan().ToInteractiveHtmlFragmentWithoutAssets(),
             Plan().ToInteractiveHtmlFragmentWithoutAssets(page => page.ScheduleEditing.Enabled = false));
-        var edit = Plan().ToInteractiveHtmlPage(page => {
+        var edit = Plan().ToInteractiveHtml(page => {
             page.ScheduleEditing.Enabled = true; page.ScheduleEditing.SnapMinutes = 30; page.ScheduleEditing.AllowDelete = false; page.ScheduleEditing.NewItemCategory = "risky";
         });
         Assert.Contains("data-cfx-feature=\"schedule-edit\"", edit, StringComparison.Ordinal);

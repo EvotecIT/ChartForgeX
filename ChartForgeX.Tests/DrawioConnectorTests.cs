@@ -115,7 +115,7 @@ public sealed class DrawioConnectorTests {
 
         var result = page.Render(new DrawioRenderOptions { RequireLossless = true });
 
-        Assert.DoesNotContain(result.Diagnostics, finding => finding.Severity != VisualDiagnosticSeverity.Information);
+        Assert.DoesNotContain(result.Diagnostics, finding => finding.Severity != VisualDiagnosticSeverity.Info);
         var envelope = VisualArtifactInterchangeEnvelope.FromJson(result.Topology.ToInterchangeEnvelope().ToJson());
         var edge = Assert.Single(envelope.Edges).Topology!;
         Assert.Equal(marker, edge.TargetMarker);

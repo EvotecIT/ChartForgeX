@@ -19,7 +19,7 @@ public static class MermaidXYChartRendering {
 
         var settings = document.Configuration.XYChart;
         var orientation = document.HasExplicitOrientation ? document.Orientation : settings?.Orientation ?? document.Orientation;
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width ?? settings?.Width ?? 900, options.Height ?? settings?.Height ?? 520);
@@ -40,9 +40,9 @@ public static class MermaidXYChartRendering {
 
         foreach (var series in document.Series) {
             var points = BuildPoints(document, series);
-            if (series.Kind == MermaidXYChartSeriesKind.Line) chart.AddLine(series.Name, points);
-            else if (horizontal) chart.AddHorizontalBar(series.Name, points);
-            else chart.AddBar(series.Name, points);
+            if (series.Kind == MermaidXYChartSeriesKind.Line) chart.Line(series.Name, points);
+            else if (horizontal) chart.HorizontalBar(series.Name, points);
+            else chart.Bar(series.Name, points);
             ApplyLabels(chart.Series[chart.Series.Count - 1], series, options, settings);
         }
 

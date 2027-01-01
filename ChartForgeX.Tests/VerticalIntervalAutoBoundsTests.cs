@@ -76,16 +76,16 @@ public sealed class VerticalIntervalAutoBoundsTests {
     }
 
     private static Chart Create(bool boxPlot, ChartBarStyle style, ChartScaleKind scale, bool reversed, bool secondary = false) {
-        var chart = Chart.Create().Size(480, 320).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(480, 320).ShowHeader(false).Legend(false).DataLabels(false)
             .Bars(b => b.Style(style)).Theme(VisualTheme.Graphite()).FontFamily("Carlito")
             .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         if (secondary) {
-            chart.AddLine("Primary", new[] { new ChartPoint(1, 1.25), new ChartPoint(2, 1.75) });
+            chart.Line("Primary", new[] { new ChartPoint(1, 1.25), new ChartPoint(2, 1.75) });
             chart.Series[0].Markers.Enabled = false; chart.Options.YAxis.Bounds(1, 2);
         }
         var values = Values(scale);
-        if (boxPlot) chart.AddBoxPlot("Summary", values.Select((value, point) => new ChartBoxPlot(point + 1, value, value, value, value, value)));
-        else chart.AddRangeBar("Interval", values.Select((value, point) => new ChartInterval(point + 1, value, value)));
+        if (boxPlot) chart.BoxPlot("Summary", values.Select((value, point) => new ChartBoxPlot(point + 1, value, value, value, value, value)));
+        else chart.RangeBar("Interval", values.Select((value, point) => new ChartInterval(point + 1, value, value)));
         var interval = chart.Series[secondary ? 1 : 0]; interval.StrokeWidth(2);
         if (secondary) interval.SecondaryAxis();
         (secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis).Scale(scale).Reversed(reversed);

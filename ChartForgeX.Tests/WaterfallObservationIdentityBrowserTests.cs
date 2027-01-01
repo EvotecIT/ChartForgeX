@@ -19,10 +19,10 @@ public sealed class WaterfallObservationIdentityBrowserTests {
             .ObservationId(1, new ChartObservationId("checkpoint"))
             .ObservationId(2, new ChartObservationId("second-change"));
         series.UpdateWaterfallItem(2, ChartWaterfallItem.Delta(3, 25));
-        var chart = Chart.Create().Size(width, 360).Title("Movement by stage").Legend(l => l.ShowPoints())
+        var chart = new Chart().Size(width, 360).Title("Movement by stage").Legend(l => l.ShowPoints())
             .XLabels("Opening change", "Stage subtotal", "Later change")
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), width + 24, 520);
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), width + 24, 520);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => { window.waterfallIdentitySelections=[]; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.waterfallIdentitySelections.push(event.detail.target)); }");
         var delta = page.Locator(Mark(2));

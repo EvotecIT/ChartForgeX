@@ -16,7 +16,7 @@ public static class MermaidPieRendering {
     public static Chart ToChart(this MermaidPieDocument document, MermaidPieRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidPieRenderOptions();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
@@ -24,7 +24,7 @@ public static class MermaidPieRendering {
             .XLabels(GetLabels(document));
         if (document.ShowData) chart.DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndValue));
         else chart.DataLabels().Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent));
-        chart.AddPie(string.IsNullOrWhiteSpace(options.SeriesName) ? "Slices" : options.SeriesName!, GetPoints(document));
+        chart.Pie(string.IsNullOrWhiteSpace(options.SeriesName) ? "Slices" : options.SeriesName!, GetPoints(document));
         // Mermaid draws every authored slice in source order; the native default groups small slices and sorts by value.
         chart.Pie(p => p.PreserveSourceOrder(true).MaxSlices(Math.Max(2, document.Slices.Count)));
         return MermaidPresentation.Apply(chart, document, options.Presentation);

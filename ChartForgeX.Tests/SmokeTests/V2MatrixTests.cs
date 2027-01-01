@@ -11,7 +11,7 @@ namespace ChartForgeX.Tests;
 public sealed class V2MatrixTests {
     [Fact]
     public void NumericHeatmapKeepsZeroSurfaceGapAndObservedScaleValues() {
-        var chart = Chart.Create().AddHeatmapRow("Count", new[] { 0d, 20, 100 });
+        var chart = new Chart().HeatmapRow("Count", new[] { 0d, 20, 100 });
         chart.Options.Heatmap.RelativeScale = true;
         var context = Context(); var prepared = chart.Prepare(context); var document = XDocument.Parse(prepared.ToSvg());
         Assert.Equal("2", ByRole(document, "heatmap").Single().Attribute("data-cfx-cell-gap")?.Value);
@@ -32,9 +32,9 @@ public sealed class V2MatrixTests {
     [InlineData(true, ThemeMode.Light)]
     [InlineData(true, ThemeMode.Dark)]
     public void NativeMatricesPreserveMasksPointColorsBoundsAndDetachedExports(bool hexagonal, ThemeMode mode) {
-        var chart = Chart.Create().XLabels("A", "B", "C", "D").Heatmap(heatmap => heatmap.ColorDimension(options => options.ShowLegend = false));
-        if (hexagonal) chart.AddHexbinHeatmapRow("Service", new double?[] { 0, null, 20, null });
-        else chart.AddHeatmapRow("Service", new double?[] { 0, null, 20, null });
+        var chart = new Chart().XLabels("A", "B", "C", "D").Heatmap(heatmap => heatmap.ColorDimension(options => options.ShowLegend = false));
+        if (hexagonal) chart.HexbinHeatmapRow("Service", new double?[] { 0, null, 20, null });
+        else chart.HeatmapRow("Service", new double?[] { 0, null, 20, null });
         var color = ChartColor.FromHex("#d4302f"); chart.Series[0].PointColors.Add(color);
         var prepared = chart.Prepare(Context(mode));
         var cells = prepared.Regions.Where(region => region.Role is "heatmap-cell" or "hexbin-cell").ToArray();
@@ -52,10 +52,10 @@ public sealed class V2MatrixTests {
 
     [Fact]
     public void CategoricalCellsRetainSafeLinksTooltipsPatternsUnknownKeysAndFullIdentity() {
-        var chart = Chart.Create().Legend(true).XLabels("Check A", "Check B", "Check C")
+        var chart = new Chart().Legend(true).XLabels("Check A", "Check B", "Check C")
             .StateCategories(new ChartStateCategory("quiet", "Not evaluated", ChartColor.FromHex("#7c818a"), ChartStatePattern.CrossHatched, ChartStateEmphasis.Quiet))
-            .AddHeatmapCategoryRow("Same", new ChartHeatmapCell?[] { new("quiet", "1", "Full evidence", "#details"), null, new("pending") }, "Group")
-            .AddHeatmapCategoryRow("Same", new ChartHeatmapCell("quiet"));
+            .HeatmapCategoryRow("Same", new ChartHeatmapCell?[] { new("quiet", "1", "Full evidence", "#details"), null, new("pending") }, "Group")
+            .HeatmapCategoryRow("Same", new ChartHeatmapCell("quiet"));
         chart.Options.StateTimeline.PinColorsInForcedColors = true;
         var prepared = chart.Prepare(Context()); var document = XDocument.Parse(prepared.ToSvg());
         var cells = ByRole(document, "heatmap-cell"); Assert.Equal(3, cells.Length);
@@ -72,11 +72,11 @@ public sealed class V2MatrixTests {
     [Fact]
     public void CalendarRetainsZeroMissingLocalizedDatesAndSizingAcrossBothBackends() {
         var start = new DateTime(2026, 9, 28);
-        var chart = Chart.Create().Calendar(options => {
+        var chart = new Chart().Calendar(options => {
             options.FirstDayOfWeek = DayOfWeek.Monday;
             options.DayNames = new[] { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
             options.MaximumCellSize = 18; options.Gap = 4;
-        }).AddCalendarHeatmap("Activity", new[] { new ChartCalendarHeatmapItem(start, 0), new ChartCalendarHeatmapItem(start.AddDays(2), 5) });
+        }).CalendarHeatmap("Activity", new[] { new ChartCalendarHeatmapItem(start, 0), new ChartCalendarHeatmapItem(start.AddDays(2), 5) });
         chart.Options.Labels.DateFormatter = date => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         var prepared = chart.Prepare(Context()); var document = XDocument.Parse(prepared.ToSvg());
         var cells = prepared.Regions.Where(region => region.Role == "calendar-cell").ToArray(); Assert.Equal(7, cells.Length);
@@ -93,8 +93,8 @@ public sealed class V2MatrixTests {
 
     [Fact]
     public void RotatedColumnsAndExplicitCellTextStylesArePreparedWithNativeTransforms() {
-        var chart = Chart.Create().XLabels("Long first column", "Long second column").Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always))
-            .AddHeatmapRow("Row", new[] { 12d, 34d });
+        var chart = new Chart().XLabels("Long first column", "Long second column").Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always))
+            .HeatmapRow("Row", new[] { 12d, 34d });
         chart.Options.XAxis.LabelAngle = -45;
         chart.Series[0].PointDataLabelStyle(0, style => style.FontSize = 17);
         var prepared = chart.Prepare(Context());
@@ -106,8 +106,8 @@ public sealed class V2MatrixTests {
     [Fact]
     public void QuietStateLabelsUsePreparedBackdropRatherThanLegacyTheme() {
         var state = new ChartStateCategory("quiet", "Quiet", ChartColor.FromHex("#777777"), emphasis: ChartStateEmphasis.Quiet);
-        var chart = Chart.Create().StateCategories(state).MarkBackdrop(ChartMarkBackdrop.Background)
-            .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).AddHeatmapCategoryRow("Service", new ChartHeatmapCell("quiet", "Ready"));
+        var chart = new Chart().StateCategories(state).MarkBackdrop(ChartMarkBackdrop.Background)
+            .Heatmap(h => h.ValueTextMode(ChartHeatmapValueTextMode.Always)).HeatmapCategoryRow("Service", new ChartHeatmapCell("quiet", "Ready"));
         var context = Context(ThemeMode.Dark); var prepared = chart.Prepare(context);
         var svg = prepared.ToSvg(); chart.Options.Theme = VisualTheme.Graphite();
         Assert.Equal(svg, prepared.ToSvg());
@@ -120,8 +120,8 @@ public sealed class V2MatrixTests {
     [Fact]
     public void TranslucentStateColorKeepsAlphaAndResolvesContrastAgainstPreparedSurface() {
         var state = new ChartStateCategory("partial", "Partial", ChartColor.FromRgba(240, 40, 50, 96));
-        var chart = Chart.Create().StateCategories(state).MarkBackdrop(ChartMarkBackdrop.Plot)
-            .AddHeatmapCategoryRow("Service", new ChartHeatmapCell("partial"));
+        var chart = new Chart().StateCategories(state).MarkBackdrop(ChartMarkBackdrop.Plot)
+            .HeatmapCategoryRow("Service", new ChartHeatmapCell("partial"));
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 240)), frame: new VisualFrame(showLegend: false, showSurface: true));
         var prepared = chart.Prepare(context); var box = prepared.Regions.Single(region => region.Role == "heatmap-cell").Bounds;
         var image = prepared.ToRgbaImage(new VisualRenderOptions(supersampling: 1));
@@ -137,8 +137,8 @@ public sealed class V2MatrixTests {
         var same = ChartColor.FromHex("#717171");
         var variables = new SvgColorVariables().Add("--source", same, SvgColorRole.Series).Add("--state", same, SvgColorRole.Status)
             .Add("--surface", same, SvgColorRole.Surface);
-        var numeric = Chart.Create().AddHeatmapRow("Source", new[] { 12d }); numeric.Series[0].PointColors.Add(same);
-        var state = Chart.Create().StateCategories(new ChartStateCategory("known", "Known", same)).AddHeatmapCategoryRow("State", new ChartHeatmapCell("known"));
+        var numeric = new Chart().HeatmapRow("Source", new[] { 12d }); numeric.Series[0].PointColors.Add(same);
+        var state = new Chart().StateCategories(new ChartStateCategory("known", "Known", same)).HeatmapCategoryRow("State", new ChartHeatmapCell("known"));
         var sourceFill = ByRole(XDocument.Parse(numeric.Prepare(Context()).ToSvg(new VisualSvgOptions(colorVariables: variables))), "heatmap-cell-shape").Single().Attribute("fill")!.Value;
         var stateFill = ByRole(XDocument.Parse(state.Prepare(Context()).ToSvg(new VisualSvgOptions(colorVariables: variables))), "heatmap-cell-shape").Single().Attribute("fill")!.Value;
         Assert.Contains("--source", sourceFill); Assert.DoesNotContain("--state", sourceFill);
@@ -148,7 +148,7 @@ public sealed class V2MatrixTests {
     [Fact]
     public void PreparedMapBlendSharesScaleInterpolationAndRetainsStopOperands() {
         var low = ChartColor.FromHex("#102030"); var high = ChartColor.FromHex("#90a0b0");
-        var chart = Chart.Create(); chart.Options.Map.ColorScale = ChartColorScale.Sequential(low, high);
+        var chart = new Chart(); chart.Options.Map.ColorScale = ChartColorScale.Sequential(low, high);
         var colors = Context().Theme.Resolve(ThemeMode.Light);
         var blend = ChartHeatmapSurface.MapBlend(chart, colors, null, null, 25, 0, 100);
         Assert.Equal(chart.Options.Map.ColorScale.ColorFor(25, 0, 100), blend.Color);

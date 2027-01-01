@@ -66,7 +66,7 @@ public sealed class VisualArtifactDetailStyleInterchangeTests {
     }
 
     private static TopologyChart Diagram(TextStyleOverride style) {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(500, 260)).Legend((TopologyLegend?)null).AddNode("item", "Contract", 40, 60, width: 240, height: 130);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(500, 260)).Legend((TopologyLegend?)null).Node("item", "Contract", 40, 60, n => n.Width(240).Height(130));
         chart.Nodes[0].Details.Add(new TopologyNodeDetail { Text = "Native text", TextStyle = style });
         return chart;
     }

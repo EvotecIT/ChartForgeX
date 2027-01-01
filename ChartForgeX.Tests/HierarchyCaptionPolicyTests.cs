@@ -59,7 +59,7 @@ public sealed class HierarchyCaptionPolicyTests {
     [InlineData("secondary")]
     [InlineData("multiline")]
     public void UnsupportedCurvedRunsUseDiagnosedWholeCaptionFallback(string kind) {
-        var chart = Chart.Create().Legend(false).DataLabels().AddSunburst("Names", new[] {
+        var chart = new Chart().Legend(false).DataLabels().Sunburst("Names", new[] {
             new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("target", kind == "joining" ? "العربية" : kind == "multiline" ? "Two\nlines" : "Target", "root", 1)
         }).Sunburst(options => {
             options.CurvedLabels = true;
@@ -97,7 +97,7 @@ public sealed class HierarchyCaptionPolicyTests {
     [InlineData(ThemeMode.Dark)]
     public void TreemapPrimaryFloorFitsCompleteNamesBeforeOptionalEllipsisAndKeepsRawFacts(ThemeMode mode) {
         const string name = "Regional reconciliation";
-        var chart = Chart.Create().Legend(false).DataLabels().AddTreemap("Teams", new[] {
+        var chart = new Chart().Legend(false).DataLabels().Treemap("Teams", new[] {
             new ChartHierarchyItem("root", name), new ChartHierarchyItem("leaf", "Leaf", "root", 7)
         }).Treemap(options => options.ShowValues = false);
         chart.Series[0].DataLabelStyle(style => style.FontSize(16));
@@ -115,7 +115,7 @@ public sealed class HierarchyCaptionPolicyTests {
     [Fact]
     public void TreemapEllipsisKeepsWholeTextElementsAndCompleteSourceFacts() {
         var name = string.Concat(Enumerable.Repeat("North😀e\u0301 region ", 30));
-        var chart = Chart.Create().Legend(false).DataLabels().AddTreemap("Names", new[] {
+        var chart = new Chart().Legend(false).DataLabels().Treemap("Names", new[] {
             new ChartHierarchyItem("root", name), new ChartHierarchyItem("leaf", "Leaf", "root", 7)
         }).Treemap(options => { options.MinimumLabelFontSize = 10; options.LabelTrimming = TextTrimming.Ellipsis; });
         var prepared = chart.Prepare(Context(240, ThemeMode.Light));
@@ -142,8 +142,8 @@ public sealed class HierarchyCaptionPolicyTests {
         var options = new ChartTreemapOptions(); Assert.Null(options.MinimumLabelFontSize); Assert.Equal(TextTrimming.None, options.LabelTrimming);
         foreach (var value in new[] { 0d, -1, double.NaN, double.PositiveInfinity }) Assert.Throws<ArgumentOutOfRangeException>(() => options.MinimumLabelFontSize = value);
         Assert.Throws<ArgumentOutOfRangeException>(() => options.LabelTrimming = (TextTrimming)42);
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddLine("Line", new[] { new ChartPoint(0, 1) }).Sunburst(value => value.CurvedLabels = true).Prepare(context));
-        Assert.Throws<InvalidOperationException>(() => Chart.Create().AddLine("Line", new[] { new ChartPoint(0, 1) }).Treemap(value => value.LabelTrimming = TextTrimming.Ellipsis).Prepare(context));
+        Assert.Throws<InvalidOperationException>(() => new Chart().Line("Line", new[] { new ChartPoint(0, 1) }).Sunburst(value => value.CurvedLabels = true).Prepare(context));
+        Assert.Throws<InvalidOperationException>(() => new Chart().Line("Line", new[] { new ChartPoint(0, 1) }).Treemap(value => value.LabelTrimming = TextTrimming.Ellipsis).Prepare(context));
     }
 
     internal static VisualRenderContext Context(int width, ThemeMode mode, string? family = null) => new(

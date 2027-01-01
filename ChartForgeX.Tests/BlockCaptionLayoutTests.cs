@@ -14,7 +14,7 @@ public sealed class BlockCaptionLayoutTests {
 
     [Fact]
     public void ALongHeadingLeavesTheChildrenTheirShare() {
-        var block = BlockLayoutBlock.Create().Size(640, 150).Padding(0).Columns(1).AddComposite("group", "Group", 1).AddItem("child", "Child", "group");
+        var block = new BlockLayoutBlock().Size(640, 150).Padding(0).Columns(1).Composite("group", "Group", 1).Item("child", "Child", "group");
         block.Items[0].LabelContent = Bold(TenLines);
         var xml = XDocument.Parse(block.ToSvg()); var child = Cell(xml, "child"); var group = Cell(xml, "group");
         Assert.True(Number(child, "data-height") >= 20, "The child kept " + Number(child, "data-height"));
@@ -26,7 +26,7 @@ public sealed class BlockCaptionLayoutTests {
 
     [Fact]
     public void ACompositeNamedOnlyByItsContentShowsIt() {
-        var block = BlockLayoutBlock.Create().Size(400, 240).Columns(1).AddComposite("group", "", 1).AddItem("child", "Child", "group");
+        var block = new BlockLayoutBlock().Size(400, 240).Columns(1).Composite("group", "", 1).Item("child", "Child", "group");
         block.Items[0].LabelContent = Bold("Named");
         var xml = XDocument.Parse(block.ToSvg());
         Assert.Equal("Named", Assert.Single(Captions(xml, "group")).Value);
@@ -35,13 +35,13 @@ public sealed class BlockCaptionLayoutTests {
 
     [Fact]
     public void AStructuredCaptionWritesItsLetterSpacing() {
-        var block = BlockLayoutBlock.Create().Size(400, 200).AddItem("a", "Wide"); block.Items[0].LabelContent = Bold("Wide"); block.Items[0].TextStyle.LetterSpacing = 3;
+        var block = new BlockLayoutBlock().Size(400, 200).Item("a", "Wide"); block.Items[0].LabelContent = Bold("Wide"); block.Items[0].TextStyle.LetterSpacing = 3;
         Assert.Equal("3", (string?)Assert.Single(Captions(XDocument.Parse(block.ToSvg()), "a")).Attribute("letter-spacing"));
     }
 
     [Fact]
     public void ACaptionWithoutRoomIsOnlyInTheTitle() {
-        var block = BlockLayoutBlock.Create().Size(200, 24).Padding(0).Columns(1).AddItem("go", "Go", 1, BlockLayoutShape.Arrow); block.Items[0].LabelContent = Bold("Go");
+        var block = new BlockLayoutBlock().Size(200, 24).Padding(0).Columns(1).Item("go", "Go", 1, BlockLayoutShape.Arrow); block.Items[0].LabelContent = Bold("Go");
         var xml = XDocument.Parse(block.ToSvg());
         Assert.Empty(Captions(xml, "go"));
         Assert.Contains(xml.Descendants(), node => node.Name.LocalName == "title" && node.Value.Contains("Go"));

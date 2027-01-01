@@ -10,17 +10,17 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void TopologyGraphProjectionCarriesHierarchyAndArtwork() {
         var pack = new TopologyIconPack("custom", "Custom")
-            .AddIcon(new TopologyIconDefinition("custom", "identity", "Identity", TopologyNodeKind.Service, TopologyIconShape.Service) {
+            .Icon(new TopologyIconDefinition("custom", "identity", "Identity", TopologyNodeKind.Service, TopologyIconShape.Service) {
                 Symbol = "ID",
                 Color = ChartColor.FromHex("#7C3AED"),
                 Artwork = TopologyIconArtwork.InlineSvg("<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"#7C3AED\"/><path d=\"M8 12h8\" stroke=\"white\" stroke-width=\"2\"/>")
             });
-        var catalog = new TopologyIconCatalog().AddPack(pack);
+        var catalog = new TopologyIconCatalog().Pack(pack);
         var items = new List<TopologyHierarchyItem> {
             new TopologyHierarchyItem("platform", "Platform") { Kind = TopologyNodeKind.Namespace },
             new TopologyHierarchyItem("identity", "Identity", "platform") { Kind = TopologyNodeKind.Service, IconId = "custom:identity", Subtitle = "Authentication", Symbol = null }
         };
-        var topology = TopologyChart.Create().Id("premium-hierarchy").AddHierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Card });
+        var topology = new TopologyChart().Id("premium-hierarchy").Hierarchy(items, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Card });
         topology.Nodes.Single(node => node.Id == "identity").Badge = "7";
 
         var scene = topology.ToGraphScene(options => options.IconCatalog = catalog);

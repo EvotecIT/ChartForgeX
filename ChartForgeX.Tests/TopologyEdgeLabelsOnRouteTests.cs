@@ -31,17 +31,16 @@ public sealed class TopologyEdgeLabelsOnRouteTests {
 
     // Two sources fanned out to four targets: every curve crosses the others half way, where labels would normally go.
     private static TopologyChart Fanned() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(960, 680, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("internal", "Internal networks").AddAutoNode("other", "Other addresses")
-            .AddAutoNode("dc", "Domain controllers").AddAutoNode("ca", "Certificate authorities")
-            .AddAutoNode("sync", "Entra Connect Sync").AddAutoNode("mail", "Exchange");
+            .Node("internal", "Internal networks").Node("other", "Other addresses")
+            .Node("dc", "Domain controllers").Node("ca", "Certificate authorities")
+            .Node("sync", "Entra Connect Sync").Node("mail", "Exchange");
         var labels = new[] { "WinRM, RDP", "WinRM, RDP, DFSR", "WinRM, RDP, RPC +8", "WinRM, RDP, RPC +1" };
         var id = 0;
         foreach (var source in new[] { "internal", "other" }) {
             foreach (var target in new[] { "dc", "ca", "sync", "mail" }) {
-                chart.AddEdge("e" + id, source, target, labels[id % labels.Length], TopologyEdgeKind.Connectivity, TopologyHealthStatus.Critical,
-                    VisualLinkDirection.Forward, TopologyEdgeRouting.Curved);
+                chart.Edge("e" + id, source, target, labels[id % labels.Length], n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved));
                 id++;
             }
         }

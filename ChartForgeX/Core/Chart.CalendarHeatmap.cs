@@ -16,8 +16,8 @@ public sealed partial class Chart {
     /// Week layout, localized weekday and month names, and cell sizing come from <see cref="ChartOptions.Calendar"/>.
     /// Scale words and the accessible summary come from <see cref="ChartOptions.Labels"/>.
     /// </remarks>
-    public Chart AddCalendarHeatmap(string name, IEnumerable<ChartCalendarHeatmapItem> items, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart CalendarHeatmap(string name, IEnumerable<ChartCalendarHeatmapItem> items, ChartColor? color = null, ChartSeriesId? id = null) {
         var series = id.HasValue ? ChartSeries.CreateCalendarHeatmap(id.Value, name, items, color) : ChartSeries.CreateCalendarHeatmap(name, items, color);
-        return AddSeries(series);
+        return SetSeries(series);
     }
 }

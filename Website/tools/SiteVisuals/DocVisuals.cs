@@ -82,85 +82,85 @@ internal static partial class DocVisuals {
     private static ChartPoint[] Points(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
 
     private static ChartGrid Overview(ThemeMode mode) {
-        var trend = Chart.Create().ThemeMode(mode).Title("Deployment health").Subtitle("Checks per run")
+        var trend = new Chart().ThemeMode(mode).Title("Deployment health").Subtitle("Checks per run")
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-            .AddSmoothArea("Passed", Points(820, 940, 980, 1040, 1120))
-            .AddSmoothLine("Failed", Points(220, 300, 280, 210, 180));
-        var share = Chart.Create().ThemeMode(mode).Title("Results").Subtitle("This week")
-            .XLabels("Passed", "Warnings", "Failed").AddDonut("Checks", Points(1260, 68, 10));
-        var coverage = Chart.Create().ThemeMode(mode).Title("MFA coverage").Subtitle("Against a 95% target")
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage",
+            .SmoothArea("Passed", Points(820, 940, 980, 1040, 1120))
+            .SmoothLine("Failed", Points(220, 300, 280, 210, 180));
+        var share = new Chart().ThemeMode(mode).Title("Results").Subtitle("This week")
+            .XLabels("Passed", "Warnings", "Failed").Donut("Checks", Points(1260, 68, 10));
+        var coverage = new Chart().ThemeMode(mode).Title("MFA coverage").Subtitle("Against a 95% target")
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage",
                 new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(95) })));
-        var teams = Chart.Create().ThemeMode(mode).Title("Open findings").Subtitle("By team")
+        var teams = new Chart().ThemeMode(mode).Title("Open findings").Subtitle("By team")
             .XLabels("Identity", "Network", "Endpoints", "Mail", "Data")
-            .AddBar("Open", Points(14, 9, 21, 6, 11));
-        return ChartGrid.Create().ThemeMode(mode).Columns(3).Gap(12).PanelSize(320, 240).PanelFit(VisualPanelFit.Stretch)
+            .Bar("Open", Points(14, 9, 21, 6, 11));
+        return new ChartGrid().ThemeMode(mode).Columns(3).Gap(12).PanelSize(320, 240).PanelFit(VisualPanelFit.Stretch)
             .Add(trend, 2).Add(share).Add(coverage).Add(teams, 2);
     }
 
     private static ChartTable Packages(ThemeMode mode) {
-        var table = ChartTable.Create()
+        var table = new ChartTable()
             .Title("Packages")
-            .AddColumn("Package")
-            .AddColumn("Adds")
-            .AddColumn("Status")
-            .AddRow("ChartForgeX", "Charts, grids, topology, SVG, PNG, HTML", "Core")
-            .AddRow("ChartForgeX.Visuals", "Visual blocks, canvases, image composition", "Optional")
-            .AddRow("ChartForgeX.Interactivity.Html", "Self-contained interactive pages", "Optional")
-            .AddRow("ChartForgeX.Markup", "Charts and diagrams from Markdown fences", "Optional")
-            .AddRow("ChartForgeX.Mermaid", "Native Mermaid diagrams", "Optional")
-            .AddRow("ChartForgeX.Drawio", "draw.io import and editable exports", "Optional")
+            .Column("Package")
+            .Column("Adds")
+            .Column("Status")
+            .Row("ChartForgeX", "Charts, grids, topology, SVG, PNG, HTML", "Core")
+            .Row("ChartForgeX.Visuals", "Visual blocks, canvases, image composition", "Optional")
+            .Row("ChartForgeX.Interactivity.Html", "Self-contained interactive pages", "Optional")
+            .Row("ChartForgeX.Markup", "Charts and diagrams from Markdown fences", "Optional")
+            .Row("ChartForgeX.Mermaid", "Native Mermaid diagrams", "Optional")
+            .Row("ChartForgeX.Drawio", "draw.io import and editable exports", "Optional")
             .Size(760, 340);
         table.Options.ThemeMode = mode;
         return table;
     }
 
-    private static Chart SurfaceChart(ThemeMode mode) => Chart.Create().ThemeMode(mode)
+    private static Chart SurfaceChart(ThemeMode mode) => new Chart().ThemeMode(mode)
         .Title("Orders by region").Size(480, 300)
         .XLabels("North", "South", "East", "West")
-        .AddBar("This year", Points(48, 61, 57, 72))
-        .AddBar("Last year", Points(41, 55, 60, 63));
+        .Bar("This year", Points(48, 61, 57, 72))
+        .Bar("Last year", Points(41, 55, 60, 63));
 
     private static VisualGrid Blocks(ThemeMode mode) {
         var cards = new[] {
-            MetricCard.Create().Metric("CPU load", "38%").MiniSparkline(new[] { 52d, 48d, 44d, 41d, 38d }),
-            MetricCard.Create().Metric("Memory used", "71%").MiniBars(new[] { 55d, 59d, 63d, 68d, 71d }, maximum: 100)
+            new MetricCard().Metric("CPU load", "38%").MiniSparkline(new[] { 52d, 48d, 44d, 41d, 38d }),
+            new MetricCard().Metric("Memory used", "71%").MiniBars(new[] { 55d, 59d, 63d, 68d, 71d }, maximum: 100)
         };
         foreach (var card in cards) card.Options.ThemeMode = mode;
-        return VisualGrid.CreateMetricStrip("Endpoint snapshot", cards, columns: 2, panelWidth: 260, panelHeight: 150).ThemeMode(mode);
+        return Visual.MetricStrip("Endpoint snapshot", cards, g => g.Columns(2).PanelSize(260, 150)).ThemeMode(mode);
     }
 
     private static VisualCanvas Canvas(ThemeMode mode) {
-        var trend = Chart.Create().ThemeMode(mode).Size(420, 220).TransparentBackground().ShowHeader(false).ShowCard(false)
-            .Legend(false).AddSmoothArea("Sign-ins", Points(18, 31, 24, 45, 39, 52, 61));
-        return VisualCanvas.CreateSocialPreview()
+        var trend = new Chart().ThemeMode(mode).Size(420, 220).TransparentBackground().ShowHeader(false).ShowCard(false)
+            .Legend(false).SmoothArea("Sign-ins", Points(18, 31, 24, 45, 39, 52, 61));
+        return new VisualCanvas(1200, 630)
             .Title("Release notes cover")
             .ThemeMode(mode)
-            .AddText(72, 96, 620, "Release 2.0", 64, emphasized: true)
-            .AddText(72, 196, 620, "Charts, topology and Mermaid diagrams, rendered in .NET.", 28)
-            .AddChart(640, 300, 500, 260, trend);
+            .Text(72, 96, 620, "Release 2.0", 64, emphasized: true)
+            .Text(72, 196, 620, "Charts, topology and Mermaid diagrams, rendered in .NET.", 28)
+            .Chart(640, 300, 500, 260, trend);
     }
 
     // A three-scene story: type a chart program, run it in an authored terminal, show the chart it describes.
     // The terminal transcript is authored; stories present a session, they never execute it.
     private static string StoryFrame(bool dark, TimeSpan at) {
-        const string program = "var chart = Chart.Create()\n    .Title(\"Sign-ins by method\")\n    .AddStackedArea(\"Passkey\", passkey)\n    .AddStackedArea(\"Password\", password);\nchart.SaveSvg(\"sign-ins.svg\");";
+        const string program = "var chart = new Chart()\n    .Title(\"Sign-ins by method\")\n    .StackedArea(\"Passkey\", passkey)\n    .StackedArea(\"Password\", password);\nchart.Save(\"sign-ins.svg\");";
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         var editor = StorySourceTimeline.Create(StorySourceText.Create("", "csharp"))
             .Type(program, TimeSpan.FromSeconds(3))
             .Pause(TimeSpan.FromSeconds(1));
-        var terminal = TerminalStory.Create()
+        var terminal = new TerminalStory()
             .Dialect(TerminalDialect.PowerShell)
             .ThemeMode(mode)
             .WorkingDirectory(@"C:\Reports")
             .Command("dotnet run")
             .Output("Wrote sign-ins.svg", Tone.Success);
-        var chart = Chart.Create().ThemeMode(mode).Title("Sign-ins by method").Size(800, 520)
+        var chart = new Chart().ThemeMode(mode).Title("Sign-ins by method").Size(800, 520)
             .XLabels("W1", "W2", "W3", "W4", "W5", "W6")
-            .AddStackedArea("Passkey", Points(800, 1700, 3000, 4700, 6400, 8100))
-            .AddStackedArea("Password", Points(5600, 4900, 4100, 3300, 2500, 1800));
+            .StackedArea("Passkey", Points(800, 1700, 3000, 4700, 6400, 8100))
+            .StackedArea("Password", Points(5600, 4900, 4100, 3300, 2500, 1800));
 
-        var story = VisualStory.Create("From source to chart")
+        var story = new VisualStory("From source to chart")
             .ThemeMode(mode)
             .Format(VisualStoryFormat.Widescreen);
         story.Scene("write", "Write the chart", 4)

@@ -17,11 +17,11 @@ public sealed partial class MarkupChartParser {
     private static void AddDumbbellMarkupSeries(Chart chart, string name, IEnumerable<ChartPoint> values, string? color) {
         var points = values.ToArray(); var pairs = new ChartDumbbell[points.Length / 2];
         for (var index = 0; index < pairs.Length; index++) pairs[index] = new ChartDumbbell(points[index * 2].X, points[index * 2].Y, points[index * 2 + 1].Y);
-        chart.AddDumbbell(name, pairs, ParseColor(color));
+        chart.Dumbbell(name, pairs, ParseColor(color));
     }
 
     private static bool TryParseComparisonOption(ChartState state, string key, string value) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "lollipoporientation": state.LollipopOrientation = VisualMarkupFenceOptions.ParseEnum<ChartOrientation>(value, key); return true;
             case "dumbbellorientation": state.DumbbellOrientation = VisualMarkupFenceOptions.ParseEnum<ChartOrientation>(value, key); return true;
             default: return false;

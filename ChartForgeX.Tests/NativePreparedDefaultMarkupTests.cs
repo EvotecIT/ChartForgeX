@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ChartForgeX.Rendering;
 using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
@@ -18,7 +19,7 @@ public sealed class NativePreparedDefaultMarkupTests {
         var series = ChartSeries.CreateLine(new ChartSeriesId("default2-line"), "Observed", new[] {
             new ChartPoint(0, 4), new ChartPoint(1, 6), new ChartPoint(2, 5)
         });
-        var chart = Chart.Create().Title("Ordinary chart control").Size(640, 400).Legend(false).DataLabels(false).AddSeries(series);
+        var chart = new Chart().Title("Ordinary chart control").Size(640, 400).Legend(false).DataLabels(false).Series(series);
         chart.Options.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family); chart.Options.ThemeMode = ThemeMode.Light;
         var renderer = new HtmlInteractiveChartRenderer();
         void Configure(HtmlChartInteractionOptions options) {
@@ -38,7 +39,7 @@ public sealed class NativePreparedDefaultMarkupTests {
 
     [Fact]
     public void OrdinaryTopologyFragmentRetainsDeterministicExistingNativeMarkup() {
-        var chart = TopologyChart.Create().Id("default2-topology").Viewport(new TopologyViewport(640, 400)).Legend((TopologyLegend?)null).AddHierarchy(new[] {
+        var chart = new TopologyChart().Id("default2-topology").Viewport(new TopologyViewport(640, 400)).Legend((TopologyLegend?)null).Hierarchy(new[] {
             new TopologyHierarchyItem("lead", "Example lead"), new TopologyHierarchyItem("member", "Example member", "lead")
         }, new TopologyHierarchyOptions { NodeDisplayMode = TopologyNodeDisplayMode.Card });
         chart.Theme = VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family); chart.ThemeMode = ThemeMode.Light;
@@ -46,7 +47,7 @@ public sealed class NativePreparedDefaultMarkupTests {
         var renderer = new HtmlInteractiveTopologyRenderer();
         var first = renderer.RenderFragmentWithoutAssets(chart, options); var second = renderer.RenderFragmentWithoutAssets(chart, options);
         Assert.Equal(first, second); Assert.Contains("data-node-id=\"lead\"", first); Assert.Contains("data-node-id=\"member\"", first);
-        Assert.DoesNotContain("<script", first, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("<style", first, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<script", first, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(first), StringComparison.OrdinalIgnoreCase);
         var native = chart.Prepare(options);
         Save("ordinary-topology-fragment", first, new { producer = nameof(HtmlInteractiveTopologyRenderer) + ".RenderFragmentWithoutAssets",
             id = "default2-topology", idScope = "default2-topology-svg", nodes = new[] { "lead", "member" }, width = 640, height = 400,

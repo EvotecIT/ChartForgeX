@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var policy = ChartStackedAreaMissingDataPolicy.Zero;
 var received = new ChartSeries(new ChartSeriesId("received"), "Received", ChartSeriesKind.StackedArea,
     new[] { new ChartPoint(1, 18), new ChartPoint(2, 25), new ChartPoint(4, 0), new ChartPoint(5, 20), new ChartPoint(6, 28) })
@@ -28,7 +28,7 @@ var processed = new ChartSeries(new ChartSeriesId("processed"), "Processed", Cha
     .StackedAreaMissingData(policy);
 chart.Title(policy == ChartStackedAreaMissingDataPolicy.Gap ? "Missing contribution cuts the stack" : "Missing contribution has zero height")
     .XLabels("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday").YAxis(y => y.Title("Requests"))
-    .AddSeries(received).AddSeries(processed);
+    .Series(received).Series(processed);
 
 #region Output
 var context = new VisualRenderContext(
@@ -37,5 +37,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

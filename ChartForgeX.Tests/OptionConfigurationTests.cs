@@ -27,7 +27,7 @@ public sealed class OptionConfigurationTests {
     [InlineData("bar-style")]
     [InlineData("grid-style")]
     public void ChartCallbacksRollBackExceptionsAndDetachRetainedCandidates(string family) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         switch (family) {
             case "bubble": Verify(() => chart.Options.Bubble, action => chart.Bubble(action), (options, value) => options.MinimumRadius = value, options => options.MinimumRadius, 8d, 9d); break;
             case "box-plot": Verify(() => chart.Options.BoxPlot, action => chart.BoxPlot(action), (options, value) => options.Orientation = value, options => options.Orientation, ChartOrientation.Horizontal, ChartOrientation.Vertical); break;
@@ -56,7 +56,7 @@ public sealed class OptionConfigurationTests {
     [InlineData(1)]
     [InlineData(2)]
     public void AxisCallbacksPreserveAuthoredPolicyAndDetachExplicitLabels(int axisIndex) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         ChartAxis Current() => axisIndex == 0 ? chart.Options.XAxis : axisIndex == 1 ? chart.Options.YAxis : chart.Options.SecondaryYAxis;
         void Configure(Action<ChartAxis> action) {
             if (axisIndex == 0) chart.XAxis(action);
@@ -78,7 +78,7 @@ public sealed class OptionConfigurationTests {
 
     [Fact]
     public void NestedFamilyCollectionsAndStylesDoNotEscapeTheirCallback() {
-        var chart = Chart.Create();
+        var chart = new Chart();
         chart.Options.Gauge.Bands.Add(new ChartGaugeBand(0, 50, ChartSeriesState.Success));
         ChartGaugeOptions? gauge = null;
         Assert.Throws<InvalidOperationException>(() => chart.Gauge(options => { options.Bands.Clear(); throw new InvalidOperationException(); }));
@@ -107,12 +107,12 @@ public sealed class OptionConfigurationTests {
     [InlineData("color")]
     [InlineData("label")]
     public void SeriesCallbacksAreTransactionalAndRetainTheirOwnOptions(string family) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         var points = new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) };
-        if (family == "radar") chart.AddRadar("Samples", points);
-        else if (family == "difference") chart.AddDifferenceArea("Samples", new[] { new ChartDifferencePoint(0, 2, 1), new ChartDifferencePoint(1, 3, 2) });
-        else if (family == "financial") chart.AddCandlestick("Samples", new[] { new ChartCandlestick(0, 2, 4, 1, 3) });
-        else chart.AddScatter("Samples", points);
+        if (family == "radar") chart.Radar("Samples", points);
+        else if (family == "difference") chart.DifferenceArea("Samples", new[] { new ChartDifferencePoint(0, 2, 1), new ChartDifferencePoint(1, 3, 2) });
+        else if (family == "financial") chart.Candlestick("Samples", new[] { new ChartCandlestick(0, 2, 4, 1, 3) });
+        else chart.Scatter("Samples", points);
         var series = chart.Series[0];
         switch (family) {
             case "markers": Verify(() => series.Markers, action => series.Markers(action), (options, value) => options.Radius = value, options => options.Radius, (double?)7, 9); break;
@@ -127,7 +127,7 @@ public sealed class OptionConfigurationTests {
 
     [Fact]
     public void PointStyleFailureDoesNotGrowTheOverrideCollectionAndSuccessDetachesTheCandidate() {
-        var chart = Chart.Create().AddLine("Samples", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Samples", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         var series = chart.Series[0];
         Assert.Throws<InvalidOperationException>(() => series.PointDataLabelStyle(1, style => { style.FontSize = 18; throw new InvalidOperationException(); }));
         Assert.Empty(series.PointDataLabelStyles);
@@ -146,7 +146,7 @@ public sealed class OptionConfigurationTests {
     [InlineData(ChartTextRole.Legend)]
     [InlineData(ChartTextRole.DataLabel)]
     public void EveryChartTextRoleAndItsConvenienceCallbackOwnsDetachedStyles(ChartTextRole role) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         Verify(() => chart.Options.GetTextStyle(role), action => chart.TextStyle(role, action),
             (style, value) => style.FontSize = value, style => style.FontSize, (double?)14, 18);
         void Configure(Action<TextStyleOverride> action) {
@@ -164,7 +164,7 @@ public sealed class OptionConfigurationTests {
 
     [Fact]
     public void ChartGridTextCallbacksFollowTheSameOwnershipContract() {
-        var grid = ChartGrid.Create();
+        var grid = new ChartGrid();
         Verify(() => grid.TitleStyle, action => grid.TitleStyle(action), (style, value) => style.FontSize = value, style => style.FontSize, (double?)14, 18);
         Verify(() => grid.SubtitleStyle, action => grid.SubtitleStyle(action), (style, value) => style.FontSize = value, style => style.FontSize, (double?)12, 16);
     }

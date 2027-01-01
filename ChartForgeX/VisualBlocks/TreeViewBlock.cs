@@ -7,7 +7,7 @@ namespace ChartForgeX.VisualBlocks;
 
 /// <summary>A reusable static directory tree with source-ordered rows and shared SVG/native PNG geometry.</summary>
 /// <remarks>Rows use contiguous preorder and parent-before-child IDs. Native limits are 10000 rows,
-/// 128 levels and an 8192-pixel frame per axis. Call WithNaturalSize after changing data, width,
+/// 128 levels and an 8192-pixel frame per axis. Call NaturalSize after changing data, width,
 /// typography or padding. An undersized explicit frame rejects rather than reducing text to unreadable sizes.</remarks>
 [Fluent]
 public sealed class TreeViewBlock : VisualBlock<TreeViewBlock> {
@@ -33,17 +33,15 @@ public sealed class TreeViewBlock : VisualBlock<TreeViewBlock> {
         get => _rowPadding;
         set { Bounded(value, 0, 64, nameof(value)); _rowPadding = value; }
     }
-    /// <summary>Creates an empty directory tree.</summary>
-    public static TreeViewBlock Create() => new();
     /// <summary>Adds one complete immutable row.</summary>
-    public TreeViewBlock AddItem(TreeViewItem item) {
+    public TreeViewBlock Item(TreeViewItem item) {
         if (item == null) throw new ArgumentNullException(nameof(item));
         if (_items.Count >= VisualBlockRendering.MaximumTreeViewItems) throw new InvalidOperationException("Tree views support at most 10000 rows.");
         _items.Add(item); return this;
     }
     /// <summary>Adds a row with automatic directory and icon policies.</summary>
-    public TreeViewBlock AddItem(string id, string label, string? parentId = null, string? description = null) =>
-        AddItem(new TreeViewItem(id, label, parentId, description));
+    public TreeViewBlock Item(string id, string label, string? parentId = null, string? description = null) =>
+        Item(new TreeViewItem(id, label, parentId, description));
     /// <summary>Measures a complete fixed-width frame with bounded natural height.</summary>
     public ChartSize MeasureNaturalSize(int width = 520, int minimumHeight = 0) => VisualBlockRendering.TreeViewNaturalSize(this, width, minimumHeight);
     /// <summary>Captures the measured fixed-width natural frame without silently dropping rows.</summary>

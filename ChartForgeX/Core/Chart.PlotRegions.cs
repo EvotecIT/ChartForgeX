@@ -2,17 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Rendering;
+using PowerForge.Fluent;
 
 namespace ChartForgeX.Core;
 
 public sealed partial class Chart {
     /// <summary>Gets the owned Cartesian background regions, painted in insertion order.</summary>
+    [NoFluent]
     public List<ChartPlotRegion> PlotRegions { get; } = new();
 
     /// <summary>Adds a passive background region without changing the chart's axis domains or series.</summary>
     /// <param name="region">The immutable region with data-coordinate bounds and an optional caption.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddPlotRegion(ChartPlotRegion region) {
+    public Chart PlotRegion(ChartPlotRegion region) {
         PlotRegions.Add(region ?? throw new ArgumentNullException(nameof(region)));
         return this;
     }

@@ -23,7 +23,7 @@ public static partial class VisualArtifactInterchangeMapping {
         if (envelope.Scenarios.Count != 0 || envelope.Annotations.Count != 0 || envelope.Presentation?.MapViewport != null
             || envelope.Presentation?.Legend != null || envelope.Presentation?.TopologyCaptions != null)
             throw new NotSupportedException("Editable Flow has no scenario, annotation, geographic or topology legend/caption owner.");
-        var flow = FlowArtifact.Create(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle);
+        var flow = new FlowArtifact(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle);
         flow.LayoutMode = envelope.Flow.LayoutMode; flow.Direction = envelope.Flow.LayoutDirection;
         var layout = new VisualLayoutOptions(new VisualSize(Bound(envelope.Width, "flow width"), Bound(envelope.Height, "flow height")),
             envelope.Flow.ViewportPadding ?? ChartPadding.All(24));
@@ -34,7 +34,7 @@ public static partial class VisualArtifactInterchangeMapping {
             if (group.Role != VisualArtifactInterchangeGroupRole.FlowLane || group.Topology != null || group.Kind != "FlowLane"
                 || group.Subtitle != null || group.BackgroundColor != null || group.BorderColor != null || group.LabelColor != null || group.Href != null || group.Tooltip != null)
                 throw new NotSupportedException("Editable Flow lanes require their native lane facts without unsupported paint/navigation fields.");
-            flow.AddLane(group.Id, group.Label, Status(group.Status), ChartColorText.Parse(group.Color));
+            flow.Lane(group.Id, group.Label, Status(group.Status), ChartColorText.Parse(group.Color));
             Copy(group.Extensions, flow.Lanes[flow.Lanes.Count - 1].Metadata);
         }
         foreach (var node in envelope.Nodes) {
@@ -43,7 +43,7 @@ public static partial class VisualArtifactInterchangeMapping {
                 || node.Kind != source.Kind.ToString() || node.Ports.Count != 0 || node.Details.Count != 0 || node.Metrics.Count != 0
                 || node.BackgroundColor != null || node.LabelColor != null || node.Href != null || node.Tooltip != null)
                 throw new NotSupportedException("Editable Flow steps require their native kind and supported source fields.");
-            flow.AddStep(node.Id, node.Label, source.Kind, node.GroupId, Status(node.Status));
+            flow.Step(node.Id, node.Label, source.Kind, node.GroupId, Status(node.Status));
             flow.UpdateStep(node.Id, step => {
                 step.Subtitle = node.Subtitle; step.Icon = node.IconId; step.Symbol = node.Symbol; step.Color = ChartColorText.Parse(node.Color); step.Badge = node.Badge;
                 step.Width = source.AuthoredWidth ?? Bound(node.Width, "flow step width"); step.Height = source.AuthoredHeight ?? Bound(node.Height, "flow step height");
@@ -58,7 +58,7 @@ public static partial class VisualArtifactInterchangeMapping {
                 || edge.Kind != source.Kind.ToString() || edge.SecondaryLabel != null || edge.TertiaryLabel != null || edge.SourceLabel != null || edge.TargetLabel != null
                 || edge.SourcePortId != null || edge.TargetPortId != null || edge.LabelColor != null || edge.Href != null || edge.Tooltip != null || edge.Metrics.Count != 0)
                 throw new NotSupportedException("Editable Flow connectors require their native ordered source fields.");
-            flow.AddConnector(edge.SourceId, edge.TargetId, edge.Label ?? string.Empty, source.Kind, source.Direction, Status(edge.Status), ChartColorText.Parse(edge.Color));
+            flow.Connector(edge.SourceId, edge.TargetId, edge.Label ?? string.Empty, source.Kind, source.Direction, Status(edge.Status), ChartColorText.Parse(edge.Color));
             flow.UpdateConnector(flow.Connectors.Count - 1, connector => { connector.Id = edge.Id; Copy(edge.Extensions, connector.Metadata); });
         }
         var theme = envelope.Presentation?.Theme is {} captured ? RestoreCompleteTopologyTheme(captured) : VisualTheme.Graphite();

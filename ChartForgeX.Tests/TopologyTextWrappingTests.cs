@@ -12,7 +12,7 @@ public sealed class TopologyTextWrappingTests {
     public void CaptionWithNoDrawableSpaceReportsOmissionAndKeepsSource(bool structured) {
         const string caption = "Release";
         var chart = new TopologyChart();
-        chart.AddNode("release", caption, 40, 40, width: 10, height: 10);
+        chart.Node("release", caption, 40, 40, n => n.Width(10).Height(10));
         chart.Nodes[0].Shape = TopologyNodeShape.Rectangle;
         if (structured) chart.Nodes[0].LabelContent = TextContent.FromRuns(new[] { new TextContentRun(caption, TextInlineEmphasis.Bold) });
 

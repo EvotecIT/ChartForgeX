@@ -20,7 +20,7 @@ public sealed class DataPathParityBrowserTests {
 
     private static Chart Build(string shape) {
         var time = shape.EndsWith("-time", StringComparison.Ordinal);
-        var chart = Chart.Create().Title("Orders").Size(640, 360);
+        var chart = new Chart().Title("Orders").Size(640, 360);
         double[] xs;
         if (time) {
             chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, true);
@@ -39,11 +39,11 @@ public sealed class DataPathParityBrowserTests {
             var points = ChartPoints.FromXY(xs, values);
             var name = "Series " + (index + 1);
             _ = kind switch {
-                "stepline" => chart.AddStepLine(name, points),
-                "steparea" => chart.AddStepArea(name, points),
-                "themestep" => chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("s" + index), name, points)),
-                "themestepline" or "themesmooth" => chart.AddLine(name, points),
-                _ => chart.AddStackedArea(name, points)
+                "stepline" => chart.StepLine(name, points),
+                "steparea" => chart.StepArea(name, points),
+                "themestep" => chart.Series(ChartSeries.CreateLine(new ChartSeriesId("s" + index), name, points)),
+                "themestepline" or "themesmooth" => chart.Line(name, points),
+                _ => chart.StackedArea(name, points)
             };
             var series = chart.Series[index];
             if (kind == "stackedstep") series.Interpolation = ChartInterpolation.Step;

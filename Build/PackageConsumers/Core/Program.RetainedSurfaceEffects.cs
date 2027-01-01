@@ -7,12 +7,12 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void RetainedSurfaceEffectsContracts() {
-        var model = SequenceArtifact.Create("package-surfaces").Width(800).Height(600)
-            .AddParticipant("A", "Review").AddParticipant("B", "Archive").AddMessage("A", "B", "Save");
+        var model = new SequenceArtifact("package-surfaces").Width(800).Height(600)
+            .Participant("A", "Review").Participant("B", "Archive").Message("A", "B", "Save");
         model.Participants[0].Href = "#guide";
         model.Participants[1].SurfaceShadow = new VisualDropShadow(ChartColor.Black, 4, 4, 0,
             opacity: .06, relativeRegion: new ChartRect(-.1, -.1, 1.3, 1.3));
-        model.AddNote(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain facts");
+        model.Note(SequenceArtifactNotePlacement.Over, new[] { "A", "B" }, "Retain facts");
         model.Paint.NoteShadow = new VisualDropShadow(ChartColor.Black, 1, 2, 2, opacity: .25);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(800, 900), 24));
         var prepared = model.Prepare(context);

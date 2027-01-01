@@ -30,7 +30,7 @@ public static partial class VisualArtifactInterchangeMapping {
         var messages=envelope.Edges.OrderBy(item=>item.Order).ToArray();
         if(!messages.Select(item=>item.Order).SequenceEqual(Enumerable.Range(0,messages.Length)))throw new NotSupportedException("Sequence message order must be unique and contiguous.");
         ValidateSequenceRestorationIdentities(envelope,nodes,messages);
-        var sequence=SequenceArtifact.Create(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle)
+        var sequence=new SequenceArtifact(envelope.Id).Title(envelope.Title).Subtitle(envelope.Subtitle)
             .Width(SourceBound(envelope,"width",envelope.Width)).Height(SourceBound(envelope,"height",envelope.Height));
         sequence.Padding=NativeNumber(envelope.Extensions,"padding",sequence.Padding,false);
         sequence.ShowNavigationLinks=envelope.Sequence.ShowNavigationLinks;
@@ -56,7 +56,7 @@ public static partial class VisualArtifactInterchangeMapping {
             if(source.Kind!=source.Sequence!.Kind.ToString()||source.Subtitle!=null||source.Status!=null||source.Details.Count>0||source.Ports.Count>0||source.Metrics.Count>0
                 ||source.IconId!=null||source.Symbol!=null||source.Badge!=null||source.Color!=null||source.BackgroundColor!=null||source.LabelColor!=null||source.Tooltip!=null)
                 throw new NotSupportedException("A sequence participant carries unsupported or contradictory common presentation fields.");
-            sequence.AddParticipant(source.Id,source.Label,source.Sequence.Kind);
+            sequence.Participant(source.Id,source.Label,source.Sequence.Kind);
             var target=sequence.Participants[sequence.Participants.Count-1];target.Href=source.Href;target.IsImplicit=source.Sequence.IsImplicit;
             target.NavigationLinks=source.Sequence.NavigationLinks;
             target.CreatedAtMessageIndex=source.Sequence.CreatedAtMessageIndex;target.DestroyedAtMessageIndex=source.Sequence.DestroyedAtMessageIndex;
@@ -71,7 +71,7 @@ public static partial class VisualArtifactInterchangeMapping {
             if(source.Kind!="SequenceMessage"||source.Status!=null||source.SecondaryLabel!=null||source.TertiaryLabel!=null||source.SourceLabel!=null||source.TargetLabel!=null
                 ||source.SourcePortId!=null||source.TargetPortId!=null||source.LabelColor!=null||source.Href!=null||source.Tooltip!=null||source.Metrics.Count>0)
                 throw new NotSupportedException("A sequence message carries unrepresentable common fields.");
-            sequence.AddMessage(source.SourceId,source.TargetId,source.Label,source.Sequence!.LineStyle,source.Sequence.Kind);
+            sequence.Message(source.SourceId,source.TargetId,source.Label,source.Sequence!.LineStyle,source.Sequence.Kind);
             var target=sequence.Messages[sequence.Messages.Count-1];target.ActivatesTarget=source.Sequence.ActivatesTarget;target.Deactivates=source.Sequence.Deactivates;
             target.Color=source.Color==null?null:PortableColor(source.Color);
             CopyFacts(source.Extensions,target.Metadata);
@@ -81,7 +81,7 @@ public static partial class VisualArtifactInterchangeMapping {
                 throw new NotSupportedException("A sequence group carries unrepresentable common presentation.");
             var members=nodes.Select((node,index)=>new {node,index}).Where(item=>item.node.GroupId==group.Id).Select(item=>item.index).ToArray();
             if(members.Length==0||members[members.Length-1]-members[0]+1!=members.Length)throw new NotSupportedException("Sequence groups require contiguous existing participant columns.");
-            sequence.AddParticipantGroup(group.Id,group.Label,members[0],members[members.Length-1],group.Color==null?null:PortableColor(group.Color));
+            sequence.ParticipantGroup(group.Id,group.Label,members[0],members[members.Length-1],group.Color==null?null:PortableColor(group.Color));
             CopyFacts(group.Extensions,sequence.ParticipantGroups[sequence.ParticipantGroups.Count-1].Metadata);
         }
         foreach(var source in envelope.Annotations) {
@@ -101,19 +101,19 @@ public static partial class VisualArtifactInterchangeMapping {
                 throw new NotSupportedException("Native note, block and branch records cannot preserve additional annotation extension bags.");
             if(source.Role==VisualArtifactInterchangeAnnotationRole.SequenceNote) {
                 if(source.TargetIds.Count==0)throw new NotSupportedException("A targetless sequence note cannot be placed by the native owner.");
-                sequence.AddNote(native.NotePlacement!.Value,source.TargetIds,source.Text);
+                sequence.Note(native.NotePlacement!.Value,source.TargetIds,source.Text);
                 var target=sequence.Notes[sequence.Notes.Count-1];target.StepIndex=source.StartIndex!.Value;target.SourceOrder=SourceOrder(source,"sourceOrder");
             } else if(source.Role==VisualArtifactInterchangeAnnotationRole.SequenceActivation) {
-                sequence.AddActivation(source.TargetIds[0],native.ActivationState!.Value,source.StartIndex!.Value);
+                sequence.Activation(source.TargetIds[0],native.ActivationState!.Value,source.StartIndex!.Value);
                 var target=sequence.Activations[sequence.Activations.Count-1];target.SourceOrder=SourceOrder(source,"sourceOrder");
                 CopyFacts(source.Extensions,target.Metadata);
             } else if(source.Role==VisualArtifactInterchangeAnnotationRole.SequenceBlock) {
-                sequence.AddBlock(native.BlockKind!.Value,source.Text,source.StartIndex!.Value,source.EndIndex??source.StartIndex.Value,native.IsEmpty,native.Depth);
+                sequence.Block(native.BlockKind!.Value,source.Text,source.StartIndex!.Value,source.EndIndex??source.StartIndex.Value,native.IsEmpty,native.Depth);
                 var target=sequence.Blocks[sequence.Blocks.Count-1];target.ParticipantIds.AddRange(source.TargetIds);
                 target.SourceOrder=SourceOrder(source,"sourceOrder");target.EndSourceOrder=SourceOrder(source,"endSourceOrder");target.CloseStepIndex=CloseStep(source);
                 if(source.Extensions.TryGetValue("chartforgex.sequence.background",out var color))target.BackgroundColor=PortableColor(color);
             } else if(source.Role==VisualArtifactInterchangeAnnotationRole.SequenceBranch) {
-                sequence.AddBranch(native.ParentBlockKind!.Value,native.BranchKind!,source.Text,source.StartIndex!.Value,source.EndIndex??source.StartIndex.Value,native.Depth,native.IsEmpty);
+                sequence.Branch(native.ParentBlockKind!.Value,native.BranchKind!,source.Text,source.StartIndex!.Value,source.EndIndex??source.StartIndex.Value,native.Depth,native.IsEmpty);
                 var target=sequence.Branches[sequence.Branches.Count-1];target.SourceOrder=SourceOrder(source,"sourceOrder");target.EndSourceOrder=SourceOrder(source,"endSourceOrder");target.CloseStepIndex=CloseStep(source);
             } else throw new NotSupportedException("A sequence annotation lacks a supported typed native role.");
         }

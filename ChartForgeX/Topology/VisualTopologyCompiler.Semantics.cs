@@ -92,7 +92,7 @@ internal sealed partial class VisualTopologyCompiler {
                 var p = Point(new ChartPoint(edge.LabelAnchorX, edge.LabelAnchorY)); edge.LabelAnchorX = p.X; edge.LabelAnchorY = p.Y;
             }
             // Force paint already owns authored widths in output units; its geometry and marker units still project normally.
-            if (edge.StrokeWidth.HasValue && !_options.UseForceGraphPresentation) edge.StrokeWidth *= _scale;
+            if (edge.StrokeWidth.HasValue && !_options.ForceGraphPresentation) edge.StrokeWidth *= _scale;
             edge.LabelOffsetX *= _scale; edge.LabelOffsetY *= _scale;
             for (var i = 0; i < edge.DashPattern.Count; i++) edge.DashPattern[i] *= _scale;
         }

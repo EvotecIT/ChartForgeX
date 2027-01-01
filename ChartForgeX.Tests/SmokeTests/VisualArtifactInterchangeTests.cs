@@ -12,7 +12,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VisualArtifactInterchangeRoundTripsTopologySemantics() {
-        var topology = TopologyChart.Create();
+        var topology = new TopologyChart();
         topology.Id = "directory";
         topology.Title = "Directory topology";
         topology.LayoutMode = TopologyLayoutMode.Manual;
@@ -27,7 +27,7 @@ internal static partial class SmokeTests {
         topology.Nodes.Add(new TopologyNode { Id = "dc2", Label = "DC 2", Kind = TopologyNodeKind.Server, GroupId = "site", X = 280, Y = 100, Width = 120, Height = 64, Href = "javascript:alert(1)" });
         topology.Nodes[1].Metadata["topology.artwork.imageHref"] = "javascript:spoof()";
         topology.Nodes[1].Metadata["topology.longitude"] = "999";
-        topology.UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Pill).Badge(null));
+        topology.UpdateNode("dc1", n => n.DisplayMode(TopologyNodeDisplayMode.Pill).Badge((string?)null));
         topology.Edges.Add(new TopologyEdge {
             Id = "replication", SourceNodeId = "dc1", TargetNodeId = "dc2", Kind = TopologyEdgeKind.Replication,
             Direction = VisualLinkDirection.Bidirectional, SourcePort = TopologyEdgePort.Right, TargetPort = TopologyEdgePort.Left,
@@ -59,9 +59,9 @@ internal static partial class SmokeTests {
         topology.Groups[0].Metadata["topology.layoutPolicy"] = "untrusted-override";
         topology.Groups[0].LayoutPolicy = TopologyGroupLayoutPolicy.PairRows;
         source.Artwork = TopologyIconArtwork.InlineSvg("<path d=\"M0 0h24v24H0z\"/>");
-        topology.Legend = TopologyLegend.Create("Directory key")
-            .AddNodeKind("Domain controller", TopologyNodeKind.Server, ChartColor.FromHex("#336699"), "DC", ChartColor.FromHex("#ffffff"), "microsoft-ad:server")
-            .AddEdgeKind("Replication", TopologyEdgeKind.Replication, ChartColor.FromHex("#8844aa"), TopologyEdgeLineStyle.Dashed);
+        topology.Legend = new TopologyLegend("Directory key")
+            .NodeKind("Domain controller", TopologyNodeKind.Server, ChartColor.FromHex("#336699"), "DC", ChartColor.FromHex("#ffffff"), "microsoft-ad:server")
+            .EdgeKind("Replication", TopologyEdgeKind.Replication, ChartColor.FromHex("#8844aa"), TopologyEdgeLineStyle.Dashed);
 
         var artifact = topology.ToVisualArtifact();
         artifact.Metadata["owner"] = "directory-team";
@@ -129,7 +129,7 @@ internal static partial class SmokeTests {
         Assert(roundTrip.ToJson() == json, "Topology interchange JSON should be deterministic after round trip.");
         Assert(artifact.SupportsExport(VisualArtifactExportFormat.Json), "Topology artifacts should declare their implemented semantic JSON export.");
 
-        var mutableAccessibilityTopology = TopologyChart.Create()
+        var mutableAccessibilityTopology = new TopologyChart()
             .Accessibility(accessibility => accessibility.TextAlternative("Initial name", "Initial description", "en"));
         mutableAccessibilityTopology.Nodes.Add(new TopologyNode { Id = "current", Label = "Current" });
         VisualArtifact mutableAccessibilityArtifact = mutableAccessibilityTopology.ToVisualArtifact();
@@ -143,7 +143,7 @@ internal static partial class SmokeTests {
         Assert(mutableAccessibilityArtifact.ToInterchangeEnvelope().AccessibleName == "Artifact override",
             "Topology interchange should retain an intentional artifact-level accessibility override.");
 
-        var geographicTopology = TopologyChart.Create();
+        var geographicTopology = new TopologyChart();
         geographicTopology.LayoutMode = TopologyLayoutMode.Geographic;
         geographicTopology.MapViewport = ChartMapViewport.Europe();
         geographicTopology.Nodes.Add(new TopologyNode { Id = "warsaw", Label = "Warsaw", Longitude = 21.0122, Latitude = 52.2297 });
@@ -177,7 +177,7 @@ internal static partial class SmokeTests {
         Assert(inferredRoundTrip.Edges.Single().Topology!.LayoutInference == topology.Edges[0].LayoutInference,
             "Topology interchange should round-trip every valid combination of edge layout-inference flags.");
 
-        var metricLabelTopology = TopologyChart.Create();
+        var metricLabelTopology = new TopologyChart();
         metricLabelTopology.Nodes.Add(new TopologyNode { Id = "metric-a", Label = "A" });
         metricLabelTopology.Nodes.Add(new TopologyNode { Id = "metric-b", Label = "B" });
         var metricLabelEdge = new TopologyEdge { Id = "metric-edge", SourceNodeId = "metric-a", TargetNodeId = "metric-b", Label = "fallback" };
@@ -229,7 +229,7 @@ internal static partial class SmokeTests {
         Assert(naturalEnvelope.Width == 1777 && naturalEnvelope.Height == 1333,
             $"Topology interchange should preserve an artifact's explicit natural viewport exactly like static rendering (actual {naturalEnvelope.Width}x{naturalEnvelope.Height}).");
 
-        var collidingTopology = TopologyChart.Create();
+        var collidingTopology = new TopologyChart();
         collidingTopology.LayoutMode = TopologyLayoutMode.Manual;
         collidingTopology.Groups.Add(new TopologyGroup { Id = "shared", Label = "Group", X = 0, Y = 0, Width = 400, Height = 200 });
         collidingTopology.Nodes.Add(new TopologyNode { Id = "shared", Label = "Source", GroupId = "shared", X = 30, Y = 70, Width = 100, Height = 50 });
@@ -243,7 +243,7 @@ internal static partial class SmokeTests {
             "Topology remapping should update edge references to the namespaced node id.");
 
         string maximumId = new string('x', 512);
-        var maximumIdTopology = TopologyChart.Create();
+        var maximumIdTopology = new TopologyChart();
         maximumIdTopology.LayoutMode = TopologyLayoutMode.Manual;
         maximumIdTopology.Groups.Add(new TopologyGroup { Id = maximumId, Label = "Group", X = 0, Y = 0, Width = 400, Height = 200 });
         var maximumIdSource = new TopologyNode { Id = maximumId, Label = "Source", GroupId = maximumId, X = 30, Y = 70, Width = 100, Height = 50 };
@@ -301,14 +301,14 @@ internal static partial class SmokeTests {
         Assert(boundedTopologyEnvelope.Id.Length <= 512 && boundedTopologyEnvelope.ToJson().Length > 0,
             "Topology interchange should deterministically bound over-limit top-level source ids.");
 
-        var autoGroupTopology = TopologyChart.Create();
+        var autoGroupTopology = new TopologyChart();
         autoGroupTopology.Groups.Add(new TopologyGroup { Id = "auto-group", Label = "Auto group", Width = 0, Height = 0 });
         autoGroupTopology.Nodes.Add(new TopologyNode { Id = "auto-node", Label = "Auto node", GroupId = "auto-group" });
         var autoGroupEnvelope = autoGroupTopology.ToVisualArtifact().ToInterchangeEnvelope();
         Assert(autoGroupEnvelope.Groups.Single().Width > 0 && autoGroupEnvelope.Groups.Single().Height > 0,
             "Interchange topology validation should accept auto-sized source groups after preparation assigns their dimensions.");
 
-        var mergedMetadataTopology = TopologyChart.Create();
+        var mergedMetadataTopology = new TopologyChart();
         mergedMetadataTopology.LayoutMode = TopologyLayoutMode.Manual;
         var mergedMetadataSource = new TopologyNode { Id = "metadata-source", Label = "Source", X = 20, Y = 20, Width = 100, Height = 50 };
         var mergedMetadataTarget = new TopologyNode { Id = "metadata-target", Label = "Target", X = 180, Y = 20, Width = 100, Height = 50 };
@@ -327,7 +327,7 @@ internal static partial class SmokeTests {
                mergedMetadataEnvelope.Edges.Single().Metrics.Single(metric => metric.Name == "throughput").Value == "8Gbps" && mergedMetadataEnvelope.ToJson().Length > 0,
             "Interchange projection should retain caller extensions and typed metric collections independently.");
 
-        var invalidGroupTopology = TopologyChart.Create();
+        var invalidGroupTopology = new TopologyChart();
         invalidGroupTopology.Nodes.Add(new TopologyNode { Id = "orphan", Label = "Orphan", GroupId = "missing" });
         AssertThrows<TopologyValidationException>(() => invalidGroupTopology.ToVisualArtifact().ToInterchangeEnvelope(new VisualArtifactRenderOptions {
                 Topology = new TopologyRenderOptions {
@@ -349,12 +349,12 @@ internal static partial class SmokeTests {
     }
 
     private static void VisualArtifactInterchangePreservesFlowAndSequenceSemantics() {
-        var flow = FlowArtifact.Create("approval")
+        var flow = new FlowArtifact("approval")
             .Title("Approval")
-            .AddLane("requester", "Requester", Tone.Success)
-            .AddStep("submit", "Submit", FlowArtifactStepKind.Start, "requester")
-            .AddStep("approve", "Approve?", FlowArtifactStepKind.Decision, "requester")
-            .AddConnector("submit", "approve", "Review", FlowArtifactConnectorKind.Flow);
+            .Lane("requester", "Requester", Tone.Success)
+            .Step("submit", "Submit", FlowArtifactStepKind.Start, "requester")
+            .Step("approve", "Approve?", FlowArtifactStepKind.Decision, "requester")
+            .Connector("submit", "approve", "Review", FlowArtifactConnectorKind.Flow);
         flow.UpdateStep("submit", step => step.Metadata["owner"] = "requester");
         flow.Metadata["scope"] = "model";
         flow.Metadata["model-only"] = "preserved";
@@ -362,8 +362,8 @@ internal static partial class SmokeTests {
         flowArtifact.Metadata["scope"] = "artifact";
         flow.Id = "approval-current";
         flow.Title = "Current approval";
-        flow.AddStep("archive", "Archive", FlowArtifactStepKind.Process, "requester");
-        flow.AddConnector("approve", "archive", "Store", FlowArtifactConnectorKind.Flow);
+        flow.Step("archive", "Archive", FlowArtifactStepKind.Process, "requester");
+        flow.Connector("approve", "archive", "Store", FlowArtifactConnectorKind.Flow);
         var flowRoundTrip = VisualArtifactInterchangeEnvelope.FromJson(flowArtifact.ToInterchangeJson());
         Assert(flowRoundTrip.Id == "approval-current" && flowRoundTrip.Title == "Current approval",
             "Flow interchange should project current model identity after wrapper creation.");
@@ -390,7 +390,7 @@ internal static partial class SmokeTests {
                !collidingFlowMetadata.Values.Contains("model-long"),
             "Artifact metadata should keep same-key precedence while collision-aware bounding retains distinct valid and over-limit keys.");
 
-        var crossLayerFlow = FlowArtifact.Create("cross-layer-metadata").AddStep("step", "Step");
+        var crossLayerFlow = new FlowArtifact("cross-layer-metadata").Step("step", "Step");
         var crossLayerArtifact = crossLayerFlow.ToVisualArtifact();
         string crossLayerLongKey = new string('v', 600);
         crossLayerArtifact.Metadata[crossLayerLongKey] = "artifact-over-limit";
@@ -400,11 +400,11 @@ internal static partial class SmokeTests {
         Assert(crossLayerMetadata[crossLayerBoundedKey] == "artifact-over-limit" && crossLayerMetadata.Values.Contains("model-valid"),
             "Collision-aware merging should retain a valid model key that matches a different bounded artifact key.");
 
-        var collidingFlow = FlowArtifact.Create("colliding-flow")
-            .AddLane("shared", "Lane")
-            .AddStep("shared", "Step", laneId: "shared")
-            .AddStep("target", "Target", laneId: "shared")
-            .AddConnector("shared", "target");
+        var collidingFlow = new FlowArtifact("colliding-flow")
+            .Lane("shared", "Lane")
+            .Step("shared", "Step", laneId: "shared")
+            .Step("target", "Target", laneId: "shared")
+            .Connector("shared", "target");
         var collidingFlowEnvelope = collidingFlow.ToVisualArtifact().ToInterchangeEnvelope();
         Assert(collidingFlowEnvelope.Groups.Single().Id == "shared", "The first source entity should keep its stable id.");
         Assert(collidingFlowEnvelope.Nodes.Single(node => node.Label == "Step").Id != "shared", "Cross-category source id collisions should be deterministically namespaced.");
@@ -414,10 +414,10 @@ internal static partial class SmokeTests {
 
         string longSourceId = new string('s', 300);
         string longTargetId = new string('t', 300);
-        var longIdFlowEnvelope = FlowArtifact.Create(new string('f', 600))
-            .AddStep(longSourceId, "Long source")
-            .AddStep(longTargetId, "Long target")
-            .AddConnector(longSourceId, longTargetId)
+        var longIdFlowEnvelope = new FlowArtifact(new string('f', 600))
+            .Step(longSourceId, "Long source")
+            .Step(longTargetId, "Long target")
+            .Connector(longSourceId, longTargetId)
             .ToVisualArtifact()
             .ToInterchangeEnvelope();
         Assert(longIdFlowEnvelope.Id.Length <= 512 && longIdFlowEnvelope.Nodes.All(node => node.Id.Length <= 512) && longIdFlowEnvelope.Edges.Single().Id.Length <= 512 &&
@@ -425,17 +425,17 @@ internal static partial class SmokeTests {
                longIdFlowEnvelope.ToJson().Length > 0,
             "Top-level and allocated source or generated flow ids should remain within the interchange schema limit.");
 
-        var invalidLaneFlow = FlowArtifact.Create("invalid-lane").AddStep("step", "Step", laneId: "missing");
+        var invalidLaneFlow = new FlowArtifact("invalid-lane").Step("step", "Step", laneId: "missing");
         AssertThrows<TopologyValidationException>(() => invalidLaneFlow.ToVisualArtifact().ToInterchangeEnvelope(),
             "Flow interchange should reject missing lane references consistently with the static topology fallback.");
 
-        var sequence = SequenceArtifact.Create("authentication")
+        var sequence = new SequenceArtifact("authentication")
             .Title("Authentication")
-            .AddParticipant("user", "User", SequenceArtifactParticipantKind.Actor)
-            .AddParticipant("api", "API", SequenceArtifactParticipantKind.Control)
-            .AddMessage("user", "api", "Sign in", kind: SequenceArtifactMessageKind.Async)
-            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Validate token")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "MFA", 0, 0);
+            .Participant("user", "User", SequenceArtifactParticipantKind.Actor)
+            .Participant("api", "API", SequenceArtifactParticipantKind.Control)
+            .Message("user", "api", "Sign in", kind: SequenceArtifactMessageKind.Async)
+            .Note(SequenceArtifactNotePlacement.RightOf, new[] { "api" }, "Validate token")
+            .Block(SequenceArtifactBlockKind.Opt, "MFA", 0, 0);
         sequence.Messages[0].ActivatesTarget = true;
         sequence.Notes[0].StepIndex = -2;
         string negativeNoteSvg = sequence.ToSvg();
@@ -464,21 +464,21 @@ internal static partial class SmokeTests {
         Assert(sequenceRoundTrip.Annotations.Any(annotation => annotation.Kind == "SequenceBlock:Opt"), "Sequence interchange should preserve block spans.");
         Assert(sequence.ToVisualArtifact().SupportsExport(VisualArtifactExportFormat.Json), "Sequence artifacts should declare their implemented semantic JSON export.");
 
-        var collidingSequence = SequenceArtifact.Create("colliding-sequence")
-            .AddParticipant("message-1", "Caller")
-            .AddParticipant("target", "Target")
-            .AddMessage("message-1", "target", "Call")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "normalized", -2, -5);
+        var collidingSequence = new SequenceArtifact("colliding-sequence")
+            .Participant("message-1", "Caller")
+            .Participant("target", "Target")
+            .Message("message-1", "target", "Call")
+            .Block(SequenceArtifactBlockKind.Opt, "normalized", -2, -5);
         var collidingSequenceEnvelope = collidingSequence.ToVisualArtifact().ToInterchangeEnvelope();
         Assert(collidingSequenceEnvelope.Edges.Single().Id != "message-1", "Generated sequence ids should not collide with participant ids.");
         Assert(collidingSequenceEnvelope.Edges.Single().SourceId == "message-1", "Sequence message references should retain participant ids.");
         Assert(collidingSequenceEnvelope.Annotations.Single().StartIndex == 0 && collidingSequenceEnvelope.Annotations.Single().EndIndex == 0,
             "Sequence block spans should use the renderer's non-negative ordered normalization.");
 
-        var duplicateSequence = SequenceArtifact.Create(new string('q', 600))
-            .AddParticipant("first", "First")
-            .AddParticipant("second", "Second")
-            .AddMessage("first", "first", "Self call");
+        var duplicateSequence = new SequenceArtifact(new string('q', 600))
+            .Participant("first", "First")
+            .Participant("second", "Second")
+            .Message("first", "first", "Self call");
         duplicateSequence.Participants[1].Id = "first";
         var duplicateSequenceEnvelope = duplicateSequence.ToVisualArtifact().ToInterchangeEnvelope();
         Assert(duplicateSequenceEnvelope.Id.Length <= 512 && duplicateSequenceEnvelope.Nodes.Select(node => node.Id).Distinct(StringComparer.Ordinal).Count() == 2,
@@ -487,11 +487,11 @@ internal static partial class SmokeTests {
                duplicateSequenceEnvelope.Edges.Single().TargetId == duplicateSequenceEnvelope.Nodes[0].Id && duplicateSequenceEnvelope.ToJson().Length > 0,
             "Sequence message references should retain the renderer's first-participant match when later participant ids collide.");
 
-        var danglingSequence = SequenceArtifact.Create("dangling-sequence")
-            .AddParticipant("caller", "Caller")
-            .AddParticipant("service", "Service")
-            .AddMessage("caller", "service", "Call")
-            .AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "service" }, "Observe");
+        var danglingSequence = new SequenceArtifact("dangling-sequence")
+            .Participant("caller", "Caller")
+            .Participant("service", "Service")
+            .Message("caller", "service", "Call")
+            .Note(SequenceArtifactNotePlacement.RightOf, new[] { "service" }, "Observe");
         danglingSequence.Participants[0].Id = "renamed-caller";
         danglingSequence.Notes[0].ParticipantIds[0] = "removed-service";
         var danglingSequenceEnvelope = danglingSequence.ToVisualArtifact().ToInterchangeEnvelope();
@@ -500,14 +500,14 @@ internal static partial class SmokeTests {
         Assert(danglingSequenceEnvelope.Annotations.Single().TargetIds.Count == 0 && danglingSequenceEnvelope.ToJson().Length > 0,
             "Sequence interchange should retain notes while omitting participant targets that no longer resolve, matching static note placement behavior.");
 
-        var wideSequence = SequenceArtifact.Create("wide").Title("Initial").Width(320).Height(240).AddParticipant("participant-0", "Participant 0");
+        var wideSequence = new SequenceArtifact("wide").Title("Initial").Width(320).Height(240).Participant("participant-0", "Participant 0");
         var wideArtifact = wideSequence.ToVisualArtifact();
         VisualSize initialNaturalSize = wideArtifact.NaturalSize.GetValueOrDefault();
         var initialPreparedSize = SequencePreparedCompiler.PrepareDefault(wideSequence).Size;
         wideSequence.Id = "wide-current";
         wideSequence.Title = "Current";
-        for (var index = 1; index < 10; index++) wideSequence.AddParticipant("participant-" + index, "Participant " + index);
-        wideSequence.AddNote(SequenceArtifactNotePlacement.RightOf, new[] { "participant-0" }, "Late note");
+        for (var index = 1; index < 10; index++) wideSequence.Participant("participant-" + index, "Participant " + index);
+        wideSequence.Note(SequenceArtifactNotePlacement.RightOf, new[] { "participant-0" }, "Late note");
         wideSequence.Notes[0].StepIndex = 20;
         var wideEnvelope = wideArtifact.ToInterchangeEnvelope();
         VisualSize currentNaturalSize = wideSequence.ToVisualArtifact().NaturalSize.GetValueOrDefault();
@@ -523,10 +523,10 @@ internal static partial class SmokeTests {
         Assert(wideEnvelope.Nodes.Count == 10 && wideEnvelope.Annotations.Count(annotation => annotation.Role == VisualArtifactInterchangeAnnotationRole.SequenceNote) == 1,
             "Sequence interchange should expose current typed entities after wrapper creation.");
 
-        var annotationSizedSequence = SequenceArtifact.Create("annotation-sized").Width(320).Height(240).AddParticipant("worker", "Worker");
-        annotationSizedSequence.AddActivation("worker", true, 100);
-        annotationSizedSequence.AddBlock(SequenceArtifactBlockKind.Opt, "Late block", 95, 99);
-        annotationSizedSequence.AddBranch(SequenceArtifactBlockKind.Alt, "Else", "Late branch", 90, 98);
+        var annotationSizedSequence = new SequenceArtifact("annotation-sized").Width(320).Height(240).Participant("worker", "Worker");
+        annotationSizedSequence.Activation("worker", true, 100);
+        annotationSizedSequence.Block(SequenceArtifactBlockKind.Opt, "Late block", 95, 99);
+        annotationSizedSequence.Branch(SequenceArtifactBlockKind.Alt, "Else", "Late branch", 90, 98);
         VisualArtifactInterchangeEnvelope annotationSizedEnvelope = annotationSizedSequence.ToVisualArtifact().ToInterchangeEnvelope();
         var annotationPrepared = SequencePreparedCompiler.PrepareDefault(annotationSizedSequence);
         var lateActivation = annotationPrepared.Regions.Single(region => region.Role == "sequence-activation");
@@ -605,27 +605,27 @@ internal static partial class SmokeTests {
         AssertThrows<ArgumentException>(() => wrongGroupFamily.ToJson(),
             "A typed group role should belong to the envelope's selected semantic family.");
 
-        VisualArtifactInterchangeEnvelope contradictoryActivation = SequenceArtifact.Create("contradictory-activation")
-            .AddParticipant("worker", "Worker")
-            .AddActivation("worker", true, 0)
+        VisualArtifactInterchangeEnvelope contradictoryActivation = new SequenceArtifact("contradictory-activation")
+            .Participant("worker", "Worker")
+            .Activation("worker", true, 0)
             .ToVisualArtifact()
             .ToInterchangeEnvelope();
         contradictoryActivation.Annotations.Single().Sequence!.NotePlacement = SequenceArtifactNotePlacement.RightOf;
         AssertThrows<ArgumentException>(() => contradictoryActivation.ToJson(),
             "A sequence annotation role should reject semantic fields belonging to another union arm.");
 
-        VisualArtifactInterchangeEnvelope incompleteActivation = SequenceArtifact.Create("incomplete-activation")
-            .AddParticipant("worker", "Worker")
-            .AddActivation("worker", true, 0)
+        VisualArtifactInterchangeEnvelope incompleteActivation = new SequenceArtifact("incomplete-activation")
+            .Participant("worker", "Worker")
+            .Activation("worker", true, 0)
             .ToVisualArtifact()
             .ToInterchangeEnvelope();
         incompleteActivation.Annotations.Single().TargetIds.Clear();
         AssertThrows<ArgumentException>(() => incompleteActivation.ToJson(),
             "Sequence activation annotations should require exactly one participant target before consumers dereference it.");
 
-        VisualArtifactInterchangeEnvelope invalidEmptyBlock = SequenceArtifact.Create("invalid-empty-block")
-            .AddParticipant("worker", "Worker")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "Nothing", 0, 0, isEmpty: true)
+        VisualArtifactInterchangeEnvelope invalidEmptyBlock = new SequenceArtifact("invalid-empty-block")
+            .Participant("worker", "Worker")
+            .Block(SequenceArtifactBlockKind.Opt, "Nothing", 0, 0, isEmpty: true)
             .ToVisualArtifact()
             .ToInterchangeEnvelope();
         invalidEmptyBlock.Annotations.Single().EndIndex = 0;

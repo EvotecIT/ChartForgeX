@@ -12,11 +12,11 @@ public sealed class CartesianStyledAnnotationTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task MarkersAndReferenceStrokesShareTheSameAutomaticBounds(bool horizontal) {
-        var chart = Chart.Create().Size(640, 640).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(640, 640).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
             .DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.All))
-            .AddLine("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
+            .Line("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
         chart.Series[0].Markers(markers => markers.Radius = 0);
-        if (horizontal) chart.AddHorizontalLine(10, ""); else chart.AddVerticalLine(10, "");
+        if (horizontal) chart.HorizontalLine(10, ""); else chart.VerticalLine(10, "");
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 0);
         var plot = Plot(chart.Prepare(VisualExportRequest.ForChart(chart).Context));
         var pixels = horizontal ? plot.Height : plot.Width;
@@ -41,11 +41,11 @@ public sealed class CartesianStyledAnnotationTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task AnOversizedGuideDoesNotCancelBoundsForAContainableGuide(bool horizontal) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
-            .DataLabels(false).AddLine("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+            .DataLabels(false).Line("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
         chart.Series[0].Markers(markers => markers.Radius = 0);
-        if (horizontal) { chart.AddHorizontalLine(0, ""); chart.AddHorizontalLine(5, ""); }
-        else { chart.AddVerticalLine(0, ""); chart.AddVerticalLine(5, ""); }
+        if (horizontal) { chart.HorizontalLine(0, ""); chart.HorizontalLine(5, ""); }
+        else { chart.VerticalLine(0, ""); chart.VerticalLine(5, ""); }
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 40);
         chart.Annotations[1].StrokeStyle = new ChartStrokeStyle(width: 0);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -59,8 +59,8 @@ public sealed class CartesianStyledAnnotationTests {
 
     [Fact]
     public void MinimumAcceptedReferenceDashesRenderThroughBothPublicRasterPathsOnAWideCanvas() {
-        var chart = Chart.Create().Size(30000, 100).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
-            .DataLabels(false).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }).AddHorizontalLine(5, "");
+        var chart = new Chart().Size(30000, 100).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+            .DataLabels(false).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(10, 8) }).HorizontalLine(5, "");
         chart.Series[0].Markers(markers => markers.Radius = 0);
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 1, dash: new[] { .25, .25 });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -75,11 +75,11 @@ public sealed class CartesianStyledAnnotationTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CenteredWideGuideDoesNotAssignItsWidthToTheNarrowEdgeGuide(bool horizontal) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
-            .DataLabels(false).AddLine("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+            .DataLabels(false).Line("Observed", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) });
         chart.Series[0].Markers(markers => markers.Radius = 0);
-        if (horizontal) { chart.AddHorizontalLine(0, ""); chart.AddHorizontalLine(5, ""); }
-        else { chart.AddVerticalLine(0, ""); chart.AddVerticalLine(5, ""); }
+        if (horizontal) { chart.HorizontalLine(0, ""); chart.HorizontalLine(5, ""); }
+        else { chart.VerticalLine(0, ""); chart.VerticalLine(5, ""); }
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 2);
         chart.Annotations[1].StrokeStyle = new ChartStrokeStyle(width: 0);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -173,7 +173,7 @@ public sealed class CartesianStyledAnnotationTests {
     public void HorizontalBarsReserveValueAndCategoryReferenceStrokes(bool horizontal, bool maximum) {
         var chart = Create(horizontal, maximum, ChartScaleKind.Linear);
         chart.ClearSeries();
-        chart.AddHorizontalBar("Observed", new[] { new ChartPoint(2, 2), new ChartPoint(8, 8) });
+        chart.HorizontalBar("Observed", new[] { new ChartPoint(2, 2), new ChartPoint(8, 8) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var line = Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), item => item.Role == "annotation-line");
         var plot = Plot(prepared);
@@ -210,11 +210,11 @@ public sealed class CartesianStyledAnnotationTests {
     }
 
     private static Chart Create(bool horizontal, bool maximum, ChartScaleKind scale) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
-            .AddLine("Observed", new[] { new ChartPoint(2, 2), new ChartPoint(8, 8) });
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false)
+            .Line("Observed", new[] { new ChartPoint(2, 2), new ChartPoint(8, 8) });
         chart.Series[0].Markers(markers => markers.Radius = 0);
         (horizontal ? chart.Options.YAxis : chart.Options.XAxis).Scale = scale;
-        if (horizontal) chart.AddHorizontalLine(maximum ? 10 : 1, ""); else chart.AddVerticalLine(maximum ? 10 : 1, "");
+        if (horizontal) chart.HorizontalLine(maximum ? 10 : 1, ""); else chart.VerticalLine(maximum ? 10 : 1, "");
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(ChartColor.FromHex("#FF00FF"), 40, dash: Array.Empty<double>());
         return chart;
     }

@@ -19,8 +19,8 @@ public sealed class VisualCanvasFontTests {
     [InlineData("No Such Family")]
     public void DefaultCanvasFittingKeepsPortableTextAcrossHostFamilies(string family) {
         var theme = VisualTheme.Graphite().WithFontFamily(family);
-        var canvas = VisualCanvas.Create(120, 80).Theme(theme)
-            .AddText(10, 10, 80, "iiiiiiiiiiiiiiii", 20, ChartColors.White);
+        var canvas = new VisualCanvas(120, 80).Theme(theme)
+            .Text(10, 10, 80, "iiiiiiiiiiiiiiii", 20, ChartColors.White);
         var text = XDocument.Parse(canvas.ToSvg()).Descendants()
             .Single(element => (string?)element.Attribute("data-cfx-role") == "visual-canvas-text");
         Assert.Equal(TextMeasurementMode.PortableEstimate, canvas.Style.TextMeasurementMode);
@@ -34,9 +34,9 @@ public sealed class VisualCanvasFontTests {
     [Fact]
     public void PngTextUsesTheThemeFamilyAndRealWeights() {
         if (!HasFace("Georgia", 400) || !HasFace("Georgia", 700) || !HasFace("Segoe UI", 400)) return;
-        var georgia = Png(Canvas("Georgia, serif").AddText(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White));
-        var segoe = Png(Canvas("Segoe UI, sans-serif").AddText(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White));
-        var georgiaBold = Png(Canvas("Georgia, serif").AddText(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White, emphasized: true));
+        var georgia = Png(Canvas("Georgia, serif").Text(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White));
+        var segoe = Png(Canvas("Segoe UI, sans-serif").Text(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White));
+        var georgiaBold = Png(Canvas("Georgia, serif").Text(10, 10, 580, "Hamburgefonstiv 0123", 28, ChartColors.White, emphasized: true));
         Assert.NotEqual(georgia.Pixels, segoe.Pixels);
         Assert.True(Ink(georgiaBold) > Ink(georgia) * 1.15, "Emphasized canvas text should draw Georgia Bold, not Georgia.");
         Assert.False(TypographyFontResolver.ResolveFace("Georgia", VisualCanvasFontWeights.Emphasized, false).SynthesizeBold);
@@ -46,8 +46,8 @@ public sealed class VisualCanvasFontTests {
     public void PngAndSvgTextShareTheirFaceAndPlacement() {
         var family = HasFace("Segoe UI", 400) ? "Segoe UI, sans-serif" : "sans-serif";
         var canvas = Canvas(family)
-            .AddText(20, 12, 560, "Plain canvas text", 24, ChartColors.White)
-            .AddText(20, 60, 560, "Emphasized canvas text", 24, ChartColors.White, emphasized: true);
+            .Text(20, 12, 560, "Plain canvas text", 24, ChartColors.White)
+            .Text(20, 60, 560, "Emphasized canvas text", 24, ChartColors.White, emphasized: true);
         var png = Png(canvas);
         var svg = SvgRasterizer.ToRgbaImage(canvas.ToSvg());
         foreach (var band in new[] { (Top: 0, Bottom: 50), (Top: 50, Bottom: 110) }) {
@@ -65,8 +65,8 @@ public sealed class VisualCanvasFontTests {
         var family = HasFace("Verdana", 700) ? "Verdana" : HasFace("Georgia", 700) ? "Georgia" : "sans-serif";
         const double left = 20, width = 220;
         var canvas = Canvas(family)
-            .AddText(left, 10, width, "Emphasized text that is far too long for its box", 22, ChartColors.White, emphasized: true)
-            .AddKeyValueBlock(left, 60, width + 40, new[] { VisualCanvasKeyValueItem.Pair("Operating system", "Windows Server 2025 Datacenter with a long edition name") }, labelFontSize: 16, valueFontSize: 16, columnGap: 12);
+            .Text(left, 10, width, "Emphasized text that is far too long for its box", 22, ChartColors.White, emphasized: true)
+            .KeyValueBlock(left, 60, width + 40, new[] { VisualCanvasKeyValueItem.Pair("Operating system", "Windows Server 2025 Datacenter with a long edition name") }, labelFontSize: 16, valueFontSize: 16, columnGap: 12);
         foreach (var image in new[] { Png(canvas), SvgRasterizer.ToRgbaImage(canvas.ToSvg()) }) {
             Assert.True(InkBounds(image, 0, 50).Right <= left + width + 1, "Fitted text must end inside its layer.");
             Assert.True(InkBounds(image, 55, image.Height).Right <= left + width + 40 + 1, "Wrapped key/value text must end inside its block.");
@@ -78,8 +78,8 @@ public sealed class VisualCanvasFontTests {
 
     [Fact]
     public void PortableHeroRunsKeepTheDrawnGlyphAdvances() {
-        var canvas = VisualCanvas.Create(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddHeroTitle(20, 10, 560, 40, new[] { new VisualCanvasTextRun("iiiiii", ChartColors.White), new VisualCanvasTextRun("MMMMMM", ChartColors.White) });
+        var canvas = new VisualCanvas(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .HeroTitle(20, 10, 560, 40, new[] { new VisualCanvasTextRun("iiiiii", ChartColors.White), new VisualCanvasTextRun("MMMMMM", ChartColors.White) });
         var png = InkBounds(Png(canvas), 0, 130);
         var svg = InkBounds(SvgRasterizer.ToRgbaImage(canvas.ToSvg()), 0, 130);
         Assert.InRange(png.Right - svg.Right, -2, 2);
@@ -88,9 +88,9 @@ public sealed class VisualCanvasFontTests {
     [Fact]
     public void HeroTitlesShrinkToTheirWidthInBothOutputs() {
         const double left = 100, width = 300;
-        var canvas = VisualCanvas.Create(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+        var canvas = new VisualCanvas(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
             .Style(style => style.TextMeasurementMode = TextMeasurementMode.InstalledFonts)
-            .AddHeroTitle(left, 10, width, 82, new[] { new VisualCanvasTextRun("Power", ChartColors.White), new VisualCanvasTextRun("BGInfo", ChartColors.White) });
+            .HeroTitle(left, 10, width, 82, new[] { new VisualCanvasTextRun("Power", ChartColors.White), new VisualCanvasTextRun("BGInfo", ChartColors.White) });
         foreach (var image in new[] { Png(canvas), SvgRasterizer.ToRgbaImage(canvas.ToSvg()) }) {
             var bounds = InkBounds(image, 0, image.Height);
             Assert.True(bounds.Right <= left + width + 1, "A hero title wider than its layer must be shrunk to fit it.");
@@ -101,7 +101,7 @@ public sealed class VisualCanvasFontTests {
     [Fact]
     public void InfoTileTextFitsTheTileWithTheDrawnFace() {
         var family = HasFace("Verdana", 700) ? "Verdana" : "sans-serif";
-        var canvas = Canvas(family).AddInfoTile(10, 10, 360, 100, "CPU", "Processor", "Intel Xeon Platinum 8380 @ 2.30GHz", "40 cores, 80 threads", textFitPolicy: VisualCanvasTextFitPolicy.SingleLineEllipsis);
+        var canvas = Canvas(family).InfoTile(10, 10, 360, 100, "CPU", "Processor", "Intel Xeon Platinum 8380 @ 2.30GHz", "40 cores, 80 threads", textFitPolicy: VisualCanvasTextFitPolicy.SingleLineEllipsis);
         var tile = (VisualCanvasInfoTileLayer)canvas.Layers[0];
         var style = canvas.ResolveStyle();
         var metrics = VisualCanvasInfoTileTextLayout.CalculateMetrics(tile, style);
@@ -115,7 +115,7 @@ public sealed class VisualCanvasFontTests {
     }
 
     private static VisualCanvas Canvas(string family) =>
-        VisualCanvas.Create(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent).Theme(VisualTheme.Graphite().WithFontFamily(family)).Style(style => style.TextMeasurementMode = TextMeasurementMode.InstalledFonts);
+        new VisualCanvas(600, 130).BackdropStyle(VisualCanvasBackdropStyle.Transparent).Theme(VisualTheme.Graphite().WithFontFamily(family)).Style(style => style.TextMeasurementMode = TextMeasurementMode.InstalledFonts);
 
     private static RgbaImage Png(VisualCanvas canvas) => new PngVisualCanvasRenderer().RenderImage(canvas);
 

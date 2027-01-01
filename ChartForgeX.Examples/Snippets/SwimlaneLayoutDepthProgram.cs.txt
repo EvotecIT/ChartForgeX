@@ -15,6 +15,6 @@ foreach(var dark in new[]{false,true})foreach(var width in new[]{390,1100}){
     foreach(var pair in new[]{("direct",direct.Artifact!),("fenced",fence.Artifacts[0])}){
         var path=Path.Combine(output,"swimlane-"+width+(dark?"-dark-":"-light-")+pair.Item1);var artifact=pair.Item2;
         File.WriteAllText(path+".svg",artifact.ToSvg());File.WriteAllBytes(path+".png",artifact.ToPng());
-        File.WriteAllText(path+".html",artifact.ToHtmlPage(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}));File.WriteAllText(path+".json",artifact.ToInterchangeJson());
+        File.WriteAllText(path+".html",artifact.ToHtml(new VisualArtifactRenderOptions {HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}));File.WriteAllText(path+".json",artifact.ToInterchangeJson());
     }
 }

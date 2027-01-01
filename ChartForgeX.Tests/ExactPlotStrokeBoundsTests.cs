@@ -14,13 +14,13 @@ public sealed class ExactPlotStrokeBoundsTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public async Task AuthoredAxisEndStillAllowsFullWidthGuidesToFitTheAutomaticEnd(bool gantt, bool maximum) {
-        var chart = Chart.Create().Size(640, 320).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(640, 320).Padding(0, 0, 0, 0)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-        if (gantt) chart.AddGanttTask("Task", 0, 1);
-        else chart.AddLine("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
+        if (gantt) chart.GanttTask("Task", 0, 1);
+        else chart.Line("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
         if (maximum) chart.Options.XAxis.Max = 1;
         else chart.Options.XAxis.Min = 0;
-        chart.AddVerticalLine(0).AddVerticalLine(1);
+        chart.VerticalLine(0).VerticalLine(1);
         foreach (var annotation in chart.Annotations)
             annotation.StrokeStyle = new ChartStrokeStyle(ChartColor.FromHex("#FF00FF"), 640, .15);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -44,11 +44,11 @@ public sealed class ExactPlotStrokeBoundsTests {
     [InlineData(false)]
     [InlineData(true)]
     public async Task ConflictingPlotWidthReferencesPreserveDataAndSmallerGuideGeometry(bool gantt) {
-        var chart = Chart.Create().Size(640, 320).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(640, 320).Padding(0, 0, 0, 0)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-        if (gantt) chart.AddGanttTask("Task", 0, 1);
-        else chart.AddLine("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
-        chart.AddVerticalLine(0).AddVerticalLine(1).AddVerticalLine(.5);
+        if (gantt) chart.GanttTask("Task", 0, 1);
+        else chart.Line("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
+        chart.VerticalLine(0).VerticalLine(1).VerticalLine(.5);
         chart.Annotations[0].StrokeStyle = chart.Annotations[1].StrokeStyle = new ChartStrokeStyle(width: 0);
         chart.Annotations[2].StrokeStyle = new ChartStrokeStyle(width: 2);
         var control = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -74,14 +74,14 @@ public sealed class ExactPlotStrokeBoundsTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public async Task AReferenceAsWideAsThePlotCanStillFitAtItsCenter(bool gantt, bool coincident) {
-        var chart = Chart.Create().Size(640, 320).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(640, 320).Padding(0, 0, 0, 0)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-        if (gantt) chart.AddGanttTask("Task", 0, 1);
-        else chart.AddLine("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
-        chart.AddVerticalLine(0, color: ChartColor.FromHex("#FF00FF"));
+        if (gantt) chart.GanttTask("Task", 0, 1);
+        else chart.Line("Values", new[] { new ChartPoint(0, 0), new ChartPoint(1, 1) });
+        chart.VerticalLine(0, color: ChartColor.FromHex("#FF00FF"));
         chart.Annotations[0].StrokeStyle = new ChartStrokeStyle(width: 640);
         if (coincident) {
-            chart.AddVerticalLine(0, color: ChartColor.FromHex("#FF00FF"));
+            chart.VerticalLine(0, color: ChartColor.FromHex("#FF00FF"));
             chart.Annotations[1].StrokeStyle = new ChartStrokeStyle(width: 640);
         }
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);

@@ -3,8 +3,8 @@ public static class SunburstCurvedLabelsRecipe {
     /// <summary>Creates the source model for a compact or wide consumer, independently of the export backend.</summary>
     public static Chart Create(string variant = "curved-labels", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("curved-labels" or "compact-curved-labels")) throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-            .AddSunburst("Regional allocation", new[] {
+        var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+            .Sunburst("Regional allocation", new[] {
                 new ChartHierarchyItem("all", "Allocation"),
                 new ChartHierarchyItem("operations", "Operations and service delivery", "all"),
                 new ChartHierarchyItem("engineering", "Engineering and platform ownership", "all"),

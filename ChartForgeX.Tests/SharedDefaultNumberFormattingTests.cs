@@ -14,8 +14,8 @@ public sealed class SharedDefaultNumberFormattingTests {
         try {
             string Render(string culture) {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
-                return Chart.Create().XAxis(x => x.Bounds(1000, 2000))
-                    .AddScatter("Samples", new[] { new ChartPoint(1234, 12500.125) })
+                return new Chart().XAxis(x => x.Bounds(1000, 2000))
+                    .Scatter("Samples", new[] { new ChartPoint(1234, 12500.125) })
                     .Prepare(new VisualRenderContext()).ToSvg();
             }
             var invariant = Render(string.Empty);
@@ -36,7 +36,7 @@ public sealed class SharedDefaultNumberFormattingTests {
         var prior = CultureInfo.CurrentCulture;
         try {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("pl-PL");
-            Assert.Equal(expected, ChartNumericFormatter.FormatValue(Chart.Create().Options, value));
+            Assert.Equal(expected, ChartNumericFormatter.FormatValue(new Chart().Options, value));
         } finally { CultureInfo.CurrentCulture = prior; }
     }
 
@@ -50,13 +50,13 @@ public sealed class SharedDefaultNumberFormattingTests {
 
     [Fact]
     public void DefaultScalarFactsShareOneCompactUnitWithoutPaddingZeros() {
-        Assert.Equal(new[] { "0", "2.6k", "9.5k", "10k" }, ChartNumericFormatter.FormatScaleValues(Chart.Create().Options,
+        Assert.Equal(new[] { "0", "2.6k", "9.5k", "10k" }, ChartNumericFormatter.FormatScaleValues(new Chart().Options,
             new[] { 0d, 2611.111, 9500.125, 10000 }));
     }
 
     [Fact]
     public void ScalarTicksKeepTheirActualStepWhileReadingsUseCompactCaptions() {
-        Assert.Equal(new[] { "0", "1,250", "2.6k", "10,000" }, ChartNumericFormatter.FormatScaleValues(Chart.Create().Options.ValueFormat,
+        Assert.Equal(new[] { "0", "1,250", "2.6k", "10,000" }, ChartNumericFormatter.FormatScaleValues(new Chart().Options.ValueFormat,
             new[] { 0d, 1250, 2611.111, 10000 }, new[] { 0d, 1250, 2500, 10000 }));
     }
 
@@ -64,14 +64,14 @@ public sealed class SharedDefaultNumberFormattingTests {
     public void ScalarDisambiguationCannotMoveFractionalTicksWhenLargeReadingsRoundTogether() {
         var ticks = new[] { 1000000.75, 1000025.75, 1000050.75, 1000075.75, 1000100.75 };
         var facts = ticks.Concat(new[] { 1000006d, 1000016 }).ToArray();
-        var captions = ChartNumericFormatter.FormatScaleValues(Chart.Create().Options.ValueFormat, facts, ticks);
+        var captions = ChartNumericFormatter.FormatScaleValues(new Chart().Options.ValueFormat, facts, ticks);
         Assert.Equal(new[] { "1,000,000.75", "1,000,025.75", "1,000,050.75", "1,000,075.75", "1,000,100.75" }, captions.Take(5));
         Assert.Equal(new[] { "1,000,006", "1,000,016" }, captions.Skip(5));
     }
 
     [Fact]
     public void ScheduleAndColorKeyPositionsUseTheSameStepAwareDefaultTicks() {
-        var chart = Chart.Create();
+        var chart = new Chart();
         var ticks = new[] { 10000d, 10250, 10500, 10750, 11000 };
         var expected = new[] { "10,000", "10,250", "10,500", "10,750", "11,000" };
         var schedule = ChartAxisValueFormatter.Create(chart.Options.XAxis, ticks, valueDefaults: chart.Options);
@@ -85,7 +85,7 @@ public sealed class SharedDefaultNumberFormattingTests {
         var sites = ChartSeries.CreateDottedMap(new ChartSeriesId("sites"), "Sites", new[] {
             new ChartMapPoint("A", 10, 50), new ChartMapPoint("B", 10, 50), new ChartMapPoint("C", 10, 50)
         }).MapClustering(new ChartMapClustering(48, 3));
-        var chart = Chart.Create().Size(800, 440).Map(m => m.Viewport(ChartMapViewport.Europe())).AddSeries(sites)
+        var chart = new Chart().Size(800, 440).Map(m => m.Viewport(ChartMapViewport.Europe())).Series(sites)
             .ValueFormat(ChartValueFormat.Number("0 'items'"));
         var cluster = Assert.Single(XDocument.Parse(chart.ToSvg()).Descendants(), node =>
             (string?)node.Attribute("data-cfx-derived") == "map-grid-cluster");
@@ -96,7 +96,7 @@ public sealed class SharedDefaultNumberFormattingTests {
 
     [Fact]
     public void AnAuthoredCultureAndFixedPrecisionRemainAuthoritative() {
-        var chart = Chart.Create().ValueFormat(ChartValueFormat.Number("#,0.0000 '°C'", CultureInfo.GetCultureInfo("pl-PL")));
+        var chart = new Chart().ValueFormat(ChartValueFormat.Number("#,0.0000 '°C'", CultureInfo.GetCultureInfo("pl-PL")));
         var expected = 2611.111.ToString("#,0.0000 '°C'", CultureInfo.GetCultureInfo("pl-PL"));
         Assert.Equal(expected, ChartNumericFormatter.FormatValue(chart.Options, 2611.111));
         Assert.Equal(new[] { expected }, ChartNumericFormatter.FormatScaleValues(chart.Options, new[] { 2611.111 }));
@@ -112,8 +112,8 @@ public sealed class SharedDefaultNumberFormattingTests {
     [Fact]
     public void DefaultProgressRingAverageNamesItsPercentUnitAndKeepsTheSourceValues() {
         var values = new[] { 27d, 34, 41, 48, 26, 33 };
-        var chart = Chart.Create().Size(600, 440).DataLabels().Progress(p => p.ShowRingCenterLabel())
-            .AddSeries(new ChartSeries(new ChartSeriesId("completion"), "Completion", ChartSeriesKind.ProgressRing,
+        var chart = new Chart().Size(600, 440).DataLabels().Progress(p => p.ShowRingCenterLabel())
+            .Series(new ChartSeries(new ChartSeriesId("completion"), "Completion", ChartSeriesKind.ProgressRing,
                 values.Select((value, index) => new ChartPoint(index + 1, value))));
         var document = XDocument.Parse(chart.ToSvg());
         var center = Assert.Single(document.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "progress-ring-value");

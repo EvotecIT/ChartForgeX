@@ -81,7 +81,7 @@ public sealed class MermaidTreemapPresentationTests {
         var result = MermaidRenderer.Render(Hidden.Replace("config:", "config:\n  theme: " + theme) + Body);
         Assert.Empty(result.Diagnostics);
         var artifact = result.Artifact!;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 620);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 620);
         Assert.Equal("Alpha", await session.Page.Locator("[data-cfx-target-id=node-1] [data-cfx-role=treemap-label]").TextContentAsync());
         Assert.Equal("7", await session.Page.Locator("[data-cfx-target-id=node-1]").GetAttributeAsync("data-cfx-value"));
         Assert.Equal(0, await session.Page.Locator("script").CountAsync());

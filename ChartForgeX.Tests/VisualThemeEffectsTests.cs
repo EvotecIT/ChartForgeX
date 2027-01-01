@@ -49,7 +49,7 @@ public sealed class VisualThemeEffectsTests {
         Assert.Contains("effect-elevation", LineChart(theme, ThemeMode.Dark).ToSvg());
         Assert.Contains("effect-elevation", Map(theme, ThemeMode.Dark).ToSvg());
         Assert.Contains("data-cfx-effect=\"elevation\"", Canvas(theme, ThemeMode.Dark).ToSvg());
-        var story = VisualStory.Create("Story").Theme(theme).ThemeMode(ThemeMode.Dark);
+        var story = new VisualStory("Story").Theme(theme).ThemeMode(ThemeMode.Dark);
         story.Scene("one", "One", 2).Panel("chart", new VisualStoryMediaSurface(LineChart(theme, ThemeMode.Dark).ToPng(), "A line."));
         story.Outcome("done", "Done", "chart");
         Assert.Contains("effect-elevation", story.Prepare().ToSvg());
@@ -61,8 +61,8 @@ public sealed class VisualThemeEffectsTests {
         Assert.DoesNotContain("line-effect-glow", LineChart(theme, ThemeMode.Light).ToSvg());
         var svg = LineChart(theme, ThemeMode.Dark).ToSvg();
         Assert.Contains("line-effect-glow", svg);
-        var dense = Chart.Create().Size(420, 260).Theme(theme).ThemeMode(ThemeMode.Dark)
-            .AddLine("Dense", Enumerable.Range(0, 3000).Select(index => new ChartPoint(index, index % 97)));
+        var dense = new Chart().Size(420, 260).Theme(theme).ThemeMode(ThemeMode.Dark)
+            .Line("Dense", Enumerable.Range(0, 3000).Select(index => new ChartPoint(index, index % 97)));
         Assert.DoesNotContain("line-effect-glow", dense.ToSvg());
         Assert.True(svg.IndexOf("line-effect-glow\"", StringComparison.Ordinal) < svg.IndexOf("data-cfx-role=\"line\"", StringComparison.Ordinal));
     }
@@ -125,15 +125,15 @@ public sealed class VisualThemeEffectsTests {
     [Fact]
     public void AnOverlayCanvasStaysTransparentOutsideItsTiles() {
         var theme = VisualTheme.Graphite().WithEffects(VisualThemeEffects.Frosted);
-        var image = VisualCanvas.Create(400, 240).Theme(theme).ThemeMode(ThemeMode.Dark).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddInfoTile(120, 60, 200, 100, "PC", "Label", "Value").ToRgbaImage();
+        var image = new VisualCanvas(400, 240).Theme(theme).ThemeMode(ThemeMode.Dark).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .InfoTile(120, 60, 200, 100, "PC", "Label", "Value").ToRgbaImage();
         Assert.Equal(0, image.Pixels[3]);
     }
 
     [Fact]
     public void TaperedStrokesNarrowAndFadeAlongTheirLength() {
-        var canvas = VisualCanvas.Create(300, 100).RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddTaperedStroke(new[] { new ChartPoint(20, 50), new ChartPoint(280, 50) }, 40, 4, ChartColor.Black, ChartColor.Black.WithAlpha(0));
+        var canvas = new VisualCanvas(300, 100).RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .TaperedStroke(new[] { new ChartPoint(20, 50), new ChartPoint(280, 50) }, 40, 4, ChartColor.Black, ChartColor.Black.WithAlpha(0));
         var image = canvas.ToRgbaImage();
         int Covered(int x) => Enumerable.Range(0, 100).Count(y => image.Pixels[(y * 300 + x) * 4 + 3] > 0);
         Assert.InRange(Covered(30), 36, 42);
@@ -153,16 +153,16 @@ public sealed class VisualThemeEffectsTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new VisualGlow(double.NaN, .5));
     }
 
-    private static Chart LineChart(VisualTheme theme, ThemeMode mode) => Chart.Create().Size(420, 260).Title("Line").Theme(theme).ThemeMode(mode)
-        .AddLine("Value", new[] { new ChartPoint(1, 4), new ChartPoint(2, 7), new ChartPoint(3, 5) });
+    private static Chart LineChart(VisualTheme theme, ThemeMode mode) => new Chart().Size(420, 260).Title("Line").Theme(theme).ThemeMode(mode)
+        .Line("Value", new[] { new ChartPoint(1, 4), new ChartPoint(2, 7), new ChartPoint(3, 5) });
 
-    private static TopologyChart Map(VisualTheme theme, ThemeMode mode) => TopologyChart.Create().Id("map").Theme(theme).ThemeMode(mode)
-        .Viewport(new TopologyViewport(420, 200, 20)).AddNode("a", "First", 30, 60, width: 120, height: 60).AddNode("b", "Second", 260, 60, width: 120, height: 60)
-        .AddEdge("e", "a", "b");
+    private static TopologyChart Map(VisualTheme theme, ThemeMode mode) => new TopologyChart().Id("map").Theme(theme).ThemeMode(mode)
+        .Viewport(new TopologyViewport(420, 200, 20)).Node("a", "First", 30, 60, n => n.Width(120).Height(60)).Node("b", "Second", 260, 60, n => n.Width(120).Height(60))
+        .Edge("e", "a", "b");
 
-    private static VisualCanvas Canvas(VisualTheme theme, ThemeMode mode) => VisualCanvas.Create(480, 270).Title("Canvas").Theme(theme).ThemeMode(mode).RasterScale(1)
-        .BackdropStyle(VisualCanvasBackdropStyle.Plain).AddText(20, 20, 200, "Heading", 24)
-        .AddInfoTile(220, 60, 240, 110, "PC", "Label", "Value", "Detail");
+    private static VisualCanvas Canvas(VisualTheme theme, ThemeMode mode) => new VisualCanvas(480, 270).Title("Canvas").Theme(theme).ThemeMode(mode).RasterScale(1)
+        .BackdropStyle(VisualCanvasBackdropStyle.Plain).Text(20, 20, 200, "Heading", 24)
+        .InfoTile(220, 60, 240, 110, "PC", "Label", "Value", "Detail");
 
     private static RgbaImage Read(byte[] png) => PngReader.Decode(png);
 

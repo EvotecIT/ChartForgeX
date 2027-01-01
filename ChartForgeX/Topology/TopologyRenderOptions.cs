@@ -163,7 +163,7 @@ public sealed class TopologyRenderOptions {
     public bool IncludeLayoutDiagnosticOverlay { get; set; }
 
     /// <summary>Gets or sets whether the SVG should include responsive sizing style.</summary>
-    public bool UseResponsiveSvg { get; set; } = true;
+    public bool ResponsiveSvg { get; set; } = true;
 
     /// <summary>Gets or sets whether rendered topology content should be uniformly fitted to the requested viewport.</summary>
     public bool FitContentToViewport { get; set; }
@@ -299,7 +299,7 @@ public sealed class TopologyRenderOptions {
     public TopologyVisualStyle VisualStyle { get; set; } = TopologyVisualStyle.Default;
 
     /// <summary>Gets or sets whether renderers should use force-graph presentation defaults for dense relationship clouds.</summary>
-    public bool UseForceGraphPresentation { get; set; }
+    public bool ForceGraphPresentation { get; set; }
 
     /// <summary>Gets or sets the deterministic force-directed solver profile.</summary>
     public TopologyForceLayoutProfile ForceLayoutProfile {

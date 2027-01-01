@@ -18,9 +18,9 @@ public sealed class TopologyForceEdgeWidthCausalTests {
     public void IncumbentDefaultForceWidthAlreadyRetainsItsOutputUnits() => Observe(true, false, null);
 
     private static void Observe(bool fit, bool selected, double? width) {
-        var chart = TopologyChart.Create().Id("force-width-before").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
-            .AddNode("a", "A", 50, 160, width: 150, height: 70).AddNode("b", "B", 540, 160, width: 150, height: 70)
-            .AddEdge("handoff", "a", "b", direction: VisualLinkDirection.None);
+        var chart = new TopologyChart().Id("force-width-before").Viewport(new TopologyViewport(760, 440, 24)).LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null)
+            .Node("a", "A", 50, 160, n => n.Width(150).Height(70)).Node("b", "B", 540, 160, n => n.Width(150).Height(70))
+            .Edge("handoff", "a", "b", n => n.Direction(VisualLinkDirection.None));
         foreach (var node in chart.Nodes) { node.DisplayMode = TopologyNodeDisplayMode.Hidden; node.ShowStatusBadge = false; }
         chart.Edges[0].PathGeometry = new TopologyPathGeometry("M200 195L540 195"); chart.Edges[0].StrokeWidth = width;
         chart.Edges[0].Status = TopologyHealthStatus.Healthy; chart.Edges[0].LineStyle = TopologyEdgeLineStyle.Solid;
@@ -36,7 +36,7 @@ public sealed class TopologyForceEdgeWidthCausalTests {
         Assert.Equal(width, saved.Edges[0].Topology!.StrokeWidth); // Force paint already treats an authored width as output units.
         Assert.Equal(Ink(svg), Ink(afterSvg)); Assert.Equal(png, afterPng); Assert.Equal(width, chart.Edges[0].StrokeWidth);
     }
-    private static TopologyRenderOptions Options() => new() { UseForceGraphPresentation = true, EdgeVisualStyle = ChartLineVisualStyle.Plain(),
+    private static TopologyRenderOptions Options() => new() { ForceGraphPresentation = true, EdgeVisualStyle = ChartLineVisualStyle.Plain(),
         IncludeLegend = false, IncludeNodeLabels = false, IncludeEdgeLabels = false, IncludeEndpointLabels = false };
     private static string[] Ink(string svg) => XDocument.Parse(svg).Descendants()
         .Where(element => ((string?)element.Attribute("data-cfx-role"))?.StartsWith("topology-edge-line", StringComparison.Ordinal) == true)

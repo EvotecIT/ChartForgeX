@@ -5,22 +5,22 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void GraphExplorerEdgeLabelsClearShortCardRoutes() {
-        var html = GraphScene.Create("short-card-route", "Short card route")
-            .AddNode("source", "Source", node => {
+        var html = new GraphScene("short-card-route", "Short card route")
+            .Node("source", "Source", node => {
                 node.X = 600;
                 node.Y = 386;
                 node.Size = 90;
                 node.Shape = GraphNodeShape.Box;
                 node.Metadata["topology.card"] = "true";
             })
-            .AddNode("target", "Target", node => {
+            .Node("target", "Target", node => {
                 node.X = 380;
                 node.Y = 513;
                 node.Size = 90;
                 node.Shape = GraphNodeShape.Box;
                 node.Metadata["topology.card"] = "true";
             })
-            .AddEdge("relationship", "source", "target", "Forest / Bidirectional", edge => {
+            .Edge("relationship", "source", "target", "Forest / Bidirectional", edge => {
                 edge.Shape = GraphEdgeShape.Curve;
                 edge.Directed = true;
                 edge.SourceArrow = true;
@@ -37,20 +37,20 @@ internal static partial class SmokeTests {
     }
 
     private static void GraphExplorerEdgeGeometryKeepsBidirectionalArrowLabelsAligned() {
-        var bidirectionalHtml = GraphScene.Create("bidirectional-edge", "Bidirectional edge")
-            .AddNode("source", "Source", node => {
+        var bidirectionalHtml = new GraphScene("bidirectional-edge", "Bidirectional edge")
+            .Node("source", "Source", node => {
                 node.X = 100;
                 node.Y = 280;
                 node.Size = 30;
                 node.Shape = GraphNodeShape.Box;
             })
-            .AddNode("target", "Target", node => {
+            .Node("target", "Target", node => {
                 node.X = 480;
                 node.Y = 280;
                 node.Size = 30;
                 node.Shape = GraphNodeShape.Box;
             })
-            .AddEdge("both", "source", "target", "Both", edge => {
+            .Edge("both", "source", "target", "Both", edge => {
                 edge.Directed = true;
                 edge.SourceArrow = true;
             })
@@ -59,10 +59,10 @@ internal static partial class SmokeTests {
         Assert(bidirectionalHtml.Contains("data-edge-id=\"both\" data-edge-label=\"Both\"", StringComparison.Ordinal) && bidirectionalHtml.Contains("data-edge-source-arrow=\"true\" data-edge-target-arrow=\"true\"", StringComparison.Ordinal) && bidirectionalHtml.Contains("data-arrow-side=\"source\"", StringComparison.Ordinal) && bidirectionalHtml.Contains("data-arrow-side=\"target\"", StringComparison.Ordinal), "Graph explorer SVG should keep the compatibility target arrow when direct callers add a source arrow to a directed edge.");
         Assert(Math.Abs(ExtractGraphEdgeLabelPoint(bidirectionalHtml, "both").X - 290) < 0.001, "Graph explorer SVG should place labels from shape-trimmed source and target endpoints when arrows are rendered at both ends.");
 
-        var computedRouteHtml = GraphScene.Create("computed-route", "Computed route")
-            .AddNode("source", "Source")
-            .AddNode("target", "Target")
-            .AddEdge("route", "source", "target", "Route", edge => {
+        var computedRouteHtml = new GraphScene("computed-route", "Computed route")
+            .Node("source", "Source")
+            .Node("target", "Target")
+            .Edge("route", "source", "target", "Route", edge => {
                 edge.Shape = GraphEdgeShape.Polyline;
                 edge.Directed = true;
                 edge.RoutePoints.AddRange(new[] {
@@ -77,10 +77,10 @@ internal static partial class SmokeTests {
         var computedRouteTarget = ExtractLastPathPoint(ExtractGraphEdgePath(computedRouteHtml, "route"));
         Assert(Distance(computedRouteTarget, computedTarget) < 40 && Distance(computedRouteTarget, (0d, 0d)) > 80, "Graph explorer SVG should trim routed arrows from computed node positions instead of default model coordinates.");
 
-        var hiddenAnchorHtml = GraphScene.Create("hidden-anchor-boundary", "Hidden anchor boundary")
-            .AddNode("source", "Source", node => { node.X = 100; node.Y = 100; })
-            .AddNode("anchor", "Anchor", node => { node.X = 300; node.Y = 100; node.Hidden = true; })
-            .AddEdge("source-anchor", "source", "anchor", configure: edge => edge.Directed = true)
+        var hiddenAnchorHtml = new GraphScene("hidden-anchor-boundary", "Hidden anchor boundary")
+            .Node("source", "Source", node => { node.X = 100; node.Y = 100; })
+            .Node("anchor", "Anchor", node => { node.X = 300; node.Y = 100; node.Hidden = true; })
+            .Edge("source-anchor", "source", "anchor", configure: edge => edge.Directed = true)
             .ToGraphExplorerHtmlFragment();
         Assert(ExtractGraphEdgePath(hiddenAnchorHtml, "source-anchor").Contains("L 300 100", StringComparison.Ordinal), "Graph explorer SVG should trim arrowed hidden-anchor endpoints to the anchor coordinate instead of a phantom node boundary.");
 

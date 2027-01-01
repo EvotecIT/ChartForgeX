@@ -58,7 +58,7 @@ public sealed class CalendarCaptionAcceptanceTests {
     [InlineData("MMM")]
     public void EqualPeriodicEndpointCaptionsRetainMeaningfulDifferentCalendarCaptionsBetweenThem(string format) {
         var start = new DateTime(2026, 1, 1);
-        var chart = Base().Size(960, 300).AddGanttTask("Year", start, start.AddYears(1))
+        var chart = Base().Size(960, 300).GanttTask("Year", start, start.AddYears(1))
             .XAxis(axis => axis.LabelBy(value => DateTime.FromOADate(value).ToString(format, CultureInfo.InvariantCulture)));
         var prepared = Prepare(chart);
         var labels = Captions(prepared).Select(node => node.Text.Lines.Single().Text).ToArray();
@@ -84,8 +84,8 @@ public sealed class CalendarCaptionAcceptanceTests {
                 axis.LabelDensity = ChartLabelDensity.Dense;
                 axis.LabelBy(value => DateTime.FromOADate(value).ToString("HH:mm", CultureInfo.InvariantCulture));
             });
-        if (kind == ChartSeriesKind.StateTimeline) chart.AddStateTimelineLane("Window", new[] { new ChartStateTimelineSegment(start, finish, "up") });
-        else chart.AddLine("Window", new[] { new ChartPoint(start, 10), new ChartPoint(finish, 20) });
+        if (kind == ChartSeriesKind.StateTimeline) chart.StateTimelineLane("Window", new[] { new ChartStateTimelineSegment(start, finish, "up") });
+        else chart.Line("Window", new[] { new ChartPoint(start, 10), new ChartPoint(finish, 20) });
         var prepared = Prepare(chart);
         var captions = Captions(prepared);
         Assert.True(captions.Length > 1, "A wider clock caption must not collapse the shared calendar scale to one midnight label.");
@@ -150,16 +150,16 @@ public sealed class CalendarCaptionAcceptanceTests {
     private static Chart Fixture(ChartSeriesKind kind) {
         var chart = Base().XAxis(axis => axis.LabelBy(value => DateTime.FromOADate(value).ToString("yyyy-MM", CultureInfo.InvariantCulture)));
         switch (kind) {
-            case ChartSeriesKind.Gantt: chart.AddGanttTask("Project", Start, Finish); break;
-            case ChartSeriesKind.Timeline: chart.AddTimelineItem("Project", Start, Finish); break;
-            case ChartSeriesKind.StateTimeline: chart.AddStateTimelineLane("Project", new[] { new ChartStateTimelineSegment(Start, Finish, "up") }); break;
-            case ChartSeriesKind.GanttLane: chart.AddGanttLane("Project", new[] { new ChartGanttLaneItem(Start, Finish, "up") }); break;
-            case ChartSeriesKind.Line: chart.AddLine("Project", new[] { new ChartPoint(Start, 10), new ChartPoint(Finish, 20) }); break;
-            case ChartSeriesKind.Bar: chart.AddBar("Project", Enumerable.Range(0, 18).Select(day => new ChartPoint(Start.AddDays(day), day + 10))); break;
+            case ChartSeriesKind.Gantt: chart.GanttTask("Project", Start, Finish); break;
+            case ChartSeriesKind.Timeline: chart.TimelineItem("Project", Start, Finish); break;
+            case ChartSeriesKind.StateTimeline: chart.StateTimelineLane("Project", new[] { new ChartStateTimelineSegment(Start, Finish, "up") }); break;
+            case ChartSeriesKind.GanttLane: chart.GanttLane("Project", new[] { new ChartGanttLaneItem(Start, Finish, "up") }); break;
+            case ChartSeriesKind.Line: chart.Line("Project", new[] { new ChartPoint(Start, 10), new ChartPoint(Finish, 20) }); break;
+            case ChartSeriesKind.Bar: chart.Bar("Project", Enumerable.Range(0, 18).Select(day => new ChartPoint(Start.AddDays(day), day + 10))); break;
         }
         return chart;
     }
-    private static Chart Base() => Chart.Create().Size(400, 300).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
+    private static Chart Base() => new Chart().Size(400, 300).ShowHeader(false).Legend(false).XAxis(x => x.TimeScale())
         .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
         .GridLineStyle(style => style.ShowVerticalLines = true);
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);

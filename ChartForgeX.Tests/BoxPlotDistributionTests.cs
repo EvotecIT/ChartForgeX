@@ -135,7 +135,7 @@ public sealed class BoxPlotDistributionTests {
         Assert.Empty(series.ObservationIds); Assert.Empty(series.BoxPlotGroupIds); Assert.Null(series.BoxPlotQuartileEstimator);
         series.ReplaceBoxPlotSampleGroups(Array.Empty<ChartBoxPlotSampleGroup>()).BoxPlotStatistics(options => options.IqrMultiplier = 2);
         Assert.Equal(0, series.ObservationCount); Assert.Equal(0, series.SourcePointCount); Assert.Equal(2, series.BoxPlotIqrMultiplier);
-        var empty = Chart.Create().AddSeries(series).Prepare(new VisualRenderContext());
+        var empty = new Chart().Series(series).Prepare(new VisualRenderContext());
         Assert.DoesNotContain(empty.Scene.Nodes, node => node.Role is "boxplot-body" or "boxplot-outlier");
         Assert.NotEmpty(empty.ToPng());
     }

@@ -19,11 +19,11 @@ var theme = VisualTheme.Graphite();
 #endregion
 
 Chart chart;
-chart = Chart.Create().Title("Signed delivery intervals")
+chart = new Chart().Title("Signed delivery intervals")
     .XLabels(Enumerable.Range(1, 24).Select(index => "R" + index.ToString("00", CultureInfo.InvariantCulture)).ToArray())
     .Bars(b => b.Style(ChartBarStyle.Flat)).DataLabels()
     .RangeBar(options => options.Orientation = ChartOrientation.Horizontal)
-    .AddSeries(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range", Enumerable.Range(1, 24).Select(index => {
+    .Series(ChartSeries.CreateRangeBar(new ChartSeriesId("range"), "Delivery range", Enumerable.Range(1, 24).Select(index => {
         var start = index % 6 == 0 ? 0 : Math.Sin(index * .9) * 20;
         return new ChartInterval(index, start, index % 6 == 0 ? 0 : start + (index % 3 == 0 ? -10 : 10));
     })));
@@ -35,5 +35,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

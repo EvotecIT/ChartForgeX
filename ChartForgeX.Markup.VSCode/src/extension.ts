@@ -440,7 +440,7 @@ function parseDiagnostics(document: vscode.TextDocument, result: CliResult): vsc
     const safeLine = Math.min(lineNumber, Math.max(0, document.lineCount - 1));
     const range = document.lineAt(safeLine).range;
     const kind = match[1].toLowerCase();
-    const severity = kind === 'error' ? vscode.DiagnosticSeverity.Error : kind === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information;
+    const severity = kind === 'error' ? vscode.DiagnosticSeverity.Error : kind === 'warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Info;
     const diagnostic = new vscode.Diagnostic(range, match[4], severity);
     if (match[2]) diagnostic.code = match[2];
     diagnostic.source = 'ChartForgeX';

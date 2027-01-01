@@ -53,9 +53,9 @@ public sealed class HierarchyDataLabelVisibilityTests {
         .Count(element => (string?)element.Attribute("data-cfx-role") == role);
     private static byte[] Pixels(PreparedVisual prepared) => prepared.ToRgbaImage(new VisualRenderOptions(supersampling: 1)).Pixels;
     private static Chart Model(ChartSeriesKind kind) {
-        if (kind == ChartSeriesKind.Treemap) return Chart.Create().AddTreemap("Allocation", new[] { new ChartHierarchyItem("alpha", "Alpha", value: 7), new ChartHierarchyItem("beta", "Beta", value: 3) });
+        if (kind == ChartSeriesKind.Treemap) return new Chart().Treemap("Allocation", new[] { new ChartHierarchyItem("alpha", "Alpha", value: 7), new ChartHierarchyItem("beta", "Beta", value: 3) });
         var nodes = new[] { new ChartNode("all", "All"), new ChartNode("alpha", "Alpha"), new ChartNode("beta", "Beta") };
         var links = new[] { new ChartTreeLink("all", "alpha", 7), new ChartTreeLink("all", "beta", 3) };
-        return kind == ChartSeriesKind.Tree ? Chart.Create().AddTree("Allocation", nodes, links) : Chart.Create().AddSunburst("Allocation", new[] { new ChartHierarchyItem("all", "All"), new ChartHierarchyItem("alpha", "Alpha", "all", 7), new ChartHierarchyItem("beta", "Beta", "all", 3) });
+        return kind == ChartSeriesKind.Tree ? new Chart().Tree("Allocation", nodes, links) : new Chart().Sunburst("Allocation", new[] { new ChartHierarchyItem("all", "All"), new ChartHierarchyItem("alpha", "Alpha", "all", 7), new ChartHierarchyItem("beta", "Beta", "all", 3) });
     }
 }

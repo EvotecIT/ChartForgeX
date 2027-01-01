@@ -15,7 +15,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static void ParseChordCommand(ChartState state, List<string> tokens, int line) {
-        if (NormalizeKey(tokens[0]) == "node") {
+        if (SourceText.Key(tokens[0]) == "node") {
             RequireTokenCount(tokens, 3, "node");
             state.ChordNodes.Add((new ChartNode(tokens[1], JoinTail(tokens, 2)), line));
             return;
@@ -34,7 +34,7 @@ public sealed partial class MarkupChartParser {
         string section, string line, int number) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        if (NormalizeKey(tokens[0]) == (section == "nodes" ? "node" : "flow")) ParseCommand(result, state, line, number);
+        if (SourceText.Key(tokens[0]) == (section == "nodes" ? "node" : "flow")) ParseCommand(result, state, line, number);
         else Add(result, number, MarkupDiagnosticSeverity.Error, "Chart command requires end before leaving the " + section + " section.");
     }
 
@@ -60,7 +60,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static bool TryParseChordOption(ChartState state, string key, string value, int line) {
-        var normalized = NormalizeKey(key);
+        var normalized = SourceText.Key(key);
         if (normalized is "chordnodeorder" or "chordoutgoingfloworder" or "chordincomingfloworder")
             return TryParseChordOrderOption(state, key, Tokenize(value), line);
         if (normalized != "chordribbontension") return false;
@@ -72,7 +72,7 @@ public sealed partial class MarkupChartParser {
     // Command values have already been tokenized; joining them would erase quoted identity boundaries.
     // Option-table values enter through the same owner after their one necessary tokenization.
     private static bool TryParseChordOrderOption(ChartState state, string key, IEnumerable<string> ids, int line) {
-        var normalized = NormalizeKey(key);
+        var normalized = SourceText.Key(key);
         switch (normalized) {
             case "chordnodeorder": state.ChordNodeOrder = ids.ToArray(); break;
             case "chordoutgoingfloworder": state.ChordOutgoingOrder = ids.ToArray(); break;
@@ -86,11 +86,11 @@ public sealed partial class MarkupChartParser {
     }
 
     private static void ValidateChordSource(MarkupParseResult<MarkupChartDocument> result, ChartState state, int fenceLine) {
-        var isChord = NormalizeKey(state.Type) == "chord";
-        var isSankey = NormalizeKey(state.Type) == "sankey";
+        var isChord = SourceText.Key(state.Type) == "chord";
+        var isSankey = SourceText.Key(state.Type) == "sankey";
         if (!isChord && state.ChordOptionLines.Count > 0)
             Add(result, state.ChordOptionLines.Values.First(), MarkupDiagnosticSeverity.Error, "Chord options require type chord.");
-        if (state.Series.Any(series => NormalizeKey(series.Type) == "chord"))
+        if (state.Series.Any(series => SourceText.Key(series.Type) == "chord"))
             Add(result, fenceLine, MarkupDiagnosticSeverity.Error, "Numeric series cannot invent relationships; use type chord with typed node/flow declarations.");
         if (!isChord && !isSankey) {
             if (state.ChordNodes.Count + state.ChordFlows.Count > 0)
@@ -123,7 +123,7 @@ public sealed partial class MarkupChartParser {
 
     private static void BuildChord(Chart chart, ChartState state) {
         // The Core intake owns finite totals, directed endpoints, parallel/self/zero facts and immutable snapshots.
-        chart.AddChord(state.SeriesName, state.ChordNodes.Select(row => row.Value), state.ChordFlows.Select(row => row.Value));
+        chart.Chord(state.SeriesName, state.ChordNodes.Select(row => row.Value), state.ChordFlows.Select(row => row.Value));
         chart.Chord(options => {
             if (state.ChordNodeOrder != null || state.ChordOutgoingOrder != null || state.ChordIncomingOrder != null)
                 options.Ordering = new ChartChordOrdering(state.ChordNodeOrder, state.ChordOutgoingOrder, state.ChordIncomingOrder);

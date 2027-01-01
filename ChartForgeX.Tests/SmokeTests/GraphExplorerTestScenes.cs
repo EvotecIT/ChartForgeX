@@ -4,8 +4,8 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static GraphScene SampleGraphScene() {
-        return GraphScene.Create("service-map", "Service map")
-            .AddNode("api", "API", node => {
+        return new GraphScene("service-map", "Service map")
+            .Node("api", "API", node => {
                 node.Kind = "service";
                 node.GroupId = "platform";
                 node.ClusterId = "core";
@@ -17,14 +17,14 @@ internal static partial class SmokeTests {
                 node.IconText = "A";
                 node.Metadata["owner"] = "identity";
             })
-            .AddNode("db", "Database", node => {
+            .Node("db", "Database", node => {
                 node.Kind = "database";
                 node.GroupId = "platform";
                 node.ClusterId = "core";
                 node.Status = "warning";
                 node.Size = 13;
             })
-            .AddNode("worker", "Worker", node => {
+            .Node("worker", "Worker", node => {
                 node.Kind = "service";
                 node.GroupId = "jobs";
                 node.Status = "healthy";
@@ -32,7 +32,7 @@ internal static partial class SmokeTests {
                 node.X = 760;
                 node.Y = 340;
             })
-            .AddEdge("api-db", "api", "db", "queries", edge => {
+            .Edge("api-db", "api", "db", "queries", edge => {
                 edge.Kind = "dependency";
                 edge.Status = "warning";
                 edge.Weight = 2;
@@ -43,11 +43,11 @@ internal static partial class SmokeTests {
                 edge.Dashed = true;
                 edge.Metadata["evidence"] = "privileged-path";
             })
-            .AddEdge("api-worker", "api", "worker", "enqueues", edge => {
+            .Edge("api-worker", "api", "worker", "enqueues", edge => {
                 edge.Kind = "queue";
                 edge.Status = "healthy";
             })
-            .AddCluster("core", "Core services", new[] { "api", "db" }, cluster => {
+            .Cluster("core", "Core services", new[] { "api", "db" }, cluster => {
                 cluster.Kind = "community";
                 cluster.Collapsed = true;
                 cluster.Metadata["tier"] = "core";

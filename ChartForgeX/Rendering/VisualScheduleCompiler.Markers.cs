@@ -16,8 +16,8 @@ internal static partial class VisualScheduleCompiler {
         IReadOnlyList<RangeItem> items, Func<double, double> project, Func<double, string> format, double min, double max, VisualThemeColors colors, List<LabelObstacle> obstacles, IReadOnlyDictionary<int, int[]> predecessors) {
         using (builder.PushClip(plot)) {
             VisualAnnotationCompiler.Draw(chart.Annotations, context, builder, plot, project, _ => 0, colors, false, obstacles,
-                annotation => annotation.Kind == ChartAnnotationKind.VerticalLine && annotation.Value >= min && annotation.Value <= max,
-                "schedule.annotation-label-overflow");
+                annotation => annotation.Kind == ChartAnnotationKind.VerticalLine,
+                "schedule.annotation-label-overflow", window: (min, max));
             foreach (var item in items.Where(item => item.Marker && item.Start >= min && item.Start <= max)) {
                 var series = chart.Series[item.Index];
                 var color = MarkerColor(series, colors);

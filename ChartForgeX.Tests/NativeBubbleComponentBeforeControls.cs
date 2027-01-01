@@ -35,7 +35,7 @@ public sealed class NativeBubbleComponentBeforeControls {
         Assert.Equal(2, chart.Series[0].Bubbles.Count); Assert.Equal("current", chart.Series[1].ObservationIds[0].Value);
     }
     internal static Chart Model(double y, double size, bool area = false, bool reversed = false, int width = 760, bool dark = false, bool labels = false) {
-        var chart = Chart.Create().Title("Authored Bubble components").Size(width, 420)
+        var chart = new Chart().Title("Authored Bubble components").Size(width, 420)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Legend(true).DataLabels(labels);
         foreach (var key in new[] { "delivery", "comparison" }) {
@@ -43,7 +43,7 @@ public sealed class NativeBubbleComponentBeforeControls {
                 new ChartBubble(1, key == "delivery" ? y : 65, key == "delivery" ? size : 35).WithColorValue(7),
                 new ChartBubble(3, 45, 25).WithColorValue(11) })
                 .ObservationIds(new[] { new ChartObservationId("current"), new ChartObservationId("later") });
-            series.Markers(markers => { markers.Shape = area ? ChartMarkerShape.Diamond : ChartMarkerShape.Circle; }); chart.AddSeries(series);
+            series.Markers(markers => { markers.Shape = area ? ChartMarkerShape.Diamond : ChartMarkerShape.Circle; }); chart.Series(series);
         }
         chart.XAxis(axis => { axis.Min = 0; axis.Max = 4; });
         chart.YAxis(axis => { axis.Min = 0; axis.Max = 100; });

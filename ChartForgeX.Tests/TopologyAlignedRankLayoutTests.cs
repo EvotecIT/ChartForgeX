@@ -187,7 +187,7 @@ public sealed class TopologyAlignedRankLayoutTests {
     [InlineData(int.MaxValue)]
     public void ExcessiveRankSpan_FallsBackToTheWrappedLayout(int span) {
         TopologyChart Chart(TopologyRankPlacement placement) {
-            var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(placement).AddAutoNode("a", "A").AddAutoNode("b", "B").AddEdge("ab", "a", "b");
+            var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(placement).Node("a", "A").Node("b", "B").Edge("ab", "a", "b");
             chart.Edges[0].MinimumRankSpan = span;
             return chart;
         }
@@ -216,7 +216,7 @@ public sealed class TopologyAlignedRankLayoutTests {
     [InlineData(true)]
     [InlineData(false)]
     public void GutterNotes_ClearAttachedOnes(bool attachedFirst) {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(TopologyRankPlacement.Aligned).AddAutoNode("a", "A");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).RankPlacement(TopologyRankPlacement.Aligned).Node("a", "A");
         chart.Annotations.Add(new TopologyAnnotation("free", "Unattached", null, TopologyAnnotationSide.Right));
         chart.Annotations.Insert(attachedFirst ? 0 : 1, new TopologyAnnotation("held", "One\nTwo\nThree\nFour\nFive\nSix", "a", TopologyAnnotationSide.Right));
         var notes = chart.Prepare().Visual.Scene.Regions.Where(region => region.Role == "topology-annotation").ToDictionary(region => region.Id, region => region.Bounds);
@@ -287,9 +287,9 @@ public sealed class TopologyAlignedRankLayoutTests {
 
     [Fact]
     public void WrappedPlacement_StaysTheDefaultForTopologyCharts() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(480, 900, 24)).LayoutMode(TopologyLayoutMode.Layered)
-            .LayoutDirection(TopologyLayoutDirection.TopToBottom).AddAutoNode("root", "Root");
-        for (var i = 0; i < 9; i++) chart.AddAutoNode("leaf" + i, "Leaf " + i).AddEdge("e" + i, "root", "leaf" + i);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(480, 900, 24)).LayoutMode(TopologyLayoutMode.Layered)
+            .LayoutDirection(TopologyLayoutDirection.TopToBottom).Node("root", "Root");
+        for (var i = 0; i < 9; i++) chart.Node("leaf" + i, "Leaf " + i).Edge("e" + i, "root", "leaf" + i);
 
         int Rows() => chart.Prepare().LayoutChart.Nodes.Where(node => node.Id != "root").Select(node => Math.Round(node.Y)).Distinct().Count();
         Assert.True(Rows() > 1);

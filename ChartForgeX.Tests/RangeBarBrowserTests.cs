@@ -23,7 +23,7 @@ public sealed class RangeBarBrowserTests {
         chart.Series[0].PointLabel(1, "Promised delivery");
         chart.Options.YAxis.Labels.AddRange(chart.Options.XAxis.Labels.Select(label => new ChartAxisLabel(label.Value,
             label.Value == 2 ? "Express delivery" : label.Text)));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 384, 600);

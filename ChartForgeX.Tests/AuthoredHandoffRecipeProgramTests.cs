@@ -13,7 +13,7 @@ public sealed class AuthoredHandoffRecipeProgramTests {
     public void CompleteNativeConsumerProgramCapturesTheAuthoredRouteAndSeparateLabelSurface(ThemeMode mode) {
         var chart = TopologyAuthoredPathBadgeRecipe.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode);
         var artifact = chart.ToVisualArtifact(); var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var json = artifact.ToInterchangeJson(); var html = artifact.ToHtmlPage();
+        var json = artifact.ToInterchangeJson(); var html = artifact.ToHtml();
         var program = ExampleRecipeSource.EmitAuthoredHandoff(mode);
         var text = XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "text");
         Assert.Equal("#193857", (string?)Assert.Single(text, element => element.Value == "Queued").Attribute("fill"));

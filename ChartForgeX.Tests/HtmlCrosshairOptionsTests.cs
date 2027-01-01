@@ -84,7 +84,7 @@ public sealed class HtmlCrosshairOptionsTests {
         var chart = Chart();
         var svg = chart.ToSvg();
         var png = chart.ToPng();
-        chart.ToInteractiveHtmlPage(options => {
+        chart.ToInteractiveHtml(options => {
             options.Crosshair.Stroke = ChartColor.FromRgb(37, 99, 235);
             options.Crosshair.StrokeWidth = 2;
             options.Crosshair.LineStyle = HtmlChartCrosshairLineStyle.Dotted;
@@ -108,10 +108,10 @@ public sealed class HtmlCrosshairOptionsTests {
     }
 
     private static Func<Action<HtmlChartCrosshairOptions>, string>[] Renderers() => new Func<Action<HtmlChartCrosshairOptions>, string>[] {
-        configure => Chart().ToInteractiveHtmlPage(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; }),
+        configure => Chart().ToInteractiveHtml(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; }),
         configure => Chart().ToInteractiveHtmlFragment(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; }),
         configure => Chart().ToInteractiveHtmlFragmentWithoutAssets(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; }),
-        configure => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; })
+        configure => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => { configure(options.Crosshair); options.Interaction.Features = ChartInteractionFeatures.None; })
     };
 
     private static string[] Roots(string html) {
@@ -120,6 +120,6 @@ public sealed class HtmlCrosshairOptionsTests {
         return roots;
     }
 
-    private static Chart Chart() => ChartForgeX.Core.Chart.Create().Size(520, 320)
-        .AddScatter("Reading", new[] { new ChartPoint(1, 3), new ChartPoint(2, 2) });
+    private static Chart Chart() => new ChartForgeX.Core.Chart().Size(520, 320)
+        .Scatter("Reading", new[] { new ChartPoint(1, 3), new ChartPoint(2, 2) });
 }

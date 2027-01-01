@@ -13,7 +13,7 @@ public sealed partial class Chart {
     /// <param name="end">The end value.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSlope(string name, double start, double end, ChartColor? color = null) {
+    public Chart Slope(string name, double start, double end, ChartColor? color = null) {
         EnsureCanAddSeries();
         EnsureSlopeAxisLabels("Start", "End");
         return AddSlopeCore(name, start, end, color);
@@ -29,7 +29,7 @@ public sealed partial class Chart {
     /// <param name="endLabel">The x-axis label for the end value.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSlope(string name, double start, double end, string startLabel, string endLabel, ChartColor? color = null) {
+    public Chart Slope(string name, double start, double end, string startLabel, string endLabel, ChartColor? color = null) {
         EnsureCanAddSeries();
         if (startLabel == null) throw new ArgumentNullException(nameof(startLabel));
         if (endLabel == null) throw new ArgumentNullException(nameof(endLabel));
@@ -44,7 +44,7 @@ public sealed partial class Chart {
     /// <param name="points">The finite stage observations, including any explicit breaks.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddSlope(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart Slope(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
         EnsureCanAddSeries();
         var series = new ChartSeries(name, ChartSeriesKind.Slope, points);
         if (series.Points.Count == 1) throw new ArgumentException("A slope sequence must be empty or contain at least two stage observations.", nameof(points));

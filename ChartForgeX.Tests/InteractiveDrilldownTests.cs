@@ -11,14 +11,14 @@ namespace ChartForgeX.Tests;
 
 public sealed class InteractiveDrilldownTests {
     internal static Chart Quarters(ChartSeriesKind kind = ChartSeriesKind.Bar) {
-        var chart = Chart.Create().Size(560, 320).Title("Sales by quarter").XLabels("Q1", "Q2", "Q3", "Q4");
+        var chart = new Chart().Size(560, 320).Title("Sales by quarter").XLabels("Q1", "Q2", "Q3", "Q4");
         var points = new[] { new ChartPoint(1, 40), new ChartPoint(2, 55), new ChartPoint(3, 32), new ChartPoint(4, 61) };
-        return kind == ChartSeriesKind.Line ? chart.AddLine("Sales", points) : chart.AddBar("Sales", points);
+        return kind == ChartSeriesKind.Line ? chart.Line("Sales", points) : chart.Bar("Sales", points);
     }
 
-    internal static Chart Regions(string quarter) => Chart.Create().Size(560, 320).Title(quarter + " by region")
+    internal static Chart Regions(string quarter) => new Chart().Size(560, 320).Title(quarter + " by region")
         .XLabels("North", "South", "East", "West")
-        .AddBar("Sales", new[] { new ChartPoint(1, 12), new ChartPoint(2, 9), new ChartPoint(3, 11), new ChartPoint(4, 8) });
+        .Bar("Sales", new[] { new ChartPoint(1, 12), new ChartPoint(2, 9), new ChartPoint(3, 11), new ChartPoint(4, 8) });
 
     private static JsonElement DrillPayload(string html, string chartId) {
         var section = Regex.Match(html, "<section[^>]*data-cfx-chart-id=\"" + Regex.Escape(chartId) + "\"[^>]*>").Value;
@@ -29,9 +29,9 @@ public sealed class InteractiveDrilldownTests {
 
     [Fact]
     public void EmbeddedTargetsPrepareTheChildWithTheSameRendererAndKeepThePageScriptFree() {
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.Interaction.ChartId = "sales";
-            options.Drilldown.Add("Q1", Regions("Q1")).AddOnDemand("Q3", "Q3 detail");
+            options.Drilldown.Add("Q1", Regions("Q1")).OnDemand("Q3", "Q3 detail");
         });
         var payload = DrillPayload(html, "sales");
         Assert.Equal("Sales by quarter", payload.GetProperty("label").GetString());
@@ -52,7 +52,7 @@ public sealed class InteractiveDrilldownTests {
         Assert.Contains("data-cfx-feature=\"drilldown\"", html);
 
         // The parent drawing is the one a chart without targets renders.
-        var plain = Quarters().ToInteractiveHtmlPage(options => options.Interaction.ChartId = "sales");
+        var plain = Quarters().ToInteractiveHtml(options => options.Interaction.ChartId = "sales");
         Assert.Equal(Regex.Match(plain, "<svg.*?</svg>", RegexOptions.Singleline).Value, Regex.Match(html, "<svg.*?</svg>", RegexOptions.Singleline).Value);
         Assert.DoesNotContain("data-cfx-drill=", plain);
         Assert.DoesNotContain("data-cfx-drill-child", plain);
@@ -61,7 +61,7 @@ public sealed class InteractiveDrilldownTests {
 
     [Fact]
     public void ChildrenInheritPresentationTakeTheirOwnTargetsAndStrictPagesKeepNoInlineStyles() {
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.Interaction.ChartId = "sales";
             options.Nonce = "drill-nonce";
             options.Localization[HtmlChartText.DrilldownNavigation] = "Pfad";
@@ -79,7 +79,7 @@ public sealed class InteractiveDrilldownTests {
 
     [Fact]
     public void ReaderOnlyStandalonePagesSelectTheStandaloneReaderWithTheDrilldownBundle() {
-        var html = Quarters().ToInteractiveHtmlPage(options => {
+        var html = Quarters().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
             options.Drilldown.Add("Q4", Regions("Q4"));
@@ -96,7 +96,7 @@ public sealed class InteractiveDrilldownTests {
     public void ExternalAssetSetCoversTheRuntimeAndFeaturesRequestedByChildCharts(bool adaptiveChild) {
         const ChartInteractionFeatures features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
         IReadOnlyList<HtmlAssetFile> files = Array.Empty<HtmlAssetFile>();
-        var page = Quarters().ToInteractiveHtmlPage(options => {
+        var page = Quarters().ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = features;
             options.ExternalAssets = new HtmlAssetReferences("assets");
@@ -119,11 +119,11 @@ public sealed class InteractiveDrilldownTests {
 
     [Fact]
     public void HorizontalDrilldownMatchesTheExactRenderedCategoryLabel() {
-        var chart = Chart.Create().XLabels("Value axis").AddHorizontalBar("Sales", new[] { new ChartPoint(1, 12) });
+        var chart = new Chart().XLabels("Value axis").HorizontalBar("Sales", new[] { new ChartPoint(1, 12) });
         chart.Options.YAxis.Labels.Add(new ChartAxisLabel(1, " North "));
-        var page = chart.ToInteractiveHtmlPage(options => {
+        var page = chart.ToInteractiveHtml(options => {
             options.Interaction.ChartId = "horizontal";
-            options.Drilldown.AddOnDemand(" North ");
+            options.Drilldown.OnDemand(" North ");
         });
         var target = DrillPayload(page, "horizontal").GetProperty("targets")[0];
         Assert.Equal(1d, target.GetProperty("x").GetDouble());
@@ -154,12 +154,12 @@ public sealed class InteractiveDrilldownTests {
     public void InvalidTargetsAreRejectedWhenConfiguredOrPrepared() {
         var options = new HtmlChartInteractionOptions();
         options.Drilldown.Add("Q1", Regions("Q1"));
-        Assert.Throws<ArgumentException>(() => options.Drilldown.AddOnDemand("Q1"));
-        Assert.Throws<ArgumentException>(() => options.Drilldown.AddOnDemand(" "));
+        Assert.Throws<ArgumentException>(() => options.Drilldown.OnDemand("Q1"));
+        Assert.Throws<ArgumentException>(() => options.Drilldown.OnDemand(" "));
         Assert.Throws<ArgumentNullException>(() => options.Drilldown.Add("Q2", null!));
         Assert.Throws<ArgumentException>(() => options.Drilldown.RootLabel = "");
-        Assert.Throws<ArgumentException>(() => Quarters().ToInteractiveHtmlPage(o => o.Drilldown.AddOnDemand("Q9")));
-        var pie = Chart.Create().XLabels("Q1").AddPie("Share", new[] { new ChartPoint(1, 3) });
-        Assert.Throws<NotSupportedException>(() => pie.ToInteractiveHtmlPage(o => o.Drilldown.AddOnDemand("Q1")));
+        Assert.Throws<ArgumentException>(() => Quarters().ToInteractiveHtml(o => o.Drilldown.OnDemand("Q9")));
+        var pie = new Chart().XLabels("Q1").Pie("Share", new[] { new ChartPoint(1, 3) });
+        Assert.Throws<NotSupportedException>(() => pie.ToInteractiveHtml(o => o.Drilldown.OnDemand("Q1")));
     }
 }

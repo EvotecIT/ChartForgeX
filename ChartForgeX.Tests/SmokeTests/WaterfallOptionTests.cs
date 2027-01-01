@@ -36,10 +36,10 @@ internal static partial class SmokeTests {
         var ticks = independentTicks.Prepare(VisualExportRequest.ForChart(independentTicks).Context).Scene;
         Assert(ticks.Nodes.Count(node => node.Role == "axis-y-label") > 2, "Value ticks must honor their own density independently of categorical ticks.");
 
-        var cramped = Chart.Create().Size(420, 220).Legend(false).DataLabels()
+        var cramped = new Chart().Size(420, 220).Legend(false).DataLabels()
             .DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
             .DataLabelStyle(style => style.Color(ChartColor.FromHex("#FF00FF")).FontSize(72))
-            .AddWaterfall("Delta", Points(.01, 100, -25));
+            .Waterfall("Delta", Points(.01, 100, -25));
         cramped.Options.YAxis.Visible = false;
         var withLabels = cramped.Prepare(VisualExportRequest.ForChart(cramped).Context).Scene;
         var withoutLabels = cramped.DataLabels(false).Prepare(VisualExportRequest.ForChart(cramped).Context).Scene;
@@ -48,14 +48,14 @@ internal static partial class SmokeTests {
         Assert(Categories(withLabels).SequenceEqual(Categories(withoutLabels)), "An oversized inside data label must not suppress an independent category label.");
     }
 
-    private static Chart WaterfallSample() => Chart.Create().Size(560, 320).XAxis(x => x.Title("Stage"))
-        .AddWaterfall("Delta", Points(18, -42, -12, 9));
+    private static Chart WaterfallSample() => new Chart().Size(560, 320).XAxis(x => x.Title("Stage"))
+        .Waterfall("Delta", Points(18, -42, -12, 9));
 
     private static void WaterfallAutomaticLabelsFollowMappedValueEnds() {
         foreach (var secondary in new[] { false, true })
         foreach (var reversed in new[] { false, true })
         foreach (var sign in new[] { 1, -1 }) {
-            var chart = WaterfallLabelSample(640, false).AddWaterfall("Delta", Points(40 * sign, -20 * sign), ChartColor.FromHex("#172554"));
+            var chart = WaterfallLabelSample(640, false).Waterfall("Delta", Points(40 * sign, -20 * sign), ChartColor.FromHex("#172554"));
             if (secondary) chart.Series[0].SecondaryAxis();
             (secondary ? chart.Options.SecondaryYAxis : chart.Options.YAxis).Bounds(-100, 100).Reversed(reversed);
             var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -82,7 +82,7 @@ internal static partial class SmokeTests {
             // Automatic captions take a reserved lane outside full-height levels; this checks the contained ink.
             var chart = WaterfallLabelSample(180, dark).Raster(p => p.FontPath(font)).Bars(b => b.Style(style)).DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside))
                 .DataLabelStyle(label => label.FontSize(12))
-                .AddWaterfall("Delta", Points(100), paint == "series" ? ChartColor.FromHex("#172554") : null);
+                .Waterfall("Delta", Points(100), paint == "series" ? ChartColor.FromHex("#172554") : null);
             if (paint == "point") chart.Series[0].PointColor(0, ChartColor.FromHex("#172554"));
             chart.Options.YAxis.Bounds(0, 100).Reversed();
             var context = VisualExportRequest.ForChart(chart).Context;
@@ -119,7 +119,7 @@ internal static partial class SmokeTests {
                     // A derived total is a level, so it takes the series role; changes keep their status role unless painted.
                     var role = paint == "series" || region.Role == "waterfall-total" || paint == "point" && label.Id!.Contains("-point-")
                         ? SvgColorRole.Series : SvgColorRole.Status;
-                    var variables = new SvgColorVariables().AddInk("--drawn-ink", fill, expected, role);
+                    var variables = new SvgColorVariables().Ink("--drawn-ink", fill, expected, role);
                     var svg = System.Xml.Linq.XDocument.Parse(prepared.ToSvg(new VisualSvgOptions(colorVariables: variables)));
                     var text = svg.Descendants().Single(node => (string?)node.Attribute("data-cfx-source-id") == label.Id).Descendants()
                         .Single(node => node.Name.LocalName == "text");
@@ -129,7 +129,7 @@ internal static partial class SmokeTests {
         }
 
         foreach (var level in new[] { "chart", "series", "point" }) {
-            var chart = WaterfallLabelSample(180, false).Raster(p => p.FontPath(font)).DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside)).AddWaterfall("Delta", Points(100), ChartColor.FromHex("#172554"));
+            var chart = WaterfallLabelSample(180, false).Raster(p => p.FontPath(font)).DataLabels(d => d.Placement(ChartDataLabelPlacement.Inside)).Waterfall("Delta", Points(100), ChartColor.FromHex("#172554"));
             chart.Options.YAxis.Bounds(0, 100).Reversed();
             if (level == "chart") chart.DataLabelStyle(style => style.Color(ChartColor.FromHex("#FFFF00")));
             else if (level == "series") chart.Series[0].DataLabelStyle(style => style.Color(ChartColor.FromHex("#FFFF00")));
@@ -140,7 +140,7 @@ internal static partial class SmokeTests {
         }
     }
 
-    private static Chart WaterfallLabelSample(int width, bool dark) => Chart.Create().Size(width, width == 180 ? 180 : 360)
+    private static Chart WaterfallLabelSample(int width, bool dark) => new Chart().Size(width, width == 180 ? 180 : 360)
         .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels().Bars(b => b.Style(ChartBarStyle.Flat))
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
 

@@ -21,9 +21,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task SharedRowsRequireVisiblePrimaryBarPaintAndRefreshAfterHostStyleChanges(string hiddenStyle, bool dark, int width, bool hidePoint, bool wrapMark) {
         if (!Enabled) return;
         var chart = Frame(dark, "Visible bar observations").Bars(b => b.Style(ChartBarStyle.Solid))
-            .AddBar("Current", ChartPoints.FromValues(3, 7, 5)).AddBar("Baseline", ChartPoints.FromValues(1, 2, 1));
+            .Bar("Current", ChartPoints.FromValues(3, 7, 5)).Bar("Baseline", ChartPoints.FromValues(1, 2, 1));
         chart.Series[1].PointColor(1, ChartColor.FromHex("#7b61e8"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
         var page = session.Page;
         var hidden = hidePoint ? Point(1, 1) : Point(1, 1) + " [data-cfx-role='bar']";
         if (wrapMark) {
@@ -56,9 +56,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task AuthoredBarHatchRetainsSharedObservationUntilWholePointIsHidden(bool dark, int width) {
         if (!Enabled) return;
         var chart = Frame(dark, "Pattern-only bar observations").Bars(b => b.Style(ChartBarStyle.Solid))
-            .AddBar("Current", ChartPoints.FromValues(3, 7, 5)).AddBar("Baseline", ChartPoints.FromValues(1, 2, 1));
+            .Bar("Current", ChartPoints.FromValues(3, 7, 5)).Bar("Baseline", ChartPoints.FromValues(1, 2, 1));
         chart.Series[1].PointColor(1, ChartColor.FromHex("#7b61e8")).PointFillPattern(1, ChartFillPattern.Crosshatch);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
         var page = session.Page;
         var point = Point(1, 1);
         await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = point + " [data-cfx-role='bar'] { display:none !important; }" });
@@ -87,9 +87,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task DecorativeSvgRetainsSharedPointerTooltipsForVisuallyPaintedObservations(bool dark, int width) {
         if (!Enabled) return;
         var chart = Frame(dark, "Decorative observations").Accessibility(a => a.Decorative())
-            .AddScatter("Current", new[] { new ChartPoint(1, 7), new ChartPoint(2, 5) })
-            .AddScatter("Baseline", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Scatter("Current", new[] { new ChartPoint(1, 7), new ChartPoint(2, 5) })
+            .Scatter("Baseline", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
         }), width, 560);
@@ -109,9 +109,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task VisiblePrimaryMarksOverrideInheritedHiddenVisibility(bool wrapMark, bool dark, int width) {
         if (!Enabled) return;
         var chart = Frame(dark, "Restored mark visibility")
-            .AddScatter("Current", new[] { new ChartPoint(1, 7), new ChartPoint(2, 5) })
-            .AddScatter("Baseline", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Scatter("Current", new[] { new ChartPoint(1, 7), new ChartPoint(2, 5) })
+            .Scatter("Baseline", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
         }), width, 560);
@@ -144,9 +144,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task VisibleLinePathOverridesInheritedHiddenSeriesVisibility() {
         if (!Enabled) return;
         var chart = Frame(true, "Restored connected surface").Lines(l => l.MarkerMode(ChartLineMarkerMode.All))
-            .AddLine("Current", ChartPoints.FromValues(3, 7, 5))
-            .AddLine("Baseline", ChartPoints.FromValues(1, 2, 1), ChartColor.FromHex("#7b61e8"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), 340, 560);
+            .Line("Current", ChartPoints.FromValues(3, 7, 5))
+            .Line("Baseline", ChartPoints.FromValues(1, 2, 1), ChartColor.FromHex("#7b61e8"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), 340, 560);
         var page = session.Page;
         const string series = "[data-cfx-role='series'][data-cfx-series='1']";
         const string path = series + " [data-cfx-role='line']";
@@ -171,9 +171,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
     public async Task HiddenLineMarkersRetainVisibleSeriesPaintButHiddenPathsDoNotUseLegendPaint(bool dark, int width) {
         if (!Enabled) return;
         var chart = Frame(dark, "Line surface visibility").Lines(l => l.MarkerMode(ChartLineMarkerMode.All))
-            .AddLine("Current", ChartPoints.FromValues(3, 7, 5))
-            .AddLine("Baseline", ChartPoints.FromValues(1, 2, 1), ChartColor.FromHex("#7b61e8"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
+            .Line("Current", ChartPoints.FromValues(3, 7, 5))
+            .Line("Baseline", ChartPoints.FromValues(1, 2, 1), ChartColor.FromHex("#7b61e8"));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Interaction.Disable(ChartInteractionFeatures.Crosshair)), width, 560);
         var page = session.Page;
         await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = Point(1, 1) + " [data-cfx-role='marker'] { display:none !important; }" });
         await page.Locator(Point(0, 1)).FocusAsync();
@@ -203,9 +203,9 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
         var chart = Frame(false, "Shared tooltip candidate filtering");
         for (var series = 0; series < 3; series++) {
             var offset = series;
-            chart.AddScatter("Series " + series, Enumerable.Range(0, observations).Select(index => new ChartPoint(index + 1, 10 + offset * 10 + index % 7)));
+            chart.Scatter("Series " + series, Enumerable.Range(0, observations).Select(index => new ChartPoint(index + 1, 10 + offset * 10 + index % 7)));
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
         }));
@@ -241,7 +241,7 @@ public sealed class InteractiveTooltipVisibilityBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Frame(bool dark, string title) => Chart.Create().Size(596, 338).Title(title)
+    private static Chart Frame(bool dark, string title) => new Chart().Size(596, 338).Title(title)
         .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
 
     private static Task<string[][]> RowsAsync(IPage page) => page.EvaluateAsync<string[][]>("() => Array.from(document.querySelectorAll('.cfx-tooltip dt')).map(row => [row.textContent, row.nextElementSibling.textContent, row.querySelector('.cfx-tooltip__swatch') ? getComputedStyle(row.querySelector('.cfx-tooltip__swatch')).backgroundColor : ''])");

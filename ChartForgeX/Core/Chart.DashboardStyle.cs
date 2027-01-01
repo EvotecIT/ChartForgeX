@@ -112,8 +112,8 @@ public sealed partial class Chart {
         HighlightXAxisLabel(x, focusColor);
         // The callout owns the visible caption; the crosshair retains its full label
         // for accessibility and semantic exports without painting a duplicate.
-        AddAnnotation(new ChartAnnotation(ChartAnnotationKind.VerticalLine, x, null, label, focusColor, 1, showLabel: false));
-        AddPointCallout(label, x, y, focusColor, placement);
+        Annotation(new ChartAnnotation(ChartAnnotationKind.VerticalLine, x, null, label, focusColor, 1, showLabel: false));
+        PointCallout(label, x, y, focusColor, placement);
         return this;
     }
 }

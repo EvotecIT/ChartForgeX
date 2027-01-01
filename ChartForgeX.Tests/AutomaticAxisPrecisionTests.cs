@@ -29,7 +29,7 @@ public sealed class AutomaticAxisPrecisionTests {
         Assert.Equal(new[] { "0", "1k", "2k" }, new[] { 0d, 1000, 2000 }
             .Select(ChartAxisValueFormatter.Create(new ChartAxis(), new[] { 0d, 1000, 2000 })));
         Assert.Equal("-0.0009", ChartAxisValueFormatter.Format(new ChartAxis(), -.0009));
-        Assert.Equal(new[] { "0", "0.0001" }, ChartNumericFormatter.FormatScaleValues(Chart.Create().Options, new[] { -0d, .0001 }));
+        Assert.Equal(new[] { "0", "0.0001" }, ChartNumericFormatter.FormatScaleValues(new Chart().Options, new[] { -0d, .0001 }));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class AutomaticAxisPrecisionTests {
         axis.ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
         Assert.Equal(new[] { "Authored", "0.00", "0.00" }, ticks.Select(ChartAxisValueFormatter.Create(axis, ticks)));
         Assert.Equal("-0.00", ChartAxisValueFormatter.Create(axis, new[] { -.0001 })(-.0001));
-        var chart = Chart.Create().ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
+        var chart = new Chart().ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
         Assert.Equal(new[] { "0.00", "0.00", "0.00" }, ChartNumericFormatter.FormatScaleValues(chart.Options, ticks));
         Assert.Equal(new[] { "-0.00" }, ChartNumericFormatter.FormatScaleValues(chart.Options, new[] { -.0001 }));
     }
@@ -58,7 +58,7 @@ public sealed class AutomaticAxisPrecisionTests {
     [InlineData(-.0001, "-0.0001")]
     [InlineData(double.Epsilon, "4.94066E-324")]
     public void DefaultPointDisplayKeepsNonzeroValuesAndPreservesAuthoredNumericPolicies(double value, string expected) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         Assert.Equal(expected, chart.Options.ValueFormat.Format(value));
         Assert.Equal(expected, ChartNumericFormatter.FormatValue(chart.Options, value));
         chart.ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
@@ -74,7 +74,7 @@ public sealed class AutomaticAxisPrecisionTests {
     [Fact]
     public void TinyTrendPointSemanticsAndVisibleLabelsShareTruthfulDefaultDisplayAndDetachedFacts() {
         var observations = Enumerable.Range(0, 4096).Select(index => new ChartPoint(index % 10 + .5, index % 7 - 3));
-        var chart = Chart.Create().Size(640, 400).Legend(false).DataLabels().AddTrendLine("Regression", observations);
+        var chart = new Chart().Size(640, 400).Legend(false).DataLabels().TrendLine("Regression", observations);
         // Leave room around both endpoints: this contract checks display text, not edge-label fitting.
         chart.Options.XAxis.Bounds(-1, 11);
         chart.Options.YAxis.Bounds(-.0012, -.0002);
@@ -99,7 +99,7 @@ public sealed class AutomaticAxisPrecisionTests {
     [InlineData(true)]
     public void PreparedPrimaryAndSecondaryTicksRetainSmallSignedFactsAndDetachedExports(bool secondary) {
         var observations = Enumerable.Range(0, 4096).Select(index => new ChartPoint(index % 10 + .5, index % 7 - 3));
-        var chart = Chart.Create().Size(640, 400).Legend(false).AddTrendLine("Regression", observations);
+        var chart = new Chart().Size(640, 400).Legend(false).TrendLine("Regression", observations);
         if (secondary) chart.Series[0].SecondaryAxis();
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var role = secondary ? "axis-secondary-y-label" : "axis-y-label";
@@ -116,13 +116,13 @@ public sealed class AutomaticAxisPrecisionTests {
 
     [Fact]
     public void PreparedCloseNumericXAxisAndProjectedValueAxisKeepDistinctCaptions() {
-        var x = Chart.Create().Size(900, 400).Legend(false)
-            .AddLine("Values", new[] { new ChartPoint(1_000_001, 1), new ChartPoint(1_000_005, 2) });
+        var x = new Chart().Size(900, 400).Legend(false)
+            .Line("Values", new[] { new ChartPoint(1_000_001, 1), new ChartPoint(1_000_005, 2) });
         x.Options.XAxis.Bounds(1_000_001, 1_000_005);
         Assert.Equal(new[] { "1,000,001", "1,000,002", "1,000,003", "1,000,004", "1,000,005" },
             Captions(x.Prepare(VisualExportRequest.ForChart(x).Context), "axis-x-label"));
-        var horizontal = Chart.Create().Size(640, 400).Legend(false)
-            .AddHorizontalBar("Values", new[] { new ChartPoint(1, .0001), new ChartPoint(2, .0005) });
+        var horizontal = new Chart().Size(640, 400).Legend(false)
+            .HorizontalBar("Values", new[] { new ChartPoint(1, .0001), new ChartPoint(2, .0005) });
         horizontal.Options.XAxis.Bounds(0, .0005);
         var captions = Captions(horizontal.Prepare(VisualExportRequest.ForChart(horizontal).Context), "axis-x-label");
         Assert.True(captions.Length > 1);
@@ -133,8 +133,8 @@ public sealed class AutomaticAxisPrecisionTests {
     [Fact]
     public void AxisCallbacksRunOncePerPreparedTickAndAreNotInvokedByDetachedExports() {
         var calls = new Dictionary<double, int>();
-        var chart = Chart.Create().Size(640, 400).Legend(false)
-            .AddLine("Values", new[] { new ChartPoint(1, .0001), new ChartPoint(2, .0005) });
+        var chart = new Chart().Size(640, 400).Legend(false)
+            .Line("Values", new[] { new ChartPoint(1, .0001), new ChartPoint(2, .0005) });
         chart.Options.YAxis.Bounds(.0001, .0005).LabelBy(value => {
             calls[value] = calls.TryGetValue(value, out var count) ? count + 1 : 1;
             return value.ToString("0.0000", CultureInfo.InvariantCulture);
@@ -152,8 +152,8 @@ public sealed class AutomaticAxisPrecisionTests {
     [InlineData(ChartScaleKind.Logarithmic, .0001, .01)]
     [InlineData(ChartScaleKind.SymmetricLogarithmic, -.0005, .0005)]
     public void NonlinearNumericAxesRetainSmallSignedTickFacts(ChartScaleKind scale, double minimum, double maximum) {
-        var chart = Chart.Create().Size(640, 400).Legend(false)
-            .AddLine("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, maximum) });
+        var chart = new Chart().Size(640, 400).Legend(false)
+            .Line("Values", new[] { new ChartPoint(1, minimum), new ChartPoint(2, maximum) });
         chart.Options.YAxis.Scale(scale).Bounds(minimum, maximum);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var regions = prepared.Regions.Where(region => region.Role == "axis-y-label").ToArray();
@@ -170,7 +170,7 @@ public sealed class AutomaticAxisPrecisionTests {
 
     [Fact]
     public void NumericScheduleTicksKeepDefaultPrecisionAndAuthoredValueNotation() {
-        var chart = Chart.Create().Size(640, 400).Legend(false).AddTimelineItem("Window", .0001, .0005);
+        var chart = new Chart().Size(640, 400).Legend(false).TimelineItem("Window", .0001, .0005);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var captions = prepared.Regions.Where(region => region.Role == "schedule-tick-label").Select(region => region.Label).ToArray();
         Assert.Equal(new[] { "0.0001", "0.0002", "0.0003", "0.0004", "0.0005" }, captions);
@@ -182,9 +182,9 @@ public sealed class AutomaticAxisPrecisionTests {
     [Fact]
     public void MatrixColumnsShareHonestAutomaticCaptionsWithoutChangingExplicitCallbackInvocations() {
         var values = new[] { .0001, .0002, .0003 };
-        Chart Matrix() => Chart.Create().Size(640, 400).Legend(false)
-            .AddHeatmapRow("First", values.Select(value => new ChartPoint(value, 1)))
-            .AddHeatmapRow("Second", values.Select(value => new ChartPoint(value, 2)));
+        Chart Matrix() => new Chart().Size(640, 400).Legend(false)
+            .HeatmapRow("First", values.Select(value => new ChartPoint(value, 1)))
+            .HeatmapRow("Second", values.Select(value => new ChartPoint(value, 2)));
         var chart = Matrix(); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Equal(new[] { "0.0001", "0.0002", "0.0003" }, prepared.Regions
             .Where(region => region.Role == "heatmap-column-label").Select(region => region.Label));

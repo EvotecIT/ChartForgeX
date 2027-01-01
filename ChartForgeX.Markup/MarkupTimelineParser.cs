@@ -89,7 +89,7 @@ public sealed class MarkupTimelineParser {
     }
 
     private static Chart BuildChart(TimelineState state) {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(state.Title)
             .Subtitle(state.Subtitle)
             .Size(state.Width, state.Height);
@@ -108,22 +108,22 @@ public sealed class MarkupTimelineParser {
             var predecessor = item.DependsOn >= 0 && IsGanttItem(state, item) ? ganttItems[item.DependsOn] : null;
             if (item.Kind == TimelineItemKind.Milestone) {
                 if (state.Mode == TimelineMode.Gantt) {
-                    if (dates) chart.AddGanttMilestone(item.Label, item.Start.Date, predecessor, color, item.Section);
-                    else chart.AddGanttMilestone(item.Label, start, predecessor, color, item.Section);
+                    if (dates) chart.GanttMilestone(item.Label, item.Start.Date, predecessor, color, item.Section);
+                    else chart.GanttMilestone(item.Label, start, predecessor, color, item.Section);
                     ganttItems.Add(chart.Series[chart.Series.Count - 1]);
                 }
-                else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.Start.Date, color);
-                else chart.AddTimelineItem(item.Label, start, start, color);
+                else if (dates) chart.TimelineItem(item.Label, item.Start.Date, item.Start.Date, color);
+                else chart.TimelineItem(item.Label, start, start, color);
                 continue;
             }
 
             if (state.Mode == TimelineMode.Gantt || item.Kind == TimelineItemKind.Task) {
-                if (dates) chart.AddGanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color, item.Section);
-                else chart.AddGanttTask(item.Label, start, end, item.Progress, predecessor, color, item.Section);
+                if (dates) chart.GanttTask(item.Label, item.Start.Date, item.End.Date, item.Progress, predecessor, color, item.Section);
+                else chart.GanttTask(item.Label, start, end, item.Progress, predecessor, color, item.Section);
                 ganttItems.Add(chart.Series[chart.Series.Count - 1]);
             }
-            else if (dates) chart.AddTimelineItem(item.Label, item.Start.Date, item.End.Date, color);
-            else chart.AddTimelineItem(item.Label, start, end, color);
+            else if (dates) chart.TimelineItem(item.Label, item.Start.Date, item.End.Date, color);
+            else chart.TimelineItem(item.Label, start, end, color);
         }
 
         return chart;
@@ -132,7 +132,7 @@ public sealed class MarkupTimelineParser {
     private static void ParseCommand(MarkupParseResult<MarkupChartDocument> result, TimelineState state, string line, int lineNumber) {
         var tokens = Tokenize(line);
         if (tokens.Count == 0) return;
-        var command = NormalizeKey(tokens[0].TrimEnd(':'));
+        var command = SourceText.Key(tokens[0].TrimEnd(':'));
         try {
             switch (command) {
                 case "id":
@@ -205,7 +205,7 @@ public sealed class MarkupTimelineParser {
         var cells = SplitTableCells(line);
         if (cells.Count == 0) return headers;
         if (IsTableSeparator(cells)) return headers;
-        if (headers == null) return cells.Select(NormalizeKey).ToList();
+        if (headers == null) return cells.Select(SourceText.Key).ToList();
 
         try {
             var row = Row(headers, cells);
@@ -241,14 +241,14 @@ public sealed class MarkupTimelineParser {
             var split = tokens[i].IndexOf(':');
             if (split <= 0) split = tokens[i].IndexOf('=');
             if (split <= 0) continue;
-            attributes[NormalizeKey(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
+            attributes[SourceText.Key(tokens[i].Substring(0, split))] = tokens[i].Substring(split + 1);
         }
 
         return attributes;
     }
 
     private static TimelineMode ParseMode(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "timeline":
             case "range":
                 return TimelineMode.Timeline;
@@ -260,7 +260,7 @@ public sealed class MarkupTimelineParser {
     }
 
     private static TimelineItemKind ParseItemKind(string value) {
-        switch (NormalizeKey(value)) {
+        switch (SourceText.Key(value)) {
             case "item":
             case "range":
                 return TimelineItemKind.Item;
@@ -279,7 +279,7 @@ public sealed class MarkupTimelineParser {
             return new TimelineValue(number);
         }
 
-        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var date)) return new TimelineValue(date);
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var date)) return new TimelineValue(date);
         var parsed = VisualMarkupFenceOptions.ParseDouble(value, "timeline value");
         if (double.IsNaN(parsed) || double.IsInfinity(parsed)) throw new ArgumentException("Timeline value must be a finite number.");
         return new TimelineValue(parsed);
@@ -433,15 +433,6 @@ public sealed class MarkupTimelineParser {
 
     private static string JoinTail(List<string> tokens, int start) =>
         start >= tokens.Count ? string.Empty : string.Join(" ", tokens.Skip(start));
-
-    private static string NormalizeKey(string value) {
-        var chars = new List<char>(value.Length);
-        foreach (var ch in value.Trim()) {
-            if (char.IsLetterOrDigit(ch)) chars.Add(char.ToLowerInvariant(ch));
-        }
-
-        return new string(chars.ToArray());
-    }
 
     private static void Add(MarkupParseResult<MarkupChartDocument> result, int line, MarkupDiagnosticSeverity severity, string message) {
         result.Diagnostics.Add(new MarkupDiagnostic { Line = line, Severity = severity, Message = message });

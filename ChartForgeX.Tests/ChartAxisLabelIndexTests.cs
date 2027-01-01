@@ -18,7 +18,7 @@ public sealed class ChartAxisLabelIndexTests {
 
     [Fact]
     public void ALongLineWithALabelPerValueIsWrittenAsData() {
-        var chart = Chart.Create().XLabels(Enumerable.Range(0, 100_000).Select(index => "P" + index).ToArray()).AddLine("Load", ChartPoints.FromValues(new double[100_000]));
+        var chart = new Chart().XLabels(Enumerable.Range(0, 100_000).Select(index => "P" + index).ToArray()).Line("Load", ChartPoints.FromValues(new double[100_000]));
         Assert.True(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
         Assert.Contains("P99999", html, StringComparison.Ordinal);
     }
@@ -40,8 +40,8 @@ public sealed class ChartAxisLabelIndexTests {
     [InlineData(ChartSeriesKind.Line, 40_000)]
     [InlineData(ChartSeriesKind.Pie, 2_000)]
     public void AChartWithALabelPerValueIsDrawnWithoutReadingEveryLabelForEveryPoint(ChartSeriesKind kind, int count) {
-        var chart = Chart.Create().XLabels(Enumerable.Range(0, count).Select(index => "P" + index).ToArray())
-            .AddSeries(new ChartSeries(new ChartSeriesId("load"), "Load", kind, ChartPoints.FromValues(Enumerable.Range(0, count).Select(index => 1d + index % 7).ToArray())));
+        var chart = new Chart().XLabels(Enumerable.Range(0, count).Select(index => "P" + index).ToArray())
+            .Series(new ChartSeries(new ChartSeriesId("load"), "Load", kind, ChartPoints.FromValues(Enumerable.Range(0, count).Select(index => 1d + index % 7).ToArray())));
         var clock = System.Diagnostics.Stopwatch.StartNew();
         Assert.NotEmpty(chart.ToSvg());
         Assert.InRange(clock.Elapsed.TotalSeconds, 0, 30);
@@ -49,7 +49,7 @@ public sealed class ChartAxisLabelIndexTests {
 
     [Fact]
     public void DrawingReadsAuthoredLabelsThroughTheIndex() {
-        var chart = Chart.Create().XLabels("North", "South").AddLine("Load", ChartPoints.FromValues(new[] { 1d, 2 }));
+        var chart = new Chart().XLabels("North", "South").Line("Load", ChartPoints.FromValues(new[] { 1d, 2 }));
         Assert.IsType<ChartPreparedAxisLabels>(chart.Options.PresentationView(new VisualRenderContext()).XAxis.Labels);
     }
 }

@@ -36,6 +36,8 @@
     <PackageReference Include="CanopyX.Html" Version="0.6.2" PrivateAssets="all" />
     <!-- Reads the workbooks the chart menu downloads. -->
     <PackageReference Include="ExcelDataReader" Version="3.9.0" PrivateAssets="all" />
+    <!-- Compiles the C# that the topology emitter writes. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" PrivateAssets="all" />
     <PackageReference Include="xunit" Version="2.9.3" PrivateAssets="all" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" PrivateAssets="all">

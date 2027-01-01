@@ -57,7 +57,7 @@ public sealed class PreparedChordLabelReservationTests {
 
     [Fact]
     public void AllZeroCaptionsKeepTheUnreservedRadiusAndZeroFacts() {
-        var chart = Chart.Create().AddChord("Transfers", new[] { new ChartNode("north", "N"), new ChartNode("south", "S") },
+        var chart = new Chart().Chord("Transfers", new[] { new ChartNode("north", "N"), new ChartNode("south", "S") },
             new[] { new ChartFlowLink("zero", "north", "south", 0) });
         var unlabelled = chart.Chord(options => options.LabelContent = ChartChordLabelContent.None).Prepare(Context());
         chart.Options.Chord.LabelContent = ChartChordLabelContent.LabelAndTotals;
@@ -92,14 +92,14 @@ public sealed class PreparedChordLabelReservationTests {
             nodes.Add(new ChartNode("semantic", oversizedStyle ? "Hidden" : new string('W', 180)));
             if (zeroLink) links.Add(new ChartFlowLink("zero", "north", "semantic", 0));
         }
-        var chart = Chart.Create().AddChord("Transfers", nodes, links);
+        var chart = new Chart().Chord("Transfers", nodes, links);
         if (semanticNode && oversizedStyle) chart.Series[0].PointDataLabelStyle(2, style => style.FontSize(96));
         return chart;
     }
 
     private static Chart PrecisionCaptionChart(double tiny, bool changedCaption, bool oversizedStyle) {
         var label = changedCaption && !oversizedStyle ? new string('W', 180) : "Hidden";
-        var chart = Chart.Create().AddChord("Transfers", new[] { new ChartNode("semantic", label), new ChartNode("north", "North"), new ChartNode("south", "South") },
+        var chart = new Chart().Chord("Transfers", new[] { new ChartNode("semantic", label), new ChartNode("north", "North"), new ChartNode("south", "South") },
             new[] { new ChartFlowLink("tiny", "semantic", "semantic", tiny), new ChartFlowLink("flow", "north", "south", 1) })
             .Chord(options => options.StartAngleDegrees = 0);
         if (changedCaption && oversizedStyle) chart.Series[0].PointDataLabelStyle(0, style => style.FontSize(96));

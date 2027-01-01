@@ -20,10 +20,10 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) })
             .ObservationIds(new[] { new ChartObservationId("a"), new ChartObservationId("b"), new ChartObservationId("c") })
             .PointColor(1, ChartColor.FromHex("#123456")).PointLabel(1, "Retained sample");
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .Size(640, 360).XAxis(x => x.Bounds(0, 6)).YAxis(y => y.Bounds(0, 60)).AddSeries(series);
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Size(640, 360).XAxis(x => x.Bounds(0, 6)).YAxis(y => y.Bounds(0, 60)).Series(series);
         void Options(HtmlChartInteractionOptions options) { Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Brush); }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Options), width, 850);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Options), width, 850);
         var page = session.Page;
         await BindControllerAsync(page);
         await DrawLinkedBrushAsync(page);

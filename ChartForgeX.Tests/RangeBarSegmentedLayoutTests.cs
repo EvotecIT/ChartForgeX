@@ -110,7 +110,7 @@ public sealed class RangeBarSegmentedLayoutTests {
     [Fact]
     public void DenseSegmentedGroupsRejectInsufficientEffectSpaceWhileNarrowFlatMarksRemainAvailable() {
         var chart = Gallery(360, ChartBarStyle.SegmentedCapsule);
-        for (var index = 2; index < 8; index++) chart.AddRangeBar("Group " + index, new[] {
+        for (var index = 2; index < 8; index++) chart.RangeBar("Group " + index, new[] {
             new ChartInterval(1, 20, 40), new ChartInterval(2, 10, 30), new ChartInterval(3, 15, 35), new ChartInterval(4, 25, 50)
         });
         var context = Context(360, 360, ThemeMode.Dark);

@@ -8,7 +8,7 @@ public static class TopologyRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant), variant, "Use wide, expanded, compact or shapes.");
 
         var atlas = variant == "shapes";
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         chart.ThemeMode = mode;
         chart.Id = atlas ? "shape-atlas" : "service-topology";
         chart.DefaultRenderOptions = new TopologyRenderOptions {
@@ -81,11 +81,11 @@ public static class TopologyRecipe {
             Id = "persist", SourceNodeId = "worker", TargetNodeId = "store", Label = "Persist",
             Routing = TopologyEdgeRouting.Orthogonal, Direction = VisualLinkDirection.Forward
         });
-        chart.Legend = TopologyLegend.Create()
-            .AddStatus("Available", TopologyHealthStatus.Healthy)
-            .AddStatus("Review", TopologyHealthStatus.Warning)
-            .AddNodeKind("Service", TopologyNodeKind.Server)
-            .AddEdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
+        chart.Legend = new TopologyLegend()
+            .Status("Available", TopologyHealthStatus.Healthy)
+            .Status("Review", TopologyHealthStatus.Warning)
+            .NodeKind("Service", TopologyNodeKind.Server)
+            .EdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
         return chart;
     }
 }

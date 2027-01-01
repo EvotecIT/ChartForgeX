@@ -1117,23 +1117,23 @@
     "/examples/generated/embedding/index.html",
     "/examples/generated/embedding/light.html",
     "/examples/generated/embedding/shared-strip.csharp.txt",
-    "/examples/generated/enhance/canopyx-cell-formats.98b6a27d98393e96.js",
+    "/examples/generated/enhance/canopyx-cell-formats.e70737f990d42db3.js",
     "/examples/generated/enhance/canopyx-csv-export.bb133105b4eee413.js",
-    "/examples/generated/enhance/canopyx-export.fcfc595cabc9795b.js",
-    "/examples/generated/enhance/canopyx-filter-editor.334b9e17dbfba14f.css",
-    "/examples/generated/enhance/canopyx-filter-editor.d73e1bd4349b0a22.js",
-    "/examples/generated/enhance/canopyx-grid-options.9b56febf39fd1af3.js",
-    "/examples/generated/enhance/canopyx-grid-options.d628f14fbfdc9e0d.css",
-    "/examples/generated/enhance/canopyx-link.49e84c4185acf8df.js",
+    "/examples/generated/enhance/canopyx-export.a490e2dcedc7583d.js",
+    "/examples/generated/enhance/canopyx-filter-editor.934c1e375b25f034.css",
+    "/examples/generated/enhance/canopyx-filter-editor.aaeb2a4cdcca2804.js",
+    "/examples/generated/enhance/canopyx-grid-options.05b327906d1bc52a.css",
+    "/examples/generated/enhance/canopyx-grid-options.445551678fc8e925.js",
     "/examples/generated/enhance/canopyx-link.997fefec6b85f0c5.css",
+    "/examples/generated/enhance/canopyx-link.ed280792faae812f.js",
     "/examples/generated/enhance/canopyx-presenters.bbb5139b02c0bc5a.js",
-    "/examples/generated/enhance/canopyx-reporting.a388b879902ac500.js",
-    "/examples/generated/enhance/canopyx-reporting.d5edfff0c7dbab40.css",
-    "/examples/generated/enhance/canopyx-ui-menu.15bb072ae7c2559c.css",
-    "/examples/generated/enhance/canopyx-ui-menu.391a539d2a59602c.js",
-    "/examples/generated/enhance/canopyx-ui-overlays.2acfa7d770bad072.css",
-    "/examples/generated/enhance/canopyx-ui-overlays.5b23c681659d7e00.js",
-    "/examples/generated/enhance/cfx-enhance.42fd7bd0284f.js",
+    "/examples/generated/enhance/canopyx-reporting.11b5a949002343df.js",
+    "/examples/generated/enhance/canopyx-reporting.628ecd9667232e3c.css",
+    "/examples/generated/enhance/canopyx-ui-menu.2ad6213779189217.js",
+    "/examples/generated/enhance/canopyx-ui-menu.897b58f92d1dbb1e.css",
+    "/examples/generated/enhance/canopyx-ui-overlays.0e28c5b0e5a32614.css",
+    "/examples/generated/enhance/canopyx-ui-overlays.8491a4f9ded26303.js",
+    "/examples/generated/enhance/cfx-enhance.054c3ea15b50.js",
     "/examples/generated/enhance/cfx-enhance.b38e860272b2.css",
     "/examples/generated/enhance/enhance-page.css",
     "/examples/generated/enhance/enhance-page.js",
@@ -1209,6 +1209,70 @@
     "/examples/generated/family-area-wide-light.svg",
     "/examples/generated/family-area-wide-light.thumbnail.png",
     "/examples/generated/family-area-wide-light.thumbnail.svg",
+    "/examples/generated/family-bar-axis-break-dark.csharp.txt",
+    "/examples/generated/family-bar-axis-break-dark.gallery.csharp.txt",
+    "/examples/generated/family-bar-axis-break-dark.html",
+    "/examples/generated/family-bar-axis-break-dark.png",
+    "/examples/generated/family-bar-axis-break-dark.snippet.csharp.txt",
+    "/examples/generated/family-bar-axis-break-dark.svg",
+    "/examples/generated/family-bar-axis-break-dark.thumbnail.png",
+    "/examples/generated/family-bar-axis-break-dark.thumbnail.svg",
+    "/examples/generated/family-bar-axis-break-light.csharp.txt",
+    "/examples/generated/family-bar-axis-break-light.gallery.csharp.txt",
+    "/examples/generated/family-bar-axis-break-light.html",
+    "/examples/generated/family-bar-axis-break-light.png",
+    "/examples/generated/family-bar-axis-break-light.snippet.csharp.txt",
+    "/examples/generated/family-bar-axis-break-light.svg",
+    "/examples/generated/family-bar-axis-break-light.thumbnail.png",
+    "/examples/generated/family-bar-axis-break-light.thumbnail.svg",
+    "/examples/generated/family-bar-axis-transposed-dark.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-dark.gallery.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-dark.html",
+    "/examples/generated/family-bar-axis-transposed-dark.png",
+    "/examples/generated/family-bar-axis-transposed-dark.snippet.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-dark.svg",
+    "/examples/generated/family-bar-axis-transposed-dark.thumbnail.png",
+    "/examples/generated/family-bar-axis-transposed-dark.thumbnail.svg",
+    "/examples/generated/family-bar-axis-transposed-light.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-light.gallery.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-light.html",
+    "/examples/generated/family-bar-axis-transposed-light.png",
+    "/examples/generated/family-bar-axis-transposed-light.snippet.csharp.txt",
+    "/examples/generated/family-bar-axis-transposed-light.svg",
+    "/examples/generated/family-bar-axis-transposed-light.thumbnail.png",
+    "/examples/generated/family-bar-axis-transposed-light.thumbnail.svg",
+    "/examples/generated/family-bar-compact-axis-break-dark.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-dark.gallery.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-dark.html",
+    "/examples/generated/family-bar-compact-axis-break-dark.png",
+    "/examples/generated/family-bar-compact-axis-break-dark.snippet.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-dark.svg",
+    "/examples/generated/family-bar-compact-axis-break-dark.thumbnail.png",
+    "/examples/generated/family-bar-compact-axis-break-dark.thumbnail.svg",
+    "/examples/generated/family-bar-compact-axis-break-light.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-light.gallery.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-light.html",
+    "/examples/generated/family-bar-compact-axis-break-light.png",
+    "/examples/generated/family-bar-compact-axis-break-light.snippet.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-break-light.svg",
+    "/examples/generated/family-bar-compact-axis-break-light.thumbnail.png",
+    "/examples/generated/family-bar-compact-axis-break-light.thumbnail.svg",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.gallery.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.html",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.png",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.snippet.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.svg",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.thumbnail.png",
+    "/examples/generated/family-bar-compact-axis-transposed-dark.thumbnail.svg",
+    "/examples/generated/family-bar-compact-axis-transposed-light.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-light.gallery.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-light.html",
+    "/examples/generated/family-bar-compact-axis-transposed-light.png",
+    "/examples/generated/family-bar-compact-axis-transposed-light.snippet.csharp.txt",
+    "/examples/generated/family-bar-compact-axis-transposed-light.svg",
+    "/examples/generated/family-bar-compact-axis-transposed-light.thumbnail.png",
+    "/examples/generated/family-bar-compact-axis-transposed-light.thumbnail.svg",
     "/examples/generated/family-bar-compact-dark.csharp.txt",
     "/examples/generated/family-bar-compact-dark.gallery.csharp.txt",
     "/examples/generated/family-bar-compact-dark.html",
@@ -3483,6 +3547,22 @@
     "/examples/generated/family-layered-radial-wide-light.svg",
     "/examples/generated/family-layered-radial-wide-light.thumbnail.png",
     "/examples/generated/family-layered-radial-wide-light.thumbnail.svg",
+    "/examples/generated/family-line-axis-break-time-dark.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-dark.gallery.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-dark.html",
+    "/examples/generated/family-line-axis-break-time-dark.png",
+    "/examples/generated/family-line-axis-break-time-dark.snippet.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-dark.svg",
+    "/examples/generated/family-line-axis-break-time-dark.thumbnail.png",
+    "/examples/generated/family-line-axis-break-time-dark.thumbnail.svg",
+    "/examples/generated/family-line-axis-break-time-light.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-light.gallery.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-light.html",
+    "/examples/generated/family-line-axis-break-time-light.png",
+    "/examples/generated/family-line-axis-break-time-light.snippet.csharp.txt",
+    "/examples/generated/family-line-axis-break-time-light.svg",
+    "/examples/generated/family-line-axis-break-time-light.thumbnail.png",
+    "/examples/generated/family-line-axis-break-time-light.thumbnail.svg",
     "/examples/generated/family-line-axis-grid-dark.csharp.txt",
     "/examples/generated/family-line-axis-grid-dark.gallery.csharp.txt",
     "/examples/generated/family-line-axis-grid-dark.html",
@@ -3499,6 +3579,22 @@
     "/examples/generated/family-line-axis-grid-light.svg",
     "/examples/generated/family-line-axis-grid-light.thumbnail.png",
     "/examples/generated/family-line-axis-grid-light.thumbnail.svg",
+    "/examples/generated/family-line-axis-inverted-dark.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-dark.gallery.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-dark.html",
+    "/examples/generated/family-line-axis-inverted-dark.png",
+    "/examples/generated/family-line-axis-inverted-dark.snippet.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-dark.svg",
+    "/examples/generated/family-line-axis-inverted-dark.thumbnail.png",
+    "/examples/generated/family-line-axis-inverted-dark.thumbnail.svg",
+    "/examples/generated/family-line-axis-inverted-light.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-light.gallery.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-light.html",
+    "/examples/generated/family-line-axis-inverted-light.png",
+    "/examples/generated/family-line-axis-inverted-light.snippet.csharp.txt",
+    "/examples/generated/family-line-axis-inverted-light.svg",
+    "/examples/generated/family-line-axis-inverted-light.thumbnail.png",
+    "/examples/generated/family-line-axis-inverted-light.thumbnail.svg",
     "/examples/generated/family-line-axis-log-step-dark.csharp.txt",
     "/examples/generated/family-line-axis-log-step-dark.gallery.csharp.txt",
     "/examples/generated/family-line-axis-log-step-dark.html",
@@ -3611,6 +3707,22 @@
     "/examples/generated/family-line-axis-values-light.svg",
     "/examples/generated/family-line-axis-values-light.thumbnail.png",
     "/examples/generated/family-line-axis-values-light.thumbnail.svg",
+    "/examples/generated/family-line-compact-axis-break-time-dark.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-dark.gallery.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-dark.html",
+    "/examples/generated/family-line-compact-axis-break-time-dark.png",
+    "/examples/generated/family-line-compact-axis-break-time-dark.snippet.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-dark.svg",
+    "/examples/generated/family-line-compact-axis-break-time-dark.thumbnail.png",
+    "/examples/generated/family-line-compact-axis-break-time-dark.thumbnail.svg",
+    "/examples/generated/family-line-compact-axis-break-time-light.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-light.gallery.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-light.html",
+    "/examples/generated/family-line-compact-axis-break-time-light.png",
+    "/examples/generated/family-line-compact-axis-break-time-light.snippet.csharp.txt",
+    "/examples/generated/family-line-compact-axis-break-time-light.svg",
+    "/examples/generated/family-line-compact-axis-break-time-light.thumbnail.png",
+    "/examples/generated/family-line-compact-axis-break-time-light.thumbnail.svg",
     "/examples/generated/family-line-compact-axis-grid-dark.csharp.txt",
     "/examples/generated/family-line-compact-axis-grid-dark.gallery.csharp.txt",
     "/examples/generated/family-line-compact-axis-grid-dark.html",
@@ -3627,6 +3739,22 @@
     "/examples/generated/family-line-compact-axis-grid-light.svg",
     "/examples/generated/family-line-compact-axis-grid-light.thumbnail.png",
     "/examples/generated/family-line-compact-axis-grid-light.thumbnail.svg",
+    "/examples/generated/family-line-compact-axis-inverted-dark.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-dark.gallery.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-dark.html",
+    "/examples/generated/family-line-compact-axis-inverted-dark.png",
+    "/examples/generated/family-line-compact-axis-inverted-dark.snippet.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-dark.svg",
+    "/examples/generated/family-line-compact-axis-inverted-dark.thumbnail.png",
+    "/examples/generated/family-line-compact-axis-inverted-dark.thumbnail.svg",
+    "/examples/generated/family-line-compact-axis-inverted-light.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-light.gallery.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-light.html",
+    "/examples/generated/family-line-compact-axis-inverted-light.png",
+    "/examples/generated/family-line-compact-axis-inverted-light.snippet.csharp.txt",
+    "/examples/generated/family-line-compact-axis-inverted-light.svg",
+    "/examples/generated/family-line-compact-axis-inverted-light.thumbnail.png",
+    "/examples/generated/family-line-compact-axis-inverted-light.thumbnail.svg",
     "/examples/generated/family-line-compact-axis-log-step-dark.csharp.txt",
     "/examples/generated/family-line-compact-axis-log-step-dark.gallery.csharp.txt",
     "/examples/generated/family-line-compact-axis-log-step-dark.html",
@@ -8399,17 +8527,19 @@
     "/examples/generated/independent-progress-wide-light.svg",
     "/examples/generated/independent-progress-wide-light.thumbnail.png",
     "/examples/generated/independent-progress-wide-light.thumbnail.svg",
-    "/examples/generated/interactive/cfx-feature-data.d70f19929f38.js",
+    "/examples/generated/interactive/cfx-feature-data.38b608a567f6.js",
     "/examples/generated/interactive/cfx-feature-drilldown.469d7895aab5.js",
-    "/examples/generated/interactive/cfx-feature-hierarchy.f16950891c96.js",
+    "/examples/generated/interactive/cfx-feature-hierarchy.bd00268bea92.js",
     "/examples/generated/interactive/cfx-feature-isolate.c4fba498b3f6.js",
     "/examples/generated/interactive/cfx-feature-motion.1a236b7a7c93.js",
-    "/examples/generated/interactive/cfx-feature-pdf.ec7678c0d5ea.js",
-    "/examples/generated/interactive/cfx-feature-schedule-edit.5fd64894b8b1.js",
-    "/examples/generated/interactive/cfx-feature-schedule.f15b2778da2b.js",
-    "/examples/generated/interactive/cfx-interactive.499bfe009efa.js",
-    "/examples/generated/interactive/cfx-interactive.c7b8a4a6308b.css",
-    "/examples/generated/interactive/cfx-native-text.dfb6187ed17e.js",
+    "/examples/generated/interactive/cfx-feature-pdf.83d324219e01.js",
+    "/examples/generated/interactive/cfx-feature-schedule-edit.4cda3c3e59e5.js",
+    "/examples/generated/interactive/cfx-feature-schedule.d1ce92b8b5b8.js",
+    "/examples/generated/interactive/cfx-feature-shared-legend.66f60c5e6da8.js",
+    "/examples/generated/interactive/cfx-feature-sonification.d1e741bc0f55.js",
+    "/examples/generated/interactive/cfx-interactive.d90e0026c461.css",
+    "/examples/generated/interactive/cfx-interactive.e60a8c87c638.js",
+    "/examples/generated/interactive/cfx-native-text.27e1b99d41df.js",
     "/examples/generated/manifest.json",
     "/examples/generated/mixed-report-area-threshold-dark.csharp.txt",
     "/examples/generated/mixed-report-area-threshold-dark.gallery.csharp.txt",
@@ -11621,8 +11751,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -11719,8 +11849,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -11805,16 +11935,16 @@
           "darkSnippet": "/examples/generated/family-line-axis-values-dark.snippet.csharp.txt"
         },
         {
-          "label": "Calendar tick step",
-          "title": "Deployments on a calendar step",
-          "image": "/examples/generated/family-line-axis-time-step-light.svg",
-          "darkImage": "/examples/generated/family-line-axis-time-step-dark.svg",
+          "label": "Broken time axis",
+          "title": "Inlet temperature around a shutdown",
+          "image": "/examples/generated/family-line-axis-break-time-light.svg",
+          "darkImage": "/examples/generated/family-line-axis-break-time-dark.svg",
           "width": 800,
           "height": 440,
-          "source": "/examples/generated/family-line-axis-time-step-light.csharp.txt",
-          "darkSource": "/examples/generated/family-line-axis-time-step-dark.csharp.txt",
-          "snippet": "/examples/generated/family-line-axis-time-step-light.snippet.csharp.txt",
-          "darkSnippet": "/examples/generated/family-line-axis-time-step-dark.snippet.csharp.txt"
+          "source": "/examples/generated/family-line-axis-break-time-light.csharp.txt",
+          "darkSource": "/examples/generated/family-line-axis-break-time-dark.csharp.txt",
+          "snippet": "/examples/generated/family-line-axis-break-time-light.snippet.csharp.txt",
+          "darkSnippet": "/examples/generated/family-line-axis-break-time-dark.snippet.csharp.txt"
         }
       ]
     },
@@ -11841,8 +11971,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -11915,8 +12045,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -11989,8 +12119,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12051,8 +12181,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12291,8 +12421,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12429,8 +12559,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12491,8 +12621,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12577,8 +12707,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -12602,6 +12732,18 @@
         }
       ],
       "variants": [
+        {
+          "label": "Broken value axis",
+          "title": "Requests with a broken value axis",
+          "image": "/examples/generated/family-bar-axis-break-light.svg",
+          "darkImage": "/examples/generated/family-bar-axis-break-dark.svg",
+          "width": 800,
+          "height": 440,
+          "source": "/examples/generated/family-bar-axis-break-light.csharp.txt",
+          "darkSource": "/examples/generated/family-bar-axis-break-dark.csharp.txt",
+          "snippet": "/examples/generated/family-bar-axis-break-light.snippet.csharp.txt",
+          "darkSnippet": "/examples/generated/family-bar-axis-break-dark.snippet.csharp.txt"
+        },
         {
           "label": "Compact",
           "title": "Completed orders by region",
@@ -12649,6 +12791,18 @@
           "darkSource": "/examples/generated/family-bar-wide-dark.csharp.txt",
           "snippet": "/examples/generated/family-bar-wide-light.snippet.csharp.txt",
           "darkSnippet": "/examples/generated/family-bar-wide-dark.snippet.csharp.txt"
+        },
+        {
+          "label": "Transposed chart",
+          "title": "The same requests, transposed",
+          "image": "/examples/generated/family-bar-axis-transposed-light.svg",
+          "darkImage": "/examples/generated/family-bar-axis-transposed-dark.svg",
+          "width": 800,
+          "height": 440,
+          "source": "/examples/generated/family-bar-axis-transposed-light.csharp.txt",
+          "darkSource": "/examples/generated/family-bar-axis-transposed-dark.csharp.txt",
+          "snippet": "/examples/generated/family-bar-axis-transposed-light.snippet.csharp.txt",
+          "darkSnippet": "/examples/generated/family-bar-axis-transposed-dark.snippet.csharp.txt"
         }
       ]
     },
@@ -12675,8 +12829,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13039,8 +13193,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13113,8 +13267,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13235,8 +13389,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13387,8 +13541,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13485,8 +13639,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13607,8 +13761,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13815,8 +13969,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13877,8 +14031,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -13951,8 +14105,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14182,7 +14336,7 @@
         },
         {
           "name": "Form",
-          "summary": "Gets or sets the radar form. Area preserves the default of AddRadar."
+          "summary": "Gets or sets the radar form. Area preserves the default of Radar."
         },
         {
           "name": "FillOpacity",
@@ -14377,8 +14531,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14439,8 +14593,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14683,8 +14837,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14855,8 +15009,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -14965,8 +15119,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15087,8 +15241,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15185,8 +15339,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15369,8 +15523,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15491,8 +15645,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15577,8 +15731,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -15937,8 +16091,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16011,8 +16165,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16183,8 +16337,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16293,8 +16447,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16667,6 +16821,10 @@
         {
           "name": "Add",
           "summary": "Adds a chart to the grid."
+        },
+        {
+          "name": "ShareAxes",
+          "summary": "Applies shared cartesian x-axis and y-axis ranges to all compatible charts in the grid."
         }
       ],
       "variants": [
@@ -16709,12 +16867,12 @@
           "summary": "Sets LayoutMode: Gets or sets the deterministic layout mode."
         },
         {
-          "name": "AddNode",
-          "summary": "Adds a node to the topology chart."
+          "name": "Node",
+          "summary": "Adds an item to Nodes: Gets the topology nodes."
         },
         {
-          "name": "AddEdge",
-          "summary": "Adds an edge to the topology chart."
+          "name": "Edge",
+          "summary": "Adds an item to Edges: Gets the topology edges."
         }
       ],
       "variants": [
@@ -16817,15 +16975,15 @@
           "summary": "Sets Height: Gets or sets the static preview height."
         },
         {
-          "name": "AddLane",
+          "name": "Lane",
           "summary": "Adds a flow lane."
         },
         {
-          "name": "AddStep",
+          "name": "Step",
           "summary": "Adds a flow step."
         },
         {
-          "name": "AddConnector",
+          "name": "Connector",
           "summary": "Adds a flow connector."
         }
       ],
@@ -16856,15 +17014,15 @@
           "summary": "Sets Height: Gets or sets the natural preview height."
         },
         {
-          "name": "AddParticipant",
+          "name": "Participant",
           "summary": "Adds or updates a participant."
         },
         {
-          "name": "AddMessage",
+          "name": "Message",
           "summary": "Adds a message."
         },
         {
-          "name": "AddBlock",
+          "name": "Block",
           "summary": "Adds a block span."
         }
       ],
@@ -16930,8 +17088,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",
@@ -16981,12 +17139,12 @@
           "summary": "Sets LayoutMode: Gets or sets the deterministic layout mode."
         },
         {
-          "name": "AddNode",
-          "summary": "Adds a node to the topology chart."
+          "name": "Node",
+          "summary": "Adds an item to Nodes: Gets the topology nodes."
         },
         {
-          "name": "AddEdge",
-          "summary": "Adds an edge to the topology chart."
+          "name": "Edge",
+          "summary": "Adds an item to Edges: Gets the topology edges."
         }
       ],
       "variants": []
@@ -17081,6 +17239,10 @@
         {
           "name": "Add",
           "summary": "Adds a chart to the grid."
+        },
+        {
+          "name": "ShareAxes",
+          "summary": "Applies shared cartesian x-axis and y-axis ranges to all compatible charts in the grid."
         }
       ],
       "variants": []
@@ -17157,8 +17319,8 @@
           "summary": "Sets x-axis labels for one-based x values."
         },
         {
-          "name": "AddSeries",
-          "summary": "Adds a cartesian series by mapping typed source rows to x/y values."
+          "name": "Series",
+          "summary": "Attaches a configured series, preserving its stable identity and data ownership."
         },
         {
           "name": "Legend",

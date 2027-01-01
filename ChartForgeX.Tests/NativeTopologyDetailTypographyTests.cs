@@ -10,8 +10,8 @@ public sealed class NativeTopologyDetailTypographyTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DetailOverridesUseNativeMeasuredTextAndDetachedClonesForOrdinaryAndFittedShapes(bool fitted) {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(480, 280, 16)).Legend((TopologyLegend?)null)
-            .AddNode("item", "Item", 40, 40, width: 320, height: 170);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(480, 280, 16)).Legend((TopologyLegend?)null)
+            .Node("item", "Item", 40, 40, n => n.Width(320).Height(170));
         var node = chart.Nodes[0];
         node.Shape = TopologyNodeShape.Rectangle;
         node.FitLabelToContent = fitted;
@@ -47,7 +47,7 @@ public sealed class NativeTopologyDetailTypographyTests {
     public void LongRows_WrapOnlyInACardThatGrows(bool styled) {
         const string sentence = "Every user signs in with a second factor before the console shows customer data.";
         string[] Lines(bool grows, string text) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 400, 16)).AddNode("item", "Item", 40, 40, width: 180, height: 120);
+            var chart = new TopologyChart().Viewport(new TopologyViewport(600, 400, 16)).Node("item", "Item", 40, 40, n => n.Width(180).Height(120));
             chart.Nodes[0].FitLabelToContent = grows;
             chart.Nodes[0].Details.Add(new TopologyNodeDetail { Text = text, TextStyle = styled ? new TextStyleOverride().Italic() : null });
             return chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, WrapNodeLabels = false, AllowMultilineNodeLabels = true, NodeDisplayMode = TopologyNodeDisplayMode.Card }).Visual.Scene.Nodes
@@ -61,9 +61,9 @@ public sealed class NativeTopologyDetailTypographyTests {
 
     [Fact]
     public void AnEmptyDetailOverridePreservesTheDefaultSvgAndPngExactly() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(440, 240, 16)).Legend((TopologyLegend?)null)
-            .AddNode("item", "Item", 40, 40, width: 280, height: 140)
-            .AddNodeDetail("item", "Status", "Ready");
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(440, 240, 16)).Legend((TopologyLegend?)null)
+            .Node("item", "Item", 40, 40, n => n.Width(280).Height(140))
+            .NodeDetail("item", "Status", "Ready");
         var originalSvg = chart.ToSvg(); var originalPng = chart.ToPng();
         chart.Nodes[0].Details[0].TextStyle = new TextStyleOverride();
         Assert.Equal(originalSvg, chart.ToSvg());

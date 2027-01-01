@@ -12,14 +12,14 @@ public sealed class PreparedTopologyDiagnosticSnapshotTests {
     [InlineData(false, TopologyEdgeRouting.Curved)]
     [InlineData(true, TopologyEdgeRouting.Curved)]
     public void AnalysisUsesRenderedFrameAndFitCoordinates(bool fit, TopologyEdgeRouting routing) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(860, 440, 24)).Title("Measured topology frame")
-            .Legend(TopologyLegend.Default().AddNodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
-            .AddGroup("group", "Services", 50, 80, 700, 240)
-            .AddNode("source", "Source caption", 90, 140, groupId: "group", width: 60, height: 40)
-            .AddNode("target", "Target caption", 640, 140, groupId: "group", width: 60, height: 40)
-            .AddNode("wall", "Wall", 380, 140, groupId: "group", width: 60, height: 100)
-            .AddNodePort("source", "out", TopologyEdgePort.Right, .3)
-            .AddEdge("route", "source", "target", routing: routing)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(860, 440, 24)).Title("Measured topology frame")
+            .Legend(TopologyLegend.Default().NodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
+            .Group("group", "Services", 50, 80, 700, 240)
+            .Node("source", "Source caption", 90, 140, n => n.GroupId("group").Width(60).Height(40))
+            .Node("target", "Target caption", 640, 140, n => n.GroupId("group").Width(60).Height(40))
+            .Node("wall", "Wall", 380, 140, n => n.GroupId("group").Width(60).Height(100))
+            .NodePort("source", "out", TopologyEdgePort.Right, .3)
+            .Edge("route", "source", "target", n => n.Routing(routing))
             .UpdateEdge("route", e => e.SourcePortId("out").TargetPortId(null));
         var options = new TopologyRenderOptions { ReadableDenseLayout = true, NodeDisplayMode = TopologyNodeDisplayMode.Tile,
             EdgeCornerStyle = TopologyEdgeCornerStyle.Rounded };

@@ -37,7 +37,7 @@ internal static class NativeRangeFlashFixture {
     }
 
     internal static Chart Model(bool area, bool destination, string change = "lower", string policy = "styled", int width = 760, bool dark = false) {
-        var chart = Chart.Create().Title("Native interval flash").Size(width, 420)
+        var chart = new Chart().Title("Native interval flash").Size(width, 420)
             .Theme(VisualTheme.Graphite().WithFontFamily(Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Legend(true).DataLabels(true).Lines(l => l.LuminousStyle());
         foreach (var key in new[] { "delivery", "comparison" }) {
@@ -60,7 +60,7 @@ internal static class NativeRangeFlashFixture {
             series.Markers.Shape = policy == "circle" ? ChartMarkerShape.Circle : ChartMarkerShape.Diamond;
             series.Markers.Stroke = ChartColor.FromHex("#F8FAFC"); series.Markers.StrokeWidth = 1.5;
             if (policy == "secondary" && key == "delivery") series.SecondaryAxis();
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         chart.XAxis(axis => { axis.Min = 0; axis.Max = 4; });
         chart.YAxis(axis => { axis.Min = policy == "log" ? 1 : policy == "clipped" ? 20 : 0; axis.Max = policy == "clipped" ? 50 : 100;

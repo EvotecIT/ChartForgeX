@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().XLabels("Same day", "Premium", "Express", "Standard", "Return", "Bulk").YAxis(y => y.Title("Delivery time (hours)"));
+var chart = new Chart().XLabels("Same day", "Premium", "Express", "Standard", "Return", "Bulk").YAxis(y => y.Title("Delivery time (hours)"));
 // Median hours per service; each pair sits either side of its category. Same-day delivery is domestic only.
 var domestic = ChartSeries.CreateErrorBar(new ChartSeriesId("domestic"), "Domestic", new[] {
     new ChartErrorBar(.86, 7, yBounds: new ChartErrorBounds(5, 10)), new ChartErrorBar(1.86, 14, yBounds: new ChartErrorBounds(10, 20)),
@@ -30,7 +30,7 @@ var international = ChartSeries.CreateErrorBar(new ChartSeriesId("international"
     new ChartErrorBar(6.14, 160, yBounds: new ChartErrorBounds(120, 214)) });
 // Delivery takes no negative time, so the scale starts at zero rather than below the shortest range.
 chart.Options.YAxis.Min = 0;
-chart.AddSeries(domestic).AddSeries(international);
+chart.Series(domestic).Series(international);
 
 #region Output
 var context = new VisualRenderContext(
@@ -39,5 +39,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

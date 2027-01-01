@@ -41,15 +41,14 @@ public sealed class NativeTopologySourcePaintTests {
         var icon = new TopologyIconDefinition("source-paint", "service", "Service", TopologyNodeKind.Service, TopologyIconShape.Application) {
             Color = ChartColorText.Parse(Paint("icon", "#22BB4480"))
         };
-        var catalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("source-paint", "Source paint").AddIcon(icon));
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(920, 440, 20)).Legend((TopologyLegend?)null)
-            .AddGroup("region", "Region", 30, 30, 850, 350, color: ChartColorText.Parse(Paint("group", "#2244CC80")))
-            .AddNode("card", "Card", 60, 120, groupId: "region", width: 190, height: 110,
-                color: ChartColorText.Parse(Paint("node", "#CC224480")), backgroundColor: ChartColorText.Parse(Paint("background", "#11223380")))
-            .AddNodeDetail("card", "Status", "Ready", color: ChartColorText.Parse(Paint("detail", "#4422CC80")))
-            .AddNode("catalog", "Catalog", 290, 120, groupId: "region", width: 150, height: 80, iconId: "source-paint:service")
-            .AddNode("tinted", "Tinted", 480, 120, groupId: "region", width: 150, height: 80, color: ChartColorText.Parse(Paint("tint", "#BB442280")))
-            .AddNode("focus", "Focus", 700, 120, groupId: "region", width: 100, height: 60);
+        var catalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("source-paint", "Source paint").Icon(icon));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(920, 440, 20)).Legend((TopologyLegend?)null)
+            .Group("region", "Region", 30, 30, 850, 350, n => n.Color(ChartColorText.Parse(Paint("group", "#2244CC80"))))
+            .Node("card", "Card", 60, 120, n => n.GroupId("region").Width(190).Height(110).Color(ChartColorText.Parse(Paint("node", "#CC224480"))).BackgroundColor(ChartColorText.Parse(Paint("background", "#11223380"))))
+            .NodeDetail("card", "Status", "Ready", color: ChartColorText.Parse(Paint("detail", "#4422CC80")))
+            .Node("catalog", "Catalog", 290, 120, n => n.GroupId("region").Width(150).Height(80).IconId("source-paint:service"))
+            .Node("tinted", "Tinted", 480, 120, n => n.GroupId("region").Width(150).Height(80).Color(ChartColorText.Parse(Paint("tint", "#BB442280"))))
+            .Node("focus", "Focus", 700, 120, n => n.GroupId("region").Width(100).Height(60));
         var options = new TopologyRenderOptions { IncludeLegend = false, IconCatalog = catalog,
             NodeSurfaceStyle = TopologyNodeSurfaceStyle.Tinted, GroupSurfaceStyle = TopologyGroupSurfaceStyle.Tinted, DimmedOpacity = .5 };
         options.HighlightNodeIds.Add("focus");

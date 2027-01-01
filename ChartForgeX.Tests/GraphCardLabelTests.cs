@@ -18,16 +18,16 @@ public sealed class GraphCardLabelTests {
 
     [Fact]
     public void TopologyCardsWithoutIconsShowTheirWholeNames() {
-        var chart = TopologyChart.Create().Id("estate").Title("Estate").LayoutMode(TopologyLayoutMode.Layered)
-            .AddAutoNode("gateway", "Gateway").AddAutoNode("core", "Core").AddAutoNode("storage", "Storage").AddAutoNode("reports", "Reports")
-            .AddEdge("a", "gateway", "core").AddEdge("b", "core", "storage").AddEdge("c", "core", "reports");
-        var labels = Captions(chart.ToGraphScene().ToGraphSvg());
+        var chart = new TopologyChart().Id("estate").Title("Estate").LayoutMode(TopologyLayoutMode.Layered)
+            .Node("gateway", "Gateway").Node("core", "Core").Node("storage", "Storage").Node("reports", "Reports")
+            .Edge("a", "gateway", "core").Edge("b", "core", "storage").Edge("c", "core", "reports");
+        var labels = Captions(chart.ToGraphScene().ToSvg());
         Assert.Equal(new[] { "Core", "Gateway", "Reports", "Storage" }, labels.Select(label => label.Value).OrderBy(text => text, StringComparer.Ordinal));
     }
 
     [Fact]
     public void CaptionsStartAtTheEdgeUnlessTheCardHasAnIconOrImage() {
-        var labels = Captions(Scene().ToGraphSvg());
+        var labels = Captions(Scene().ToSvg());
         Assert.Equal(CardLeft + 14, X(labels, "Gateway"), 3);
         Assert.Equal(CardLeft + 52, X(labels, "Storage"), 3);
         Assert.Equal(CardLeft + 52, X(labels, "Portrait"), 3);
@@ -39,7 +39,7 @@ public sealed class GraphCardLabelTests {
 
     [Fact]
     public void ShortenedNamesKeepTheirBeginningAndTheirFullText() {
-        var svg = XDocument.Parse(Scene().ToGraphSvg());
+        var svg = XDocument.Parse(Scene().ToSvg());
         var label = Captions(svg.ToString()).Single(item => Full(item) == LongName);
         AssertShortenedAtEnd(LongName, label.Value, 18);
         var titles = svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "graph-node")
@@ -50,7 +50,7 @@ public sealed class GraphCardLabelTests {
 
     [BrowserFact]
     public async Task PaintedCaptionsStayInsideTheirCards() {
-        var html = Scene().ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
+        var html = Scene().ToGraphExplorerHtml(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
         await using var session = await OpenAsync(html, 1100, 760);
         await session.Page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
         var ends = await session.Page.EvaluateAsync<double[]>("()=>[...document.querySelectorAll('.cfx-graph-node-card-label')].map(t=>{const box=t.getBBox();return box.x+box.width;})");
@@ -66,12 +66,12 @@ public sealed class GraphCardLabelTests {
         var scene = Scene();
         // Canvas and WebGL paint captions with fillText, so record what reaches the context in card coordinates.
         const string recorder = "<script>window.__painted=[];const fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(t,x,y){window.__painted.push([t,x,y]);return fill.apply(this,arguments);};</script>";
-        var html = scene.ToGraphExplorerHtmlPage(options => { options.RenderBackend = backend; options.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtml(options => { options.RenderBackend = backend; options.PersistThemePreference = false; });
         await using var session = await OpenAsync(html.Insert(html.IndexOf("<head>", StringComparison.OrdinalIgnoreCase) + 6, recorder), 1100, 760);
         var page = session.Page;
         await page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
 
-        var expected = Captions(scene.ToGraphSvg()).Select(label => label.Value + "|" + (string)label.Attribute("x")!).OrderBy(text => text, StringComparer.Ordinal).ToArray();
+        var expected = Captions(scene.ToSvg()).Select(label => label.Value + "|" + (string)label.Attribute("x")!).OrderBy(text => text, StringComparer.Ordinal).ToArray();
         Assert.Equal(expected, await PaintedAsync(page, backend));
         Assert.Equal(expected, await ExportedAsync(page));
 
@@ -96,19 +96,19 @@ public sealed class GraphCardLabelTests {
             "\u4E2D", "\u2E7F", "\u2E80", "\u3000x", "\u00A0x", "\U0001F600", "\U0001D400", "\U00010400",
             "A", "M", "m", "w", "i", "1", "7", "a", ".", "-", "x "
         };
-        var scene = GraphScene.Create("card-characters", "Card characters");
+        var scene = new GraphScene("card-characters", "Card characters");
         for (var index = 0; index < samples.Length; index++) {
             var (sample, column, row) = (samples[index], index % 6, index / 6);
-            scene.AddNode("n" + index, string.Concat(Enumerable.Repeat(sample, 60)), node => {
+            scene.Node("n" + index, string.Concat(Enumerable.Repeat(sample, 60)), node => {
                 node.Shape = GraphNodeShape.Card; node.X = column * 220; node.Y = row * 120; node.SecondaryLabel = node.Label;
             });
         }
         scene.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates;
 
-        var html = scene.ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
+        var html = scene.ToGraphExplorerHtml(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
         await using var session = await OpenAsync(html, 1100, 760);
         await session.Page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
-        var server = CardTexts(scene.ToGraphSvg());
+        var server = CardTexts(scene.ToSvg());
         Assert.Equal(samples.Length * 2, server.Length);
         Assert.All(server, text => Assert.EndsWith("…", text, StringComparison.Ordinal));
         // The page opens with the server's captions, so clear them and send every node again to have the browser fit them.
@@ -126,7 +126,7 @@ public sealed class GraphCardLabelTests {
 
     [BrowserFact]
     public async Task HoveringAShortenedCardShowsItsFullName() {
-        var html = Scene().ToGraphExplorerHtmlPage(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
+        var html = Scene().ToGraphExplorerHtml(options => { options.RenderBackend = HtmlGraphRenderBackend.Svg; options.PersistThemePreference = false; });
         await using var session = await OpenAsync(html, 1100, 760);
         var page = session.Page;
         await page.WaitForFunctionAsync("()=>+document.querySelector('.cfx-graph-explorer').dataset.cfxGraphFitScale>0");
@@ -193,8 +193,8 @@ public sealed class GraphCardLabelTests {
     private static double X(IEnumerable<XElement> labels, string text) => (double)labels.Single(label => label.Value == text).Attribute("x")!;
 
     private static GraphScene Scene() {
-        var scene = GraphScene.Create("card-labels", "Card labels");
-        void Card(string id, string label, double x, double y, Action<GraphSceneNode>? configure = null) => scene.AddNode(id, label, node => {
+        var scene = new GraphScene("card-labels", "Card labels");
+        void Card(string id, string label, double x, double y, Action<GraphSceneNode>? configure = null) => scene.Node(id, label, node => {
             node.Shape = GraphNodeShape.Card; node.X = x; node.Y = y; configure?.Invoke(node);
         });
         Card("plain", "Gateway", 200, 80);

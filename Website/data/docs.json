@@ -185,7 +185,6 @@
     {"from": "api-conventions.md#sankey-layout", "to": "/docs/api-conventions/#sankey-layout"},
     {"from": "api-conventions.md#stable-series-handles-and-observations", "to": "/docs/api-conventions/#stable-series-handles-and-observations"},
     {"from": "api-conventions.md#sunburst-secondary-captions", "to": "/docs/api-conventions/#sunburst-secondary-captions"},
-    {"from": "api-ledger.md", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/api-ledger.md"},
     {"from": "architecture.md#phase-1-reassessment", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md#phase-1-reassessment"},
     {"from": "architecture.md#phases-2-3-reassessment", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md#phases-2-3-reassessment"},
     {"from": "chart-capabilities.csv", "to": "https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/chart-capabilities.csv"},

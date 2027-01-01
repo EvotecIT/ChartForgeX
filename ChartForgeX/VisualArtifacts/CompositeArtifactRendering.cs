@@ -63,7 +63,7 @@ public static class CompositeArtifactRendering {
         double width,
         double height,
         VisualArtifactSourceLanguage sourceLanguage) {
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(id) ? defaultId : id!.Trim(), kind, model);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(id) ? defaultId : id!.Trim(), kind, model);
         artifact.SourceLanguage = sourceLanguage;
         artifact.Title = title;
         artifact.Subtitle = subtitle;

@@ -37,10 +37,10 @@ public sealed partial class TopologyDenseGridContainmentTests {
     [Fact]
     public void FittingFractionalReverseFramesKeepTheirNativePositions() {
         foreach (var direction in new[] { TopologyLayoutDirection.RightToLeft, TopologyLayoutDirection.BottomToTop }) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(760.5, 570.5, 28)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(direction);
+            var chart = new TopologyChart().Viewport(new TopologyViewport(760.5, 570.5, 28)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(direction);
             foreach (var id in new[] { "first", "second" })
-                chart.AddAutoGroup(id, id).UpdateGroup(id, g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid))
-                    .AddAutoNode(id + "-node", id, groupId: id, width: 132, height: 58);
+                chart.Group(id, id).UpdateGroup(id, g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid))
+                    .Node(id + "-node", id, n => n.GroupId(id).Width(132).Height(58));
             var groups = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false }).ToInterchangeEnvelope().Groups;
             var first = groups.Single(group => group.Id == "first");
             var second = groups.Single(group => group.Id == "second");
@@ -62,9 +62,8 @@ public sealed partial class TopologyDenseGridContainmentTests {
         var horizontal = direction == TopologyLayoutDirection.RightToLeft;
         var pinned = chart.Groups[0];
         var center = new ChartPoint(pinned.X + pinned.Width / 2, pinned.Y + pinned.Height / 2);
-        chart.AddNode("fixed-node", "Fixed card", pinned.X + (horizontal ? 10 : 20), pinned.Y + (horizontal ? 100 : 30),
-                groupId: "g0", width: 36, height: 24)
-            .AddEdge("manual", "fixed-node", "g1-n0", "Manual", routing: TopologyEdgeRouting.Orthogonal)
+        chart.Node("fixed-node", "Fixed card", pinned.X + (horizontal ? 10 : 20), pinned.Y + (horizontal ? 100 : 30), n => n.GroupId("g0").Width(36).Height(24))
+            .Edge("manual", "fixed-node", "g1-n0", "Manual", n => n.Routing(TopologyEdgeRouting.Orthogonal))
             .EdgeWaypoints("manual", center).UpdateEdge("manual", edge => edge.LabelAnchor(center)).UpdateEdge("manual", edge => edge.RouteLane(18));
         var options = new TopologyRenderOptions { IncludeLegend = false, CanvasSurfaceStyle = surface };
         var prepared = chart.Prepare(options); var facts = prepared.ToInterchangeEnvelope();
@@ -88,15 +87,15 @@ public sealed partial class TopologyDenseGridContainmentTests {
 
     private static TopologyChart ReverseGrid(TopologyLayoutDirection direction, int width) {
         var horizontal = direction == TopologyLayoutDirection.RightToLeft;
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(width, 570, 28)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(direction)
-            .AddGroup("g0", "Fixed", horizontal ? 530 : 80, 90, horizontal ? 190 : 500, horizontal ? 150 : 170)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(width, 570, 28)).LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(direction)
+            .Group("g0", "Fixed", horizontal ? 530 : 80, 90, horizontal ? 190 : 500, horizontal ? 150 : 170)
             .UpdateGroup("g0", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid));
         for (var groupIndex = 1; groupIndex < (horizontal ? 3 : 5); groupIndex++) {
             var id = "g" + groupIndex;
-            chart.AddAutoGroup(id, "Auto " + groupIndex).UpdateGroup(id, g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid));
+            chart.Group(id, "Auto " + groupIndex).UpdateGroup(id, g => g.LayoutPolicy(TopologyGroupLayoutPolicy.Grid));
             if (!horizontal) { chart.Groups[groupIndex].Width = 500; chart.Groups[groupIndex].Height = 170; }
             for (var nodeIndex = 0; nodeIndex < (groupIndex == 1 ? horizontal ? 2 : 5 : 1); nodeIndex++)
-                chart.AddAutoNode(id + "-n" + nodeIndex, "Card " + nodeIndex, groupId: id, width: 132, height: 58);
+                chart.Node(id + "-n" + nodeIndex, "Card " + nodeIndex, node => node.GroupId(id).Width(132).Height(58));
         }
         return chart;
     }

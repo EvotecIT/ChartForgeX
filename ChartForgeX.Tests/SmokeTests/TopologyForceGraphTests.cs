@@ -17,7 +17,7 @@ internal static partial class SmokeTests {
             .FitContentToViewport();
         var svg = chart.ToSvg(options);
 
-        Assert(options.UseForceGraphPresentation, "Force graph style should mark render options for lower-ink graph presentation.");
+        Assert(options.ForceGraphPresentation, "Force graph style should mark render options for lower-ink graph presentation.");
         Assert(options.ForceLayoutProfile == TopologyForceLayoutProfile.RelationshipGraph, "Force graph style should select the relationship graph solver profile.");
         Assert(!options.IncludeEdgeLabels, "Force graph style should hide static edge labels by default.");
         Assert(!options.IncludeDirectionMarkers, "Force graph style should hide static direction markers by default.");
@@ -62,7 +62,7 @@ internal static partial class SmokeTests {
         var options = new TopologyRenderOptions { IncludeLegend = false }
             .ForceGraphStyle()
             .Html(html => html.ForceGraphControls());
-        var html = CompactAssetSources.Expand(chart.ToInteractiveHtmlPage(options));
+        var html = CompactAssetSources.Expand(chart.ToInteractiveHtml(options));
 
         Assert(html.Contains("data-cfx-force-graph-controls=\"true\"", StringComparison.Ordinal), "Force graph HTML should opt into graph-specific controls.");
         Assert(html.Contains("data-cfx-force-search=\"true\"", StringComparison.Ordinal), "Force graph HTML should expose a search field.");
@@ -98,7 +98,7 @@ internal static partial class SmokeTests {
             }
             .ForceGraphStyle()
             .Html(html => html.ForceGraphControls());
-        var html = chart.ToInteractiveHtmlPage(options);
+        var html = chart.ToInteractiveHtml(options);
 
         Assert(html.Contains("<option value=\"group-01\">Group 2</option>", StringComparison.Ordinal), "Force graph group filters should include groups that remain in the prepared view.");
         Assert(!html.Contains("<option value=\"group-00\">Group 1</option>", StringComparison.Ordinal), "Force graph group filters should omit groups removed by the prepared view.");
@@ -114,7 +114,7 @@ internal static partial class SmokeTests {
             .ForceGraphStyle()
             .Html(html => html.ForceGraphControls())
             .RelationshipRadialFocus("group-00-hub", maxDepth: 2, maxFanout: 12);
-        var html = chart.ToInteractiveHtmlPage(options);
+        var html = chart.ToInteractiveHtml(options);
 
         Assert(html.Contains("data-layout-mode=\"RelationshipRadial\"", StringComparison.Ordinal), "Relationship-radial HTML should preserve the graph-exploration layout mode.");
         Assert(html.Contains("data-cfx-force-graph-controls=\"true\"", StringComparison.Ordinal), "Relationship-radial HTML should opt into graph-specific focus controls.");
@@ -123,21 +123,21 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipRadialLayoutExpandsFromRootByHop() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("radial-talks")
             .Viewport(new TopologyViewport(920, 640, 28))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddAutoNode("root", "Root", TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 42, height: 42, symbol: "R");
+            .Node("root", "Root", n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(42).Height(42).Symbol("R"));
 
         for (var i = 0; i < 5; i++) {
             var first = "first-" + i.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoNode(first, "First " + i.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, width: 30, height: 30, symbol: "1")
-                .AddEdge("root-" + first, "root", first, "talks", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional);
+            chart.Node(first, "First " + i.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Width(30).Height(30).Symbol("1"))
+                .Edge("root-" + first, "root", first, "talks", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional));
             for (var j = 0; j < 2; j++) {
                 var second = first + "-second-" + j.ToString("00", CultureInfo.InvariantCulture);
-                chart.AddAutoNode(second, "Second " + i.ToString(CultureInfo.InvariantCulture) + "-" + j.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Database, TopologyHealthStatus.Healthy, width: 24, height: 24, symbol: "2")
-                    .AddEdge(first + "-" + second, first, second, "next", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+                chart.Node(second, "Second " + i.ToString(CultureInfo.InvariantCulture) + "-" + j.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).Width(24).Height(24).Symbol("2"))
+                    .Edge(first + "-" + second, first, second, "next", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
             }
         }
 
@@ -162,19 +162,19 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipRadialFanoutIgnoresVisitedParent() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("radial-parent-fanout")
             .Viewport(new TopologyViewport(720, 480, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddAutoNode("root", "Root", TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 42, height: 42)
-            .AddAutoNode("branch", "Branch", TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, width: 30, height: 30)
-            .AddEdge("root-branch", "root", "branch", "root edge", TopologyEdgeKind.Dependency, TopologyHealthStatus.Critical, VisualLinkDirection.Bidirectional);
+            .Node("root", "Root", n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(42).Height(42))
+            .Node("branch", "Branch", n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Width(30).Height(30))
+            .Edge("root-branch", "root", "branch", "root edge", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional));
 
         for (var i = 0; i < 3; i++) {
             var leaf = "leaf-" + i.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoNode(leaf, "Leaf " + i.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Healthy, width: 24, height: 24)
-                .AddEdge("branch-" + leaf, "branch", leaf, "leaf", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+            chart.Node(leaf, "Leaf " + i.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).Width(24).Height(24))
+                .Edge("branch-" + leaf, "branch", leaf, "leaf", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
         }
 
         var prepared = TopologyLayoutEngine.Prepare(chart, options: new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Dot }.RelationshipRadialFocus("root", maxDepth: 2, maxFanout: 3));
@@ -186,21 +186,21 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyRelationshipRadialLayoutHandlesLargeEgoGraphs() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("large-radial")
             .Viewport(new TopologyViewport(1680, 1060, 32))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddAutoNode("root", "Root", TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 42, height: 42, symbol: "R");
+            .Node("root", "Root", n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(42).Height(42).Symbol("R"));
 
         for (var branch = 0; branch < 36; branch++) {
             var branchId = "branch-" + branch.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoNode(branchId, "Branch " + branch.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy, width: 28, height: 28, symbol: "B")
-                .AddEdge("root-" + branchId, "root", branchId, "talks", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional);
+            chart.Node(branchId, "Branch " + branch.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy).Width(28).Height(28).Symbol("B"))
+                .Edge("root-" + branchId, "root", branchId, "talks", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional));
             for (var leaf = 0; leaf < 13; leaf++) {
                 var leafId = branchId + "-leaf-" + leaf.ToString("00", CultureInfo.InvariantCulture);
-                chart.AddAutoNode(leafId, "Leaf " + branch.ToString(CultureInfo.InvariantCulture) + "." + leaf.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Person, TopologyHealthStatus.Healthy, width: 20, height: 20, symbol: "L")
-                    .AddEdge(branchId + "-" + leaf.ToString("00", CultureInfo.InvariantCulture), branchId, leafId, "leaf", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+                chart.Node(leafId, "Leaf " + branch.ToString(CultureInfo.InvariantCulture) + "." + leaf.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Person).Status(TopologyHealthStatus.Healthy).Width(20).Height(20).Symbol("L"))
+                    .Edge(branchId + "-" + leaf.ToString("00", CultureInfo.InvariantCulture), branchId, leafId, "leaf", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
             }
         }
 
@@ -224,7 +224,7 @@ internal static partial class SmokeTests {
     }
 
     private static TopologyChart CreateForceGraphFixture(string id, int groupCount, int nodesPerGroup) {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(id)
             .Viewport(new TopologyViewport(1180, 760, 28))
             .Legend((TopologyLegend?)null)
@@ -232,26 +232,19 @@ internal static partial class SmokeTests {
 
         for (var groupIndex = 0; groupIndex < groupCount; groupIndex++) {
             var groupId = "group-" + groupIndex.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddAutoGroup(groupId, "Group " + (groupIndex + 1).ToString(CultureInfo.InvariantCulture), groupIndex % 3 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy, nodesPerGroup.ToString(CultureInfo.InvariantCulture) + " nodes", symbol: "G");
-            chart.AddAutoNode(groupId + "-hub", "Hub " + (groupIndex + 1).ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Service, TopologyHealthStatus.Healthy, groupId, "hub", width: 70, height: 46, symbol: "H");
+            chart.Group(groupId, "Group " + (groupIndex + 1).ToString(CultureInfo.InvariantCulture), n => n.Status(groupIndex % 3 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).Subtitle(nodesPerGroup.ToString(CultureInfo.InvariantCulture) + " nodes").Symbol("G"));
+            chart.Node(groupId + "-hub", "Hub " + (groupIndex + 1).ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId(groupId).Subtitle("hub").Width(70).Height(46).Symbol("H"));
             for (var nodeIndex = 0; nodeIndex < nodesPerGroup; nodeIndex++) {
                 var nodeId = groupId + "-n" + nodeIndex.ToString("00", CultureInfo.InvariantCulture);
-                chart.AddAutoNode(nodeId, "Node " + groupIndex.ToString(CultureInfo.InvariantCulture) + "-" + nodeIndex.ToString(CultureInfo.InvariantCulture), TopologyNodeKind.Team, nodeIndex % 5 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy, groupId, "cohort", width: 54, height: 42, symbol: string.Empty);
-                chart.AddEdge(groupId + "-member-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture), groupId + "-hub", nodeId, "member", TopologyEdgeKind.Membership, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
-                if (nodeIndex > 0) chart.AddEdge(groupId + "-peer-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture), groupId + "-n" + (nodeIndex - 1).ToString("00", CultureInfo.InvariantCulture), nodeId, "peer", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional);
+                chart.Node(nodeId, "Node " + groupIndex.ToString(CultureInfo.InvariantCulture) + "-" + nodeIndex.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Team).Status(nodeIndex % 5 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).GroupId(groupId).Subtitle("cohort").Width(54).Height(42).Symbol(string.Empty));
+                chart.Edge(groupId + "-member-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture), groupId + "-hub", nodeId, "member", n => n.Kind(TopologyEdgeKind.Membership).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
+                if (nodeIndex > 0) chart.Edge(groupId + "-peer-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture), groupId + "-n" + (nodeIndex - 1).ToString("00", CultureInfo.InvariantCulture), nodeId, "peer", node => node.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional));
             }
         }
 
         for (var groupIndex = 0; groupIndex < groupCount; groupIndex++) {
             var nextGroup = (groupIndex + 1) % groupCount;
-            chart.AddEdge(
-                "bridge-" + groupIndex.ToString("00", CultureInfo.InvariantCulture),
-                "group-" + groupIndex.ToString("00", CultureInfo.InvariantCulture) + "-n00",
-                "group-" + nextGroup.ToString("00", CultureInfo.InvariantCulture) + "-n" + Math.Max(0, nodesPerGroup - 1).ToString("00", CultureInfo.InvariantCulture),
-                "bridge",
-                TopologyEdgeKind.Dependency,
-                TopologyHealthStatus.Warning,
-                VisualLinkDirection.Bidirectional);
+            chart.Edge("bridge-" + groupIndex.ToString("00", CultureInfo.InvariantCulture), "group-" + groupIndex.ToString("00", CultureInfo.InvariantCulture) + "-n00", "group-" + nextGroup.ToString("00", CultureInfo.InvariantCulture) + "-n" + Math.Max(0, nodesPerGroup - 1).ToString("00", CultureInfo.InvariantCulture), "bridge", node => node.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional));
         }
 
         return chart;
@@ -267,27 +260,13 @@ internal static partial class SmokeTests {
                 var source = groupId + "-n" + nodeIndex.ToString("00", CultureInfo.InvariantCulture);
                 var targetGroup = "group-" + ((groupIndex + 2 + nodeIndex % 3) % groupCount).ToString("00", CultureInfo.InvariantCulture);
                 var target = targetGroup + "-n" + ((nodeIndex * 5 + groupIndex) % nodesPerGroup).ToString("00", CultureInfo.InvariantCulture);
-                chart.AddEdge(
-                    "busy-cross-" + groupIndex.ToString("00", CultureInfo.InvariantCulture) + "-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture),
-                    source,
-                    target,
-                    "cross",
-                    nodeIndex % 4 == 0 ? TopologyEdgeKind.AuthenticationPath : TopologyEdgeKind.Dependency,
-                    nodeIndex % 6 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy,
-                    VisualLinkDirection.Forward);
+                chart.Edge("busy-cross-" + groupIndex.ToString("00", CultureInfo.InvariantCulture) + "-" + nodeIndex.ToString("00", CultureInfo.InvariantCulture), source, target, "cross", n => n.Kind(nodeIndex % 4 == 0 ? TopologyEdgeKind.AuthenticationPath : TopologyEdgeKind.Dependency).Status(nodeIndex % 6 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
             }
         }
 
         for (var groupIndex = 0; groupIndex < groupCount; groupIndex++) {
             var groupId = "group-" + groupIndex.ToString("00", CultureInfo.InvariantCulture);
-            chart.AddEdge(
-                "busy-hub-ring-" + groupIndex.ToString("00", CultureInfo.InvariantCulture),
-                groupId + "-hub",
-                "group-" + ((groupIndex + 1) % groupCount).ToString("00", CultureInfo.InvariantCulture) + "-hub",
-                "hub",
-                TopologyEdgeKind.Link,
-                groupIndex % 3 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy,
-                VisualLinkDirection.Bidirectional);
+            chart.Edge("busy-hub-ring-" + groupIndex.ToString("00", CultureInfo.InvariantCulture), groupId + "-hub", "group-" + ((groupIndex + 1) % groupCount).ToString("00", CultureInfo.InvariantCulture) + "-hub", "hub", n => n.Kind(TopologyEdgeKind.Link).Status(groupIndex % 3 == 0 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional));
         }
 
         return chart;

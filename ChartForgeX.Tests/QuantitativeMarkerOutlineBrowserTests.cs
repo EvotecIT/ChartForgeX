@@ -35,9 +35,9 @@ public sealed class QuantitativeMarkerOutlineBrowserTests {
         chart.SvgColorVariables(new SvgColorVariables()
             .Add("--quant-surface", shared, SvgColorRole.Surface)
             .Add("--quant-ramp", shared, SvgColorRole.Ramp)
-            .AddThemeToken(VisualThemeColorToken.Foreground, "--quant-foreground"));
+            .ThemeToken(VisualThemeColorToken.Foreground, "--quant-foreground"));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
+        var html = chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.Single);
         await using (var session = await OpenAsync(html, width + 24, 560)) {
             var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
             var marks = page.Locator("[data-cfx-role='point'] [data-cfx-role='" + (kind == ChartSeriesKind.Bubble ? "bubble" : "marker") + "']");
@@ -108,7 +108,7 @@ public sealed class QuantitativeMarkerOutlineBrowserTests {
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         var recipe = (kind == ChartSeriesKind.Bubble ? BubbleColorScaleRecipe.Create(mode: mode) : ScatterColorScaleRecipe.Create(mode: mode))
             .Size(width, 400).Theme(VisualTheme.Graphite()).ThemeMode(mode).Title(V2GalleryModels.Title(kind));
-        await using var recipeSession = await OpenAsync(recipe.ToInteractiveHtmlPage(), width + 24, 560);
+        await using var recipeSession = await OpenAsync(recipe.ToInteractiveHtml(), width + 24, 560);
         var recipePage = recipeSession.Page; var missing = recipePage.Locator(Point(0, 2));
         Assert.Equal("true", await missing.GetAttributeAsync("data-cfx-color-missing"));
         Assert.Null(await missing.GetAttributeAsync("data-cfx-color-value"));

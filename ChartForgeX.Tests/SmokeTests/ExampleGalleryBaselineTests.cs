@@ -11,12 +11,12 @@ internal static partial class SmokeTests {
         var output = Path.Combine(Path.GetTempPath(), "ChartForgeX-gallery-baseline-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(output);
         try {
-            var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(320, 180).Title("Alpha").AddLine("Values", Points(1, 2, 3));
-            File.WriteAllText(Path.Combine(output, "alpha.html"), chart.ToHtmlPage());
+            var chart = new Chart().Theme(VisualTheme.Graphite()).Size(320, 180).Title("Alpha").Line("Values", Points(1, 2, 3));
+            File.WriteAllText(Path.Combine(output, "alpha.html"), chart.ToHtml());
             File.WriteAllText(Path.Combine(output, "alpha.svg"), chart.ToSvg());
             File.WriteAllBytes(Path.Combine(output, "alpha.png"), chart.ToPng());
-            File.WriteAllText(Path.Combine(output, "alpha.csharp.txt"), "chart.SaveSvg(\"alpha.svg\");");
-            File.WriteAllText(Path.Combine(output, "site-topology.html"), chart.ToHtmlPage());
+            File.WriteAllText(Path.Combine(output, "alpha.csharp.txt"), "chart.Save(\"alpha.svg\");");
+            File.WriteAllText(Path.Combine(output, "site-topology.html"), chart.ToHtml());
             var topologySvg = chart.ToSvg()
                 .Replace("viewBox=\"0 0 320 180\"", "viewBox=\"0 0 360 220\"", StringComparison.Ordinal)
                 .Replace("</svg>", "<text x=\"340\" y=\"200\" font-size=\"10\">ViewBox coordinates</text></svg>", StringComparison.Ordinal);

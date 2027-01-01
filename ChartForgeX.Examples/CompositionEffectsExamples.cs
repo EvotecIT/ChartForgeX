@@ -22,12 +22,12 @@ internal static class CompositionEffectsExamples {
             var composition = ImageComposition.Create(width, height, background).DrawImage(glow.ToRgbaImage(), 0, 0, width, height)
                 .DrawImage(panel.ToRgbaImage(), 32, 28, panel.Width, panel.Height);
             var image = composition.ToRgbaImage();
-            var canvas = VisualCanvas.Create(width, height).Title("Blurred mark and text with panel shadow")
-                .RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent).AddImage(image, 0, 0, width, height);
+            var canvas = new VisualCanvas(width, height).Title("Blurred mark and text with panel shadow")
+                .RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent).Image(image, 0, 0, width, height);
             var name = "composition-effects-" + (dark ? "dark-" : "light-") + width;
             composition.Save(Path.Combine(output, name + ".source.png"));
-            canvas.SaveSvg(Path.Combine(output, name + ".svg")); canvas.SavePng(Path.Combine(output, name + ".png"));
-            canvas.SaveHtml(Path.Combine(output, name + ".html"));
+            canvas.Save(Path.Combine(output, name + ".svg")); canvas.Save(Path.Combine(output, name + ".png"));
+            canvas.Save(Path.Combine(output, name + ".html"));
         }
         CapturedNativeLayerExamples.Write(output);
         NativeDropShadowExamples.Write(output);

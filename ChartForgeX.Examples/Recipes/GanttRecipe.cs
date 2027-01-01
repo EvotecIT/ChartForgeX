@@ -6,8 +6,8 @@ public static class GanttRecipe {
         var implementation = ChartSeries.CreateGanttTask(new ChartSeriesId("implementation"), "Implementation", start.AddDays(3), start.AddDays(7), .55);
         var validation = ChartSeries.CreateGanttTask(new ChartSeriesId("validation"), "Validation", start.AddDays(7), start.AddDays(9), .1);
         var delivery = ChartSeries.CreateGanttMilestone(new ChartSeriesId("delivery"), "Delivery", start.AddDays(9));
-        return Chart.Create().AddSeries(discovery).AddSeries(implementation).AddSeries(validation).AddSeries(delivery)
-            .AddGanttDependency(discovery, implementation).AddGanttDependency(implementation, validation).AddGanttDependency(validation, delivery)
+        return new Chart().Series(discovery).Series(implementation).Series(validation).Series(delivery)
+            .GanttDependency(discovery, implementation).GanttDependency(implementation, validation).GanttDependency(validation, delivery)
             .XAxis(axis => {
                 axis.Scale = ChartScaleKind.Time;
                 axis.ValueFormat = ChartValueFormat.Custom(value => DateTime.FromOADate(value).ToString("MMM d", CultureInfo.InvariantCulture));

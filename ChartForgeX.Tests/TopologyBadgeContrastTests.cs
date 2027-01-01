@@ -14,7 +14,7 @@ public sealed class TopologyBadgeContrastTests {
     [InlineData(true, ThemeMode.Light)]
     [InlineData(true, ThemeMode.Dark)]
     public void DefaultWarningBadgeUsesReadableNativeInkAndRetainsItsPairedSvgPaint(bool enclosed, ThemeMode mode) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(400, 280, 20));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(400, 280, 20));
         chart.Nodes.Add(new TopologyNode { Id = "approval", Label = "Approved?", Badge = "?", Status = TopologyHealthStatus.Warning,
             X = 40, Y = 40, Width = 220, Height = enclosed ? 120 : 80, PreserveDisplayModeSize = true,
             Shape = enclosed ? TopologyNodeShape.Diamond : TopologyNodeShape.Rectangle,
@@ -35,7 +35,7 @@ public sealed class TopologyBadgeContrastTests {
         ScatterBubbleColorRenderingTests.Capture(literal, "badge-contrast-" + (enclosed ? "enclosed-" : "card-") + mode);
 
         options.SvgColorVariables = new SvgColorVariables().Add("--warning-badge", badge.Fill.Value, SvgColorRole.Status)
-            .AddInk("--warning-badge-ink", badge.Fill.Value, text.Color, SvgColorRole.Status);
+            .Ink("--warning-badge-ink", badge.Fill.Value, text.Color, SvgColorRole.Status);
         var bound = chart.Prepare(context, options);
         var themedSvg = XDocument.Parse(bound.ToSvg());
         var surface = Assert.Single(themedSvg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "topology-node-badge-surface");

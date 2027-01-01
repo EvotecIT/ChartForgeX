@@ -6,7 +6,7 @@ public static class MultiRingCalloutsRecipe {
         if (variant is not ("wide" or "compact" or "automatic" or "compact-automatic" or "vertical" or "compact-vertical" or "mixed" or "compact-mixed"))
             throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant.StartsWith("compact", StringComparison.Ordinal);
-        var chart = Chart.Create().Size(compact ? 390 : 900, compact ? 580 : 560)
+        var chart = new Chart().Size(compact ? 390 : 900, compact ? 580 : 560)
             .Title("Service intake across two periods").Subtitle("Caption leaders retain their own ring and observation")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).XLabels("Consulting", "Subscriptions")
             .DataLabels().Pie(p => p.ShowCenterLabel(false).SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent));
@@ -21,7 +21,7 @@ public static class MultiRingCalloutsRecipe {
             if (!automatic) series.RadialBand(index == 0 ? new ChartRadialBand(.18, .48) : new ChartRadialBand(.62, 1));
             series.DataLabelPlacement = variant.EndsWith("vertical", StringComparison.Ordinal) ? ChartDataLabelPlacement.Above
                 : variant.EndsWith("mixed", StringComparison.Ordinal) && index == 1 ? ChartDataLabelPlacement.Below : ChartDataLabelPlacement.Outside;
-            chart.AddSeries(series);
+            chart.Series(series);
         }
         return chart;
     }

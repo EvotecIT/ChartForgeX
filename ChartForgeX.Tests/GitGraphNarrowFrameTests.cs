@@ -21,9 +21,9 @@ public sealed class GitGraphNarrowFrameTests {
     [Theory]
     [MemberData(nameof(Cases))]
     public void NothingLeavesANarrowFrame(GitGraphDirection direction, int width, bool tilted) {
-        var graph = GitGraphBlock.Create().Direction(direction).RotateCommitLabels(tilted).Size(width, 260)
-            .AddBranch("main").AddBranch("feature/checkout").AddCommit("a", "main", label: "Start of everything")
-            .AddCommit("b", "feature/checkout", new[] { "a" }, label: "Work").AddCommit("c", "main", new[] { "a" }, tag: "release-2026.12.27");
+        var graph = new GitGraphBlock().Direction(direction).RotateCommitLabels(tilted).Size(width, 260)
+            .Branch("main").Branch("feature/checkout").Commit("a", "main", label: "Start of everything")
+            .Commit("b", "feature/checkout", new[] { "a" }, label: "Work").Commit("c", "main", new[] { "a" }, tag: "release-2026.12.27");
         var xml = XDocument.Parse(graph.ToSvg()); var frame = (double)xml.Root!.Attribute("width")!;
         Assert.Equal(width, frame);
         var commits = xml.Descendants().Where(node => Role(node) == "git-commit" && node.Attribute("cx") != null).ToArray(); Assert.Equal(3, commits.Length);
@@ -43,7 +43,7 @@ public sealed class GitGraphNarrowFrameTests {
     [InlineData(GitGraphDirection.TopToBottom)]
     [InlineData(GitGraphDirection.BottomToTop)]
     public void ANarrowFrameKeepsTheRoomAboveAndBelowTheCommits(GitGraphDirection direction) {
-        var graph = GitGraphBlock.Create().Direction(direction).Size(48, 260).Padding(18, 0, 18, 0).AddBranch("main").AddCommit("a", "main").AddCommit("b", "main", new[] { "a" });
+        var graph = new GitGraphBlock().Direction(direction).Size(48, 260).Padding(18, 0, 18, 0).Branch("main").Commit("a", "main").Commit("b", "main", new[] { "a" });
         var commits = XDocument.Parse(graph.ToSvg()).Descendants().Where(node => Role(node) == "git-commit" && node.Attribute("cy") != null).ToArray(); Assert.Equal(2, commits.Length);
         Assert.All(commits, commit => Assert.True(Number(commit, "cy") - Number(commit, "r") >= 0 && Number(commit, "cy") + Number(commit, "r") <= 260, commit.ToString()));
     }

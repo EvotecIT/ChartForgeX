@@ -8,9 +8,9 @@ public static class HeatmapColorScaleRecipe {
             ? ChartColorScale.Diverging(new[] { colors.Status.Critical.Fill }, colors.Surface,
                 new[] { colors.SequentialRamp[2], colors.SequentialRamp[3], colors.SequentialRamp[4] }, 0)
             : ChartColorScale.Diverging(colors.Status.Critical.Fill, colors.Surface, colors.Palette[0], 0);
-        return Chart.Create().XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").DataLabels()
-            .AddHeatmapRow("Primary", new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId("primary-measurements"))
-            .AddHeatmapRow("Secondary", new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId("secondary-measurements"))
+        return new Chart().XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").DataLabels()
+            .HeatmapRow("Primary", new double?[] { -20, -10, 0, null, 10, 20 }, id: new ChartSeriesId("primary-measurements"))
+            .HeatmapRow("Secondary", new double?[] { -15, 0, 5, 15, null, 25 }, id: new ChartSeriesId("secondary-measurements"))
             .Heatmap(h => h.ColorScale(scale.WithValueRange(-20, 20).WithLabels("Below target", "Target", "Above target")));
     }
 }

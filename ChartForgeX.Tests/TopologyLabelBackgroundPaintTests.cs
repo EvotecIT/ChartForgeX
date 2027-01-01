@@ -55,11 +55,11 @@ public sealed class TopologyLabelBackgroundPaintTests {
     }
 
     private static TopologyChart Source(bool dark) {
-        var chart = TopologyChart.Create().Id("native-label-background").Title("").Viewport(new TopologyViewport(760, 400, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Id("native-label-background").Title("").Viewport(new TopologyViewport(760, 400, 24)).Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Manual).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        chart.AddNode("a", "Plan", 60, 100, width: 140, height: 80); chart.AddNode("b", "Deliver", 500, 100, width: 140, height: 80);
+        chart.Node("a", "Plan", 60, 100, n => n.Width(140).Height(80)); chart.Node("b", "Deliver", 500, 100, n => n.Width(140).Height(80));
         foreach (var node in chart.Nodes) { node.Kind = TopologyNodeKind.Generic; node.Shape = TopologyNodeShape.Rectangle; node.ShowStatusBadge = false; }
-        chart.AddEdge("handoff", "a", "b", "Transfer", direction: VisualLinkDirection.Forward, routing: TopologyEdgeRouting.Straight);
+        chart.Edge("handoff", "a", "b", "Transfer", n => n.Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight));
         var edge = chart.Edges[0]; edge.SourceLabel = "Ready"; edge.TargetLabel = "Saved"; edge.Color = ChartColor.FromHex("#E14726"); edge.LabelColor = ChartColor.FromHex("#23196B");
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeLegend = false }); return chart;
     }

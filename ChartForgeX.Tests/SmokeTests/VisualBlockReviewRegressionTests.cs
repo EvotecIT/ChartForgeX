@@ -7,38 +7,38 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VisualBlockReviewRegressionsStayCovered() {
-        var zeroFunnel = SegmentedMetricBlock.Create(SegmentedMetricStyle.FunnelColumns)
+        var zeroFunnel = new SegmentedMetricBlock(SegmentedMetricStyle.FunnelColumns)
             .Title("Zero Funnel")
             .Theme(VisualTheme.Graphite())
             .Size(360, 180)
-            .AddItem("Reached", 0, segments: 4)
-            .AddItem("Converted", 0, segments: 3);
+            .Item("Reached", 0, segments: 4)
+            .Item("Converted", 0, segments: 3);
         var zeroFunnelSvg = zeroFunnel.ToSvg("visual-block-segmented-zero-funnel");
         Assert(zeroFunnelSvg.Contains("data-cfx-role=\"segmented-metric-funnel-stage\"", StringComparison.Ordinal), "SegmentedMetricBlock funnel columns should render zero-total stage layouts from explicit segment counts.");
         Assert(CountOccurrences(zeroFunnelSvg, "data-cfx-role=\"segmented-metric-funnel-bar\"") == 7, "SegmentedMetricBlock zero-total funnel columns should preserve caller supplied segment counts.");
         Assert(zeroFunnel.ToPng().Length > 64, "SegmentedMetricBlock zero-total funnel columns should render PNG output.");
 
-        var zeroSliceCapsule = SegmentedMetricBlock.Create(SegmentedMetricStyle.CapsuleLoop).Theme(VisualTheme.Graphite()).Size(420, 220).AddItem("Used", 10).AddItem("Empty", 0);
+        var zeroSliceCapsule = new SegmentedMetricBlock(SegmentedMetricStyle.CapsuleLoop).Theme(VisualTheme.Graphite()).Size(420, 220).Item("Used", 10).Item("Empty", 0);
         var zeroSliceCapsuleSvg = zeroSliceCapsule.ToSvg("visual-block-segmented-zero-slice-capsule");
         Assert(!zeroSliceCapsuleSvg.Contains("data-cfx-label=\"Empty\"", StringComparison.Ordinal), "SegmentedMetricBlock capsule loops should not render visible segments for zero-share items.");
         Assert(zeroSliceCapsule.ToPng().Length > 64, "SegmentedMetricBlock capsule loops with zero-share items should still render PNG output.");
 
-        var compactCompositionLegend = SegmentedMetricBlock.Create(SegmentedMetricStyle.CompositionStrip)
+        var compactCompositionLegend = new SegmentedMetricBlock(SegmentedMetricStyle.CompositionStrip)
             .Theme(VisualTheme.Graphite())
             .Size(360, 190)
             .Metric("Tiny", 12)
-            .AddItem("One", 1)
-            .AddItem("Two", 1)
-            .AddItem("Three", 1)
-            .AddItem("Four", 1)
-            .AddItem("Five", 1)
-            .AddItem("Six", 1)
-            .AddItem("Seven", 1)
-            .AddItem("Eight", 1)
-            .AddItem("Nine", 1)
-            .AddItem("Ten", 1)
-            .AddItem("Eleven", 1)
-            .AddItem("Twelve", 1);
+            .Item("One", 1)
+            .Item("Two", 1)
+            .Item("Three", 1)
+            .Item("Four", 1)
+            .Item("Five", 1)
+            .Item("Six", 1)
+            .Item("Seven", 1)
+            .Item("Eight", 1)
+            .Item("Nine", 1)
+            .Item("Ten", 1)
+            .Item("Eleven", 1)
+            .Item("Twelve", 1);
         var compactCompositionSvg = compactCompositionLegend.ToSvg("visual-block-composition-compact-legend");
         var compactLegendRows = CountOccurrences(compactCompositionSvg, "data-cfx-role=\"segmented-metric-legend-swatch\"");
         var compactLegendY = GetAttribute(compactCompositionSvg, "data-cfx-role=\"segmented-metric-composition\"", "data-cfx-legend-y");
@@ -48,17 +48,17 @@ internal static partial class SmokeTests {
         Assert(compactLegendY + compactLegendRows * compactLegendRowHeight <= compactLegendBottom + 1.1, "SegmentedMetricBlock compact composition legends should reserve the full row height before drawing.");
         Assert(compactCompositionLegend.ToPng().Length > 64, "SegmentedMetricBlock compact composition legends should render PNG output.");
 
-        var compactProgressRows = SegmentedMetricBlock.Create(SegmentedMetricStyle.ProgressRows)
+        var compactProgressRows = new SegmentedMetricBlock(SegmentedMetricStyle.ProgressRows)
             .Title("Compact Progress")
             .Subtitle("Compact card")
             .Theme(VisualTheme.Graphite())
             .Size(420, 250)
-            .AddItem("One", 8, item => item.Segments = 12)
-            .AddItem("Two", 7, item => item.Segments = 12)
-            .AddItem("Three", 6, item => item.Segments = 12)
-            .AddItem("Four", 5, item => item.Segments = 12)
-            .AddItem("Five", 4, item => item.Segments = 12)
-            .AddItem("Six", 3, item => item.Segments = 12);
+            .Item("One", 8, item => item.Segments = 12)
+            .Item("Two", 7, item => item.Segments = 12)
+            .Item("Three", 6, item => item.Segments = 12)
+            .Item("Four", 5, item => item.Segments = 12)
+            .Item("Five", 4, item => item.Segments = 12)
+            .Item("Six", 3, item => item.Segments = 12);
         var compactProgressSvg = compactProgressRows.ToSvg("visual-block-compact-progress-rows");
         var renderedProgressRows = CountOccurrences(compactProgressSvg, "data-cfx-role=\"segmented-metric-progress-strip\"");
         var progressBottom = GetAttribute(compactProgressSvg, "data-cfx-role=\"segmented-metric-progress-rows\"", "data-cfx-bottom");
@@ -70,14 +70,14 @@ internal static partial class SmokeTests {
         Assert(lastStripY + lastStripHeight <= progressBottom + 1.1, "SegmentedMetricBlock compact progress rows should reserve the full strip height before drawing.");
         Assert(compactProgressRows.ToPng().Length > 64, "SegmentedMetricBlock compact progress rows should render PNG output.");
 
-        var compactCapsuleLoop = SegmentedMetricBlock.Create(SegmentedMetricStyle.CapsuleLoop)
+        var compactCapsuleLoop = new SegmentedMetricBlock(SegmentedMetricStyle.CapsuleLoop)
             .Title("Compact Capsule")
             .Subtitle("Compact card")
             .Theme(VisualTheme.Graphite())
             .Size(360, 170)
-            .AddItem("First", 10)
-            .AddItem("Second", 8)
-            .AddItem("Third", 6);
+            .Item("First", 10)
+            .Item("Second", 8)
+            .Item("Third", 6);
         var compactCapsuleSvg = compactCapsuleLoop.ToSvg("visual-block-compact-capsule-loop");
         var capsuleBottom = GetAttribute(compactCapsuleSvg, "data-cfx-role=\"segmented-metric-capsule-loop\"", "data-cfx-bottom");
         var capsuleY = GetAttribute(compactCapsuleSvg, "data-cfx-role=\"segmented-metric-capsule-loop\"", "data-cfx-loop-y");

@@ -19,7 +19,7 @@ public sealed partial class MermaidRepeatedSubgraphTests {
     }
 
     private static async Task ObserveBrowserAsync(VisualArtifact artifact, string family, bool dark, int width, string surface) {
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 850);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width, 850);
         var name = "flowchart-repeated-subgraphs-" + family + "-" + surface + "-" + width + (dark ? "-dark" : "-light"); Capture(artifact, name);
         var host = session.Page.Locator("[data-cfx-html-sizing='preserve-size']"); var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(output)) {

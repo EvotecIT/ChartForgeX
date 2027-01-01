@@ -12,8 +12,8 @@ namespace ChartForgeX.Tests;
 public sealed class NativeTopologySizingTests {
     [Fact]
     public void NaturalCanvasRemeasuresHeadingAfterItsContentExpandsAnInitiallyNarrowFrame() {
-        var chart = TopologyChart.Create().Id("narrow-frame").Title("Narrow").Viewport(new TopologyViewport(120, 180, 80))
-            .AddNode("root", "Root", 0, 0, TopologyNodeKind.Hub, width: 64, height: 42);
+        var chart = new TopologyChart().Id("narrow-frame").Title("Narrow").Viewport(new TopologyViewport(120, 180, 80))
+            .Node("root", "Root", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Width(64).Height(42));
         var prepared = chart.Prepare(new TopologyRenderOptions { HeaderStyle = TopologyHeaderStyle.CenterBanner, IncludeLegend = false });
         var svg = XDocument.Parse(prepared.ToSvg());
         Assert.Contains(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "frame-heading");
@@ -84,7 +84,7 @@ public sealed class NativeTopologySizingTests {
     }
 
     private static TopologyChart Diagram(double width, double height, double targetX) {
-        var chart = TopologyChart.Create().Id("sizing").Viewport(new TopologyViewport(width, height, 24));
+        var chart = new TopologyChart().Id("sizing").Viewport(new TopologyViewport(width, height, 24));
         chart.Nodes.Add(new TopologyNode { Id = "source", Label = "Source", X = 24, Y = 64, Width = 120, Height = 64, PreserveDisplayModeSize = true });
         chart.Nodes.Add(new TopologyNode { Id = "target", Label = "Target", X = targetX, Y = 64, Width = 120, Height = 64, PreserveDisplayModeSize = true });
         chart.Edges.Add(new TopologyEdge { Id = "route", SourceNodeId = "source", TargetNodeId = "target", Routing = TopologyEdgeRouting.Straight,

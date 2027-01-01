@@ -9,6 +9,7 @@ namespace ChartForgeX.Core;
 /// </summary>
 public readonly struct ChartAxisLabel : IEquatable<ChartAxisLabel> {
     private readonly IReadOnlyList<string>? _groups;
+    private readonly double? _scheduleValue;
     /// <summary>
     /// Gets the axis value that should display the label.
     /// </summary>
@@ -34,7 +35,7 @@ public readonly struct ChartAxisLabel : IEquatable<ChartAxisLabel> {
         ChartGuards.Finite(value, nameof(value));
         Value = value;
         Text = text ?? throw new ArgumentNullException(nameof(text));
-        _groups = null;
+        _groups = null; _scheduleValue = null;
     }
 
     /// <summary>Creates a numeric category label with a copied, immutable path of parent captions.</summary>
@@ -54,7 +55,7 @@ public readonly struct ChartAxisLabel : IEquatable<ChartAxisLabel> {
     /// <summary>
     /// Initializes a new instance of the <see cref="ChartAxisLabel"/> struct from a date/time axis value, stored as a UTC
     /// instant (<see cref="DateTimeKind.Local"/> values are converted; <see cref="DateTimeKind.Unspecified"/> values are
-    /// treated as UTC). The label text is not changed.
+    /// treated as UTC). Classic Gantt charts and timelines place it at the authored clock time instead. The label text is not changed.
     /// </summary>
     /// <param name="value">The date/time axis value.</param>
     /// <param name="text">The label text.</param>
@@ -63,8 +64,11 @@ public readonly struct ChartAxisLabel : IEquatable<ChartAxisLabel> {
         Value = utc >= new DateTime(1899, 12, 30, 0, 0, 0, DateTimeKind.Utc)
             ? ChartDateTime.ToOrderedOaDate(utc, nameof(value)) : ChartDateTime.ToOADate(utc);
         Text = text ?? throw new ArgumentNullException(nameof(text));
-        _groups = null;
+        _groups = null; _scheduleValue = value.ToOADate();
     }
+
+    /// <summary>Returns this label at the clock time that classic schedules draw.</summary>
+    internal ChartAxisLabel OnSchedule() => _scheduleValue.HasValue ? new ChartAxisLabel(_scheduleValue.Value, Text) : this;
 
     /// <summary>Compares the coordinate, leaf caption and ordered parent captions by value.</summary>
     public bool Equals(ChartAxisLabel other) {

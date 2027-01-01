@@ -41,7 +41,7 @@ public sealed class InteractiveFinancialMarkOptionsBrowserTests {
             await File.WriteAllTextAsync(Path.Combine(directory, name + ".svg"), chart.ToSvg());
             await File.WriteAllBytesAsync(Path.Combine(directory, name + ".native.png"), chart.ToPng());
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
                 | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.LegendToggles;
@@ -129,14 +129,14 @@ public sealed class InteractiveFinancialMarkOptionsBrowserTests {
     [InlineData(ChartSeriesKind.Ohlc, HtmlChartTooltipMode.SharedX)]
     public async Task FinancialReadoutAndPinnedDetailsPreserveAllZeroPricesWithoutGenericY(ChartSeriesKind kind, HtmlChartTooltipMode mode) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(400, 280).Title("Zero prices").Legend(false);
+        var chart = new Chart().Size(400, 280).Title("Zero prices").Legend(false);
         var source = new[] { new ChartCandlestick(1, 0, 0, 0, 0) };
-        if (kind == ChartSeriesKind.Candlestick) chart.AddCandlestick("Price", source); else chart.AddOhlc("Price", source);
+        if (kind == ChartSeriesKind.Candlestick) chart.Candlestick("Price", source); else chart.Ohlc("Price", source);
         chart.Series[0].Financial(financial => {
             financial.Rising.StrokeWidth = 3;
             if (kind == ChartSeriesKind.Candlestick) financial.Rising.FillOpacity = 0;
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode), 460, 430);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode), 460, 430);
         var page = session.Page; var target = page.Locator(Point(0, 0));
         await target.FocusAsync(); await page.Keyboard.PressAsync("Space");
         Assert.Contains("cfx-tooltip--pinned", await page.Locator(".cfx-tooltip").GetAttributeAsync("class"));
@@ -166,13 +166,13 @@ public sealed class InteractiveFinancialMarkOptionsBrowserTests {
     [InlineData(ChartSeriesKind.Ohlc, true)]
     public async Task FinancialPointLegendUsesTheReferencedObservationPrices(ChartSeriesKind kind, bool zero) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(360, 320).Legend(l => l.ShowPoints()).DataLabels().Title("Financial legend facts")
+        var chart = new Chart().Size(360, 320).Legend(l => l.ShowPoints()).DataLabels().Title("Financial legend facts")
             .Theme(VisualTheme.Graphite()).ThemeMode(zero ? ThemeMode.Dark : ThemeMode.Light);
         var source = new[] { new ChartCandlestick(1, 44, 58, 38, 53),
             zero ? new ChartCandlestick(2, 0, 0, 0, 0) : new ChartCandlestick(2, 100, 120, 80, 110) };
-        if (kind == ChartSeriesKind.Candlestick) chart.AddCandlestick("Prices", source);
-        else chart.AddOhlc("Prices", source);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 390, 500);
+        if (kind == ChartSeriesKind.Candlestick) chart.Candlestick("Prices", source);
+        else chart.Ohlc("Prices", source);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 390, 500);
         var page = session.Page;
         const string selector = "[data-cfx-role='legend-item'][data-cfx-series='0'][data-cfx-point='1']";
         var legend = page.Locator(selector);

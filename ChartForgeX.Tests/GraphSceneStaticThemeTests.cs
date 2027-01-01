@@ -6,16 +6,16 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class GraphSceneStaticThemeTests {
-    private static GraphScene Scene() => GraphScene.Create("estate", "Estate")
-        .AddNode("global", "Global")
-        .AddNode("europe", "Europe", node => { node.ParentId = "global"; node.Status = "warning"; })
-        .AddNode("apac", "Asia Pacific", node => node.ParentId = "global")
-        .AddEdge("global-europe", "global", "europe")
-        .AddEdge("global-apac", "global", "apac");
+    private static GraphScene Scene() => new GraphScene("estate", "Estate")
+        .Node("global", "Global")
+        .Node("europe", "Europe", node => { node.ParentId = "global"; node.Status = "warning"; })
+        .Node("apac", "Asia Pacific", node => node.ParentId = "global")
+        .Edge("global-europe", "global", "europe")
+        .Edge("global-apac", "global", "apac");
 
     [Fact]
     public void StaticSvgDefaultsToTheLightThemeWithoutAFixedBackground() {
-        var svg = Scene().ToGraphSvg();
+        var svg = Scene().ToSvg();
         Assert.Contains("data-cfx-graph-theme=\"light\"", svg, StringComparison.Ordinal);
         Assert.Contains("fill:var(--cfx-color-paper,#ffffff)", svg, StringComparison.Ordinal);
         Assert.DoesNotContain("style=\"fill:#ffffff\"", svg, StringComparison.Ordinal);
@@ -25,14 +25,14 @@ public sealed class GraphSceneStaticThemeTests {
     [InlineData(ThemeMode.Dark, "dark")]
     [InlineData(ThemeMode.Auto, "system")]
     public void StaticSvgCarriesTheRequestedTheme(ThemeMode theme, string expected) {
-        var svg = Scene().ToGraphSvg(configure: options => options.ThemeMode = theme);
+        var svg = Scene().ToSvg(configure: options => options.ThemeMode = theme);
         Assert.Contains("data-cfx-graph-theme=\"" + expected + "\"", svg, StringComparison.Ordinal);
     }
 
     [Fact]
     public void StaticPngPaintsTheDarkThemeBackground() {
-        var light = PngReader.Decode(Scene().ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; }));
-        var dark = PngReader.Decode(Scene().ToGraphPng(configure: options => {
+        var light = PngReader.Decode(Scene().ToPng(configure: options => { options.Width = 320; options.Height = 180; }));
+        var dark = PngReader.Decode(Scene().ToPng(configure: options => {
             options.Width = 320;
             options.Height = 180;
             options.ThemeMode = ThemeMode.Dark;
@@ -47,14 +47,14 @@ public sealed class GraphSceneStaticThemeTests {
 
     [Fact]
     public void SystemThemePngRendersLight() {
-        var system = Scene().ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; options.ThemeMode = ThemeMode.Auto; });
-        var light = Scene().ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; });
+        var system = Scene().ToPng(configure: options => { options.Width = 320; options.Height = 180; options.ThemeMode = ThemeMode.Auto; });
+        var light = Scene().ToPng(configure: options => { options.Width = 320; options.Height = 180; });
         Assert.Equal(light, system);
     }
 
     [Fact]
     public void UndefinedThemeIsRejected() {
-        Assert.Throws<InvalidOperationException>(() => Scene().ToGraphSvg(configure: options => options.ThemeMode = (ThemeMode)42));
+        Assert.Throws<InvalidOperationException>(() => Scene().ToSvg(configure: options => options.ThemeMode = (ThemeMode)42));
     }
 
     private static double Luminance(RgbaImage image, int x, int y) {

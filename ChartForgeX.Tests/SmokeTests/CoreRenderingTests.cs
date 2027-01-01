@@ -19,7 +19,7 @@ internal static partial class SmokeTests {
     }
 
     private static void AreaBaselineDoesNotPolluteXAxis() {
-        var svg = Chart.Create().Size(640, 360).AddArea("Passed", Points(100, 180, 260)).ToSvg();
+        var svg = new Chart().Size(640, 360).Area("Passed", Points(100, 180, 260)).ToSvg();
         foreach (var line in svg.Split('\n')) {
             if (line.Contains("text-anchor=\"middle\"", StringComparison.Ordinal) && line.Contains(">0</text>", StringComparison.Ordinal)) {
                 throw new InvalidOperationException("Area baseline created an unwanted x-axis zero tick.");
@@ -34,10 +34,10 @@ internal static partial class SmokeTests {
     }
 
     private static void SmoothSeriesRenderAsBezierPaths() {
-        var svg = Chart.Create().Theme(VisualTheme.Graphite())
+        var svg = new Chart().Theme(VisualTheme.Graphite())
             .Size(420, 260)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Premium()))
-            .AddSmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
+            .SmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
             .ToSvg();
         Assert(svg.Contains(" C ", StringComparison.Ordinal), "Smooth series should render cubic Bezier path segments.");
         Assert(svg.Contains("data-cfx-role=\"line-ambient-halo\"", StringComparison.Ordinal), "SVG line series should render the shared premium ambient halo.");
@@ -49,10 +49,10 @@ internal static partial class SmokeTests {
             .AmbientHaloOpacity(0.07).AmbientHaloStrokeExtra(12)
             .HaloOpacity(0.22).HaloStrokeExtra(6)
             .HighlightOpacity(0.31).HighlightStrokeRatio(0.4);
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 260)
             .Lines(l => l.VisualStyle(style))
-            .AddLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235));
+            .Line("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235));
         style.HighlightOpacity(0.02).HighlightStrokeRatio(0.30);
 
         var svg = chart.ToSvg();
@@ -61,20 +61,20 @@ internal static partial class SmokeTests {
         Assert(layers.Single(layer => layer.Role == "line-ambient-halo").Stroke!.Value.A == (byte)Math.Round(.07 * 255), "Reusable line styles should control ambient halo opacity.");
         Assert(layers.Single(layer => layer.Role == "line-highlight").Stroke!.Value.A == (byte)Math.Round(.31 * 255), "Reusable line styles should control highlight opacity.");
 
-        var classicSvg = Chart.Create()
+        var classicSvg = new Chart()
             .Size(420, 260)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Classic()))
-            .AddLine("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
+            .Line("Values", Points(10, 30, 20), ChartColor.FromRgb(37, 99, 235))
             .ToSvg();
         Assert(!classicSvg.Contains("line-ambient-halo", StringComparison.Ordinal) && !classicSvg.Contains("line-highlight", StringComparison.Ordinal), "Classic line style should suppress premium-only line lighting layers.");
         AssertThrows<ArgumentOutOfRangeException>(() => ChartLineVisualStyle.Premium().HighlightOpacity(0.5).HighlightStrokeRatio(0), "Line highlight stroke ratio should reject zero.");
     }
 
     private static void PngScatterDoesNotConnectPoints() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite())
+        var chart = new Chart().Theme(VisualTheme.Graphite())
             .Size(220, 80)
             .Sparkline()
-            .AddScatter("Only points", new[] { new ChartPoint(1, 1), new ChartPoint(4, 1) }, ChartColor.FromRgb(37, 99, 235));
+            .Scatter("Only points", new[] { new ChartPoint(1, 1), new ChartPoint(4, 1) }, ChartColor.FromRgb(37, 99, 235));
         var pixels = ReadPngRgba(chart.ToPng(), out var width, out var height);
         var markerPixels = CountNearColor(pixels, 37, 99, 235, 24);
         var centerLinePixels = CountNearColorInRect(pixels, width, width / 2 - 24, height / 2 - 10, 48, 20, 37, 99, 235, 24);
@@ -84,8 +84,8 @@ internal static partial class SmokeTests {
 
     private static void StepLineSeriesRenderAsStairSteps() {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 30), new ChartPoint(3, 18), new ChartPoint(4, 42) };
-        var line = Chart.Create().Size(420, 260).AddLine("Values", points);
-        var stepLine = Chart.Create().Size(420, 260).AddStepLine("Values", points);
+        var line = new Chart().Size(420, 260).Line("Values", points);
+        var stepLine = new Chart().Size(420, 260).StepLine("Values", points);
         var lineSvg = line.ToSvg();
         var stepSvg = stepLine.ToSvg();
         Assert(CountOccurrences(stepSvg, " L ") > CountOccurrences(lineSvg, " L "), "SVG step lines should add horizontal and vertical stair-step segments.");
@@ -94,8 +94,8 @@ internal static partial class SmokeTests {
 
     private static void StepAreaSeriesRenderAsStairStepAreas() {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 30), new ChartPoint(3, 18), new ChartPoint(4, 42) };
-        var area = Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 260).AddArea("Values", points);
-        var stepArea = Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 260).DataLabels().Lines(l => l.VisualStyle(ChartLineVisualStyle.Premium())).AddStepArea("Values", points, ChartColor.FromRgb(37, 99, 235));
+        var area = new Chart().Theme(VisualTheme.Graphite()).Size(420, 260).Area("Values", points);
+        var stepArea = new Chart().Theme(VisualTheme.Graphite()).Size(420, 260).DataLabels().Lines(l => l.VisualStyle(ChartLineVisualStyle.Premium())).StepArea("Values", points, ChartColor.FromRgb(37, 99, 235));
         var areaSvg = area.ToSvg();
         var stepAreaSvg = stepArea.ToSvg();
         Assert(stepArea.Series[0].Kind == ChartSeriesKind.StepArea, "Step areas should use their own series kind.");
@@ -108,16 +108,16 @@ internal static partial class SmokeTests {
     }
 
     private static void DataLabelsRenderWhenEnabled() {
-        var svg = Chart.Create().Size(640, 360).DataLabels().AddBar("Values", Points(42, 84, 126)).ToSvg();
+        var svg = new Chart().Size(640, 360).DataLabels().Bar("Values", Points(42, 84, 126)).ToSvg();
         Assert(svg.Contains(">42</text>", StringComparison.Ordinal), "Data labels should render numeric values.");
         Assert(svg.Contains(">126</text>", StringComparison.Ordinal), "Data labels should render numeric values.");
     }
 
     private static void PointCalloutsUseCustomPointLabels() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(480, 300)
-            .AddLine("MRR", Points(100, 112, 119), ChartColor.FromRgb(37, 99, 235))
-            .AddPointCallout("$119,000 MRR", 3, 119, ChartColor.FromRgb(37, 99, 235));
+            .Line("MRR", Points(100, 112, 119), ChartColor.FromRgb(37, 99, 235))
+            .PointCallout("$119,000 MRR", 3, 119, ChartColor.FromRgb(37, 99, 235));
 
         var svg = chart.ToSvg();
         Assert(svg.Contains(">$119,000 MRR</text>", StringComparison.Ordinal), "Point callouts should render custom data-label text.");
@@ -132,11 +132,11 @@ internal static partial class SmokeTests {
     }
 
     private static void SeriesDataLabelOverridesAreHonored() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(420, 280)
             .DataLabels()
-            .AddBar("Visible", Points(42), ChartColor.FromRgb(37, 99, 235))
-            .AddLine("Hidden", Points(84), ChartColor.FromRgb(245, 158, 11));
+            .Bar("Visible", Points(42), ChartColor.FromRgb(37, 99, 235))
+            .Line("Hidden", Points(84), ChartColor.FromRgb(245, 158, 11));
         chart.Series[1].ShowDataLabels(false);
 
         var svg = chart.ToSvg();
@@ -154,22 +154,22 @@ internal static partial class SmokeTests {
             new ChartPoint(1, 50.3),
             new ChartPoint(1, 50.4)
         };
-        var svg = Chart.Create().Size(320, 220).DataLabels().AddScatter("Dense", points).ToSvg();
+        var svg = new Chart().Size(320, 220).DataLabels().Scatter("Dense", points).ToSvg();
         var labelCount = CountVisibleDataLabels(svg);
         AssertUsefulSubset(svg, points.Length, "Dense point labels should remain readable in their available lanes.");
     }
 
     private static void DataLabelsUseReadableEdgeAwareStyling() {
-        var svg = Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().AddLine("Values", Points(1000, 900, 1000)).ToSvg();
+        var svg = new Chart().Theme(VisualTheme.Graphite()).Size(420, 280).DataLabels().Line("Values", Points(1000, 900, 1000)).ToSvg();
         Assert(svg.Contains("data-cfx-role=\"data-label\"", StringComparison.Ordinal), "Data labels should be identifiable in SVG output.");
         Assert(System.Xml.Linq.XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "text" && element.Ancestors().Any(parent => (string?)parent.Attribute("data-cfx-role") == "data-label"))
             .All(element => double.TryParse((string?)element.Attribute("y"), NumberStyles.Float, CultureInfo.InvariantCulture, out _)), "Data labels should export their measured numeric baselines.");
 
         const string longCaption = "Extremely long remediation status label that must fit";
-        var authored = Chart.Create().Theme(VisualTheme.Graphite())
+        var authored = new Chart().Theme(VisualTheme.Graphite())
             .Size(220, 140)
             .DataLabels()
-            .AddBar("Values", Points(72));
+            .Bar("Values", Points(72));
         authored.Series[0].PointLabel(0, longCaption);
         var prepared = authored.Prepare(VisualExportRequest.ForChart(authored).Context);
         var longSvg = prepared.ToSvg();
@@ -190,73 +190,73 @@ internal static partial class SmokeTests {
     }
 
     private static void CustomValueFormatterAffectsSvgValues() {
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(520, 320)
             .DataLabels()
             .FormatValuesBy(value => value.ToString("0", CultureInfo.InvariantCulture) + " ms")
-            .AddBar("Latency", Points(42, 84, 126))
+            .Bar("Latency", Points(42, 84, 126))
             .ToSvg();
         Assert(svg.Contains(">42 ms</text>", StringComparison.Ordinal), "Custom value formatters should apply to data labels.");
         Assert(svg.Contains(">0 ms</text>", StringComparison.Ordinal), "Custom value formatters should apply to y-axis tick labels.");
     }
 
     private static void CustomXAxisFormatterAffectsSvgAndPngTicks() {
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(520, 320)
             .XAxis(x => x.Bounds(0, 4))
             .TickCount(5)
             .XAxis(x => x.LabelBy(value => "D+" + value.ToString("0", CultureInfo.InvariantCulture)))
-            .AddLine("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) });
+            .Line("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) });
         var svg = chart.ToSvg();
         Assert(svg.Contains(">D+0</text>", StringComparison.Ordinal), "Custom x-axis formatters should apply to generated SVG x-axis tick labels.");
         Assert(svg.Contains(">D+4</text>", StringComparison.Ordinal), "Custom x-axis formatters should apply to generated SVG x-axis tick labels.");
         Assert(chart.ToPng().Length > 64, "Custom x-axis formatters should render valid PNG output.");
 
-        var labeled = Chart.Create()
+        var labeled = new Chart()
             .Size(420, 280)
             .XAxis(x => x.LabelBy(_ => "formatted"))
             .XLabels("Alpha", "Beta")
-            .AddBar("Values", Points(10, 20))
+            .Bar("Values", Points(10, 20))
             .ToSvg();
         Assert(labeled.Contains(">Alpha</text>", StringComparison.Ordinal), "Explicit x-axis labels should take precedence over generated x-axis formatters.");
         Assert(!labeled.Contains(">formatted</text>", StringComparison.Ordinal), "Explicit x-axis labels should not be replaced by generated x-axis formatters.");
 
-        var horizontal = Chart.Create()
+        var horizontal = new Chart()
             .Size(520, 320)
             .XAxis(x => x.Bounds(0, 100))
             .TickCount(6)
             .XAxis(x => x.LabelBy(value => value.ToString("0", CultureInfo.InvariantCulture) + "%"))
             .XLabels("Critical", "High")
-            .AddHorizontalBar("Risk", Points(70, 40))
+            .HorizontalBar("Risk", Points(70, 40))
             .ToSvg();
         Assert(horizontal.Contains(">100%</text>", StringComparison.Ordinal), "Horizontal bar value axes should use x-axis formatters.");
         Assert(horizontal.Contains(">Critical</text>", StringComparison.Ordinal), "Horizontal bar categories should still use explicit category labels.");
 
-        var plainRotated = Chart.Create()
+        var plainRotated = new Chart()
             .Size(420, 280)
             .Legend(false)
             .XAxis(x => x.Title("Elapsed").Bounds(0, 4))
             .TickCount(5)
             .XAxis(x => x.LabelAngle(-55))
-            .AddLine("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) })
+            .Line("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) })
             .ToSvg();
-        var longRotatedChart = Chart.Create()
+        var longRotatedChart = new Chart()
             .Size(420, 280)
             .Legend(false)
             .XAxis(x => x.Title("Elapsed").Bounds(0, 4))
             .TickCount(5)
             .XAxis(x => x.LabelAngle(-55).LabelBy(value => "Checkpoint " + value.ToString("0", CultureInfo.InvariantCulture)))
-            .AddLine("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) });
+            .Line("Incidents", new[] { new ChartPoint(0, 12), new ChartPoint(2, 18), new ChartPoint(4, 16) });
         var longRotated = longRotatedChart.ToSvg();
         Assert(CartesianPlot(longRotated).Height < CartesianPlot(plainRotated).Height, "Rotated generated x-axis labels should reserve more SVG bottom space when formatting makes them longer.");
         Assert(longRotatedChart.ToPng().Length > 64, "Rotated generated x-axis labels should render valid PNG output when formatting makes them longer.");
     }
 
     private static void LongFormattedYAxisLabelsReservePlotSpace() {
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(420, 280)
             .FormatValuesBy(value => "$" + value.ToString("N0", CultureInfo.InvariantCulture) + " ms")
-            .AddLine("Latency budget", Points(1000000, 1120000, 1080000))
+            .Line("Latency budget", Points(1000000, 1120000, 1080000))
             .ToSvg();
         Assert(CartesianPlot(svg).Left > 76, "Long formatted y-axis labels should push the SVG plot area to the right.");
         Assert(svg.Contains(" ms</text>", StringComparison.Ordinal), "Long formatted y-axis labels should render after density-aware selection.");
@@ -264,24 +264,24 @@ internal static partial class SmokeTests {
 
     private static void LongAxisTitlesFitAvailableSpace() {
         const string longTitle = "Extremely long remediation status axis title that must fit inside the chart";
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(240, 180)
             .XAxis(x => x.Title(longTitle))
             .YAxis(y => y.Title(longTitle))
-            .AddLine("Values", Points(10, 20, 30))
+            .Line("Values", Points(10, 20, 30))
             .ToSvg();
         Assert(svg.Contains("…</text>", StringComparison.Ordinal), "SVG axis titles should shorten when the chart cannot fit the full title.");
-        Assert(Chart.Create().Size(240, 180).XAxis(x => x.Title(longTitle)).YAxis(y => y.Title(longTitle)).AddLine("Values", Points(10, 20, 30)).ToPng().Length > 64, "PNG axis titles should render valid output when long titles require fitting.");
+        Assert(new Chart().Size(240, 180).XAxis(x => x.Title(longTitle)).YAxis(y => y.Title(longTitle)).Line("Values", Points(10, 20, 30)).ToPng().Length > 64, "PNG axis titles should render valid output when long titles require fitting.");
     }
 
     private static void LongHeaderTextFitsAvailableSpace() {
         const string longTitle = "Extremely long remediation posture report title that should fit inside the chart header";
         const string longSubtitle = "Detailed subtitle with enough operational context to exceed a compact chart width";
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(260, 180)
             .Title(longTitle)
             .Subtitle(longSubtitle)
-            .AddLine("Values", Points(10, 20, 30));
+            .Line("Values", Points(10, 20, 30));
         var request = VisualExportRequest.ForChart(chart);
         var prepared = chart.Prepare(request.Context);
         var headings = prepared.Scene.Nodes.OfType<VisualSceneText>().Where(node => node.Role == "frame-heading"
@@ -303,31 +303,31 @@ internal static partial class SmokeTests {
     }
 
     private static void AnnotationsRenderInSvg() {
-        var svg = Chart.Create()
+        var svg = new Chart()
             .Size(640, 360)
-            .AddLine("Values", Points(42, 84, 126))
-            .AddHorizontalLine(100, "target", ChartColor.FromRgb(251, 191, 36))
-            .AddVerticalBand(1.5, 2.5, "window", ChartColor.FromRgb(96, 165, 250), 0.1)
+            .Line("Values", Points(42, 84, 126))
+            .HorizontalLine(100, "target", ChartColor.FromRgb(251, 191, 36))
+            .VerticalBand(1.5, 2.5, "window", ChartColor.FromRgb(96, 165, 250), 0.1)
             .ToSvg();
         Assert(svg.Contains(">target</text>", StringComparison.Ordinal), "Horizontal annotation label should render.");
         Assert(svg.Contains(">window</text>", StringComparison.Ordinal), "Band annotation label should render.");
         Assert(svg.Contains("stroke-dasharray=\"6 5\"", StringComparison.Ordinal), "Line annotations should render as dashed lines.");
 
-        var annotationOnly = Chart.Create()
+        var annotationOnly = new Chart()
             .Size(640, 360)
-            .AddHorizontalLine(100, "standalone target", ChartColor.FromRgb(251, 191, 36));
+            .HorizontalLine(100, "standalone target", ChartColor.FromRgb(251, 191, 36));
         Assert(annotationOnly.ToSvg().Contains("data-cfx-role=\"annotation-line\"", StringComparison.Ordinal), "Annotation-only charts should remain on the cartesian SVG rendering path.");
         Assert(annotationOnly.ToPng().Length > 64, "Annotation-only charts should preserve SVG and PNG rendering parity.");
     }
 
     private static void StatisticalOverlaysRenderComputedAnnotations() {
         var points = Points(10, 20, 30, 40);
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Size(640, 360)
-            .AddLine("Values", points)
-            .AddMeanLine("mean", points, ChartColor.FromRgb(245, 158, 11))
-            .AddMedianLine("median", points, ChartColor.FromRgb(14, 165, 233))
-            .AddStandardDeviationBand("1 sigma", points, 1, ChartColor.FromRgb(96, 165, 250), 0.16);
+            .Line("Values", points)
+            .MeanLine("mean", points, ChartColor.FromRgb(245, 158, 11))
+            .MedianLine("median", points, ChartColor.FromRgb(14, 165, 233))
+            .StandardDeviationBand("1 sigma", points, 1, ChartColor.FromRgb(96, 165, 250), 0.16);
         var svg = chart.ToSvg();
         Assert(svg.Contains(">mean</text>", StringComparison.Ordinal), "Mean overlays should render line labels.");
         Assert(svg.Contains(">median</text>", StringComparison.Ordinal), "Median overlays should render line labels.");
@@ -339,7 +339,7 @@ internal static partial class SmokeTests {
     }
 
     private static void AnnotationLabelsStayInsidePlot() {
-        var chart = Chart.Create().Size(420, 280).AddLine("Values", Points(10, 20, 30)).AddVerticalLine(3, "right edge marker", ChartColor.FromRgb(251, 191, 36));
+        var chart = new Chart().Size(420, 280).Line("Values", Points(10, 20, 30)).VerticalLine(3, "right edge marker", ChartColor.FromRgb(251, 191, 36));
         var svg = chart.ToSvg();
         Assert(svg.Contains("data-cfx-role=\"annotation-label\"", StringComparison.Ordinal), "Annotation labels should be identifiable in SVG output.");
         Assert(svg.Contains(">right edge marker</text>", StringComparison.Ordinal), "Annotation label text should render.");
@@ -356,18 +356,18 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("<title id=\"", StringComparison.Ordinal), "SVG should include a title element.");
         Assert(svg.Contains("<desc id=\"", StringComparison.Ordinal), "SVG should include a description element.");
 
-        var hiddenLegendSvg = Chart.Create()
+        var hiddenLegendSvg = new Chart()
             .Title("Hidden legend data")
-            .AddLine("Revenue", Points(10, 20, 30));
+            .Line("Revenue", Points(10, 20, 30));
         hiddenLegendSvg.Series[0].ShowInLegend(false);
         Assert(hiddenLegendSvg.ToSvg().Contains("Hidden legend data with 1 data series: Revenue.", StringComparison.Ordinal), "SVG descriptions should describe data series independently from legend visibility.");
     }
 
     private static void SvgUsesReportGradeStyling() {
-        var chart = Chart.Create().Title("Styled").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(640, 360)
+        var chart = new Chart().Title("Styled").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Size(640, 360)
             .Lines(l => l.VisualStyle(ChartLineVisualStyle.Premium()))
-            .AddSmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(96, 165, 250))
-            .AddHorizontalLine(25, "target", ChartColor.FromRgb(251, 191, 36));
+            .SmoothLine("Values", Points(10, 30, 20), ChartColor.FromRgb(96, 165, 250))
+            .HorizontalLine(25, "target", ChartColor.FromRgb(251, 191, 36));
         var prepared = PreparedFamily(chart);
         Assert(prepared.Scene.Nodes.OfType<VisualScenePath>().Any(mark => mark.Role == "line-highlight")
             && prepared.Scene.Nodes.OfType<VisualScenePath>().Any(mark => mark.Role == "line-halo"),
@@ -381,13 +381,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TypographyUsesNativeFontStackAndEscapesCustomFamilies() {
-        var system = Chart.Create().FontFamily(ChartFontStacks.SystemSans).AddLine("Values", Points(1, 2, 3));
+        var system = new Chart().FontFamily(ChartFontStacks.SystemSans).Line("Values", Points(1, 2, 3));
         Assert(system.ToSvg().Contains(ChartFontStacks.SystemSans, StringComparison.Ordinal), "SVG should retain a configured native system font stack.");
-        var svg = Chart.Create().Theme(VisualTheme.Graphite()).Legend(true).FontFamily("A&B \"Display\"").AddLine("Values", Points(1, 2, 3)).ToSvg();
+        var svg = new Chart().Theme(VisualTheme.Graphite()).Legend(true).FontFamily("A&B \"Display\"").Line("Values", Points(1, 2, 3)).ToSvg();
         Assert(svg.Contains("font-family=\"A&amp;B &quot;Display&quot;, sans-serif\"", StringComparison.Ordinal), "SVG font-family values should be attribute-escaped.");
-        var graphite = Chart.Create().Theme(VisualTheme.Graphite()).AddLine("Values", Points(1, 2, 3)).ToSvg();
+        var graphite = new Chart().Theme(VisualTheme.Graphite()).Line("Values", Points(1, 2, 3)).ToSvg();
         Assert(graphite.Contains("font-family=\"Archivo,", StringComparison.Ordinal), "Graphite should use the shared product font stack.");
-        var customized = Chart.Create().Theme(VisualTheme.Graphite()).ShowPlotBackground()
+        var customized = new Chart().Theme(VisualTheme.Graphite()).ShowPlotBackground()
             .Title("Custom typography")
             .Theme(builder => {
                 foreach (var mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
@@ -408,12 +408,12 @@ internal static partial class SmokeTests {
                 builder.CardShadowOpacity = 0.24; builder.CardRadius = 73;
                 builder.PlotRadius = 2; builder.BarRadius = 2;
             })
-            .Palette(ChartPalettes.Pastel).AddLine("Values", Points(1, 2, 3)).ToSvg();
+            .Palette(ChartPalettes.Pastel).Line("Values", Points(1, 2, 3)).ToSvg();
         Assert(customized.Contains(ChartFontStacks.Mono, StringComparison.Ordinal), "Theme callbacks should customize font stacks.");
         Assert(customized.Contains("font-size=\"24\"", StringComparison.Ordinal), "Theme callbacks should customize typography.");
         Assert(customized.Contains("#60A5FA", StringComparison.Ordinal), "Chart palette helpers should accept reusable palette presets.");
-        var hexPalette = Chart.Create().Theme(VisualTheme.Graphite()).Palette(ChartPalettes.FromHex("#123456", "#0ea5e9"))
-            .AddLine("First", Points(1, 2, 3)).AddLine("Second", Points(3, 2, 1)).ToSvg();
+        var hexPalette = new Chart().Theme(VisualTheme.Graphite()).Palette(ChartPalettes.FromHex("#123456", "#0ea5e9"))
+            .Line("First", Points(1, 2, 3)).Line("Second", Points(3, 2, 1)).ToSvg();
         Assert(hexPalette.Contains("#123456", StringComparison.Ordinal) && hexPalette.Contains("#0EA5E9", StringComparison.Ordinal), "Chart palette helpers should accept pasted hex colors.");
         var hexTheme = VisualTheme.Graphite().WithPalette(ChartPalettes.FromHex("#ABC", "#0EA5E980")).Resolve(ThemeMode.Light);
         Assert(hexTheme.Palette[0].ToHex() == "#AABBCC" && hexTheme.Palette[1].ToCss() == "rgba(14,165,233,0.502)", "Theme palettes should retain short and alpha hex colors.");
@@ -422,24 +422,24 @@ internal static partial class SmokeTests {
         Assert(customized.Contains("#070707", StringComparison.Ordinal) && customized.Contains("#080808", StringComparison.Ordinal), "Theme callbacks should customize independent guide colors.");
         Assert(SvgHasAttributes(customized, "data-cfx-role=\"frame-card\" rx=\"73\"")
             && SvgHasAttributes(customized, "data-cfx-role=\"content-surface\" rx=\"2\""), "Theme callbacks should preserve independent card and plot corner geometry.");
-        var bare = Chart.Create().ShowCard(false).AddLine("Values", Points(1, 2, 3)).ToSvg();
+        var bare = new Chart().ShowCard(false).Line("Values", Points(1, 2, 3)).ToSvg();
         Assert(!SvgHasAttributes(bare, "data-cfx-role=\"frame-card\""), "An explicit chart option should suppress the outer card.");
-        var translucent = Chart.Create().ShowPlotBackground().Theme(builder => {
+        var translucent = new Chart().ShowPlotBackground().Theme(builder => {
             builder.Light.ElevatedSurface = builder.Light.ElevatedSurface.WithAlpha(210);
             builder.Light.Surface = builder.Light.Surface.WithAlpha(178);
-        }).AddLine("Values", Points(1, 2, 3));
+        }).Line("Values", Points(1, 2, 3));
         var translucentPrepared = PreparedFamily(translucent);
         Assert(translucentPrepared.Scene.Nodes.OfType<VisualSceneRectangle>().Single(node => node.Role == "frame-card").Fill!.Value.A == 210
             && translucentPrepared.Scene.Nodes.OfType<VisualSceneRectangle>().Single(node => node.Role == "content-surface").Fill!.Value.A == 178,
             "Native card and plot surfaces should retain independently authored alpha.");
         Assert(translucentPrepared.ToPng().Length > 64, "Translucent authored surfaces should render through the same PNG scene.");
-        var grid = ChartGrid.Create().Title("Custom grid")
+        var grid = new ChartGrid().Title("Custom grid")
             .Theme(builder => builder.Typography = new VisualTypography(ChartFontStacks.Mono, titleSize: 22,
                 subtitleSize: 12, axisTitleSize: 11, axisSize: 10, legendSize: 11, dataLabelSize: 10))
-            .Add(Chart.Create().AddLine("Values", Points(1, 2, 3))).ToSvg();
+            .Add(new Chart().Line("Values", Points(1, 2, 3))).ToSvg();
         Assert(grid.Contains(ChartFontStacks.Mono, StringComparison.Ordinal), "Grid theme callbacks should customize shared typography.");
         Assert(grid.Contains("font-size=\"22\"", StringComparison.Ordinal), "Grid theme callbacks should apply authored heading sizes.");
-        var html = Chart.Create().FontFamily("A;B{}").AddLine("Values", Points(1, 2, 3)).ToHtmlPage();
+        var html = new Chart().FontFamily("A;B{}").Line("Values", Points(1, 2, 3)).ToHtml();
         Assert(!html.Contains("font-family:A;B{}", StringComparison.Ordinal), "HTML font-family values should not break the style declaration.");
     }
 
@@ -451,7 +451,7 @@ internal static partial class SmokeTests {
             CultureInfo.CurrentUICulture = new CultureInfo("pl-PL");
             var css = ChartColor.FromRgba(1, 2, 3, 128).ToCss();
             Assert(css == "rgba(1,2,3,0.502)", "CSS alpha values should use invariant decimal separators.");
-            var png = Chart.Create().AddDonut("Checks", Points(70, 20, 10)).ToPng();
+            var png = new Chart().Donut("Checks", Points(70, 20, 10)).ToPng();
             Assert(png.Length > 64, "PNG rendering should stay valid under non-invariant cultures.");
         } finally {
             CultureInfo.CurrentCulture = currentCulture;
@@ -492,14 +492,14 @@ internal static partial class SmokeTests {
 
     private static void StandaloneHtmlUsesVisibleBackground() {
         var chart = SampleChart();
-        var html = chart.ToHtmlPage();
+        var html = chart.ToHtml();
         Assert(!html.Contains("place-items:center;background:transparent", StringComparison.Ordinal), "Standalone pages should use a visible screen background.");
         AssertFlatHtmlBackground(html, chart.Options.Theme.Resolve(chart.Options.ThemeMode).ElevatedSurface, "Standalone chart pages");
         Assert(html.Contains("-webkit-font-smoothing:antialiased", StringComparison.Ordinal), "Standalone pages should request browser font smoothing.");
         Assert(html.Contains("place-items:center", StringComparison.Ordinal) && html.Contains("padding:clamp(16px,4vmin,52px)", StringComparison.Ordinal), "Standalone pages should center previews with responsive padding.");
         Assert(html.Contains("@media(max-width:680px){body{padding:16px;place-items:start center}}", StringComparison.Ordinal), "Standalone pages should reduce padding and keep charts immediately visible on narrow viewports.");
         Assert(html.Contains("@media print", StringComparison.Ordinal), "Standalone pages should include print-friendly framing.");
-        var untitled = Chart.Create().AddLine("Values", Points(1, 2, 3)).ToHtmlPage();
+        var untitled = new Chart().Line("Values", Points(1, 2, 3)).ToHtml();
         Assert(untitled.Contains("<title>ChartForgeX chart</title>", StringComparison.Ordinal), "Untitled standalone pages should provide a useful browser title.");
     }
 
@@ -507,7 +507,7 @@ internal static partial class SmokeTests {
         var html = SampleChart().ToHtmlFragment();
         Assert(html.Contains("style=\"width:100%;max-width:640px;box-sizing:border-box;overflow:visible\"", StringComparison.Ordinal), "HTML fragment should carry responsive wrapper styles.");
         Assert(html.Contains("style=\"max-width:100%;height:auto;display:block\"", StringComparison.Ordinal), "SVG should carry responsive sizing styles.");
-        var repeated = Chart.Create().Title("Repeated fragment").Size(320, 220).Legend(true).AddLine("Values", Points(10, 20, 30));
+        var repeated = new Chart().Title("Repeated fragment").Size(320, 220).Legend(true).Line("Values", Points(10, 20, 30));
         Assert(repeated.ToHtmlFragment() == repeated.ToHtmlFragment(), "Default HTML chart fragments should be deterministic.");
         var combined = repeated.ToHtmlFragment("embed-a") + repeated.ToHtmlFragment("embed-b");
         var titleIds = ExtractAttributeValues(combined, "<title id=\"");
@@ -516,18 +516,18 @@ internal static partial class SmokeTests {
         var scopedRawSvg = repeated.ToSvg("embed-a") + repeated.ToSvg("embed-b");
         AssertNoDuplicateIds(scopedRawSvg, "Scoped raw SVG charts");
         Assert(repeated.ToSvg("stable-scope") == repeated.ToSvg("stable-scope"), "Explicit SVG ID scopes should keep raw SVG output deterministic.");
-        var boundaryA = Chart.Create().Title("ab").Subtitle("c").Size(320, 220).AddLine("Values", Points(10, 20, 30));
-        var boundaryB = Chart.Create().Title("a").Subtitle("bc").Size(320, 220).AddLine("Values", Points(10, 20, 30));
+        var boundaryA = new Chart().Title("ab").Subtitle("c").Size(320, 220).Line("Values", Points(10, 20, 30));
+        var boundaryB = new Chart().Title("a").Subtitle("bc").Size(320, 220).Line("Values", Points(10, 20, 30));
         AssertNoDuplicateIds(boundaryA.ToSvg() + boundaryB.ToSvg(), "Boundary-distinct content namespaces");
-        var lightVariant = Chart.Create().Title("Visual identity").Size(320, 220).Theme(VisualTheme.Graphite()).AddLine("Values", Points(10, 20, 30));
-        var darkVariant = Chart.Create().Title("Visual identity").Size(320, 220).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).AddLine("Values", Points(10, 20, 30));
+        var lightVariant = new Chart().Title("Visual identity").Size(320, 220).Theme(VisualTheme.Graphite()).Line("Values", Points(10, 20, 30));
+        var darkVariant = new Chart().Title("Visual identity").Size(320, 220).Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark).Line("Values", Points(10, 20, 30));
         AssertNoDuplicateIds(lightVariant.ToHtmlFragment() + darkVariant.ToHtmlFragment(), "Unscoped fragments with distinct visual identities");
-        var withoutLegend = Chart.Create().Title("Repeated fragment").Size(320, 220).Legend(false).AddLine("Values", Points(10, 20, 30));
+        var withoutLegend = new Chart().Title("Repeated fragment").Size(320, 220).Legend(false).Line("Values", Points(10, 20, 30));
         AssertNoDuplicateIds(repeated.ToHtmlFragment() + withoutLegend.ToHtmlFragment(), "Unscoped fragments with distinct layout options");
     }
 
     private static void ExplicitAxisBoundsAffectSvgTicks() {
-        var chart = Chart.Create().Size(420, 280).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).AddLine("Values", Points(20, 40, 80));
+        var chart = new Chart().Size(420, 280).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).Line("Values", Points(20, 40, 80));
         var svg = chart.ToSvg();
         Assert(svg.Contains(">10</text>", StringComparison.Ordinal), "Explicit x-axis bounds should affect SVG tick labels.");
         Assert(svg.Contains(">100</text>", StringComparison.Ordinal), "Explicit y-axis bounds should affect SVG tick labels.");
@@ -540,7 +540,7 @@ internal static partial class SmokeTests {
 
     private static void DenseXAxisLabelsAreAutomaticallyReduced() {
         var labels = Enumerable.Range(1, 20).Select(value => "Checkpoint " + value.ToString("00", CultureInfo.InvariantCulture)).ToArray();
-        var chart = Chart.Create().Size(420, 280).XLabels(labels).AddLine("Values", Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray()));
+        var chart = new Chart().Size(420, 280).XLabels(labels).Line("Values", Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray()));
         var prepared = PreparedFamily(chart);
         var auto = prepared.ToSvg();
         Assert(auto.Contains(">Checkpoint 01</text>", StringComparison.Ordinal), "Automatic x-axis label thinning should preserve the first label.");
@@ -551,12 +551,12 @@ internal static partial class SmokeTests {
         Assert(selected.Length >= 2 && selected.Length < labels.Length, "A crowded category axis should retain useful readable captions.");
         for (var index = 2; index < selected.Length; index++)
             Assert(selected[index] - selected[index - 1] == selected[1] - selected[0], "Category thinning should keep a regular stride without appending an uneven final label.");
-        var all = Chart.Create().Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels(labels).AddLine("Values", Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray())).ToSvg();
+        var all = new Chart().Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels(labels).Line("Values", Points(Enumerable.Range(1, 20).Select(value => (double)value).ToArray())).ToSvg();
         Assert(all.Contains(">Checkpoint 02</text>", StringComparison.Ordinal), "All label density should preserve every explicit x-axis label.");
     }
 
     private static void EdgeXAxisLabelsUseReservedFramePadding() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels("January", "February", "March", "April", "May", "December").AddLine("Values", Points(10, 20, 15, 30, 24, 35));
+        var chart = new Chart().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Size(420, 280).XAxis(x => x.LabelDensity(ChartLabelDensity.All)).XLabels("January", "February", "March", "April", "May", "December").Line("Values", Points(10, 20, 15, 30, 24, 35));
         var prepared = PreparedFamily(chart);
         var scopes = new System.Collections.Generic.Stack<VisualSceneGroup>();
         var plot = default(ChartRect);
@@ -588,31 +588,31 @@ internal static partial class SmokeTests {
     }
 
     private static void XAxisLabelsCanBeRotated() {
-        var svg = Chart.Create().Size(520, 340).XAxis(x => x.Title("Month").LabelAngle(-35).LabelDensity(ChartLabelDensity.All)).XLabels("January", "February", "March").AddLine("Values", Points(10, 20, 30)).ToSvg();
+        var svg = new Chart().Size(520, 340).XAxis(x => x.Title("Month").LabelAngle(-35).LabelDensity(ChartLabelDensity.All)).XLabels("January", "February", "March").Line("Values", Points(10, 20, 30)).ToSvg();
         Assert(svg.Contains("transform=\"rotate(-35", StringComparison.Ordinal), "SVG should rotate x-axis labels when requested.");
         Assert(System.Xml.Linq.XDocument.Parse(svg).Descendants().Where(element => element.Name.LocalName == "text" && element.Ancestors().Any(parent => (string?)parent.Attribute("data-cfx-role") == "axis-x-label"))
             .All(element => double.TryParse((string?)element.Attribute("y"), NumberStyles.Float, CultureInfo.InvariantCulture, out _)), "Rotated labels should retain explicitly measured text baselines.");
     }
 
     private static void LargeSvgValuesUseCompactUnits() {
-        var svg = Chart.Create().Size(640, 360).AddLine("Values", Points(1200000, 2400000, 3600000)).ToSvg();
+        var svg = new Chart().Size(640, 360).Line("Values", Points(1200000, 2400000, 3600000)).ToSvg();
         Assert(svg.Contains(">1M</text>", StringComparison.Ordinal) || svg.Contains(">1.2M</text>", StringComparison.Ordinal), "Large SVG values should use M suffixes instead of thousands of k.");
     }
 
     private static void DefaultNumericCompactFormatterIsShared() {
-        var svg = Chart.Create().Size(640, 360).AddLine("Values", Points(1200000, 2400000, 3600000)).ToSvg();
+        var svg = new Chart().Size(640, 360).Line("Values", Points(1200000, 2400000, 3600000)).ToSvg();
         Assert(svg.Contains(">1M</text>", StringComparison.Ordinal) || svg.Contains(">1.2M</text>", StringComparison.Ordinal), "Default compact values should use million suffixes.");
     }
 
     private static void LegendRowsWrapWithRoleMarkers() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(420, 320).AddLine("Primary domain checks", Points(1, 2, 3)).AddLine("Certificate transparency drift", Points(2, 3, 4)).AddLine("Dnssec policy posture", Points(3, 4, 5)).AddLine("Mail authentication alignment", Points(4, 5, 6));
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(420, 320).Line("Primary domain checks", Points(1, 2, 3)).Line("Certificate transparency drift", Points(2, 3, 4)).Line("Dnssec policy posture", Points(3, 4, 5)).Line("Mail authentication alignment", Points(4, 5, 6));
         var prepared = PreparedFamily(chart);
         var svg = chart.ToSvg();
         Assert(SvgHasAttributes(svg, "data-cfx-role=\"legend-entry\""), "SVG should expose semantic legend entries.");
         Assert(prepared.Scene.Nodes.OfType<VisualSceneText>().Where(text => text.Role == "legend-label")
             .Select(text => text.Baseline).Distinct().Count() > 1, "Long legends should wrap into multiple measured rows.");
 
-        var rightLegend = Chart.Create().Theme(VisualTheme.Graphite()).Size(520, 320).Legend(l => l.Position(ChartLegendPosition.Right)).AddLine("Primary domain checks with a realistic name", Points(1, 2, 3)).AddLine("Certificate transparency drift with another realistic name", Points(2, 3, 4));
+        var rightLegend = new Chart().Theme(VisualTheme.Graphite()).Size(520, 320).Legend(l => l.Position(ChartLegendPosition.Right)).Line("Primary domain checks with a realistic name", Points(1, 2, 3)).Line("Certificate transparency drift with another realistic name", Points(2, 3, 4));
         var rightLegendSvg = rightLegend.ToSvg();
         var rightRegions = PreparedFamily(rightLegend).Regions.Where(region => region.Role == "legend" && region.Bounds.Width > 0).ToArray();
         Assert(rightRegions.Length > 0 && rightRegions.All(region => region.Bounds.Left >= rightLegend.Options.Size.Width * .6 && region.Bounds.Right <= rightLegend.Options.Size.Width),
@@ -627,12 +627,12 @@ internal static partial class SmokeTests {
             string.Join(" / ", Enumerable.Repeat("Extremely long certificate transparency drift monitor", 3)),
             string.Join(" / ", Enumerable.Repeat("Extremely long DNSSEC posture remediation backlog", 3))
         };
-        var longLegend = Chart.Create().Theme(VisualTheme.Graphite()).Size(320, 220).Raster(p => p.FontPath(font))
-            .AddLine(longNames[0], Points(1, 2, 3)).AddLine(longNames[1], Points(2, 3, 4));
+        var longLegend = new Chart().Theme(VisualTheme.Graphite()).Size(320, 220).Raster(p => p.FontPath(font))
+            .Line(longNames[0], Points(1, 2, 3)).Line(longNames[1], Points(2, 3, 4));
         var longSvg = longLegend.ToSvg();
         Assert(longSvg.Contains("…</text>", StringComparison.Ordinal), "SVG legends should shorten series names that exceed the bounded legend lane.");
         AssertBoundedLegend(longLegend, longNames);
-        AssertThrows<ArgumentOutOfRangeException>(() => Chart.Create().Theme(VisualTheme.Graphite()).Legend(l => l.Position((ChartLegendPosition)999)), "Legend positions should reject undefined enum values.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new Chart().Theme(VisualTheme.Graphite()).Legend(l => l.Position((ChartLegendPosition)999)), "Legend positions should reject undefined enum values.");
 
         void AssertBoundedLegend(Chart model, params string[] fullNames) {
             var native = PreparedFamily(model);
@@ -655,13 +655,13 @@ internal static partial class SmokeTests {
     private static void DateXAxisLabelsRender() {
         var start = new DateTime(2026, 1, 1);
         var dates = new[] { start, start.AddDays(1), start.AddDays(2) };
-        var svg = Chart.Create().Size(640, 360).XDateLabels(dates, "MMM dd").AddLine("Values", DatePoints(dates, 10, 20, 30)).ToSvg();
+        var svg = new Chart().Size(640, 360).XDateLabels(dates, "MMM dd").Line("Values", DatePoints(dates, 10, 20, 30)).ToSvg();
         Assert(svg.Contains(">Jan 01</text>", StringComparison.Ordinal), "Date x-axis labels should render.");
         Assert(svg.Contains(">Jan 03</text>", StringComparison.Ordinal), "Date x-axis labels should render.");
     }
 
     private static void SparklineHidesReportChrome() {
-        var chart = Chart.Create().Title("Tiny trend").Size(240, 64).Sparkline().AddSmoothArea("Trend", Points(10, 14, 13, 19, 24, 22));
+        var chart = new Chart().Title("Tiny trend").Size(240, 64).Sparkline().SmoothArea("Trend", Points(10, 14, 13, 19, 24, 22));
         var svg = chart.ToSvg();
         Assert(chart.Options.IsSparkline, "Sparkline option should be enabled.");
         Assert(!svg.Contains(">Tiny trend</text>", StringComparison.Ordinal), "Sparkline should not render visible title text.");

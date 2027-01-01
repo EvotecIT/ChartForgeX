@@ -20,7 +20,7 @@ public sealed class InteractiveTopologyPresentationTests {
         var html = new HtmlInteractiveTopologyRenderer().RenderPresentationPage(chart, prepared => {
             calls++;
             basis = prepared;
-            return svg = prepared.WithMotion(motion).ToSvg();
+            return svg = prepared.Motion(motion).ToSvg();
         }, options);
 
         Assert.Equal(1, calls);
@@ -67,8 +67,8 @@ public sealed class InteractiveTopologyPresentationTests {
         options.CssClassPrefix = "report-route";
         var motion = TopologyMotionOptions.RoutePulseForScenario("delivery");
         var html = withoutAssets
-            ? renderer.RenderPresentationFragmentWithoutAssets(chart, prepared => prepared.WithMotion(motion).ToSvg(), options)
-            : renderer.RenderPresentationFragment(chart, prepared => prepared.WithMotion(motion).ToSvg(), options);
+            ? renderer.RenderPresentationFragmentWithoutAssets(chart, prepared => prepared.Motion(motion).ToSvg(), options)
+            : renderer.RenderPresentationFragment(chart, prepared => prepared.Motion(motion).ToSvg(), options);
         Assert.Contains("class=\"report-route-wrapper\"", html);
         Assert.Contains("animateMotion", html);
         Assert.Contains("data-cfx-asset-source=\"" + (withoutAssets ? "host" : "inline") + "\"", html);
@@ -88,7 +88,7 @@ public sealed class InteractiveTopologyPresentationTests {
         var renderer = new HtmlInteractiveTopologyRenderer();
         var html = animate
             ? renderer.RenderPresentationPage(chart,
-                prepared => prepared.WithMotion(TopologyMotionOptions.RoutePulseForScenario("delivery")).ToSvg(), Options())
+                prepared => prepared.Motion(TopologyMotionOptions.RoutePulseForScenario("delivery")).ToSvg(), Options())
             : renderer.RenderPage(chart, Options(), null);
         await using var session = await InteractiveChartBrowser.OpenAsync(html, width, 640);
         var page = session.Page;
@@ -217,13 +217,13 @@ public sealed class InteractiveTopologyPresentationTests {
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
     }
 
-    private static TopologyChart CreateTopology() => TopologyChart.Create().Id("motion-page")
+    private static TopologyChart CreateTopology() => new TopologyChart().Id("motion-page")
         .Viewport(new TopologyViewport(480, 260, 20)).Title("Service route")
-        .AddNode("source", "Source", 30, 70, width: 100, height: 60)
-        .AddNode("target", "Target", 280, 180, width: 100, height: 60)
-        .AddNode("observer", "Observer", 30, 210, width: 100, height: 60)
-        .AddEdge("route", "source", "target", routing: TopologyEdgeRouting.Straight)
-        .AddScenario("delivery", "Delivery", scenario => scenario.AddEdgeStep("route").Spotlight());
+        .Node("source", "Source", 30, 70, n => n.Width(100).Height(60))
+        .Node("target", "Target", 280, 180, n => n.Width(100).Height(60))
+        .Node("observer", "Observer", 30, 210, n => n.Width(100).Height(60))
+        .Edge("route", "source", "target", n => n.Routing(TopologyEdgeRouting.Straight))
+        .Scenario("delivery", "Delivery", scenario => scenario.EdgeStep("route").Spotlight());
 
     private static TopologyRenderOptions Options() => new() { IncludeLegend = false, Html = { ViewportControls = true, SelectionPanel = true, ScenarioControls = true }, ActiveScenarioId = "delivery", IdScope = "motion-embed" };
 }

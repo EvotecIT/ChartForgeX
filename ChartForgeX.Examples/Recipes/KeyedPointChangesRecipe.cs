@@ -7,9 +7,9 @@ public static class KeyedPointChangesRecipe {
             new[] { new ChartPoint(1, 10), new ChartPoint(2, 20), new ChartPoint(3, 30) })
             .ObservationIds(new[] { new ChartObservationId("a"), new ChartObservationId("b"), new ChartObservationId("c") })
             .PointLabel(1, "Retained observation");
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .Title("A rolling window with stable observations")
-            .XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Reading")).AddSeries(readings);
+            .XAxis(x => x.Title("Sample")).YAxis(y => y.Title("Reading")).Series(readings);
         readings.ApplyPointChanges(new[] {
             ChartObservationChange<ChartPoint>.Remove(new ChartObservationId("a")),
             ChartObservationChange<ChartPoint>.Replace(new ChartObservationId("b"), new ChartPoint(2, 25)),

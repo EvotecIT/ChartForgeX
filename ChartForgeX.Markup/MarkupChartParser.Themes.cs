@@ -11,7 +11,7 @@ public sealed partial class MarkupChartParser {
     }
 
     private static bool TryParseFamilyOption(ChartState state, string key, string value, int lineNumber) {
-        switch (NormalizeKey(key)) {
+        switch (SourceText.Key(key)) {
             case "theme": ParseTheme(state, value); return true;
             case "thememode": state.ThemeMode = VisualMarkupFenceOptions.ParseEnum<ThemeMode>(value, key); return true;
             case "heatmapvaluename":
@@ -30,11 +30,11 @@ public sealed partial class MarkupChartParser {
     }
 
     private static void ParseTheme(ChartState state, string value) {
-        if (NormalizeKey(value) is "auto" or "light" or "dark") {
+        if (SourceText.Key(value) is "auto" or "light" or "dark") {
             state.ThemeMode = VisualMarkupFenceOptions.ParseEnum<ThemeMode>(value, "theme");
             return;
         }
-        state.Theme = NormalizeKey(value) switch {
+        state.Theme = SourceText.Key(value) switch {
             "graphite" => VisualTheme.Graphite(),
             "accessible" => VisualTheme.Accessible(),
             "transparentoverlay" => VisualTheme.TransparentOverlay(),

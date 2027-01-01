@@ -7,9 +7,9 @@ namespace ChartForgeX.Tests;
 
 public sealed class StateTimelineAxisContractTests {
     private static readonly DateTime Day = new(2026, 9, 25, 0, 0, 0, DateTimeKind.Utc);
-    private static Chart Create() => Chart.Create().Size(720, 300)
+    private static Chart Create() => new Chart().Size(720, 300)
         .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#1d8a52")))
-        .AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
+        .StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(Day, Day.AddHours(6), "up") });
 
     [Fact]
     public void ExplicitOffGridLabelDefinesTickAndHighlight() {
@@ -56,10 +56,10 @@ public sealed class StateTimelineAxisContractTests {
     [Fact]
     public void DateTimeAxisLabelAtSubmillisecondStart_RemainsVisible() {
         var start = Day.AddTicks(1_000);
-        var chart = Chart.Create().Size(720, 300)
+        var chart = new Chart().Size(720, 300)
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#1d8a52")))
             .XLabels(new[] { new ChartAxisLabel(start, "Start") })
-            .AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(1), "up") });
+            .StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, start.AddMinutes(1), "up") });
         Assert.Contains("Start", XDocument.Parse(chart.ToSvg()).Descendants()
             .Where(e => (string?)e.Attribute("data-cfx-role") == "schedule-tick-label")
             .Select(e => e.Value));
@@ -69,8 +69,8 @@ public sealed class StateTimelineAxisContractTests {
     public void RepeatedLocalHourMetadataIncludesDistinctOffsets() {
         var zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Warsaw");
         var start = new DateTime(2026, 10, 25, 0, 30, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(720, 300).XAxis(x => x.TimeScale(timeZone: zone))
-            .AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, start.AddHours(1), "up") });
+        var chart = new Chart().Size(720, 300).XAxis(x => x.TimeScale(timeZone: zone))
+            .StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, start.AddHours(1), "up") });
         var segment = XDocument.Parse(chart.ToSvg()).Descendants().Single(e => (string?)e.Attribute("data-cfx-role") == "state-timeline-segment");
         Assert.Contains("+02:00", (string?)segment.Attribute("data-cfx-meta-start"));
         Assert.Contains("+01:00", (string?)segment.Attribute("data-cfx-meta-end"));
@@ -89,7 +89,7 @@ public sealed class StateTimelineAxisContractTests {
     [InlineData(-657434, -657433)]
     [InlineData(3000000, 3000000.01)]
     public void NumericFallbackMetadataPreservesEndpoints(double start, double end) {
-        var chart = Chart.Create().Size(720, 300).AddStateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, end, "up") });
+        var chart = new Chart().Size(720, 300).StateTimelineLane("Service", new[] { new ChartStateTimelineSegment(start, end, "up") });
         var segment = XDocument.Parse(chart.ToSvg()).Descendants().Single(e => (string?)e.Attribute("data-cfx-role") == "state-timeline-segment");
         Assert.Equal(start, double.Parse((string)segment.Attribute("data-cfx-start")!, System.Globalization.CultureInfo.InvariantCulture));
         Assert.Equal(end, double.Parse((string)segment.Attribute("data-cfx-end")!, System.Globalization.CultureInfo.InvariantCulture));

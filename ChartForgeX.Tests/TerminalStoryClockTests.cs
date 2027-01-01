@@ -31,7 +31,7 @@ public sealed class TerminalStoryClockTests {
         Assert.Equal(0, layout.TabOpacity("other", .3 - .0000001));
     }
 
-    private static TerminalStory Terminal() => TerminalStory.Create().Width(1200)
+    private static TerminalStory Terminal() => new TerminalStory().Width(1200)
         .Dialect(TerminalDialect.Custom, ">").InitialDelaySeconds(0).CharactersPerSecond(42).LineDelaySeconds(0).ShowFinalPrompt(false);
 
     private static byte[] Pixels(TerminalStory story, double? elapsed) => PngTerminalStoryRenderer.RenderImage(

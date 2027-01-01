@@ -24,7 +24,7 @@ public sealed class CustomMarkerPathTests {
     [Fact]
     public void TypedCubicsReachMarksAndLegendsWhilePreparationCapturesTheOriginalShape() {
         var shape = ChartMarkerPath.Start(0, -1).CubicTo(1, -1, 1, 1, 0, 1).CubicTo(-1, 1, -1, -1, 0, -1);
-        var chart = Bare().Legend().AddScatter("Glyph", new[] { new ChartPoint(5, 5) });
+        var chart = Bare().Legend().Scatter("Glyph", new[] { new ChartPoint(5, 5) });
         ChartMarkerOptions? captured = null;
         chart.Series[0].Markers(options => { captured = options; options.CustomPath = shape; options.Radius = 20; });
         captured!.CustomPath = null;
@@ -55,7 +55,7 @@ public sealed class CustomMarkerPathTests {
             ? ChartMarkerPath.Start(-1, -1).LineTo(1, 1).LineTo(-1, 1).LineTo(1, -1)
             : ChartMarkerPath.Start(-1, -1).LineTo(1, -1).LineTo(1, 1).LineTo(-1, 1)
                 .MoveTo(-.5, -.5).LineTo(.5, -.5).LineTo(.5, .5).LineTo(-.5, .5);
-        var chart = Bare().AddBubble("Areas", new[] { new ChartBubble(5, 5, 100) }).Bubble(options => {
+        var chart = Bare().Bubble("Areas", new[] { new ChartBubble(5, 5, 100) }).Bubble(options => {
             options.SizeDomain(0, 100); options.MinimumRadius = 0; options.MaximumRadius = 20;
             options.SizeEncoding = ChartBubbleSizeEncoding.Area;
         });
@@ -76,7 +76,7 @@ public sealed class CustomMarkerPathTests {
     [Fact]
     public void BubbleRadiusBoundsRemainUnitExtentsWhileAreaModeRejectsAnEmptyContour() {
         var shape = ChartMarkerPath.Start(-1, -1).LineTo(1, -1).LineTo(0, 1);
-        var chart = Bare().AddBubble("Sizes", new[] { new ChartBubble(2, 5, 1), new ChartBubble(8, 5, 100) })
+        var chart = Bare().Bubble("Sizes", new[] { new ChartBubble(2, 5, 1), new ChartBubble(8, 5, 100) })
             .Bubble(options => { options.SizeDomain(1, 100); options.MinimumRadius = 3; options.MaximumRadius = 20; });
         chart.Series[0].Markers(options => { options.CustomPath = shape; options.StrokeWidth = 0; });
         var marks = Prepare(chart).Scene.Nodes.OfType<VisualScenePath>().Where(node => node.Role == "bubble").ToArray();
@@ -87,7 +87,7 @@ public sealed class CustomMarkerPathTests {
     }
 
     private static Chart Bare() {
-        var chart = Chart.Create().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(400, 300).ShowHeader(false).Legend(false).DataLabels(false)
             .Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = true;
         return chart;

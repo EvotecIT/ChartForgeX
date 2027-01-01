@@ -25,7 +25,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Open assessment findings by category with explicit zero, empty, dense and semantic-color variants.</summary>
@@ -59,6 +59,6 @@ public static class FindingsRecipe {
                 : colors.Palette.Take(3).ToArray();
             for (var index = 0; index < findings.Points.Count; index++) findings.PointColor(index, selected[index % selected.Length]);
         }
-        return Chart.Create().XLabels(Enumerable.Range(0, count).Select(Name).ToArray()).AddSeries(findings);
+        return new Chart().XLabels(Enumerable.Range(0, count).Select(Name).ToArray()).Series(findings);
     }
 }

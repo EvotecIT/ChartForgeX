@@ -5,11 +5,11 @@ using ChartForgeX.Themes;
 
 internal static partial class ExpressiveExamples {
     private static ChartGrid CreatePaletteSwatchGrid() {
-        return ChartGrid.Create()
+        return new ChartGrid()
             .Title("Palette Swatch Showcase")
             .Subtitle("Reusable palettes rendered as equal-weight color wheels for quick visual selection")
             .Theme(VisualTheme.Graphite())
-            .UsePanelThemes()
+            .PanelThemes()
             .Columns(2)
             .Padding(28)
             .PanelSize(420, 260)
@@ -21,7 +21,7 @@ internal static partial class ExpressiveExamples {
             .Add(CreatePalettePreview("Terminal", "Technical command-center contrast", ChartPalettes.Terminal, VisualTheme.Graphite()));
     }
 
-    private static Chart CreatePalettePreview(string title, string subtitle, ChartColor[] palette, VisualTheme theme) => Chart.Create()
+    private static Chart CreatePalettePreview(string title, string subtitle, ChartColor[] palette, VisualTheme theme) => new Chart()
         .Title(title)
         .Subtitle(subtitle)
         .Theme(theme)
@@ -29,6 +29,6 @@ internal static partial class ExpressiveExamples {
         .Legend(false)
         .Size(420, 260)
         .XLabels("1", "2", "3", "4", "5", "6", "7", "8")
-        .AddPolarArea("Palette", Points(1, 1, 1, 1, 1, 1, 1, 1));
+        .PolarArea("Palette", Points(1, 1, 1, 1, 1, 1, 1, 1));
 
 }

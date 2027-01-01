@@ -32,7 +32,7 @@ public static partial class MermaidQuadrantRendering {
         }
         var points = document.Points.Select(point => new ChartPoint(point.X, point.Y)).ToArray();
         var settings = document.Configuration.Quadrant;
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.HasExplicitWidth ? options.Width : settings?.Width ?? options.Width,
@@ -42,7 +42,7 @@ public static partial class MermaidQuadrantRendering {
             .XAxis(x => x.Bounds(0, 1))
             .YAxis(y => y.Bounds(0, 1))
             .DataLabels()
-            .AddScatter(options.SeriesName, points);
+            .Scatter(options.SeriesName, points);
 
         var series = chart.Series[0];
         series.SemanticRole = "mermaid-quadrant-point";
@@ -77,7 +77,7 @@ public static partial class MermaidQuadrantRendering {
                 : new ChartPlotRegion(quadrant - 1,
                     xMinimum: right ? .5 : 0, xMaximum: right ? 1 : .5,
                     yMinimum: top ? .5 : 0, yMaximum: top ? 1 : .5, label: label ?? string.Empty);
-            chart.AddPlotRegion(region.WithBorder(options.RegionBorder).WithLabelPosition(options.RegionLabelPosition));
+            chart.PlotRegion(region.WithBorder(options.RegionBorder).WithLabelPosition(options.RegionLabelPosition));
         }
         return chart;
     }

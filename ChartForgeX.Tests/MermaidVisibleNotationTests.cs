@@ -65,7 +65,7 @@ public sealed class MermaidVisibleNotationTests {
     [InlineData("release-2026.12.27")]
     public void GitGraph_TagOnTheLastCommitStaysInsideTheFrame(string tag) {
         var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0);
-        graph.AddBranch("main").AddCommit("a", "main").AddCommit("b", "main", new[] { "a" }, tag: tag);
+        graph.Branch("main").Commit("a", "main").Commit("b", "main", new[] { "a" }, tag: tag);
         var xml = XDocument.Parse(graph.ToSvg()); var badge = xml.Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
         Assert.True((double)badge.Attribute("x")! + (double)badge.Attribute("width")! <= graph.Options.Size.Width + .01);
     }
@@ -106,7 +106,7 @@ public sealed class MermaidVisibleNotationTests {
     [Fact]
     public void GitGraph_TagOnTheFirstCommitStaysInsideTheFrame() {
         var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0); graph.Options.Size = new ChartSize(390, 240);
-        graph.AddBranch("main").AddCommit("a", "main", tag: new string('W', 100)).AddCommit("b", "main", new[] { "a" });
+        graph.Branch("main").Commit("a", "main", tag: new string('W', 100)).Commit("b", "main", new[] { "a" });
         var badge = XDocument.Parse(graph.ToSvg()).Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
         Assert.True((double)badge.Attribute("x")! >= -.01);
     }
@@ -114,8 +114,8 @@ public sealed class MermaidVisibleNotationTests {
     [Fact]
     public void GitGraph_TagOnALaterCommitInACrowdedGraphStaysInsideTheFrame() {
         var graph = new GitGraphBlock { ShowCommitLabels = false }; graph.Options.Padding = new ChartPadding(0, 0, 0, 0); graph.Options.Size = new ChartSize(390, 240);
-        graph.AddBranch("main").AddCommit("c0", "main");
-        for (var index = 1; index < 50; index++) graph.AddCommit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 1 ? new string('W', 100) : "");
+        graph.Branch("main").Commit("c0", "main");
+        for (var index = 1; index < 50; index++) graph.Commit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 1 ? new string('W', 100) : "");
         var badge = XDocument.Parse(graph.ToSvg()).Descendants().Single(item => (string?)item.Attribute("data-cfx-role") == "git-tag");
         Assert.True((double)badge.Attribute("x")! >= -.01);
     }
@@ -123,15 +123,15 @@ public sealed class MermaidVisibleNotationTests {
     [Fact]
     public void GitGraph_TagWiderThanTheBlockLeavesTheCommitsInsideTheFrame() {
         var graph = new GitGraphBlock { ShowCommitLabels = false, ShowBranchLabels = false }; graph.Options.Size = new ChartSize(180, 240);
-        graph.AddBranch("main").AddCommit("c0", "main");
-        for (var index = 1; index < 50; index++) graph.AddCommit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 48 ? new string('W', 100) : "");
+        graph.Branch("main").Commit("c0", "main");
+        for (var index = 1; index < 50; index++) graph.Commit("c" + index, "main", new[] { "c" + (index - 1) }, tag: index == 48 ? new string('W', 100) : "");
         var layout = VisualBlockRendering.BuildGitGraphLayout(graph, new ChartRect(18, 18, 144, 204), 18, 18, 240);
         Assert.All(layout.Placements, commit => Assert.InRange(commit.X, 18, 162));
     }
 
     [Fact]
     public void BlockHierarchy_DuplicateIdentityFailsBeforeMeasuring() {
-        var block = new BlockLayoutBlock().AddComposite("A").AddComposite("A", parentId: "A");
+        var block = new BlockLayoutBlock().Composite("A").Composite("A", parentId: "A");
         Assert.Throws<InvalidOperationException>(() => block.ToSvg());
     }
 
@@ -147,7 +147,7 @@ public sealed class MermaidVisibleNotationTests {
     [InlineData(1, 10)]
     [InlineData(2, 20)]
     public void ContainmentRingKeepsTheSameWidthAsItsCross(double width, double expected) {
-        var chart = TopologyChart.Create().AddNode("a", "A", 40, 40).AddNode("b", "B", 400, 40).AddEdge("e", "a", "b");
+        var chart = new TopologyChart().Node("a", "A", 40, 40).Node("b", "B", 400, 40).Edge("e", "a", "b");
         chart.Edges[0].SourceMarker = TopologyMarkerKind.Containment; chart.Edges[0].SourceMarkerStyle = new TopologyMarkerStyle { Width = width };
         var spans = XDocument.Parse(chart.ToSvg()).Descendants().Where(item => (string?)item.Attribute("data-cfx-role") == "topology-marker" && item.Attribute("d") != null)
             .Select(item => System.Text.RegularExpressions.Regex.Matches((string)item.Attribute("d")!, "-?\\d+(\\.\\d+)?").Select(match => double.Parse(match.Value, System.Globalization.CultureInfo.InvariantCulture)).Where((_, index) => index % 2 == 1).ToArray())

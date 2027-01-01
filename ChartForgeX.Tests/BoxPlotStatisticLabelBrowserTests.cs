@@ -22,7 +22,7 @@ public sealed class BoxPlotStatisticLabelBrowserTests {
             foreach (var label in new[] { options.MinimumLabel, options.Q1Label, options.MedianLabel, options.Q3Label, options.MaximumLabel })
                 label.Placement = horizontal ? ChartDataLabelPlacement.Above : ChartDataLabelPlacement.Right;
         });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 920, 650);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 920, 650);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf");
         await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = "@font-face{font-family:Carlito;src:url(data:font/ttf;base64,"

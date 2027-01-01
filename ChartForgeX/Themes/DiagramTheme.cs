@@ -15,9 +15,6 @@ internal static class DiagramTheme {
     /// <summary>The thinnest a default connector paints when a fitted diagram scales down.</summary>
     internal const double MinimumConnectorStrokeWidth = .75;
 
-    internal static ChartColor GanttProgressFill(VisualThemeColors colors, ChartColor fill) =>
-        ChartColorMath.Blend(fill, colors.Foreground, GanttProgressTint);
-
     internal static ChartColor SectionBandFill(VisualThemeColors colors, int section) =>
         ChartColorMath.Blend(colors.Background, colors.Foreground, SectionBandTint(section));
 

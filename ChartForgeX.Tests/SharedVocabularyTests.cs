@@ -14,10 +14,10 @@ namespace ChartForgeX.Tests;
 public sealed class SharedVocabularyTests {
     [Fact]
     public void AutoModeRendersAsLightInStaticOutput() {
-        Chart Line(ThemeMode mode) => Chart.Create().Size(480, 300).ThemeMode(mode)
-            .AddLine("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
+        Chart Line(ThemeMode mode) => new Chart().Size(480, 300).ThemeMode(mode)
+            .Line("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
 
-        Assert.Equal(ThemeMode.Auto, Chart.Create().Options.ThemeMode);
+        Assert.Equal(ThemeMode.Auto, new Chart().Options.ThemeMode);
         Assert.Equal(Line(ThemeMode.Light).ToSvg(), Line(ThemeMode.Auto).ToSvg());
         Assert.Equal(Line(ThemeMode.Light).ToPng(), Line(ThemeMode.Auto).ToPng());
         Assert.NotEqual(Line(ThemeMode.Dark).ToSvg(), Line(ThemeMode.Auto).ToSvg());
@@ -36,7 +36,7 @@ public sealed class SharedVocabularyTests {
         node.Tone = Tone.None;
         Assert.False(node.Metadata.ContainsKey("chartforgex.region.tone"));
 
-        chart.AddEdgeChip("link", "lag 4m", Tone.Named("accent"));
+        chart.EdgeChip("link", "lag 4m", Tone.Named("accent"));
         var restored = VisualArtifactInterchangeEnvelope.FromJson(chart.Prepare().ToInterchangeEnvelope().ToJson()).ToTopologyChart();
         Assert.Equal(Tone.Named("accent"), restored.Edges.Single(edge => edge.Id == "link").Chips.Single().Tone);
     }
@@ -64,7 +64,7 @@ public sealed class SharedVocabularyTests {
     [Fact]
     public void UnknownIconKeyDrawsTheDefaultMarkAndNoneDrawsNothing() {
         string IconOf(Icon icon) {
-            var svg = MetricCard.Create().Metric("Load", "42%").Icon(icon).Size(360, 190).ToSvg("icon");
+            var svg = new MetricCard().Metric("Load", "42%").Icon(icon).Size(360, 190).ToSvg("icon");
             var marks = XDocument.Parse(svg).Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == "visual-icon").ToList();
             return marks.Count == 0 ? "" : (string)marks.Single().Attribute("data-cfx-icon")!;
         }

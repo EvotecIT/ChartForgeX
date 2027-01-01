@@ -4,10 +4,10 @@ description: "Build weighted chord charts with directed flows, proportional ribb
 
 # Weighted chord charts
 
-`AddChord` renders directed flows as proportional endpoint slots, node arcs, and curved ribbons. SVG and PNG use one prepared native scene. Static exports are deterministic and script-free.
+`Chord` renders directed flows as proportional endpoint slots, node arcs, and curved ribbons. SVG and PNG use one prepared native scene. Static exports are deterministic and script-free.
 
 ```csharp
-var chart = Chart.Create().AddChord("Transfers", new[] {
+var chart = new Chart().Chord("Transfers", new[] {
     new ChartNode("north", "Support"), new ChartNode("south", "Support"),
     new ChartNode("central", "Central")
 }, new[] {

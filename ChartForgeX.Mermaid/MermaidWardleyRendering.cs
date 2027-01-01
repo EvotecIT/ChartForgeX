@@ -17,7 +17,7 @@ public static class MermaidWardleyRendering {
     public static WardleyMapBlock ToWardleyMapBlock(this MermaidWardleyDocument document, MermaidWardleyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidWardleyRenderOptions();
-        var block = WardleyMapBlock.Create()
+        var block = new WardleyMapBlock()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(ResolveWidth(document, options), ResolveHeight(document, options))
@@ -33,25 +33,25 @@ public static class MermaidWardleyRendering {
             }
         }
         foreach (var node in document.Nodes) {
-            var mapped = block.AddNode(node.Id, node.Id, node.Visibility, node.Evolution, node.Kind);
+            var mapped = block.Node(node.Id, node.Id, node.Visibility, node.Evolution, node.Kind);
             mapped.Inertia = node.Inertia;
             mapped.Strategy = node.Strategy;
             mapped.LabelOffsetX = node.LabelOffsetX;
             mapped.LabelOffsetY = node.LabelOffsetY;
         }
 
-        foreach (var link in document.Links) block.AddLink(link.From, link.To, link.Label, link.Dashed, link.Flow);
-        foreach (var evolution in document.Evolutions) block.AddEvolution(evolution.NodeId, evolution.TargetEvolution);
-        foreach (var note in document.Notes) block.AddNote(note.Text, note.Visibility, note.Evolution);
-        foreach (var annotation in document.Annotations) block.AddAnnotation(annotation.Number, annotation.Text, annotation.Visibility, annotation.Evolution);
+        foreach (var link in document.Links) block.Link(link.From, link.To, link.Label, link.Dashed, link.Flow);
+        foreach (var evolution in document.Evolutions) block.Evolution(evolution.NodeId, evolution.TargetEvolution);
+        foreach (var note in document.Notes) block.Note(note.Text, note.Visibility, note.Evolution);
+        foreach (var annotation in document.Annotations) block.Annotation(annotation.Number, annotation.Text, annotation.Visibility, annotation.Evolution);
         if (document.AnnotationsBox != null) block.AnnotationsBox(document.AnnotationsBox.Visibility, document.AnnotationsBox.Evolution);
-        foreach (var marker in document.Markers) block.AddMarker(marker.Label, marker.Visibility, marker.Evolution, marker.Kind);
+        foreach (var marker in document.Markers) block.Marker(marker.Label, marker.Visibility, marker.Evolution, marker.Kind);
         foreach (var pipeline in document.Pipelines) {
-            var mapped = block.AddPipeline(pipeline.ParentId);
+            var mapped = block.Pipeline(pipeline.ParentId);
             // Source grammar defines solid pipeline rails and increasing-evolution internal links.
             mapped.Outline = new ChartStrokeStyle(dash: Array.Empty<double>()); mapped.ShowEvolutionLinks = true;
             foreach (var component in pipeline.Components) {
-                var child = mapped.AddComponent(pipeline.ParentId + "_" + component.Label, component.Label, component.Evolution);
+                var child = mapped.Component(pipeline.ParentId + "_" + component.Label, component.Label, component.Evolution);
                 child.LabelOffsetX = component.LabelOffsetX; child.LabelOffsetY = component.LabelOffsetY;
             }
         }
@@ -69,7 +69,7 @@ public static class MermaidWardleyRendering {
         options ??= new MermaidWardleyRenderOptions();
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-wardley" : options.Id!.Trim();
         var block = document.ToWardleyMapBlock(options);
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.Title = block.Title;
         artifact.Subtitle = block.Subtitle;

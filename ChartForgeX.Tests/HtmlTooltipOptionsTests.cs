@@ -17,8 +17,8 @@ public sealed class HtmlTooltipOptionsTests {
         Assert.True(new HtmlInteractiveDashboardOptions().Crosshair.ShowLabel);
         Assert.Equal(0, new HtmlChartInteractionOptions().Tooltip.DelayMilliseconds);
         Assert.Equal(0, new HtmlInteractiveDashboardOptions().Tooltip.DelayMilliseconds);
-        AssertModes(Chart().ToInteractiveHtmlPage(), "auto", 1);
-        AssertModes(new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(), "auto", 2);
+        AssertModes(Chart().ToInteractiveHtml(), "auto", 1);
+        AssertModes(new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(), "auto", 2);
     }
 
     [Theory]
@@ -26,19 +26,19 @@ public sealed class HtmlTooltipOptionsTests {
     [InlineData(HtmlChartTooltipMode.SharedX, "shared-x")]
     [InlineData(HtmlChartTooltipMode.Auto, "auto")]
     public void ExplicitModeReachesPagesFragmentsAndEveryDashboardChild(HtmlChartTooltipMode mode, string serialized) {
-        AssertModes(Chart().ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode), serialized, 1);
+        AssertModes(Chart().ToInteractiveHtml(options => options.Tooltip.Mode = mode), serialized, 1);
         AssertModes(Chart().ToInteractiveHtmlFragment(options => options.Tooltip.Mode = mode), serialized, 1);
         AssertModes(Chart().ToInteractiveHtmlFragmentWithoutAssets(options => options.Tooltip.Mode = mode), serialized, 1);
-        AssertModes(new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => options.Tooltip.Mode = mode), serialized, 2);
+        AssertModes(new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => options.Tooltip.Mode = mode), serialized, 2);
     }
 
     [Fact]
     public void InvalidModesFailAtEveryRenderBoundary() {
         var invalid = (HtmlChartTooltipMode)123;
-        Assert.Equal("Mode", Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlPage(options => options.Tooltip.Mode = invalid)).ParamName);
+        Assert.Equal("Mode", Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtml(options => options.Tooltip.Mode = invalid)).ParamName);
         Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlFragment(options => options.Tooltip.Mode = invalid));
         Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlFragmentWithoutAssets(options => options.Tooltip.Mode = invalid));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => options.Tooltip.Mode = invalid));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => options.Tooltip.Mode = invalid));
     }
 
     [Theory]
@@ -51,8 +51,8 @@ public sealed class HtmlTooltipOptionsTests {
             options.Interaction.Features = Interactivity.ChartInteractionFeatures.None;
         }
         var surfaces = new[] {
-            Chart().ToInteractiveHtmlPage(Configure), Chart().ToInteractiveHtmlFragment(Configure), Chart().ToInteractiveHtmlFragmentWithoutAssets(Configure),
-            new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => {
+            Chart().ToInteractiveHtml(Configure), Chart().ToInteractiveHtmlFragment(Configure), Chart().ToInteractiveHtmlFragmentWithoutAssets(Configure),
+            new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => {
                 options.Tooltip.DelayMilliseconds = delay;
                 options.Interaction.Features = Interactivity.ChartInteractionFeatures.None;
             })
@@ -70,10 +70,10 @@ public sealed class HtmlTooltipOptionsTests {
     [Fact]
     public void NegativeDelayFailsAtEveryRenderBoundary() {
         void Configure(HtmlChartInteractionOptions options) => options.Tooltip.DelayMilliseconds = -1;
-        Assert.Equal("DelayMilliseconds", Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlPage(Configure)).ParamName);
+        Assert.Equal("DelayMilliseconds", Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtml(Configure)).ParamName);
         Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlFragment(Configure));
         Assert.Throws<ArgumentOutOfRangeException>(() => Chart().ToInteractiveHtmlFragmentWithoutAssets(Configure));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => options.Tooltip.DelayMilliseconds = -1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => options.Tooltip.DelayMilliseconds = -1));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class HtmlTooltipOptionsTests {
         var chart = Chart();
         var svg = chart.ToSvg();
         var png = chart.ToPng();
-        chart.ToInteractiveHtmlPage(options => options.Tooltip.DelayMilliseconds = 240);
+        chart.ToInteractiveHtml(options => options.Tooltip.DelayMilliseconds = 240);
         Assert.Equal(svg, chart.ToSvg());
         Assert.Equal(png, chart.ToPng());
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
@@ -111,8 +111,8 @@ public sealed class HtmlTooltipOptionsTests {
             foreach (var range in new[] { HtmlChartTooltipRange.Auto, HtmlChartTooltipRange.Exact, HtmlChartTooltipRange.Nearest, HtmlChartTooltipRange.WithinDistance(0), HtmlChartTooltipRange.WithinDistance(48.5) }) {
                 void Configure(HtmlChartInteractionOptions options) { options.Tooltip.Range = range; options.Crosshair.ShowLabel = false; }
                 var surfaces = new[] {
-                    Chart().ToInteractiveHtmlPage(Configure), Chart().ToInteractiveHtmlFragment(Configure), Chart().ToInteractiveHtmlFragmentWithoutAssets(Configure),
-                    new[] { Chart(), Chart() }.ToInteractiveHtmlDashboardPage(options => { options.Tooltip.Range = range; options.Crosshair.ShowLabel = false; })
+                    Chart().ToInteractiveHtml(Configure), Chart().ToInteractiveHtmlFragment(Configure), Chart().ToInteractiveHtmlFragmentWithoutAssets(Configure),
+                    new[] { Chart(), Chart() }.ToInteractiveHtmlDashboard(options => { options.Tooltip.Range = range; options.Crosshair.ShowLabel = false; })
                 };
                 foreach (var html in surfaces) {
                     var roots = Regex.Matches(html, "<section[^>]*class=\"cfx-interactive-chart\"[^>]*>");
@@ -135,7 +135,7 @@ public sealed class HtmlTooltipOptionsTests {
         } finally { CultureInfo.CurrentCulture = culture; }
     }
 
-    private static Chart Chart() => ChartForgeX.Core.Chart.Create().Size(520, 320).AddLine("Readings", ChartPoints.FromValues(1, 3, 2));
+    private static Chart Chart() => new ChartForgeX.Core.Chart().Size(520, 320).Line("Readings", ChartPoints.FromValues(1, 3, 2));
 
     private static void AssertModes(string html, string mode, int count) {
         var roots = Regex.Matches(html, "<section[^>]*class=\"cfx-interactive-chart\"[^>]*>");

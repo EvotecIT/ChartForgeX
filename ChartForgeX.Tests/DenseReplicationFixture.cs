@@ -50,30 +50,29 @@ internal static class DenseReplicationFixture {
 
     /// <summary>Creates the captured site topology.</summary>
     public static TopologyChart Sites60() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-replication-sites")
             .Title("Replication topology")
             .Subtitle("Sites: 60, domain controllers: 150; a line stands for all replication between two sites")
             .Viewport(new TopologyViewport(1180, 1110, 24))
             .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .Legend(TopologyLegend.Create("Legend")
-                .AddStatus("Healthy", TopologyHealthStatus.Healthy)
-                .AddStatus("Delayed", TopologyHealthStatus.Warning)
-                .AddStatus("Failing", TopologyHealthStatus.Critical)
-                .AddStatus("Not observed", TopologyHealthStatus.Unknown)
-                .AddNodeKind("Site", TopologyNodeKind.Location)
-                .AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+            .Legend(new TopologyLegend("Legend")
+                .Status("Healthy", TopologyHealthStatus.Healthy)
+                .Status("Delayed", TopologyHealthStatus.Warning)
+                .Status("Failing", TopologyHealthStatus.Critical)
+                .Status("Not observed", TopologyHealthStatus.Unknown)
+                .NodeKind("Site", TopologyNodeKind.Location)
+                .EdgeKind("Replication", TopologyEdgeKind.Replication));
         for (var region = 0; region < Regions.Length; region++) {
             var count = 0;
             foreach (var site in Sites) if (site[0] - '0' == region) count++;
-            chart.AddAutoGroup("region-" + region.ToString(CultureInfo.InvariantCulture), Regions[region], subtitle: count.ToString(CultureInfo.InvariantCulture));
+            chart.Group("region-" + region.ToString(CultureInfo.InvariantCulture), Regions[region], n => n.Subtitle(count.ToString(CultureInfo.InvariantCulture)));
         }
 
         for (var i = 0; i < Sites.Length; i++) {
             var site = Sites[i];
             var colon = site.IndexOf(':');
-            chart.AddAutoNode(SiteId(i), site.Substring(colon + 1), TopologyNodeKind.Location, Status(site[1]), "region-" + site[0],
-                "DCs: " + site.Substring(2, colon - 2), width: 132, height: 48);
+            chart.Node(SiteId(i), site.Substring(colon + 1), n => n.Kind(TopologyNodeKind.Location).Status(Status(site[1])).GroupId("region-" + site[0]).Subtitle("DCs: " + site.Substring(2, colon - 2)).Width(132).Height(48));
         }
 
         for (var i = 0; i < Links.Length; i++) {
@@ -83,9 +82,7 @@ internal static class DenseReplicationFixture {
             while (char.IsDigit(link[statusAt])) statusAt++;
             var counts = link.Substring(statusAt + 1).Split('/');
             var label = "Links: " + counts[0] + (counts.Length > 1 ? ", failing: " + counts[1] : "");
-            chart.AddEdge("link-" + i.ToString(CultureInfo.InvariantCulture), SiteId(int.Parse(link.Substring(0, dash), CultureInfo.InvariantCulture)),
-                SiteId(int.Parse(link.Substring(dash + 1, statusAt - dash - 1), CultureInfo.InvariantCulture)), label, TopologyEdgeKind.Replication,
-                Status(link[statusAt]), VisualLinkDirection.None, TopologyEdgeRouting.ObstacleAvoidingOrthogonal, tooltip: label);
+            chart.Edge("link-" + i.ToString(CultureInfo.InvariantCulture), SiteId(int.Parse(link.Substring(0, dash), CultureInfo.InvariantCulture)), SiteId(int.Parse(link.Substring(dash + 1, statusAt - dash - 1), CultureInfo.InvariantCulture)), label, n => n.Kind(TopologyEdgeKind.Replication).Status(Status(link[statusAt])).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal).Tooltip(label));
         }
 
         return chart;

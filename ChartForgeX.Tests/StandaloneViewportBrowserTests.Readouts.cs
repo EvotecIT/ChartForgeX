@@ -13,8 +13,8 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData(true)]
     public async Task DefaultPresentationAndUpdatesRespectReducedMotion(bool reduced) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddLine("Requests", ChartPoints.FromValues(2, 7, 4));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 980, 800,
+        var chart = new Chart().Size(640, 360).Line("Requests", ChartPoints.FromValues(2, 7, 4));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 980, 800,
             configurePageAsync: page => page.EmulateMediaAsync(new PageEmulateMediaOptions {
                 ReducedMotion = reduced ? ReducedMotion.Reduce : ReducedMotion.NoPreference
             }));
@@ -33,8 +33,8 @@ public sealed partial class StandaloneViewportBrowserTests {
     [BrowserFact]
     public async Task DefaultMotionKeepsAuthoredNativeOpacityHiddenDuringLoadAndUpdate() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).AddLine("Hidden observations", ChartPoints.FromValues(2, 7, 4));
-        var html = chart.ToInteractiveHtmlPage()
+        var chart = new Chart().Size(640, 360).Line("Hidden observations", ChartPoints.FromValues(2, 7, 4));
+        var html = chart.ToInteractiveHtml()
             .Replace("</head>", "<style>.cfx-stage [data-cfx-role=series]{opacity:0}</style></head>")
             .Replace("</body>", "<script>window.loadNativeOpacity=getComputedStyle(document.querySelector('.cfx-stage [data-cfx-role=series]')).opacity;</script></body>");
         await using var session = await OpenAsync(html, 980, 800,
@@ -64,10 +64,10 @@ public sealed partial class StandaloneViewportBrowserTests {
     [BrowserFact]
     public async Task SavedTemplateAndBrowserRendererShareFormattedValuesAndTreatStringsAsText() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 360).XLabels("Monday", "Tuesday", "Wednesday")
-            .AddLine("Response time", ChartPoints.FromValues(18, 41.2, 43));
+        var chart = new Chart().Size(640, 360).XLabels("Monday", "Tuesday", "Wednesday")
+            .Line("Response time", ChartPoints.FromValues(18, 41.2, 43));
         chart.Options.ValueUnit = "ms";
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Template = "{series} · {category}: {value} <literal>";
         }), 980, 800);
         var page = session.Page;

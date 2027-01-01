@@ -131,7 +131,7 @@ internal static partial class SmokeTests {
         Assert(document.Root.FindByTag("linearGradient").Count() == 1, "SVG AST parser should keep nested SVG definitions.");
         Assert(use.GetAttribute("xlink:href") == "#legacy", "SVG AST parser should keep prefixed SVG attributes.");
 
-        label!.SetText("Changed < label");
+        label!.ClearChildren().Text("Changed < label");
         use.Attribute("href", "#new-shape");
 
         var saved = document.ToMarkup();

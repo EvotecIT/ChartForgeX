@@ -18,10 +18,10 @@ public sealed partial class WordCloudTargetOwnershipBrowserTests {
     public async Task LoadedAndFallbackGlyphsKeepSelectionPaintPointerKeyboardAndAvailability(string delivery, bool ownBytes) {
         if (!Enabled) return;
         var chart = Frame().Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(ThemeMode.Dark)
-            .AddWordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
+            .WordCloud("Topics", new[] { new ChartWordCloudItem("Visible", 100), new ChartWordCloudItem("Companion", 50) });
         // A complete page loads the face its stylesheet registers. A fragment registers the bytes it carries.
         var html = ownBytes ? "<!doctype html><html><head><title>Word cloud</title></head><body>" + chart.ToInteractiveHtmlFragment(options => Options(options, false)) + "</body></html>"
-            : chart.ToInteractiveHtmlPage(options => Options(options, false));
+            : chart.ToInteractiveHtml(options => Options(options, false));
         await using var session = await OpenAsync(html, 800, 600, configurePageAsync: async page => {
             if (delivery == "unsupported") await page.EvaluateAsync(ownBytes ? "()=>window.FontFace=undefined" : "()=>document.fonts.load=undefined");
             if (delivery == "rejected") await page.EvaluateAsync(ownBytes

@@ -54,7 +54,7 @@ public sealed class MermaidKanbanNativeBoardTests {
         var fence = new MermaidVisualMarkupParser(options).Parse("Before\n\n```mermaid\n" + Source + "\n```");
         Assert.False(fence.HasErrors); Assert.Equal(svg, Assert.Single(fence.Artifacts).ToSvg()); Assert.Equal(png, fence.Artifacts[0].ToPng());
         var image = RasterImageDecoder.Decode(png); Assert.True(image.Width >= width && image.Height > 0);
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         Assert.Contains("data-cfx-html-sizing=\"preserve-size\"", html, StringComparison.Ordinal); Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
         var json = artifact.ToInterchangeJson(); var saved = VisualArtifactInterchangeEnvelope.FromJson(json);
         Assert.Equal(saved.ToJson(), VisualArtifactInterchangeEnvelope.FromUtf8Json(saved.ToUtf8Json()).ToJson());

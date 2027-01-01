@@ -65,12 +65,11 @@ internal static class DenseRouteFixture {
         var ids = new List<string>();
         for (var group = 0; group < groups; group++) {
             var id = GroupId(group);
-            chart.AddAutoGroup(id, "Region " + (group + 1).ToString(CultureInfo.InvariantCulture), subtitle: nodesPerGroup.ToString(CultureInfo.InvariantCulture));
+            chart.Group(id, "Region " + (group + 1).ToString(CultureInfo.InvariantCulture), n => n.Subtitle(nodesPerGroup.ToString(CultureInfo.InvariantCulture)));
             for (var node = 0; node < nodesPerGroup; node++) {
                 var nodeId = NodeId(group, node);
                 ids.Add(nodeId);
-                chart.AddAutoNode(nodeId, "Location " + (group + 1).ToString(CultureInfo.InvariantCulture) + "-" + (node + 1).ToString("00", CultureInfo.InvariantCulture),
-                    TopologyNodeKind.Location, Status(random), id, "Items: " + (1 + random.Next(5)).ToString(CultureInfo.InvariantCulture), width: 132, height: 48);
+                chart.Node(nodeId, "Location " + (group + 1).ToString(CultureInfo.InvariantCulture) + "-" + (node + 1).ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Location).Status(Status(random)).GroupId(id).Subtitle("Items: " + (1 + random.Next(5)).ToString(CultureInfo.InvariantCulture)).Width(132).Height(48));
             }
         }
 
@@ -81,8 +80,7 @@ internal static class DenseRouteFixture {
             if (first == second) continue;
             var key = Math.Min(first, second).ToString(CultureInfo.InvariantCulture) + ":" + Math.Max(first, second).ToString(CultureInfo.InvariantCulture);
             if (!pairs.Add(key)) continue;
-            chart.AddEdge("link-" + (pairs.Count - 1).ToString(CultureInfo.InvariantCulture), ids[first], ids[second], null, TopologyEdgeKind.Replication,
-                Status(random), VisualLinkDirection.None, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge("link-" + (pairs.Count - 1).ToString(CultureInfo.InvariantCulture), ids[first], ids[second], n => n.Kind(TopologyEdgeKind.Replication).Status(Status(random)).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         }
 
         return chart;
@@ -93,48 +91,44 @@ internal static class DenseRouteFixture {
         var chart = Create("dense-drill", "Drill-down", 1180, 620);
         var random = new Lcg(104729);
         AddGroup(chart, 0, servers, TopologyHealthStatus.Healthy);
-        chart.AddAutoGroup("other", "Other groups", subtitle: neighbours.ToString(CultureInfo.InvariantCulture));
+        chart.Group("other", "Other groups", n => n.Subtitle(neighbours.ToString(CultureInfo.InvariantCulture)));
         for (var node = 0; node < neighbours; node++) {
-            chart.AddAutoNode("other-" + node.ToString(CultureInfo.InvariantCulture), "Neighbour " + (node + 1).ToString("00", CultureInfo.InvariantCulture),
-                TopologyNodeKind.Location, Status(random), "other", width: 132, height: 48);
+            chart.Node("other-" + node.ToString(CultureInfo.InvariantCulture), "Neighbour " + (node + 1).ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Location).Status(Status(random)).GroupId("other").Width(132).Height(48));
         }
 
         var edge = 0;
         for (var node = 1; node < servers; node++) Link(chart, edge++, NodeId(0, node - 1), NodeId(0, node), TopologyHealthStatus.Healthy);
         for (var node = 0; node < neighbours; node++) {
-            chart.AddEdge("link-" + (edge++).ToString(CultureInfo.InvariantCulture), NodeId(0, node % servers), "other-" + node.ToString(CultureInfo.InvariantCulture),
-                null, TopologyEdgeKind.Replication, Status(random), VisualLinkDirection.None, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge("link-" + (edge++).ToString(CultureInfo.InvariantCulture), NodeId(0, node % servers), "other-" + node.ToString(CultureInfo.InvariantCulture), n => n.Kind(TopologyEdgeKind.Replication).Status(Status(random)).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         }
 
         return chart;
     }
 
-    private static TopologyChart Create(string id, string title, double width, double height) => TopologyChart.Create()
+    private static TopologyChart Create(string id, string title, double width, double height) => new TopologyChart()
         .Id(id)
         .Title(title)
         .Subtitle("Generic dense routing fixture")
         .Viewport(new TopologyViewport(width, height, 24))
         .LayoutMode(TopologyLayoutMode.DenseGrouped).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-        .Legend(TopologyLegend.Create("Legend")
-            .AddStatus("Healthy", TopologyHealthStatus.Healthy)
-            .AddStatus("Warning", TopologyHealthStatus.Warning)
-            .AddStatus("Critical", TopologyHealthStatus.Critical)
-            .AddStatus("Unknown", TopologyHealthStatus.Unknown)
-            .AddNodeKind("Server", TopologyNodeKind.Server, symbol: "SV")
-            .AddEdgeKind("Replication", TopologyEdgeKind.Replication));
+        .Legend(new TopologyLegend("Legend")
+            .Status("Healthy", TopologyHealthStatus.Healthy)
+            .Status("Warning", TopologyHealthStatus.Warning)
+            .Status("Critical", TopologyHealthStatus.Critical)
+            .Status("Unknown", TopologyHealthStatus.Unknown)
+            .NodeKind("Server", TopologyNodeKind.Server, symbol: "SV")
+            .EdgeKind("Replication", TopologyEdgeKind.Replication));
 
     private static void AddGroup(TopologyChart chart, int group, int nodes, TopologyHealthStatus status) {
         var id = GroupId(group);
-        chart.AddAutoGroup(id, "Group " + (group + 1).ToString("00", CultureInfo.InvariantCulture), status, "Servers: " + nodes.ToString(CultureInfo.InvariantCulture));
+        chart.Group(id, "Group " + (group + 1).ToString("00", CultureInfo.InvariantCulture), n => n.Status(status).Subtitle("Servers: " + nodes.ToString(CultureInfo.InvariantCulture)));
         for (var node = 0; node < nodes; node++) {
-            chart.AddAutoNode(NodeId(group, node), "SRV-" + (group + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + (node + 1).ToString("00", CultureInfo.InvariantCulture),
-                TopologyNodeKind.Server, node == 0 ? status : TopologyHealthStatus.Healthy, id, width: 108, height: 40, symbol: "SV");
+            chart.Node(NodeId(group, node), "SRV-" + (group + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + (node + 1).ToString("00", CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(node == 0 ? status : TopologyHealthStatus.Healthy).GroupId(id).Width(108).Height(40).Symbol("SV"));
         }
     }
 
     private static void Link(TopologyChart chart, int index, string source, string target, TopologyHealthStatus status) =>
-        chart.AddEdge("link-" + index.ToString(CultureInfo.InvariantCulture), source, target, null, TopologyEdgeKind.Replication, status,
-            index % 2 == 0 ? VisualLinkDirection.Bidirectional : VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        chart.Edge("link-" + index.ToString(CultureInfo.InvariantCulture), source, target, n => n.Kind(TopologyEdgeKind.Replication).Status(status).Direction(index % 2 == 0 ? VisualLinkDirection.Bidirectional : VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
     private static TopologyHealthStatus Status(Lcg random) => random.Next(10) switch {
         0 => TopologyHealthStatus.Critical,

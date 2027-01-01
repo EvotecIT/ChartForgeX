@@ -74,7 +74,7 @@ internal static class ServerRenderedChartExamples {
         var columns = ServerRenderedRecipe.LinkedColumns(mode).Prepare(Context(640, 300, mode));
         var gantt = ServerRenderedRecipe.SupportSchedule(mode).Prepare(Context(640, 300, mode));
         var strip = ServerRenderedRecipe.CreateStrip(1, mode).PrepareStrip(Context(640, 80, mode, padding: 0), ServerRenderedRecipe.SharedScale());
-        var story = VisualStory.Create("Charts for a server-rendered page")
+        var story = new VisualStory("Charts for a server-rendered page")
             .Description("Mark links, an open support window and an HTML-friendly shared-domain strip, with their C# source.")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(800, 480);
         Scene("links", "Give each stacked segment its own destination", columns, "linked-columns.csharp.txt",
@@ -86,7 +86,7 @@ internal static class ServerRenderedChartExamples {
         story.Outcome("page-charts", "The chart output and its embedding source are visible", "output-strips");
         ExampleArtifactWriter.WriteText(Path.Combine(directory, "embedding-story.svg"), story.ToSvg("embedding-story"));
         File.WriteAllBytes(Path.Combine(directory, "embedding-story.png"), story.ToPng());
-        ExampleArtifactWriter.WriteText(Path.Combine(directory, "embedding-story.html"), story.ToHtmlPage());
+        ExampleArtifactWriter.WriteText(Path.Combine(directory, "embedding-story.html"), story.ToHtml());
         ExampleArtifactWriter.WriteText(Path.Combine(directory, "embedding-story.txt"), story.ToTranscript());
 
         void Scene(string id, string title, PreparedVisual visual, string sourceAsset, string description) {

@@ -17,7 +17,7 @@ public sealed class ChartContextMenuBrowserTests {
     public async Task ExistingActionsKeepTranslationsKeyboardFocusExportsAndOwnedLifetime(bool rtl, int width) {
         if (!Enabled) return;
         var chart = SeverityBars(rtl).Size(width, 420);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => Options(options, rtl)), width + 24, 720);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => Options(options, rtl)), width + 24, 720);
         var page = session.Page;
         var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("""
@@ -78,7 +78,7 @@ public sealed class ChartContextMenuBrowserTests {
     [InlineData(2)]
     public async Task NativeBrowserMenuRemainsAvailableWhenDisabledOrThereAreNoAvailableChartActions(int mode) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(SeverityBars(false).ToInteractiveHtml(options => {
             options.IncludeContextMenu = mode != 0; options.IncludeResetButton = mode == 2;
             if (mode == 1) options.Interaction.Features = ChartInteractionFeatures.None;
         }));
@@ -94,7 +94,7 @@ public sealed class ChartContextMenuBrowserTests {
     [InlineData(true, true)]
     public async Task PortalledMenuKeepsNestedHostTypographyAndClosesWhenThemeChanges(bool dark, bool slotted) {
         if (!Enabled) return;
-        var html = SeverityBars(dark).ToInteractiveHtmlPage(options => Options(options, false));
+        var html = SeverityBars(dark).ToInteractiveHtml(options => Options(options, false));
         await using var session = await OpenAsync(html, 900, 720);
         var page = session.Page;
         await page.AddStyleTagAsync(new() { Content = ".cfx-chart-context-menu{font-size:var(--hfx-type-body-size,14px);line-height:var(--hfx-type-body-line-height,1.5)}" });

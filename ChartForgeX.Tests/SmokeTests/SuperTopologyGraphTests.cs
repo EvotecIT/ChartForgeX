@@ -8,18 +8,18 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void SuperTopologyBridgeMapsTopologyToGraphExplorerContract() {
-        var topology = TopologyChart.Create()
+        var topology = new TopologyChart()
             .Id("super-topology")
             .Title("Super Topology")
             .Subtitle("Topology projected into graph exploration")
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddGroup("core", "Core", 20, 20, 280, 180, TopologyHealthStatus.Warning, subtitle: "Primary services", iconId: "common:service")
-            .AddGroup("edge", "Edge", 360, 20, 280, 180, TopologyHealthStatus.Healthy)
-            .AddNode("api", "API", 64, 82, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, groupId: "core", subtitle: "Public API", symbol: "API", iconId: "common:service")
-            .AddNode("db", "Database", 180, 84, TopologyNodeKind.Database, TopologyHealthStatus.Warning, groupId: "core", subtitle: "SQL", symbol: "SQL")
-            .AddNode("cdn", "CDN", 440, 92, TopologyNodeKind.Network, TopologyHealthStatus.Healthy, groupId: "edge", subtitle: "Ingress", symbol: "NET")
-            .AddEdge("cdn-api", "cdn", "api", "routes", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved)
-            .AddEdge("api-db", "api", "db", "queries", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal, secondaryLabel: "32 ms");
+            .Group("core", "Core", 20, 20, 280, 180, nodeOptions => nodeOptions.Status(TopologyHealthStatus.Warning).Subtitle("Primary services").IconId("common:service"))
+            .Group("edge", "Edge", 360, 20, 280, 180, nodeOptions => nodeOptions.Status(TopologyHealthStatus.Healthy))
+            .Node("api", "API", 64, 82, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("core").Subtitle("Public API").Symbol("API").IconId("common:service"))
+            .Node("db", "Database", 180, 84, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).GroupId("core").Subtitle("SQL").Symbol("SQL"))
+            .Node("cdn", "CDN", 440, 92, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Healthy).GroupId("edge").Subtitle("Ingress").Symbol("NET"))
+            .Edge("cdn-api", "cdn", "api", "routes", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved))
+            .Edge("api-db", "api", "db", "queries", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal).SecondaryLabel("32 ms"));
         topology.UpdateNode("api", n => n.Color(ChartColor.FromHex("#0F766E"))).UpdateNode("api", n => n.BackgroundColor(ChartColor.FromHex("#CCFBF1"))).UpdateEdge("cdn-api", e => e.Color(ChartColor.FromHex("#7C3AED"))).UpdateEdge("cdn-api", e => e.Emphasis(TopologyEdgeEmphasis.Strong));
         topology.Nodes[0].Metadata["owner"] = "identity";
         topology.Nodes[1].Metrics["latency"] = "32";
@@ -61,33 +61,33 @@ internal static partial class SmokeTests {
         Assert(noClusterScene.Clusters.Count == 0 && noClusterScene.GetEffectiveClusters().Count == 0 && noClusterScene.Nodes.All(node => string.IsNullOrWhiteSpace(node.ClusterId)), "Topology graph bridge should not assign dangling cluster ids or derive replacement clusters when group cluster rendering is disabled.");
 
         var leanManipulation = topology.ToGraphScene(options => {
-            options.UseSuperTopologyDefaults = false;
+            options.SuperTopologyDefaults = false;
             options.EnableManipulation = true;
         });
         leanManipulation.Validate();
         Assert(leanManipulation.Options.HasFeature(GraphSceneFeatures.IncrementalUpdates) && leanManipulation.Options.HasFeature(GraphSceneFeatures.Manipulation) && leanManipulation.Options.Manipulation.CanAddNodes && leanManipulation.Options.Manipulation.CanEditEdges && leanManipulation.Options.Manipulation.CanPersistPositions, "Topology graph bridge should honor valid opt-in manipulation even when large-topology defaults are disabled.");
 
-        var anchored = TopologyChart.Create()
+        var anchored = new TopologyChart()
             .Id("hidden-anchor")
-            .AddNode("source", "Source", 20, 20, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("anchor", "Anchor", 140, 20, TopologyNodeKind.Network, TopologyHealthStatus.Unknown)
-            .AddNode("target", "Target", 260, 20, TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddEdge("source-anchor", "source", "anchor", "route", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy)
-            .AddEdge("anchor-target", "anchor", "target", "route", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional);
-        anchored.UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge(null));
+            .Node("source", "Source", 20, 20, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("anchor", "Anchor", 140, 20, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Network).Status(TopologyHealthStatus.Unknown))
+            .Node("target", "Target", 260, 20, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Edge("source-anchor", "source", "anchor", "route", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy))
+            .Edge("anchor-target", "anchor", "target", "route", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional));
+        anchored.UpdateNode("anchor", n => n.DisplayMode(TopologyNodeDisplayMode.Hidden).Badge((string?)null));
         var anchoredScene = anchored.ToGraphScene();
         Assert(anchoredScene.Nodes.Single(node => node.Id == "anchor").Hidden && anchoredScene.Edges.Single(edge => edge.Id == "anchor-target").SourceArrow && anchoredScene.Edges.Single(edge => edge.Id == "anchor-target").TargetArrow, "Topology graph bridge should preserve hidden routing anchors and bidirectional edge markers.");
         var anchoredHtml = CompactAssetSources.Expand(anchored.ToGraphExplorerHtmlFragment());
         Assert(anchoredHtml.Contains("data-node-id=\"anchor\"", StringComparison.Ordinal) && anchoredHtml.Contains("data-node-hidden=\"true\"", StringComparison.Ordinal) && anchoredHtml.Contains("endpointVisible(edgeVisualNode", StringComparison.Ordinal) && anchoredHtml.Contains("endpointAvailable(attr(edge, 'data-source-node-id'))", StringComparison.Ordinal) && anchoredHtml.Contains("data-edge-source-arrow=\"true\"", StringComparison.Ordinal), "Graph explorer output should keep hidden topology anchors available for Canvas, PNG, overview, and filter routing without drawing visible node marks.");
 
-        var dashedTopology = TopologyChart.Create()
+        var dashedTopology = new TopologyChart()
             .Id("dash-parity")
-            .AddNode("api", "API", 20, 40, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("db", "DB", 160, 40, TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddNode("queue", "Queue", 300, 40, TopologyNodeKind.Queue, TopologyHealthStatus.Healthy)
-            .AddEdge("api-db", "api", "db", "warning", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning)
-            .AddEdge("db-queue", "db", "queue", "dotted", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy)
-            .AddEdge("queue-api", "queue", "api", "muted", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning);
+            .Node("api", "API", 20, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("db", "DB", 160, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Node("queue", "Queue", 300, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Healthy))
+            .Edge("api-db", "api", "db", "warning", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning))
+            .Edge("db-queue", "db", "queue", "dotted", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy))
+            .Edge("queue-api", "queue", "api", "muted", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning));
         dashedTopology.UpdateEdge("db-queue", e => e.LineStyle(TopologyEdgeLineStyle.Dotted));
         dashedTopology.Edges[1].SecondaryLabel = "queue 7";
         dashedTopology.Edges[1].TertiaryLabel = "3m ago";
@@ -106,73 +106,73 @@ internal static partial class SmokeTests {
         var subtleScene = dashedTopology.ToGraphScene();
         Assert(subtleScene.Edges.Single(edge => edge.Id == "db-queue").Style.Width == 1.05 && subtleScene.Edges.Single(edge => edge.Id == "db-queue").Weight == 0.7, "Topology graph bridge should keep subtle topology edges visually thinner than normal graph edges while preserving low runtime force weight.");
 
-        var duplicateEdges = TopologyChart.Create()
+        var duplicateEdges = new TopologyChart()
             .Id("duplicate-edge-parity")
-            .AddNode("a", "A", 20, 40, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("b", "B", 160, 40, TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddNode("c", "C", 300, 40, TopologyNodeKind.Queue, TopologyHealthStatus.Healthy)
-            .AddEdge("duplicate-link", "a", "b", "primary", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy)
-            .AddEdge("duplicate-link", "b", "c", null, TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, secondaryLabel: "secondary only");
+            .Node("a", "A", 20, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("b", "B", 160, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Node("c", "C", 300, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Healthy))
+            .Edge("duplicate-link", "a", "b", "primary", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy))
+            .Edge("duplicate-link", "b", "c", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).SecondaryLabel("secondary only"));
         var duplicateScene = duplicateEdges.ToGraphScene();
         duplicateScene.Validate();
         Assert(duplicateScene.Edges.Select(edge => edge.Id).Distinct(StringComparer.Ordinal).Count() == 2 && duplicateScene.Edges.Single(edge => edge.SourceNodeId == "b").Label == "secondary only", "Topology graph bridge should generate unique graph ids for duplicate topology edge ids and keep secondary-only labels visible.");
 
-        var autoOrigin = TopologyChart.Create()
+        var autoOrigin = new TopologyChart()
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddAutoNode("auto", "Auto", TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("origin", "Origin", 0, 0, TopologyNodeKind.Database, TopologyHealthStatus.Healthy);
+            .Node("auto", "Auto", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("origin", "Origin", 0, 0, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy));
         autoOrigin.Nodes.Single(node => node.Id == "auto").X = 220;
         autoOrigin.Nodes.Single(node => node.Id == "auto").Y = 80;
         var autoOriginScene = autoOrigin.ToGraphScene();
-        Assert(autoOriginScene.Nodes.Single(node => node.Id == "auto").Fixed && autoOriginScene.Nodes.Single(node => node.Id == "auto").HasExplicitPosition && autoOriginScene.Nodes.Single(node => node.Id == "origin").Fixed && autoOriginScene.Nodes.Single(node => node.Id == "origin").HasExplicitPosition, "Topology graph bridge should preserve explicit coordinate mutations after AddAutoNode while preserving explicit manual origin nodes.");
+        Assert(autoOriginScene.Nodes.Single(node => node.Id == "auto").Fixed && autoOriginScene.Nodes.Single(node => node.Id == "auto").HasExplicitPosition && autoOriginScene.Nodes.Single(node => node.Id == "origin").Fixed && autoOriginScene.Nodes.Single(node => node.Id == "origin").HasExplicitPosition, "Topology graph bridge should preserve explicit coordinate mutations after automatic placement while preserving explicit manual origin nodes.");
 
-        var freeAutoOrigin = TopologyChart.Create()
+        var freeAutoOrigin = new TopologyChart()
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddAutoNode("auto", "Auto", TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddAutoNode("free-target", "Free target", TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddEdge("free-route", "auto", "free-target", "free", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            .Node("auto", "Auto", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("free-target", "Free target", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Edge("free-route", "auto", "free-target", "free", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
         var freeAutoOriginScene = freeAutoOrigin.ToGraphScene();
-        Assert(!freeAutoOriginScene.Nodes.Single(node => node.Id == "auto").Fixed && !freeAutoOriginScene.Nodes.Single(node => node.Id == "auto").HasExplicitPosition, "Topology graph bridge should not pin untouched AddAutoNode placeholder coordinates at the origin.");
+        Assert(!freeAutoOriginScene.Nodes.Single(node => node.Id == "auto").Fixed && !freeAutoOriginScene.Nodes.Single(node => node.Id == "auto").HasExplicitPosition, "Topology graph bridge should not pin untouched automatic placeholder coordinates at the origin.");
         Assert(freeAutoOriginScene.Edges.Single(edge => edge.Id == "free-route").RoutePoints.Count == 0 && freeAutoOriginScene.Edges.Single(edge => edge.Id == "free-route").Shape == GraphEdgeShape.Polyline, "Topology graph bridge should not emit prepared route points when generated node positions will use a different coordinate space.");
 
-        var curvedWaypoint = TopologyChart.Create()
+        var curvedWaypoint = new TopologyChart()
             .LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("left", "Left", 20, 40, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 260, 40, TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddEdge("curved-route", "left", "right", "manual", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved)
+            .Node("left", "Left", 20, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 260, 40, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Edge("curved-route", "left", "right", "manual", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved))
             .EdgeWaypoints("curved-route", new ChartForgeX.Primitives.ChartPoint(130, 20), new ChartForgeX.Primitives.ChartPoint(170, 120));
         var curvedWaypointEdge = curvedWaypoint.ToGraphScene().Edges.Single(edge => edge.Id == "curved-route");
         Assert(curvedWaypointEdge.Shape == GraphEdgeShape.Polyline && curvedWaypointEdge.RoutePoints.Count >= 4, "Topology graph bridge should preserve caller-specified manual waypoints even when the edge routing remains curved.");
 
-        var friendlyIds = TopologyChart.Create()
+        var friendlyIds = new TopologyChart()
             .Id("app map")
-            .AddGroup("core services", "Core Services", 0, 0, 240, 160, TopologyHealthStatus.Healthy)
-            .AddNode("app server", "App Server", 40, 50, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, groupId: "core services")
-            .AddNode("sql db", "SQL DB", 160, 50, TopologyNodeKind.Database, TopologyHealthStatus.Warning, groupId: "core services")
-            .AddEdge("app link", "app server", "sql db", "queries", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward);
+            .Group("core services", "Core Services", 0, 0, 240, 160, nodeOptions => nodeOptions.Status(TopologyHealthStatus.Healthy))
+            .Node("app server", "App Server", 40, 50, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("core services"))
+            .Node("sql db", "SQL DB", 160, 50, nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).GroupId("core services"))
+            .Edge("app link", "app server", "sql db", "queries", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward));
         var friendlyScene = friendlyIds.ToGraphScene();
         friendlyScene.Validate();
         Assert(friendlyScene.Id == "app-map" && friendlyScene.Nodes.Any(node => node.Id == "app-server" && node.Metadata["topology.id"] == "app server") && friendlyScene.Clusters.Any(cluster => cluster.Id == "core-services" && cluster.Metadata["topology.id"] == "core services"), "Topology graph bridge should normalize friendly topology ids while preserving original ids in metadata.");
         Assert(friendlyScene.Edges.Single(edge => edge.Metadata["topology.id"] == "app link").SourceNodeId == "app-server" && friendlyScene.Edges.Single(edge => edge.Metadata["topology.id"] == "app link").TargetNodeId == "sql-db", "Topology graph bridge should rewrite edge references to normalized node ids.");
 
-        var emptyGroupScene = TopologyChart.Create().AddGroup("empty", "Empty", 0, 0, 120, 80, TopologyHealthStatus.Unknown).ToGraphScene();
+        var emptyGroupScene = new TopologyChart().Group("empty", "Empty", 0, 0, 120, 80, nodeOptions => nodeOptions.Status(TopologyHealthStatus.Unknown)).ToGraphScene();
         Assert(emptyGroupScene.Clusters.Count == 0, "Topology graph bridge should skip empty topology groups instead of rendering unrelated memberless cluster badges.");
         TopologyGraphExplorerScalesFromCardsToClusteredOverviews();
     }
 
     private static void TopologyGraphExplorerScalesFromCardsToClusteredOverviews() {
-        var small = TopologyChart.Create()
+        var small = new TopologyChart()
             .Id("relationship-overview")
             .Title("Relationship overview")
             .LayoutMode(TopologyLayoutMode.RelationshipRadial)
-            .AddAutoIconNode("a", "alpha.example", "microsoft-ad:domain", TopologyHealthStatus.Healthy, subtitle: "Domain", width: 180, height: 72)
-            .AddAutoIconNode("b", "beta.example", "microsoft-ad:domain", TopologyHealthStatus.Warning, subtitle: "Domain", width: 180, height: 72)
-            .AddAutoNode("c", "gamma.example", TopologyNodeKind.Namespace, TopologyHealthStatus.Critical, subtitle: "Domain", width: 180, height: 72, symbol: "AD")
-            .AddAutoNode("d", "KERBEROS.MICROSOFTONLINE.COM😀", TopologyNodeKind.Namespace, TopologyHealthStatus.Unknown, subtitle: "Domain", width: 180, height: 72, symbol: "AD")
-            .AddEdge("a-b", "a", "b", "Forest · Bidirectional", TopologyEdgeKind.Trust, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional)
-            .AddEdge("a-c", "a", "c", "External · Outbound", TopologyEdgeKind.Trust, TopologyHealthStatus.Critical, VisualLinkDirection.Forward);
-        small.UpdateNode("a", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge(null))
-            .UpdateNode("b", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge(null));
+            .Node("a", "alpha.example", nodeOptions => nodeOptions.Icon("microsoft-ad:domain").Status(TopologyHealthStatus.Healthy).Subtitle("Domain").Width(180).Height(72))
+            .Node("b", "beta.example", nodeOptions => nodeOptions.Icon("microsoft-ad:domain").Status(TopologyHealthStatus.Warning).Subtitle("Domain").Width(180).Height(72))
+            .Node("c", "gamma.example", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Critical).Subtitle("Domain").Width(180).Height(72).Symbol("AD"))
+            .Node("d", "KERBEROS.MICROSOFTONLINE.COM😀", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Unknown).Subtitle("Domain").Width(180).Height(72).Symbol("AD"))
+            .Edge("a-b", "a", "b", "Forest · Bidirectional", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Trust).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional))
+            .Edge("a-c", "a", "c", "External · Outbound", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Trust).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward));
+        small.UpdateNode("a", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge((string?)null))
+            .UpdateNode("b", n => n.DisplayMode(TopologyNodeDisplayMode.Card).Badge((string?)null));
 
         var smallScene = small.ToGraphScene();
         Assert(smallScene.Nodes.All(node => node.HasExplicitPosition && !node.Fixed), "Prepared topology layouts should seed stable opening coordinates while keeping interactive nodes movable.");
@@ -184,7 +184,7 @@ internal static partial class SmokeTests {
         Assert(smallScene.Nodes.Where(node => node.Id != radialRoot.Id).All(node => !CardBoundsOverlap(radialRoot, node, 12)), "Relationship-radial layouts should use card dimensions to leave inspectable space between the root and first-hop relationships.");
         Assert(smallScene.Nodes.All(node => node.Shape == GraphNodeShape.Box && node.Size > 60 && node.Metadata["topology.card"] == "true"), "Card topology nodes should preserve their requested width and explicit card semantics instead of collapsing to tiny blank rectangles.");
         Assert(smallScene.Metadata["topology.preparedLayoutSeeded"] == "true", "Topology graph projection should expose when deterministic source layout seeded the explorer.");
-        var embedded = small.ToGraphExplorerHtmlPage(
+        var embedded = small.ToGraphExplorerHtml(
             configureHtml: options => {
                 options.IncludeHeader = false;
                 options.IncludeSearch = false;
@@ -217,25 +217,25 @@ internal static partial class SmokeTests {
         var callerThreshold = BuildScaleTopology("caller-threshold", 40).ToGraphScene(options => options.DenseEdgeLabelThreshold = 500);
         Assert(callerThreshold.Options.LevelOfDetail.HideEdgeLabelsThreshold == 500, "An explicit dense-edge threshold should replace the preset so callers can retain labels beyond the topology default.");
 
-        var movablePrepared = TopologyChart.Create()
+        var movablePrepared = new TopologyChart()
             .LayoutMode(TopologyLayoutMode.ForceDirected)
-            .AddAutoNode("left", "Left", TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddAutoNode("right", "Right", TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddEdge("route", "left", "right", "route", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            .Node("left", "Left", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Edge("route", "left", "right", "route", nodeOptions => nodeOptions.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
         movablePrepared.EdgeWaypoints("route", new ChartForgeX.Primitives.ChartPoint(150, 60), new ChartForgeX.Primitives.ChartPoint(210, 140));
         Assert(movablePrepared.ToGraphScene().Edges.Single().RoutePoints.Count == 0, "Movable prepared nodes should not retain absolute intermediate route bends that become stale after dragging or stabilization.");
         Assert(movablePrepared.ToGraphScene(options => options.FixPreparedLayout = true).Edges.Single().RoutePoints.Count >= 2, "Fixed prepared layouts should retain deterministic route geometry.");
 
         var hiddenPack = new TopologyIconPack("hidden", "Hidden")
-            .AddIcon(new TopologyIconDefinition("hidden", "marker", "Marker", TopologyNodeKind.Service) { DisplayMode = TopologyNodeDisplayMode.Hidden });
-        var hiddenCatalog = new TopologyIconCatalog().AddPack(hiddenPack);
-        var hiddenTopology = TopologyChart.Create()
-            .AddAutoNode("hidden", "Hidden", TopologyNodeKind.Service, TopologyHealthStatus.Unknown);
+            .Icon(new TopologyIconDefinition("hidden", "marker", "Marker", TopologyNodeKind.Service) { DisplayMode = TopologyNodeDisplayMode.Hidden });
+        var hiddenCatalog = new TopologyIconCatalog().Pack(hiddenPack);
+        var hiddenTopology = new TopologyChart()
+            .Node("hidden", "Hidden", nodeOptions => nodeOptions.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Unknown));
         hiddenTopology.Nodes.Single().IconId = "hidden:marker";
         var hiddenScene = hiddenTopology.ToGraphScene(options => options.IconCatalog = hiddenCatalog);
         Assert(hiddenScene.Nodes.Single().Hidden, "A catalog icon's effective hidden display mode should hide the projected graph node even when the source node has no display override.");
 
-        var genericBox = GraphScene.Create("generic-box", "Generic box");
+        var genericBox = new GraphScene("generic-box", "Generic box");
         genericBox.Nodes.Add(new GraphSceneNode { Id = "box", Label = "Large generic box", Shape = GraphNodeShape.Box, Size = 60 });
         var genericBoxHtml = CompactAssetSources.Expand(genericBox.ToGraphExplorerHtmlFragment());
         Assert(genericBoxHtml.Contains("height=\"126\" rx=\"6\"", StringComparison.Ordinal) && genericBoxHtml.Contains("data-node-card=\"false\"", StringComparison.Ordinal), "Generic large box nodes should retain their public half-size geometry instead of implicitly becoming topology cards.");
@@ -243,11 +243,11 @@ internal static partial class SmokeTests {
     }
 
     private static TopologyChart BuildScaleTopology(string id, int nodeCount) {
-        var chart = TopologyChart.Create().Id(id).LayoutMode(TopologyLayoutMode.ForceDirected);
-        for (var site = 0; site < 5; site++) chart.AddGroup("site-" + site, "Site " + site, 0, 0, 320, 220, TopologyHealthStatus.Healthy);
+        var chart = new TopologyChart().Id(id).LayoutMode(TopologyLayoutMode.ForceDirected);
+        for (var site = 0; site < 5; site++) chart.Group("site-" + site, "Site " + site, 0, 0, 320, 220, n => n.Status(TopologyHealthStatus.Healthy));
         for (var index = 0; index < nodeCount; index++) {
-            chart.AddAutoNode("node-" + index, "Node " + index, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, groupId: "site-" + index % 5, subtitle: "Site " + index % 5, width: 164, height: 72);
-            if (index > 0) chart.AddEdge("edge-" + index, "node-" + (index - 1), "node-" + index, "Replication", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward);
+            chart.Node("node-" + index, "Node " + index, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("site-" + index % 5).Subtitle("Site " + index % 5).Width(164).Height(72));
+            if (index > 0) chart.Edge("edge-" + index, "node-" + (index - 1), "node-" + index, "Replication", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward));
         }
         return chart;
     }

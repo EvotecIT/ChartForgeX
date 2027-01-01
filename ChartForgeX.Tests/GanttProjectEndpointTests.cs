@@ -64,9 +64,9 @@ public sealed class GanttProjectEndpointTests {
 
     [Fact]
     public void SuccessfulFixedIntervalsKeepTheirAuthoredGridAndDoNotInventOffIntervalEndpoints() {
-        var chart = Chart.Create().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+        var chart = new Chart().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
             .GridLineStyle(style => style.ShowVerticalLines = true)
-            .AddGanttTask("Window", Start.AddHours(6), Finish.AddHours(12))
+            .GanttTask("Window", Start.AddHours(6), Finish.AddHours(12))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Day)));
         var prepared = Prepare(chart);
         var grid = prepared.Scene.Nodes.OfType<VisualSceneLine>().Where(line => line.Role == "schedule-grid").ToArray();
@@ -92,8 +92,8 @@ public sealed class GanttProjectEndpointTests {
             if (!seen.Add(value)) throw new InvalidOperationException("Formatted twice");
             return DateTime.FromOADate(value).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         }
-        var chart = Chart.Create().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
-            .AddGanttTask("Project", Start.AddHours(10), Finish.AddHours(10)).XAxis(axis => {
+        var chart = new Chart().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+            .GanttTask("Project", Start.AddHours(10), Finish.AddHours(10)).XAxis(axis => {
                 if (valueFormat) axis.ValueFormat(ChartValueFormat.Custom(Format));
                 else axis.LabelBy(Format);
             });
@@ -119,8 +119,8 @@ public sealed class GanttProjectEndpointTests {
     public void SuccessfulSubdayFixedIntervalsKeepTheirTaskWindowWithPeriodicClockCaptions(string format, bool valueFormat) {
         var start = Start.AddHours(10).AddMinutes(17).AddSeconds(23).AddMilliseconds(456); var end = start.AddDays(1);
         var interval = new ChartTimeTickInterval(ChartTimeTickUnit.Minute, 15);
-        var chart = Chart.Create().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
-            .GridLineStyle(style => style.ShowVerticalLines = true).AddGanttTask("Window", start, end)
+        var chart = new Chart().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+            .GridLineStyle(style => style.ShowVerticalLines = true).GanttTask("Window", start, end)
             .Gantt(g => g.TickInterval(interval)).XAxis(axis => {
                 Func<double, string> clock = value => DateTime.FromOADate(value).ToString(format, CultureInfo.InvariantCulture);
                 if (valueFormat) axis.ValueFormat(ChartValueFormat.Custom(clock));
@@ -144,8 +144,8 @@ public sealed class GanttProjectEndpointTests {
     [InlineData("%f")]
     public void AutomaticPeriodicClockCaptionsDoNotExpandAMidnightAliasedWindow(string format) {
         var start = Start.AddHours(10); var end = start.AddDays(1);
-        var chart = Chart.Create().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
-            .AddGanttTask("Window", start, end).XAxis(axis => axis.LabelBy(value => DateTime.FromOADate(value).ToString(format, CultureInfo.InvariantCulture)));
+        var chart = new Chart().Size(900, 300).ShowHeader(false).Legend(false).Raster(p => p.FontPath(Font()))
+            .GanttTask("Window", start, end).XAxis(axis => axis.LabelBy(value => DateTime.FromOADate(value).ToString(format, CultureInfo.InvariantCulture)));
         var prepared = Prepare(chart); var svg = XDocument.Parse(prepared.ToSvg());
         var window = Assert.Single(svg.Descendants(), node => (string?)node.Attribute("data-cfx-role") == "gantt-chart");
         Assert.Equal(start.ToOADate(), double.Parse((string)window.Attribute("data-cfx-min")!, CultureInfo.InvariantCulture), 7);
@@ -160,9 +160,9 @@ public sealed class GanttProjectEndpointTests {
     [InlineData(400, true)]
     public void AuthoredWindowsKeepHiddenProjectEndsOutsideTheGeneratedAxis(int width, bool fixedInterval) {
         var minimum = Start.AddDays(4); var maximum = Finish.AddDays(-4);
-        var chart = Chart.Create().Size(width, 300).ShowHeader(false).Legend(false).Padding(0, 0, 0, 0)
+        var chart = new Chart().Size(width, 300).ShowHeader(false).Legend(false).Padding(0, 0, 0, 0)
             .Raster(p => p.FontPath(Font())).GridLineStyle(style => style.ShowVerticalLines = true)
-            .AddGanttTask("Window", Start, Finish)
+            .GanttTask("Window", Start, Finish)
             .XAxis(axis => {
                 axis.Bounds(minimum.ToOADate(), maximum.ToOADate());
                 if (width > 150) axis.TickCount = 2;

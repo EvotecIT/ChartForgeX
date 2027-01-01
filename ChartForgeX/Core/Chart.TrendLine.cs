@@ -11,7 +11,7 @@ public sealed partial class Chart {
     /// <param name="color">The optional series color.</param>
     /// <param name="configure">The independently captured model and interval configuration.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddTrendLine(string name, IEnumerable<ChartPoint> points, ChartColor? color, Action<ChartTrendLineOptions> configure) {
+    public Chart TrendLine(string name, IEnumerable<ChartPoint> points, ChartColor? color, Action<ChartTrendLineOptions> configure) {
         var series = ChartSeries.CreateTrendLine(name, points, color, configure);
         AppendSeries(series);
         return this;
@@ -24,7 +24,7 @@ public sealed partial class Chart {
     /// <param name="points">The source points used to compute the trend line.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddTrendLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
+    public Chart TrendLine(string name, IEnumerable<ChartPoint> points, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateTrendLine(name, points, color));
         return this;
     }

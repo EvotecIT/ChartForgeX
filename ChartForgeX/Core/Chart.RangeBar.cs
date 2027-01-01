@@ -13,7 +13,7 @@ public sealed partial class Chart {
     /// <param name="intervals">The interval values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddRangeBar(string name, IEnumerable<ChartInterval> intervals, ChartColor? color = null) {
+    public Chart RangeBar(string name, IEnumerable<ChartInterval> intervals, ChartColor? color = null) {
         var series = ChartSeries.CreateRangeBar(name, intervals, color);
         AppendSeries(series);
         return this;

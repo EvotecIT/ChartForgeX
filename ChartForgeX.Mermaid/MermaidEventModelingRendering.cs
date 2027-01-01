@@ -14,7 +14,7 @@ public static partial class MermaidEventModelingRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         using var scope = MermaidResourceGuard.BeginIfAbsent(document.CapturedResourceLimits);
         ValidateModel(document); options ??= new MermaidTopologyRenderOptions();
-        var chart = TopologyChart.Create().Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-event-modeling" : options.Id!.Trim())
+        var chart = new TopologyChart().Id(string.IsNullOrWhiteSpace(options.Id) ? "mermaid-event-modeling" : options.Id!.Trim())
             .Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Viewport(new TopologyViewport(options.Width, options.Height, options.Padding))
             .LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(TopologyLayoutDirection.LeftToRight);
@@ -30,7 +30,7 @@ public static partial class MermaidEventModelingRendering {
             var id = "e" + band.ToString(CultureInfo.InvariantCulture) + (frame.Namespace ?? "");
             var title = band == 0 ? "UI/Automation" : band == 1 ? "Command/Read Model" : "Events";
             if (frame.Namespace != null) title = frame.Namespace + " - " + title;
-            chart.AddAutoGroup(id, title, TopologyHealthStatus.Unknown, cssClass: "cfx-mermaid-eventmodeling-lane");
+            chart.Group(id, title, n => n.Status(TopologyHealthStatus.Unknown).CssClass("cfx-mermaid-eventmodeling-lane"));
             groups.Add(lane.Key, id); var group = chart.Groups[chart.Groups.Count - 1];
             group.Metadata["mermaid.lane.band"] = band.ToString(CultureInfo.InvariantCulture);
             if (frame.Namespace != null) group.Metadata["mermaid.namespace"] = frame.Namespace;
@@ -38,9 +38,7 @@ public static partial class MermaidEventModelingRendering {
         for (var index = 0; index < document.Frames.Count; index++) {
             MermaidResourceGuard.Checkpoint(); var frame = document.Frames[index];
             var label = string.IsNullOrEmpty(frame.Name) ? frame.EntityIdentifier.Substring(frame.EntityIdentifier.IndexOf('.') + 1) : frame.Name;
-            chart.AddAutoNode(frame.Number, MermaidLabelText.DisplayCaption(label), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                groupId: groups[MermaidEventModelingParser.LaneKey(frame)], subtitle: frame.Number + " · " + frame.EntityKind,
-                width: 144, height: 64, cssClass: "cfx-mermaid-eventmodeling-frame");
+            chart.Node(frame.Number, MermaidLabelText.DisplayCaption(label), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(groups[MermaidEventModelingParser.LaneKey(frame)]).Subtitle(frame.Number + " · " + frame.EntityKind).Width(144).Height(64).CssClass("cfx-mermaid-eventmodeling-frame"));
             var node = chart.Nodes[chart.Nodes.Count - 1]; node.Shape = TopologyNodeShape.Rectangle;
             node.DisplayMode = TopologyNodeDisplayMode.Card; node.FitLabelToContent = true; node.PreserveDisplayModeSize = true;
             node.MaximumLabelCharacters = label.Length; node.ShowStatusBadge = false; node.PaletteIndex = (int)frame.EntityKind;
@@ -71,8 +69,7 @@ public static partial class MermaidEventModelingRendering {
         }
         foreach (var relation in document.Relations) {
             var id = MermaidEventModelingParser.RelationId(relation.SourceNumber, relation.TargetNumber);
-            chart.AddEdge(id, relation.SourceNumber, relation.TargetNumber, null, TopologyEdgeKind.Dependency,
-                TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal);
+            chart.Edge(id, relation.SourceNumber, relation.TargetNumber, n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1]; edge.Metadata["mermaid.inferred"] = relation.IsInferred ? "true" : "false";
             edge.Metadata["mermaid.source.frame"] = relation.SourceNumber; edge.Metadata["mermaid.target.frame"] = relation.TargetNumber;
             Source(edge.Metadata, relation.Span);

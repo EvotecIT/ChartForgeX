@@ -1,0 +1,162 @@
+# Public API of ChartForgeX.Markup, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Markup.IVisualMarkupBlockParser : interface
+ChartForgeX.Markup.IVisualMarkupBlockParser.abstract System.Boolean CanParse(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.IVisualMarkupBlockParser.abstract System.Void Parse(ChartForgeX.Markup.VisualMarkupBlock block, ChartForgeX.Markup.VisualMarkupParseResult result)
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes : static class
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String DuplicateId = "CFXA003"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String EmptyDiagram = "CFXA012"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String EmptyUseCase = "CFXA013"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String ImplicitConnection = "CFXA006"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String ImplicitNode = "CFXA005"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String InvalidPayload = "CFXA009"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String InvalidStatement = "CFXA002"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String InvalidValue = "CFXA015"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnansweredResponse = "CFXA010"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnclosedBlock = "CFXA007"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnexpectedEnd = "CFXA008"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnknownAttribute = "CFXA011"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnknownCommand = "CFXA001"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnknownIcon = "CFXA014"
+ChartForgeX.Markup.MarkupArchitectureDiagnosticCodes.const System.String UnknownReference = "CFXA004"
+ChartForgeX.Markup.MarkupArchitectureParser : sealed class
+ChartForgeX.Markup.MarkupArchitectureParser..ctor()
+ChartForgeX.Markup.MarkupArchitectureParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Topology.TopologyChart> Parse(System.String text)
+ChartForgeX.Markup.MarkupArchitectureParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Topology.TopologyChart> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupChartDocument : sealed class
+ChartForgeX.Markup.MarkupChartDocument..ctor()
+ChartForgeX.Markup.MarkupChartDocument.ChartForgeX.Core.Chart Chart { get; set; }
+ChartForgeX.Markup.MarkupChartDocument.System.String Id { get; set; }
+ChartForgeX.Markup.MarkupChartParser : sealed class
+ChartForgeX.Markup.MarkupChartParser..ctor()
+ChartForgeX.Markup.MarkupChartParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupChartDocument> Parse(System.String text)
+ChartForgeX.Markup.MarkupChartParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupChartDocument> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupDiagnostic : sealed class
+ChartForgeX.Markup.MarkupDiagnostic..ctor()
+ChartForgeX.Markup.MarkupDiagnostic.ChartForgeX.Diagnostics.VisualDiagnosticSeverity Severity { get; set; }
+ChartForgeX.Markup.MarkupDiagnostic.System.Int32 Column { get; set; }
+ChartForgeX.Markup.MarkupDiagnostic.System.Int32 Line { get; set; }
+ChartForgeX.Markup.MarkupDiagnostic.System.String Code { get; set; }
+ChartForgeX.Markup.MarkupDiagnostic.System.String Message { get; set; }
+ChartForgeX.Markup.MarkupFlowParser : sealed class
+ChartForgeX.Markup.MarkupFlowParser..ctor()
+ChartForgeX.Markup.MarkupFlowParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.FlowArtifact> Parse(System.String text)
+ChartForgeX.Markup.MarkupFlowParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.FlowArtifact> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupParseResult<TDocument> : sealed class where TDocument : class
+ChartForgeX.Markup.MarkupParseResult<TDocument>..ctor()
+ChartForgeX.Markup.MarkupParseResult<TDocument>.System.Boolean HasErrors { get; }
+ChartForgeX.Markup.MarkupParseResult<TDocument>.System.Collections.Generic.List<ChartForgeX.Markup.MarkupDiagnostic> Diagnostics { get; }
+ChartForgeX.Markup.MarkupParseResult<TDocument>.TDocument Document { get; set; }
+ChartForgeX.Markup.MarkupSequenceParser : sealed class
+ChartForgeX.Markup.MarkupSequenceParser..ctor()
+ChartForgeX.Markup.MarkupSequenceParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.SequenceArtifact> Parse(System.String text)
+ChartForgeX.Markup.MarkupSequenceParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.SequenceArtifact> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupTableParser : sealed class
+ChartForgeX.Markup.MarkupTableParser..ctor()
+ChartForgeX.Markup.MarkupTableParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.TableArtifact> Parse(System.String text)
+ChartForgeX.Markup.MarkupTableParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.VisualArtifacts.TableArtifact> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupTimelineParser : sealed class
+ChartForgeX.Markup.MarkupTimelineParser..ctor()
+ChartForgeX.Markup.MarkupTimelineParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupChartDocument> Parse(System.String text)
+ChartForgeX.Markup.MarkupTimelineParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupChartDocument> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.MarkupTopologyCSharpEmitter : static class
+ChartForgeX.Markup.MarkupTopologyCSharpEmitter.static System.String Emit(ChartForgeX.Markup.MarkupTopologyDocument document)
+ChartForgeX.Markup.MarkupTopologyDocument : sealed class
+ChartForgeX.Markup.MarkupTopologyDocument..ctor()
+ChartForgeX.Markup.MarkupTopologyDocument.ChartForgeX.Topology.TopologyChart ToTopologyChart()
+ChartForgeX.Markup.MarkupTopologyDocument.ChartForgeX.Topology.TopologyLayoutDirection LayoutDirection { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.ChartForgeX.Topology.TopologyLayoutMode LayoutMode { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Collections.Generic.List<ChartForgeX.Markup.MarkupTopologyEdge> Edges { get; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Collections.Generic.List<ChartForgeX.Markup.MarkupTopologyGroup> Groups { get; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Collections.Generic.List<ChartForgeX.Markup.MarkupTopologyNode> Nodes { get; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Double Height { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Double Padding { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.Double Width { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.String? Id { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.String? Subtitle { get; set; }
+ChartForgeX.Markup.MarkupTopologyDocument.System.String? Title { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge : sealed class
+ChartForgeX.Markup.MarkupTopologyEdge..ctor()
+ChartForgeX.Markup.MarkupTopologyEdge.ChartForgeX.Primitives.VisualLinkDirection Direction { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.ChartForgeX.Topology.TopologyEdgeKind Kind { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.ChartForgeX.Topology.TopologyEdgeRouting Routing { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.ChartForgeX.Topology.TopologyHealthStatus Status { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.System.String Id { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.System.String Source { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.System.String Target { get; set; }
+ChartForgeX.Markup.MarkupTopologyEdge.System.String? Label { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup : sealed class
+ChartForgeX.Markup.MarkupTopologyGroup..ctor()
+ChartForgeX.Markup.MarkupTopologyGroup.ChartForgeX.Topology.TopologyHealthStatus Status { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.Double Height { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.Double Width { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.String Id { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.String Label { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.String? Color { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.String? Icon { get; set; }
+ChartForgeX.Markup.MarkupTopologyGroup.System.String? Subtitle { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode : sealed class
+ChartForgeX.Markup.MarkupTopologyNode..ctor()
+ChartForgeX.Markup.MarkupTopologyNode.ChartForgeX.Topology.TopologyHealthStatus Status { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.ChartForgeX.Topology.TopologyNodeKind Kind { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.Double Height { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.Double Width { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.Nullable<ChartForgeX.Topology.TopologyNodeDisplayMode> Display { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String Id { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String Label { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Badge { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Color { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Group { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Icon { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Subtitle { get; set; }
+ChartForgeX.Markup.MarkupTopologyNode.System.String? Symbol { get; set; }
+ChartForgeX.Markup.MarkupTopologyParser : sealed class
+ChartForgeX.Markup.MarkupTopologyParser..ctor()
+ChartForgeX.Markup.MarkupTopologyParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupTopologyDocument> Parse(System.String text)
+ChartForgeX.Markup.MarkupTopologyParser.ChartForgeX.Markup.MarkupParseResult<ChartForgeX.Markup.MarkupTopologyDocument> ParseBlock(ChartForgeX.Markup.VisualMarkupBlock block)
+ChartForgeX.Markup.VisualMarkupBlock : sealed class
+ChartForgeX.Markup.VisualMarkupBlock..ctor(ChartForgeX.Markup.VisualMarkupKind kind, System.String fenceName, System.String fenceInfo, System.Int32 schemaVersion, System.String payload, System.Int32 fenceLine, System.Int32 startLine, System.Int32 endLine, System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> attributes)
+ChartForgeX.Markup.VisualMarkupBlock.ChartForgeX.Markup.VisualMarkupKind Kind { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.Collections.Generic.IReadOnlyDictionary<System.String, System.String> Attributes { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.Int32 EndLine { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.Int32 FenceLine { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.Int32 SchemaVersion { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.Int32 StartLine { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.String FenceInfo { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.String FenceName { get; }
+ChartForgeX.Markup.VisualMarkupBlock.System.String Payload { get; }
+ChartForgeX.Markup.VisualMarkupFenceOptions : static class
+ChartForgeX.Markup.VisualMarkupFenceOptions.static System.Boolean ParseBoolean(System.String value, System.String optionName)
+ChartForgeX.Markup.VisualMarkupFenceOptions.static System.Boolean TryGetAttribute(ChartForgeX.Markup.VisualMarkupBlock block, System.String key, out System.String value)
+ChartForgeX.Markup.VisualMarkupFenceOptions.static System.Double ParseDouble(System.String value, System.String optionName)
+ChartForgeX.Markup.VisualMarkupFenceOptions.static System.Int32 ParseInt32(System.String value, System.String optionName)
+ChartForgeX.Markup.VisualMarkupFenceOptions.static System.String NormalizeKey(System.String value)
+ChartForgeX.Markup.VisualMarkupFenceOptions.static TEnum ParseEnum<TEnum>(System.String value, System.String optionName) where TEnum : struct, System.Enum
+ChartForgeX.Markup.VisualMarkupKind : enum System.Int32
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Architecture = 7
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Chart = 3
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Flow = 1
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Mermaid = 6
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Sequence = 5
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Table = 2
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Timeline = 4
+ChartForgeX.Markup.VisualMarkupKind.const ChartForgeX.Markup.VisualMarkupKind Topology = 0
+ChartForgeX.Markup.VisualMarkupParseResult : sealed class
+ChartForgeX.Markup.VisualMarkupParseResult..ctor()
+ChartForgeX.Markup.VisualMarkupParseResult.System.Boolean HasErrors { get; }
+ChartForgeX.Markup.VisualMarkupParseResult.System.Collections.Generic.List<ChartForgeX.Markup.MarkupDiagnostic> Diagnostics { get; }
+ChartForgeX.Markup.VisualMarkupParseResult.System.Collections.Generic.List<ChartForgeX.VisualArtifacts.VisualArtifact> Artifacts { get; }
+ChartForgeX.Markup.VisualMarkupParser : sealed class
+ChartForgeX.Markup.VisualMarkupParser..ctor()
+ChartForgeX.Markup.VisualMarkupParser..ctor(System.Collections.Generic.IEnumerable<ChartForgeX.Markup.IVisualMarkupBlockParser> blockParsers)
+ChartForgeX.Markup.VisualMarkupParser..ctor(params ChartForgeX.Markup.IVisualMarkupBlockParser[] blockParsers)
+ChartForgeX.Markup.VisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult Parse(ChartForgeX.Markup.VisualMarkupScanResult scan)
+ChartForgeX.Markup.VisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult Parse(System.String text)
+ChartForgeX.Markup.VisualMarkupParser.ChartForgeX.Markup.VisualMarkupParseResult ParseBlocks(System.Collections.Generic.IEnumerable<ChartForgeX.Markup.VisualMarkupBlock> blocks)
+ChartForgeX.Markup.VisualMarkupScanResult : sealed class
+ChartForgeX.Markup.VisualMarkupScanResult..ctor()
+ChartForgeX.Markup.VisualMarkupScanResult.System.Collections.Generic.List<ChartForgeX.Markup.MarkupDiagnostic> Diagnostics { get; }
+ChartForgeX.Markup.VisualMarkupScanResult.System.Collections.Generic.List<ChartForgeX.Markup.VisualMarkupBlock> Blocks { get; }
+ChartForgeX.Markup.VisualMarkupScanner : static class
+ChartForgeX.Markup.VisualMarkupScanner.static ChartForgeX.Markup.VisualMarkupScanResult ParseFenceBlock(System.String fenceInfo, System.String payload, System.Int32 fenceLine, System.Int32 payloadStartLine, System.Int32 payloadEndLine)
+ChartForgeX.Markup.VisualMarkupScanner.static ChartForgeX.Markup.VisualMarkupScanResult Scan(System.String text)
+ChartForgeX.Markup.VisualMarkupScanner.static System.Collections.Generic.List<ChartForgeX.Markup.VisualMarkupBlock> ExtractBlocks(System.String text)

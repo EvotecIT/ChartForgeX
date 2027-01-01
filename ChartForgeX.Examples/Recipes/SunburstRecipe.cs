@@ -18,7 +18,7 @@ public static class SunburstRecipe {
             new ChartHierarchyItem("reserve", "Reserve", "operations", 0)
         };
         var allocation = ChartSeries.CreateSunburst(new ChartSeriesId("allocation-source"), "Allocated work", items);
-        var chart = Chart.Create().DataLabels().AddSeries(allocation);
+        var chart = new Chart().DataLabels().Series(allocation);
         if (configured) {
             var colors = VisualTheme.Graphite().Resolve(mode);
             var low = mode == ThemeMode.Dark ? ChartColor.FromRgb(153, 138, 224) : ChartColor.FromRgb(101, 78, 169);

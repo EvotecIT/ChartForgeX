@@ -56,7 +56,7 @@ public sealed class BlockTypographyBoundsTests {
             Assert.True(image.Pixels[offset] < 250 || image.Pixels[offset + 1] < 250 || image.Pixels[offset + 2] < 250);
         }
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), 960, 600);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), 960, 600);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         var captures = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (string.IsNullOrWhiteSpace(captures)) return;
@@ -75,8 +75,8 @@ public sealed class BlockTypographyBoundsTests {
         theme = theme.Configure(builder => { builder.Light.Background = builder.Dark.Background = builder.Light.ElevatedSurface = builder.Dark.ElevatedSurface = builder.Light.Surface = builder.Dark.Surface = ChartColor.Transparent; });
         theme = theme.Configure(builder => { builder.Light.Foreground = builder.Dark.Foreground = ChartColor.Transparent; builder.Light.Axis = builder.Dark.Axis = builder.Light.Grid = builder.Dark.Grid = builder.Light.PlotBorder = builder.Dark.PlotBorder = ChartColor.Transparent; });
         theme = theme.Configure(builder => { builder.Light.Muted = builder.Dark.Muted = ChartColor.FromHex("#FF0000"); }); theme = theme.Configure(builder => { builder.Light.Palette = builder.Dark.Palette = new[] { ChartColor.Transparent }; });
-        var map = WardleyMapBlock.Create().Size(800, 400).Theme(theme).ShowCard(false).TransparentBackground();
-        map.AddNode("n", "Node", .9, .1); map.AddNote("MMMM", .5, .5);
+        var map = new WardleyMapBlock().Size(800, 400).Theme(theme).ShowCard(false).TransparentBackground();
+        map.Node("n", "Node", .9, .1); map.Note("MMMM", .5, .5);
         var svg = map.ToSvg();
         var note = Assert.Single(XDocument.Parse(svg).Descendants(), element => element.Name.LocalName == "text" && element.Value == "MMMM");
         var x = (int)Number(note, "x"); var baseline = (int)Number(note, "y");
@@ -87,7 +87,7 @@ public sealed class BlockTypographyBoundsTests {
         Assert.InRange(actual.Min - expected.Min, -2, 2);
         Assert.InRange(actual.Max - expected.Max, -2, 2);
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(map.ToHtmlPage(), 840, 440);
+        await using var session = await InteractiveChartBrowser.OpenAsync(map.ToHtml(), 840, 440);
         InteractiveChartBrowser.AssertNoConsoleErrors(session);
         var captures = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (string.IsNullOrWhiteSpace(captures)) return;

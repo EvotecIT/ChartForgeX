@@ -25,7 +25,7 @@ public sealed class TrendLineIntervalsTests {
         var prediction = series.TrendLineSamples.Single(sample => sample.X == 0);
         Assert.Equal(critical * Math.Sqrt(52), prediction.Upper!.Value - prediction.Value, 9);
         Assert.True(prediction.Upper > confidence.Upper); Assert.True(prediction.Lower < confidence.Lower);
-        var chart = Chart.Create().AddSeries(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
+        var chart = new Chart().Series(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.True(prepared.YProjection!.Minimum <= series.TrendLineSamples.Min(sample => sample.Lower!.Value));
         Assert.True(prepared.YProjection.Maximum >= series.TrendLineSamples.Max(sample => sample.Upper!.Value));
         Assert.Single(prepared.Scene.Nodes.OfType<VisualScenePath>(), path => path.Role == "trend-line-interval");
@@ -62,7 +62,7 @@ public sealed class TrendLineIntervalsTests {
             Assert.True(sample.Lower > 0); Assert.True(sample.Lower < sample.Value); Assert.True(sample.Upper > sample.Value);
             Assert.Equal(sample.Value * sample.Value, sample.Lower!.Value * sample.Upper!.Value, 8);
         });
-        var chart = Chart.Create().AddSeries(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
+        var chart = new Chart().Series(series); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var regression = prepared.Scene.Nodes.OfType<VisualSceneGroup>().Single(group => group.Role == "regression");
         Assert.Equal("median", regression.Metadata["data-cfx-fit-target"]); Assert.Equal("log", regression.Metadata["data-cfx-fit-response-scale"]);
         Assert.Equal(interval.ToString().ToLowerInvariant(), regression.Metadata["data-cfx-pointwise-interval"]);

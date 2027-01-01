@@ -38,7 +38,7 @@ public sealed class CategoricalHeatmapTests {
         Assert.NotEmpty(ByRole(svg, "heatmap-key-missing-hatch"));
         Assert.Empty(ByRole(svg, "legend-item"));
         Assert.Empty(ByRole(svg, "heatmap-scale-step"));
-        var complete = CreateChart().AddHeatmapCategoryRow("DC03", new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"));
+        var complete = CreateChart().HeatmapCategoryRow("DC03", new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"), new ChartHeatmapCell("pass"));
         // A missing position in another row still needs one key item, not one item per row.
         Assert.Single(ByRole(XDocument.Parse(complete.ToSvg()), "heatmap-key-missing-swatch"));
     }
@@ -107,10 +107,10 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void Validation_RejectsStatelessCellsMixedRowsAndDuplicateCategories() {
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddHeatmapCategoryRow("DC01", default(ChartHeatmapCell)));
+        Assert.Throws<ArgumentException>(() => new Chart().HeatmapCategoryRow("DC01", default(ChartHeatmapCell)));
         Assert.Throws<ArgumentException>(() => new ChartHeatmapCell(" "));
 
-        var mixed = CreateChart().AddHeatmapRow("Numeric", new[] { 1d, 2d, 3d });
+        var mixed = CreateChart().HeatmapRow("Numeric", new[] { 1d, 2d, 3d });
         Assert.Throws<InvalidOperationException>(() => mixed.ToSvg());
 
         var duplicate = CreateChart();
@@ -121,8 +121,8 @@ public sealed class CategoricalHeatmapTests {
     [Fact]
     public void ToSvg_TitleAndWrappingLegend_StayBelowColumnLabelsWithoutOverlap() {
         var categories = Enumerable.Range(0, 9).Select(index => new ChartStateCategory("s" + index.ToString(CultureInfo.InvariantCulture), "Category number " + index.ToString(CultureInfo.InvariantCulture), Pass)).ToArray();
-        var chart = Chart.Create().Size(520, 360).Legend(l => l.Position(ChartLegendPosition.Bottom)).XAxis(x => x.Title("Checks")).StateCategories(categories).XLabels("A", "B", "C")
-            .AddHeatmapCategoryRow("DC01", new ChartHeatmapCell("s0"), new ChartHeatmapCell("s1"), new ChartHeatmapCell("s2"));
+        var chart = new Chart().Size(520, 360).Legend(l => l.Position(ChartLegendPosition.Bottom)).XAxis(x => x.Title("Checks")).StateCategories(categories).XLabels("A", "B", "C")
+            .HeatmapCategoryRow("DC01", new ChartHeatmapCell("s0"), new ChartHeatmapCell("s1"), new ChartHeatmapCell("s2"));
         var svg = XDocument.Parse(chart.ToSvg());
         var legendRows = ByRole(svg, "state-legend-swatch").Select(swatch => Number(swatch, "y")).Distinct().ToArray();
         Assert.True(legendRows.Length > 1, "Nine long labels should wrap onto several legend rows.");
@@ -146,9 +146,9 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void ToSvg_UnregisteredKeyAndTrailingMask_FallBackAndKeepColumns() {
-        var chart = Chart.Create().Size(520, 260).XLabels("A", "B", "C")
-            .AddHeatmapCategoryRow("DC01", new List<ChartHeatmapCell> { new("pending"), new("pending") })
-            .AddHeatmapCategoryRow("DC02", new ChartHeatmapCell("pending"), null, null);
+        var chart = new Chart().Size(520, 260).XLabels("A", "B", "C")
+            .HeatmapCategoryRow("DC01", new List<ChartHeatmapCell> { new("pending"), new("pending") })
+            .HeatmapCategoryRow("DC02", new ChartHeatmapCell("pending"), null, null);
         var svg = XDocument.Parse(chart.ToSvg());
         Assert.Equal(chart.Options.Theme.Resolve(chart.Options.ThemeMode).Muted.ToCss(), (string)ByRole(svg, "heatmap-cell")[0].RenderedAttribute("fill")!);
         Assert.Equal(3, ByRole(svg, "heatmap-column-label").Length);
@@ -162,8 +162,8 @@ public sealed class CategoricalHeatmapTests {
     [InlineData(720)]
     public void Render_ManyStyledCategories_BudgetLegendAndKeepCellsVisible(int width) {
         var states = Enumerable.Range(0, 40).Select(i => new ChartStateCategory("s" + i, "Long category " + i, Pass)).ToArray();
-        var chart = Chart.Create().Size(width, 400).StateCategories(states).XLabels("A", "B")
-            .AddHeatmapCategoryRow("Service", new ChartHeatmapCell("s0", "1", href: "#evidence"), new ChartHeatmapCell("s1"));
+        var chart = new Chart().Size(width, 400).StateCategories(states).XLabels("A", "B")
+            .HeatmapCategoryRow("Service", new ChartHeatmapCell("s0", "1", href: "#evidence"), new ChartHeatmapCell("s1"));
         chart.Options.LegendStyle.FontSize = 32;
         var svg = XDocument.Parse(chart.ToSvg());
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -177,9 +177,9 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void ToSvg_RepeatedTooltips_KeepDistinctStableCellIdentities() {
-        var chart = Chart.Create().Size(390, 300).XLabels("A", "B")
-            .AddHeatmapCategoryRow("Same", new ChartHeatmapCell("pass", tooltip: "Open evidence"), new ChartHeatmapCell("pass", tooltip: "Open evidence"))
-            .AddHeatmapCategoryRow("Same", new ChartHeatmapCell("pass", tooltip: "Open evidence"), new ChartHeatmapCell("pass", tooltip: "Open evidence"));
+        var chart = new Chart().Size(390, 300).XLabels("A", "B")
+            .HeatmapCategoryRow("Same", new ChartHeatmapCell("pass", tooltip: "Open evidence"), new ChartHeatmapCell("pass", tooltip: "Open evidence"))
+            .HeatmapCategoryRow("Same", new ChartHeatmapCell("pass", tooltip: "Open evidence"), new ChartHeatmapCell("pass", tooltip: "Open evidence"));
         var cells = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell");
         var ids = cells.Select(cell => (string?)cell.Attribute("data-cfx-source-id")).ToArray();
         Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
@@ -191,8 +191,8 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void ToPng_AutoMode_RetainsShortTextThatFitsDenseCategoricalCells() {
-        var chart = Chart.Create().Size(560, 240)
-            .AddHeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
+        var chart = new Chart().Size(560, 240)
+            .HeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
         chart.Options.ShowAxes = false;
         chart.Options.Legend.Visible = false;
         var cells = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell");
@@ -208,8 +208,8 @@ public sealed class CategoricalHeatmapTests {
     [InlineData("LONG COUNT", 13)]
     [InlineData("1", 80)]
     public void AutoMode_HidesCategoricalTextThatDoesNotFitAtConfiguredSize(string text, double fontSize) {
-        var chart = Chart.Create().Size(560, 240)
-            .AddHeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", text)).ToArray());
+        var chart = new Chart().Size(560, 240)
+            .HeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", text)).ToArray());
         chart.Options.ShowAxes = false;
         chart.Options.Legend.Visible = false;
         chart.Options.DataLabelStyle.FontSize = fontSize;
@@ -221,8 +221,8 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void AutoMode_MeasuresPointLabelOverrideInBothRenderers() {
-        var chart = Chart.Create().Size(560, 240)
-            .AddHeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
+        var chart = new Chart().Size(560, 240)
+            .HeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
         chart.Options.ShowAxes = false;
         chart.Options.Legend.Visible = false;
         foreach (var index in Enumerable.Range(0, 12)) chart.Series[0].PointLabel(index, "LONG COUNT");
@@ -234,8 +234,8 @@ public sealed class CategoricalHeatmapTests {
 
     [Fact]
     public void AutoMode_UsesReadableMinimumForTinyConfiguredFonts() {
-        var chart = Chart.Create().Size(560, 240)
-            .AddHeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
+        var chart = new Chart().Size(560, 240)
+            .HeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
         chart.Options.ShowAxes = false;
         chart.Options.Legend.Visible = false;
         chart.Options.DataLabelStyle.FontSize = 2;
@@ -250,8 +250,8 @@ public sealed class CategoricalHeatmapTests {
     [InlineData(ChartDataLabelPlacement.Right)]
     [InlineData(ChartDataLabelPlacement.Outside)]
     public void CategoricalCenteredLabels_DoNotReserveUnusedSideLanes(ChartDataLabelPlacement placement) {
-        var chart = Chart.Create().Size(560, 240).DataLabels()
-            .AddHeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
+        var chart = new Chart().Size(560, 240).DataLabels()
+            .HeatmapCategoryRow("Service", Enumerable.Range(0, 12).Select(_ => new ChartHeatmapCell("pass", "1")).ToArray());
         chart.Options.ShowAxes = false;
         chart.Options.Legend.Visible = false;
         chart.Options.DataLabels.Placement = ChartDataLabelPlacement.Center;
@@ -262,14 +262,14 @@ public sealed class CategoricalHeatmapTests {
         Assert.Equal(centeredPng, chart.ToPng());
     }
 
-    private static Chart CreateChart() => Chart.Create().Size(720, 320)
+    private static Chart CreateChart() => new Chart().Size(720, 320)
         .StateCategories(
             new ChartStateCategory("pass", "Passed", Pass),
             new ChartStateCategory("critical", "Critical", Critical),
             new ChartStateCategory("notEvaluated", "Not evaluated", Neutral, ChartStatePattern.Hatched))
         .XLabels("Replication", "LDAP", "Backup")
-        .AddHeatmapCategoryRow("DC01", new ChartHeatmapCell("pass"), new ChartHeatmapCell("critical", "3", href: "#dc01-ldap"), new ChartHeatmapCell("notEvaluated"))
-        .AddHeatmapCategoryRow("DC02", new ChartHeatmapCell("pass"), null, new ChartHeatmapCell("critical", "1", "Backup is 9 days old", "evidence/dc02.html#backup"));
+        .HeatmapCategoryRow("DC01", new ChartHeatmapCell("pass"), new ChartHeatmapCell("critical", "3", href: "#dc01-ldap"), new ChartHeatmapCell("notEvaluated"))
+        .HeatmapCategoryRow("DC02", new ChartHeatmapCell("pass"), null, new ChartHeatmapCell("critical", "1", "Backup is 9 days old", "evidence/dc02.html#backup"));
 
     private static XElement[] ByRole(XDocument svg, string role) => svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == role).ToArray();
 

@@ -39,20 +39,20 @@ public sealed class RemainingValueTransitionDefaultControls {
         File.WriteAllText(stem + ".html", section.Html); File.WriteAllText(stem + ".svg", section.PreparedVisual.ToSvg()); File.WriteAllBytes(stem + ".png", section.PreparedVisual.ToPng());
     }
     internal static Chart Model(string kind, int width, bool dark, double reading, string family, bool identified = true) {
-        var chart = Chart.Create().Size(width, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(width, 440).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .FontFamily(family).Legend(false).ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
         if (kind == "rings") {
             chart.XLabels("Received", "Verified", "Complete").Progress(p => p.ShowRingCenterLabel());
             var series = new ChartSeries(new ChartSeriesId("completion"), "Completion", ChartSeriesKind.ProgressRing,
                 new[] { new ChartPoint(0, 25), new ChartPoint(1, reading), new ChartPoint(2, 85) });
             if (identified) for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("stage-" + index));
-            chart.AddSeries(series); return chart;
+            chart.Series(series); return chart;
         }
         if (kind.StartsWith("gauge-", StringComparison.Ordinal)) {
             var series = ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Capacity",
                 new ChartGaugeValue(reading, targets: new[] { new ChartGaugeTarget(75, "Goal") }));
             if (identified) series.ObservationId(0, new ChartObservationId("current"));
-            chart.AddSeries(series);
+            chart.Series(series);
             chart.Gauge(options => {
                 options.Form = kind == "gauge-needle" ? ChartGaugeForm.Needle : kind == "gauge-combined" ? ChartGaugeForm.ArcWithNeedle
                     : kind is "gauge-horizontal" or "gauge-vertical" ? ChartGaugeForm.Linear : ChartGaugeForm.Arc;
@@ -68,7 +68,7 @@ public sealed class RemainingValueTransitionDefaultControls {
         var first = ChartSeries.CreateBullet(new ChartSeriesId("reviewed"), "Reviewed", new ChartBulletValue(35, 75, rangeEnds: new[] { 50d, 80 }));
         var second = ChartSeries.CreateBullet(new ChartSeriesId("verified"), "Verified", new ChartBulletValue(reading, 75, rangeEnds: new[] { 50d, 80 }));
         if (identified) { first.ObservationId(0, new ChartObservationId("current")); second.ObservationId(0, new ChartObservationId("current")); }
-        chart.AddSeries(first).AddSeries(second).Bullet(options => {
+        chart.Series(first).Series(second).Bullet(options => {
             options.IndependentAxes = kind is "bullet-horizontal" or "bullet-vertical";
             options.Orientation = kind is "bullet-vertical" or "bullet-shared-vertical" ? ChartOrientation.Vertical : ChartOrientation.Horizontal;
         });

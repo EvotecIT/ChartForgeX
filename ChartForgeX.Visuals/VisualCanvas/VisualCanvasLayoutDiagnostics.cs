@@ -1,26 +1,15 @@
 using System;
+using ChartForgeX.Diagnostics;
 using System.Collections.Generic;
 using ChartForgeX.Primitives;
 
 namespace ChartForgeX.Composition;
 
 /// <summary>
-/// Severity for visual canvas layout diagnostics.
-/// </summary>
-public enum VisualCanvasLayoutDiagnosticSeverity {
-    /// <summary>The layout is valid, but the report contains useful advisory information.</summary>
-    Info,
-    /// <summary>The layout can render, but may clip, trim, or overlap important content.</summary>
-    Warning,
-    /// <summary>The layout contains invalid state that renderers should not accept.</summary>
-    Error
-}
-
-/// <summary>
 /// A single layout diagnostic produced for a visual canvas layer.
 /// </summary>
 public sealed class VisualCanvasLayoutDiagnostic {
-    internal VisualCanvasLayoutDiagnostic(VisualCanvasLayoutDiagnosticSeverity severity, string code, string message, int layerIndex, string layerType, ChartRect bounds) {
+    internal VisualCanvasLayoutDiagnostic(VisualDiagnosticSeverity severity, string code, string message, int layerIndex, string layerType, ChartRect bounds) {
         Severity = severity;
         Code = code;
         Message = message;
@@ -30,7 +19,7 @@ public sealed class VisualCanvasLayoutDiagnostic {
     }
 
     /// <summary>Gets the diagnostic severity.</summary>
-    public VisualCanvasLayoutDiagnosticSeverity Severity { get; }
+    public VisualDiagnosticSeverity Severity { get; }
     /// <summary>Gets the stable diagnostic code.</summary>
     public string Code { get; }
     /// <summary>Gets a human-readable diagnostic message.</summary>
@@ -52,8 +41,8 @@ public sealed class VisualCanvasLayoutReport {
         var hasWarnings = false;
         var hasErrors = false;
         foreach (var diagnostic in diagnostics) {
-            hasWarnings |= diagnostic.Severity == VisualCanvasLayoutDiagnosticSeverity.Warning;
-            hasErrors |= diagnostic.Severity == VisualCanvasLayoutDiagnosticSeverity.Error;
+            hasWarnings |= diagnostic.Severity == VisualDiagnosticSeverity.Warning;
+            hasErrors |= diagnostic.Severity == VisualDiagnosticSeverity.Error;
         }
 
         HasWarnings = hasWarnings;
@@ -80,7 +69,7 @@ internal static class VisualCanvasLayoutAnalyzer {
             var bounds = layer.Bounds;
             if (bounds.X < 0 || bounds.Y < 0 || bounds.Right > canvasBounds.Right || bounds.Bottom > canvasBounds.Bottom) {
                 diagnostics.Add(new VisualCanvasLayoutDiagnostic(
-                    VisualCanvasLayoutDiagnosticSeverity.Warning,
+                    VisualDiagnosticSeverity.Warning,
                     "LayerOutsideCanvas",
                     "Layer bounds extend beyond the visual canvas and may be clipped.",
                     i,
@@ -102,7 +91,7 @@ internal static class VisualCanvasLayoutAnalyzer {
         var metrics = layoutResult.Metrics;
         if (metrics.TextMax <= 28) {
             diagnostics.Add(new VisualCanvasLayoutDiagnostic(
-                VisualCanvasLayoutDiagnosticSeverity.Warning,
+                VisualDiagnosticSeverity.Warning,
                 "InfoTileTextAreaTooSmall",
                 "Information tile leaves too little horizontal space for label and value text.",
                 layerIndex,
@@ -113,7 +102,7 @@ internal static class VisualCanvasLayoutAnalyzer {
         var layout = layoutResult.Text;
         if (layout.WasScaledDown) {
             diagnostics.Add(new VisualCanvasLayoutDiagnostic(
-                VisualCanvasLayoutDiagnosticSeverity.Warning,
+                VisualDiagnosticSeverity.Warning,
                 "InfoTileTextScaleReduced",
                 "Requested information-tile text scale could not fit; text was reduced to preserve the available space.",
                 layerIndex,
@@ -122,7 +111,7 @@ internal static class VisualCanvasLayoutAnalyzer {
         }
         if (layout.HasTruncatedText) {
             diagnostics.Add(new VisualCanvasLayoutDiagnostic(
-                VisualCanvasLayoutDiagnosticSeverity.Warning,
+                VisualDiagnosticSeverity.Warning,
                 "InfoTileTextTrimmed",
                 "Information tile text was fitted with an ellipsis because the tile cannot contain the full label, value, or detail.",
                 layerIndex,
@@ -132,7 +121,7 @@ internal static class VisualCanvasLayoutAnalyzer {
 
         if (layout.HasVerticalOverflow || layout.TextHeight > Math.Max(1, metrics.Height - 12)) {
             diagnostics.Add(new VisualCanvasLayoutDiagnostic(
-                VisualCanvasLayoutDiagnosticSeverity.Warning,
+                VisualDiagnosticSeverity.Warning,
                 "InfoTileTextTooTall",
                 "Information tile text requires more vertical space than the tile makes comfortably available.",
                 layerIndex,

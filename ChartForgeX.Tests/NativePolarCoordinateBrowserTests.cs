@@ -22,7 +22,7 @@ public sealed class NativePolarCoordinateBrowserTests {
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneGroup>(), group => group.Metadata.TryGetValue("data-cfx-coordinate-system", out var system) && system == "polar");
         if (!Enabled) return;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         const string observationSelector = "[data-cfx-point],[data-cfx-target-kind=node]";
         var (target, painted) = await NativePaintedObservationAsync(page);
@@ -49,7 +49,7 @@ public sealed class NativePolarCoordinateBrowserTests {
     [InlineData(ChartSeriesKind.Polar)]
     public async Task PaintedObservationRequiresAnUnoccludedNativeMark(ChartSeriesKind kind) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Fixture(kind).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(Fixture(kind).ToInteractiveHtml());
         var page = session.Page;
         var (first, _) = await NativePaintedObservationAsync(page);
         var firstId = await first.GetAttributeAsync("data-cfx-target-id");
@@ -80,8 +80,8 @@ public sealed class NativePolarCoordinateBrowserTests {
 
     [Fact]
     public void LinearGaugeAndScalarCircleDoNotDeclarePolarObservationGeometry() {
-        Assert.DoesNotContain("data-cfx-coordinate-system=\"polar\"", Chart.Create().AddLinearGauge("Linear", 80).ToSvg(), StringComparison.Ordinal);
-        var circle = Chart.Create().AddCircle("Scalar", 80).Prepare(VisualExportRequest.ForChart(Chart.Create()).Context).Scene;
+        Assert.DoesNotContain("data-cfx-coordinate-system=\"polar\"", new Chart().LinearGauge("Linear", 80).ToSvg(), StringComparison.Ordinal);
+        var circle = new Chart().Circle("Scalar", 80).Prepare(VisualExportRequest.ForChart(new Chart()).Context).Scene;
         Assert.DoesNotContain(circle.Nodes.OfType<VisualSceneGroup>(), group => group.Metadata.ContainsKey("data-cfx-point"));
     }
 
@@ -122,17 +122,17 @@ public sealed class NativePolarCoordinateBrowserTests {
         """);
 
     private static Chart Fixture(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(600, 360).Legend(false).DataLabels(false).XLabels("North", "South", "East", "West");
+        var chart = new Chart().Size(600, 360).Legend(false).DataLabels(false).XLabels("North", "South", "East", "West");
         var points = new[] { new ChartPoint(1, 60), new ChartPoint(2, 80), new ChartPoint(3, 50), new ChartPoint(4, 70) };
         switch (kind) {
-            case ChartSeriesKind.Pie: chart.AddPie("Observed", points); break;
-            case ChartSeriesKind.Donut: chart.AddDonut("Observed", points); break;
-            case ChartSeriesKind.Radar: chart.AddRadar("Observed", points); break;
-            case ChartSeriesKind.Polar: chart.AddPolar("Observed", points); break;
-            case ChartSeriesKind.PolarArea: chart.AddPolarArea("Observed", points); break;
-            case ChartSeriesKind.ProgressRing: chart.AddProgressRing("Observed", points); break;
-            case ChartSeriesKind.Sunburst: chart.AddSunburst("Observed", new[] { new ChartHierarchyItem("All", "All"), new ChartHierarchyItem("North", "North", "All", 60), new ChartHierarchyItem("South", "South", "All", 80), new ChartHierarchyItem("East", "East", "All", 50) }); break;
-            case ChartSeriesKind.Gauge: chart.AddGauge("Observed", 80); break;
+            case ChartSeriesKind.Pie: chart.Pie("Observed", points); break;
+            case ChartSeriesKind.Donut: chart.Donut("Observed", points); break;
+            case ChartSeriesKind.Radar: chart.Radar("Observed", points); break;
+            case ChartSeriesKind.Polar: chart.Polar("Observed", points); break;
+            case ChartSeriesKind.PolarArea: chart.PolarArea("Observed", points); break;
+            case ChartSeriesKind.ProgressRing: chart.ProgressRing("Observed", points); break;
+            case ChartSeriesKind.Sunburst: chart.Sunburst("Observed", new[] { new ChartHierarchyItem("All", "All"), new ChartHierarchyItem("North", "North", "All", 60), new ChartHierarchyItem("South", "South", "All", 80), new ChartHierarchyItem("East", "East", "All", 50) }); break;
+            case ChartSeriesKind.Gauge: chart.Gauge("Observed", 80); break;
         }
         return chart;
     }

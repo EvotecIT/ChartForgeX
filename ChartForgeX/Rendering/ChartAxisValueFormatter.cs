@@ -62,8 +62,10 @@ internal static class ChartAxisValueFormatter {
     public static string Format(ChartAxis axis, double value, Func<double, string>? fallbackFormatter = null, IReadOnlyList<double>? ticks = null,
         bool retainTimeDateContext = false) {
         if (axis == null) throw new ArgumentNullException(nameof(axis));
-        if (FindExplicitLabel(axis.Labels, value) is { } label) return label;
+        return FindExplicitLabel(axis.Labels, value) ?? FormatUnlabelled(axis, value, fallbackFormatter, ticks, retainTimeDateContext);
+    }
 
+    private static string FormatUnlabelled(ChartAxis axis, double value, Func<double, string>? fallbackFormatter, IReadOnlyList<double>? ticks, bool retainTimeDateContext) {
         var formatter = axis.LabelFormatter ?? fallbackFormatter;
         if (formatter != null) return formatter(value) ?? string.Empty;
         if (axis.Scale == ChartScaleKind.Time && ticks != null && ChartTicks.IsNumericTimeFallback(ticks)) return value.ToString("G17", System.Globalization.CultureInfo.InvariantCulture);
@@ -76,14 +78,17 @@ internal static class ChartAxisValueFormatter {
         Func<double, string>? fallbackFormatter = null, ChartOptions? valueDefaults = null, bool retainTimeDateContext = false) {
         if (axis == null) throw new ArgumentNullException(nameof(axis));
         if (ticks == null) throw new ArgumentNullException(nameof(ticks));
+        // One index serves every tick; reading all labels for each of them would multiply the two counts.
+        ChartAxisLabelIndex? labels = null;
+        string? Explicit(double value) => axis.Labels.Count == 0 ? null : (labels ??= ChartAxisLabelIndex.For(axis.Labels)).Find(value);
         if (axis.LabelFormatter != null || fallbackFormatter != null || axis.Scale == ChartScaleKind.Time)
-            return value => Format(axis, value, fallbackFormatter, ticks, retainTimeDateContext);
+            return value => Explicit(value) ?? FormatUnlabelled(axis, value, fallbackFormatter, ticks, retainTimeDateContext);
         // Schedule axes retain their existing value notation; other numeric axes use compact notation.
         var captions = valueDefaults == null ? ChartNumericFormatter.FormatCompactScaleValues(ticks)
             : ChartNumericFormatter.FormatScaleValues(valueDefaults.ValueFormat, ticks, ticks);
         var defaults = new Dictionary<double, string>();
         for (var index = 0; index < ticks.Count; index++) defaults[ticks[index]] = captions[index];
-        return value => FindExplicitLabel(axis.Labels, value) ?? (defaults.TryGetValue(value, out var text) ? text
+        return value => Explicit(value) ?? (defaults.TryGetValue(value, out var text) ? text
             : valueDefaults == null ? ChartValueFormat.ExistingValue.Format(value)
             : ChartNumericFormatter.FormatScaleValues(valueDefaults, new[] { value })[0]);
     }

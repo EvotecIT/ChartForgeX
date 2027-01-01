@@ -17,7 +17,7 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
         if (!Enabled) return;
         var chart = NativeOnlyChart(family);
         var selector = family switch { "heatmap" => "[data-cfx-role=heatmap-cell]", "map" => "[data-cfx-role=region-map-region-source][data-cfx-point]", _ => "[data-cfx-role=progress-row]" };
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | (guide ? ChartInteractionFeatures.Crosshair : ChartInteractionFeatures.None);
             options.Tooltip.Range = bounded ? HtmlChartTooltipRange.WithinDistance(120) : HtmlChartTooltipRange.Nearest;
         }), 950, 720);
@@ -52,8 +52,8 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
     public async Task AVisiblePointLabelCannotReplaceItsHiddenPrimaryMarker() {
         if (!Enabled) return;
         var chart = Frame(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10)).DataLabels()
-            .AddScatter("Measured", new[] { new ChartPoint(5, 5) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+            .Scatter("Measured", new[] { new ChartPoint(5, 5) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Range = HtmlChartTooltipRange.Nearest;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
         }), 950, 720);
@@ -70,11 +70,11 @@ public sealed partial class InteractiveTooltipPaintBrowserTests {
         var chart = Frame(family == "progress").Title("Native " + family);
         return family switch {
             "heatmap" => chart.Size(596, 400).XLabels("North", "South").Heatmap(h => h.CellGap(20))
-                .AddHeatmapRow("Requests", new[] { 37d, 48d }).AddHeatmapRow("Previous", new[] { 61d, 54d }),
-            "map" => chart.Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false)).AddRegionMap("Coverage", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
+                .HeatmapRow("Requests", new[] { 37d, 48d }).HeatmapRow("Previous", new[] { 61d, 54d }),
+            "map" => chart.Map(m => m.ShowLabels(false)).Map(map => map.ColorDimension(options => options.ShowLegend = false)).RegionMap("Coverage", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
                 new ChartMapRegion("A", "First", "M20 20H40V40H20Z"), new ChartMapRegion("B", "Second", "M60 60H80V80H60Z")
             }), new[] { new ChartRegionMapItem("A", 10), new ChartRegionMapItem("B", 20) }),
-            "progress" => chart.AddProgressBars("Progress", new[] { new ChartProgressItem("Ready", 37), new ChartProgressItem("Working", 61) }),
+            "progress" => chart.ProgressBars("Progress", new[] { new ChartProgressItem("Ready", 37), new ChartProgressItem("Working", 61) }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         };
     }

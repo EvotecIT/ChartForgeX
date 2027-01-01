@@ -148,11 +148,11 @@ public sealed class SignedMapValueTests {
     }
 
     private static Chart Create(bool tile, IEnumerable<ChartRegionMapItem> values) {
-        var chart = Chart.Create().Size(760, 420).Map(m => m.ShowLabels(false));
-        return tile ? chart.AddTileHeatmap("Temperature", new ChartTileMapDefinition("tiles", "Tiles", new[] {
+        var chart = new Chart().Size(760, 420).Map(m => m.ShowLabels(false));
+        return tile ? chart.TileHeatmap("Temperature", new ChartTileMapDefinition("tiles", "Tiles", new[] {
             new ChartTileMapRegion("A", "Alpha", 0, 0), new ChartTileMapRegion("B", "Beta", 1, 0),
             new ChartTileMapRegion("C", "Gamma", 0, 1), new ChartTileMapRegion("D", "Delta", 1, 1)
-        }), values) : chart.AddRegionHeatmap("Temperature", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
+        }), values) : chart.RegionHeatmap("Temperature", new ChartMapDefinition("regions", "Regions", 100, 100, new[] {
             new ChartMapRegion("A", "Alpha", "M0 0H50V50H0Z"), new ChartMapRegion("B", "Beta", "M50 0H100V50H50Z"),
             new ChartMapRegion("C", "Gamma", "M0 50H50V100H0Z"), new ChartMapRegion("D", "Delta", "M50 50H100V100H50Z")
         }), values);

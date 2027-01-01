@@ -6,15 +6,15 @@ public static class GitGraphDepthRecipe {
             throw new ArgumentOutOfRangeException(nameof(variant));
         var direction = variant.EndsWith("-tb", StringComparison.Ordinal) ? GitGraphDirection.TopToBottom
             : variant.EndsWith("-bt", StringComparison.Ordinal) ? GitGraphDirection.BottomToTop : GitGraphDirection.LeftToRight;
-        return GitGraphBlock.Create().Title("Release ancestry").Size(variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 1100, 620)
+        return new GitGraphBlock().Title("Release ancestry").Size(variant.StartsWith("compact", StringComparison.Ordinal) ? 390 : 1100, 620)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Direction(direction).ParallelCommits()
-            .AddBranch("trunk", 2).AddBranch("feature", 1).AddBranch("consumer", 0)
-            .AddCommit("base", "trunk", tag: "v1")
-            .AddCommit("feature-1", "feature", new[] { "base" }, GitGraphCommitType.Highlight)
-            .AddCommit("main-next", "trunk", new[] { "base" })
-            .AddCommit("joined", "trunk", new[] { "main-next", "feature-1" }, GitGraphCommitType.Merge, tag: "v2")
-            .AddCommit("consumer-1", "consumer", new[] { "joined" })
-            .AddCommit("picked", "consumer", new[] { "consumer-1", "joined" }, GitGraphCommitType.CherryPick,
+            .Branch("trunk", 2).Branch("feature", 1).Branch("consumer", 0)
+            .Commit("base", "trunk", tag: "v1")
+            .Commit("feature-1", "feature", new[] { "base" }, GitGraphCommitType.Highlight)
+            .Commit("main-next", "trunk", new[] { "base" })
+            .Commit("joined", "trunk", new[] { "main-next", "feature-1" }, GitGraphCommitType.Merge, tag: "v2")
+            .Commit("consumer-1", "consumer", new[] { "joined" })
+            .Commit("picked", "consumer", new[] { "consumer-1", "joined" }, GitGraphCommitType.CherryPick,
                 label: "joined", tag: "picked", sourceCommitId: "joined");
     }
 }

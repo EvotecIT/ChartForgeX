@@ -130,7 +130,7 @@ public sealed class VisNetworkMigrationTests {
 
         // A migrated scene renders and exports like any other.
         Assert.Contains("data-node-id=\"web\"", scene.ToGraphExplorerHtmlFragment(), StringComparison.Ordinal);
-        Assert.Contains("<svg", scene.ToGraphSvg(), StringComparison.Ordinal);
+        Assert.Contains("<svg", scene.ToSvg(), StringComparison.Ordinal);
     }
 
     // Shaped like the HtmlForgeX 2.x layout examples: a hierarchical tree with levels, no physics block.
@@ -499,7 +499,7 @@ public sealed class VisNetworkMigrationTests {
                 NodesJson = $$"""[{"id":"a","color":"{{value}}"}]"""
             });
             AssertOutcome(result, "nodes[].color", VisNetworkMigrationOutcome.Mapped);
-            return result.Scene.ToGraphPng(configure: options => { options.Width = 320; options.Height = 180; });
+            return result.Scene.ToPng(configure: options => { options.Width = 320; options.Height = 180; });
         }
 
         Assert.Equal(Render(referenceColor), Render(color));

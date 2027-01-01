@@ -16,7 +16,7 @@ public static partial class MermaidTopologyRendering {
         var chart = CreateTopology(options, "mermaid-class", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         AddClassNamespaceGroups(chart, document);
         foreach (var item in document.Classes) {
-            chart.AddAutoNode(item.Id, MermaidLabelText.DisplayCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: item.Namespace, subtitle: item.Annotations.Count == 0 ? null : string.Join(", ", item.Annotations), width: 110, height: 36, cssClass: "cfx-mermaid-class");
+            chart.Node(item.Id, MermaidLabelText.DisplayCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(item.Namespace).Subtitle(item.Annotations.Count == 0 ? null : string.Join(", ", item.Annotations)).Width(110).Height(36).CssClass("cfx-mermaid-class"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id));
             node.Metadata["mermaid.id"] = item.Id;
@@ -41,7 +41,7 @@ public static partial class MermaidTopologyRendering {
 
         for (var index = 0; index < document.Relationships.Count; index++) {
             var item = document.Relationships[index];
-            chart.AddEdge(EdgeId(index), item.SourceId, item.TargetId, DisplayRelationshipCaption(item.Label), ToClassEdgeKind(item.Connector), TopologyHealthStatus.Unknown, ClassDirection(item.Connector), TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge(EdgeId(index), item.SourceId, item.TargetId, DisplayRelationshipCaption(item.Label), n => n.Kind(ToClassEdgeKind(item.Connector)).Status(TopologyHealthStatus.Unknown).Direction(ClassDirection(item.Connector)).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.LabelContent = RelationshipContent(item.Label);
             edge.RanksAsWritten = true;
@@ -74,7 +74,7 @@ public static partial class MermaidTopologyRendering {
         options ??= new MermaidTopologyRenderOptions();
         var chart = CreateTopology(options, "mermaid-er", ResolveTitle(document, options), TopologyLayoutMode.Layered, DiagramDirection(document.Direction));
         foreach (var item in document.Entities) {
-            chart.AddAutoNode(item.Id, MermaidLabelText.EntityCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, width: 110, height: 36, cssClass: "cfx-mermaid-er-entity");
+            chart.Node(item.Id, MermaidLabelText.EntityCaption(MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true)), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).Width(110).Height(36).CssClass("cfx-mermaid-er-entity"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id, markdownByDefault: true), markdownByDefault: true);
             node.Metadata["mermaid.id"] = item.Id;
@@ -90,7 +90,7 @@ public static partial class MermaidTopologyRendering {
 
         for (var index = 0; index < document.Relationships.Count; index++) {
             var item = document.Relationships[index];
-            chart.AddEdge(EdgeId(index), item.SourceId, item.TargetId, DisplayRelationshipCaption(item.Label, entity: true), TopologyEdgeKind.Mapping, TopologyHealthStatus.Unknown, VisualLinkDirection.None, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            chart.Edge(EdgeId(index), item.SourceId, item.TargetId, DisplayRelationshipCaption(item.Label, entity: true), n => n.Kind(TopologyEdgeKind.Mapping).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.LabelContent = RelationshipContent(item.Label, entity: true);
             edge.MinimumRankSpan = 1;
@@ -113,12 +113,12 @@ public static partial class MermaidTopologyRendering {
         var chart = CreateTopology(options, "mermaid-treeview", ResolveTitle(document, options), TopologyLayoutMode.MindMap, TopologyLayoutDirection.LeftToRight);
         foreach (var item in document.Nodes) {
             var kind = item.Parent == null ? TopologyNodeKind.Hub : item.IsBranch ? TopologyNodeKind.Branch : TopologyNodeKind.Process;
-            chart.AddAutoNode(item.Id, item.Label, kind, TopologyHealthStatus.Unknown, width: item.Parent == null ? 150 : 126, height: 54, symbol: item.Parent == null ? "T" : item.IsBranch ? "D" : null, cssClass: "cfx-mermaid-treeview-node");
+            chart.Node(item.Id, item.Label, n => n.Kind(kind).Status(TopologyHealthStatus.Unknown).Width(item.Parent == null ? 150 : 126).Height(54).Symbol(item.Parent == null ? "T" : item.IsBranch ? "D" : null).CssClass("cfx-mermaid-treeview-node"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.Metadata["mermaid.level"] = item.Level.ToString(CultureInfo.InvariantCulture);
             node.Metadata["mermaid.indent"] = item.Indent.ToString(CultureInfo.InvariantCulture);
             node.Metadata["mermaid.kind"] = item.IsBranch ? "branch" : "leaf";
-            if (item.Parent != null) chart.AddEdge("treeview-edge-" + item.Id, item.Parent.Id, item.Id, null, TopologyEdgeKind.Ownership, TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved);
+            if (item.Parent != null) chart.Edge("treeview-edge-" + item.Id, item.Parent.Id, item.Id, n => n.Kind(TopologyEdgeKind.Ownership).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved));
         }
 
         return MermaidPresentation.Apply(chart, document, options.Presentation);
@@ -184,7 +184,7 @@ public static partial class MermaidTopologyRendering {
 
     private static TopologyChart CreateTopology(MermaidTopologyRenderOptions options, string defaultId, string title, TopologyLayoutMode layout, TopologyLayoutDirection direction) {
         var id = string.IsNullOrWhiteSpace(options.Id) ? defaultId : options.Id!.Trim();
-        return TopologyChart.Create()
+        return new TopologyChart()
             .Id(id)
             .Title(title)
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))

@@ -71,9 +71,9 @@ public sealed class HighlightFontContractsBrowserTests {
     [InlineData(true)]
     public async Task TopologyUnknownIdsDoNotAddHighlightMutingOrClearSelection(bool dark) {
         if (!Enabled) return;
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(800, 320, 12)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Viewport(new TopologyViewport(800, 320, 12)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddNode("a", "API", 80, 100).AddNode("b", "Worker", 480, 100).AddEdge("ab", "a", "b", "Dispatch");
+            .Node("a", "API", 80, 100).Node("b", "Worker", 480, 100).Edge("ab", "a", "b", "Dispatch");
         await using var session = await OpenAsync(new HtmlInteractiveTopologyRenderer().RenderPage(chart,
             new TopologyRenderOptions { Html = { SelectionPanel = false } }), dark ? 390 : 1440, 680);
         var page = session.Page;
@@ -100,10 +100,10 @@ public sealed class HighlightFontContractsBrowserTests {
     [InlineData(HtmlGraphRenderBackend.WebGl)]
     public async Task GraphLogicalVisibilityRefreshesRetainedHighlightIntentAcrossHostUpdates(HtmlGraphRenderBackend backend) {
         if (!Enabled) return;
-        var graph = GraphScene.Create("availability-graph", "Linked service graph")
-            .AddNode("a", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
-            .AddNode("b", "Worker", node => { node.Fixed = true; node.X = 480; node.Y = 180; node.Hidden = true; })
-            .AddNode("c", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; }).AddEdge("ac", "a", "c", "Dispatch");
+        var graph = new GraphScene("availability-graph", "Linked service graph")
+            .Node("a", "API", node => { node.Fixed = true; node.X = 180; node.Y = 180; })
+            .Node("b", "Worker", node => { node.Fixed = true; node.X = 480; node.Y = 180; node.Hidden = true; })
+            .Node("c", "Queue", node => { node.Fixed = true; node.X = 680; node.Y = 340; }).Edge("ac", "a", "c", "Dispatch");
         graph.Options.Features = GraphSceneFeatures.Selection | GraphSceneFeatures.MultiSelection | GraphSceneFeatures.Viewport | GraphSceneFeatures.IncrementalUpdates;
         await using var session = await OpenAsync(new HtmlGraphExplorerRenderer().RenderPage(graph, options => {
             options.RenderBackend = backend; options.ThemeMode = ThemeMode.Dark; options.PersistThemePreference = false;
@@ -137,10 +137,10 @@ public sealed class HighlightFontContractsBrowserTests {
 
     private static Chart Bars(string id, bool dark) {
         var points = new[] { new ChartPoint(1, 10), new ChartPoint(2, 20) };
-        return Chart.Create().Title("Service observations").Size(800, 450).Legend().DataLabels(false)
+        return new Chart().Title("Service observations").Size(800, 450).Legend().DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).XLabels("Berlin", "Paris")
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("primary"), "First", points).ObservationId(0, new ChartObservationId(id)))
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("reference"), "Second", points));
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("primary"), "First", points).ObservationId(0, new ChartObservationId(id)))
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("reference"), "Second", points));
     }
 
     private static Task<int> SelectionCount(IPage page) => page.EvaluateAsync<int>("()=>highlightController.getSelection().length");

@@ -7,6 +7,9 @@ namespace ChartForgeX.Core;
 /// Represents one x position with two comparable values.
 /// </summary>
 public readonly struct ChartDumbbell {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>
     /// Gets the horizontal coordinate.
     /// </summary>
@@ -43,8 +46,7 @@ public readonly struct ChartDumbbell {
     /// <param name="x">The date/time x value.</param>
     /// <param name="start">The first comparison value.</param>
     /// <param name="end">The second comparison value.</param>
-    public ChartDumbbell(DateTime x, double start, double end) : this(ChartDateTime.ToOADate(x), start, end) {
-    }
+    public ChartDumbbell(DateTime x, double start, double end) : this(ChartDateTime.ToOADate(x), start, end) => IsDate = true;
 
     /// <summary>Gets optional immutable navigation, accessibility and host metadata.</summary>
     public ChartMarkOptions? MarkOptions { get; }
@@ -58,4 +60,13 @@ public readonly struct ChartDumbbell {
         this = source;
         MarkOptions = options;
     }
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, ChartMarkOptions?) Values => (X, Start, End, MarkOptions);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartDumbbell other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

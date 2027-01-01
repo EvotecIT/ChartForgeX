@@ -16,10 +16,10 @@ public sealed class InteractiveSourceCollectionBrowserTests {
     public async Task SummaryMarksRetainDerivedFactsAndInteractiveIdentityForLargeRawInput(ChartSeriesKind kind, int marks) {
         if (!Enabled) return;
         var observations = Enumerable.Range(0, 4096).Select(index => new ChartPoint(index % 10 + .5, index % 7 - 3)).ToArray();
-        var chart = Chart.Create().Size(640, 400).Title("Raw observations, prepared summary");
-        if (kind == ChartSeriesKind.TrendLine) chart.AddSeries(ChartSeries.CreateTrendLine(new ChartSeriesId("summary-source"), "Regression", observations));
-        else chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("summary-source"), "Distribution", 1, observations.Select(point => point.Y)));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(640, 400).Title("Raw observations, prepared summary");
+        if (kind == ChartSeriesKind.TrendLine) chart.Series(ChartSeries.CreateTrendLine(new ChartSeriesId("summary-source"), "Regression", observations));
+        else chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("summary-source"), "Distribution", 1, observations.Select(point => point.Y)));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await CaptureEventsAsync(page);
         var root = page.Locator(".cfx-interactive-chart");
@@ -75,16 +75,16 @@ public sealed class InteractiveSourceCollectionBrowserTests {
         if (!Enabled) return;
         var observations = new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 3), new ChartPoint(3, 7) };
         Chart Summary(ChartSeriesKind summaryKind) {
-            var chart = Chart.Create().Size(640, 360);
-            if (summaryKind == ChartSeriesKind.TrendLine) chart.AddSeries(ChartSeries.CreateTrendLine(new ChartSeriesId("observations"), "Summary", observations));
-            else chart.AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("observations"), "Summary", 1, observations.Select(point => point.Y)));
+            var chart = new Chart().Size(640, 360);
+            if (summaryKind == ChartSeriesKind.TrendLine) chart.Series(ChartSeries.CreateTrendLine(new ChartSeriesId("observations"), "Summary", observations));
+            else chart.Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("observations"), "Summary", 1, observations.Select(point => point.Y)));
             return chart;
         }
-        var raw = Chart.Create().Size(640, 360).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Raw", observations));
+        var raw = new Chart().Size(640, 360).Series(ChartSeries.CreateLine(new ChartSeriesId("observations"), "Raw", observations));
         var otherKind = kind == ChartSeriesKind.TrendLine ? ChartSeriesKind.BoxPlot : ChartSeriesKind.TrendLine;
-        var bins = Chart.Create().Size(640, 360).AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("observations"), "Bins", observations,
+        var bins = new Chart().Size(640, 360).Series(ChartSeries.CreateHistogram(new ChartSeriesId("observations"), "Bins", observations,
             ChartHistogramBinLayout.FromBoundaries(new[] { -.5, .5, 1.5, 2.5, 3.5 }), ChartHistogramAggregation.Count));
-        var html = new[] { raw, Summary(kind), Summary(kind), Summary(otherKind), bins }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { raw, Summary(kind), Summary(kind), Summary(otherKind), bins }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
                 | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts;
@@ -136,15 +136,15 @@ public sealed class InteractiveSourceCollectionBrowserTests {
         var observations = new[] { new ChartPoint(.2, 10), new ChartPoint(.4, -4), new ChartPoint(1.2, 8),
             new ChartPoint(2.5, 12), new ChartPoint(6.1, -4), new ChartPoint(9, -8) };
         Chart Mean(IEnumerable<ChartPoint> source) {
-            var chart = Chart.Create().Size(640, 400)
+            var chart = new Chart().Size(640, 400)
                 .Theme(ChartForgeX.Themes.VisualTheme.Graphite()).ThemeMode(dark ? ChartForgeX.ThemeMode.Dark : ChartForgeX.ThemeMode.Light)
                 .Labels(labels => { labels.NoData = noData; labels.SampleCount = sampleCount; })
-                .AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("quantity-source"), "Quantity", source, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 }), ChartHistogramAggregation.Mean));
+                .Series(ChartSeries.CreateHistogram(new ChartSeriesId("quantity-source"), "Quantity", source, ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 }), ChartHistogramAggregation.Mean));
             return chart;
         }
         // The peer's observations have different source ordinals for the same bins.
         var html = new[] { Mean(observations), Mean(observations.Skip(2).Concat(observations.Take(2))) }
-            .ToInteractiveHtmlDashboardPage(options => {
+            .ToInteractiveHtmlDashboard(options => {
                 options.Columns = 1;
                 options.Localization[HtmlChartText.Value] = aggregate;
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -220,12 +220,12 @@ public sealed class InteractiveSourceCollectionBrowserTests {
     [BrowserFact]
     public async Task PieOtherPointAndItsLegendShareContributorIdentityWithoutSelectingAnotherSlice() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 400).XLabels("A", "B", "C", "D")
-            .AddSeries(new ChartSeries(new ChartSeriesId("slice-source"), "Slices", ChartSeriesKind.Pie, new[] { new ChartPoint(0, 8), new ChartPoint(1, 4), new ChartPoint(2, 2), new ChartPoint(3, 1) }));
+        var chart = new Chart().Size(640, 400).XLabels("A", "B", "C", "D")
+            .Series(new ChartSeries(new ChartSeriesId("slice-source"), "Slices", ChartSeriesKind.Pie, new[] { new ChartPoint(0, 8), new ChartPoint(1, 4), new ChartPoint(2, 2), new ChartPoint(3, 1) }));
         for (var index = 0; index < chart.Series[0].ObservationCount; index++)
             chart.Series[0].ObservationId(index, new ChartObservationId("slice-" + index));
         chart.Options.Pie.MaxSlices = 2;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await CaptureEventsAsync(page);
         var other = page.Locator("[data-cfx-role='radial-point'][data-cfx-point='-1']");
@@ -254,10 +254,10 @@ public sealed class InteractiveSourceCollectionBrowserTests {
     public async Task MergedTimelineRunReportsAllContributingBuckets() {
         if (!Enabled) return;
         var day = new DateTime(2026, 9, 25, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(640, 240)
-            .AddSeries(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("availability-source"), "Availability", Enumerable.Range(0, 4)
+        var chart = new Chart().Size(640, 240)
+            .Series(ChartSeries.CreateStateTimelineLane(new ChartSeriesId("availability-source"), "Availability", Enumerable.Range(0, 4)
                 .Select(index => new ChartStateTimelineSegment(day.AddHours(index), day.AddHours(index + 1), "up"))));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await CaptureEventsAsync(page);
         var run = page.Locator("[data-cfx-role='state-timeline-segment']");

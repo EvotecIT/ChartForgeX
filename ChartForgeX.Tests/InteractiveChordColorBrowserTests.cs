@@ -21,7 +21,7 @@ public sealed class InteractiveChordColorBrowserTests {
     public async Task IndependentFlowColorRetainsNativeReadoutsIdentityAndCurrentExportAcrossReplacement(int width, bool dark) {
         if (!Enabled) return;
         var chart = Model(width, dark); var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(Configure);
+        var html = chart.ToInteractiveHtml(Configure);
         await using var session = await OpenAsync(html, width + 24, 700);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("""

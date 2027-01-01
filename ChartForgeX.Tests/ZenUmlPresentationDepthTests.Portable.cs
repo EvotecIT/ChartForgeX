@@ -9,21 +9,21 @@ namespace ChartForgeX.Tests;
 public sealed partial class ZenUmlPresentationDepthTests {
     [Fact]
     public void DetachedEditableCommonJsonRestoresAllTypedNativeSequenceRecords() {
-        var source=SequenceArtifact.Create("typed-roundtrip").Title("Typed editable sequence").Subtitle("Every supported typed record").Width(1800).Height(1800);
-        foreach(var kind in Enum.GetValues<SequenceArtifactParticipantKind>())source.AddParticipant("p"+(int)kind,kind.ToString(),kind);
+        var source=new SequenceArtifact("typed-roundtrip").Title("Typed editable sequence").Subtitle("Every supported typed record").Width(1800).Height(1800);
+        foreach(var kind in Enum.GetValues<SequenceArtifactParticipantKind>())source.Participant("p"+(int)kind,kind.ToString(),kind);
         var first=source.Participants[0];first.Stereotype="Service";first.Symbol="🚀";first.MinimumWidth=180;first.Fill=ChartColor.FromHex("#336699");first.Href="https://example.invalid/details";first.Metadata["opaque"]="kept";
-        foreach(var kind in Enum.GetValues<SequenceArtifactMessageKind>())source.AddMessage("p0","p1",kind.ToString(),kind==SequenceArtifactMessageKind.Return?SequenceArtifactMessageLineStyle.Dashed:SequenceArtifactMessageLineStyle.Solid,kind);
+        foreach(var kind in Enum.GetValues<SequenceArtifactMessageKind>())source.Message("p0","p1",kind.ToString(),kind==SequenceArtifactMessageKind.Return?SequenceArtifactMessageLineStyle.Dashed:SequenceArtifactMessageLineStyle.Solid,kind);
         source.Messages[0].ActivatesTarget=true;source.Messages[1].Deactivates=true;source.Messages[1].SourceId="p1";source.Messages[1].TargetId="p0";
-        source.AddActivation("p2",true,0).AddActivation("p2",false,3);source.Activations[0].Metadata["opaque"]="activation";
-        foreach(var placement in Enum.GetValues<SequenceArtifactNotePlacement>()) {source.AddNote(placement,new[]{"p3"},placement.ToString());source.Notes.Last().StepIndex=1;}
+        source.Activation("p2",true,0).Activation("p2",false,3);source.Activations[0].Metadata["opaque"]="activation";
+        foreach(var placement in Enum.GetValues<SequenceArtifactNotePlacement>()) {source.Note(placement,new[]{"p3"},placement.ToString());source.Notes.Last().StepIndex=1;}
         foreach(var kind in Enum.GetValues<SequenceArtifactBlockKind>()) {
             var instant=kind is SequenceArtifactBlockKind.Reference or SequenceArtifactBlockKind.Divider;
-            source.AddBlock(kind,kind.ToString(),0,instant?0:3,instant);
+            source.Block(kind,kind.ToString(),0,instant?0:3,instant);
             if(kind==SequenceArtifactBlockKind.Reference)source.Blocks.Last().ParticipantIds.AddRange(new[]{"p0","p1"});
             if(kind==SequenceArtifactBlockKind.Rect)source.Blocks.Last().BackgroundColor=ChartColor.FromHex("#ddeeff");
-            if(!instant)source.AddBranch(kind,"Primary",kind.ToString(),0,3);
+            if(!instant)source.Branch(kind,"Primary",kind.ToString(),0,3);
         }
-        source.AddParticipantGroup("group","Participants",0,1,ChartColor.FromHex("#dceaf8"));source.Paint.NoteBorder=ChartColor.FromHex("#008844");
+        source.ParticipantGroup("group","Participants",0,1,ChartColor.FromHex("#dceaf8"));source.Paint.NoteBorder=ChartColor.FromHex("#008844");
         var saved=VisualArtifactInterchangeEnvelope.FromJson(source.ToVisualArtifact().ToInterchangeJson());var restored=saved.ToSequenceArtifact();
         Assert.Equal(saved.Nodes.Select(item=>item.Id),restored.Participants.Select(item=>item.Id));
         Assert.Equal(source.Participants.Select(item=>(item.Kind,item.Label,item.Stereotype,item.Symbol,item.MinimumWidth,item.Fill,item.Href)),restored.Participants.Select(item=>(item.Kind,item.Label,item.Stereotype,item.Symbol,item.MinimumWidth,item.Fill,item.Href)));
@@ -76,9 +76,9 @@ public sealed partial class ZenUmlPresentationDepthTests {
     }
     [Fact]
     public void NativeInstantaneousTargetSpanAndBranchContradictionsRejectAtTheSameOwner() {
-        var model=SequenceArtifact.Create("bad").AddParticipant("a").AddBlock(SequenceArtifactBlockKind.Divider,"bad",0,0,true);
+        var model=new SequenceArtifact("bad").Participant("a").Block(SequenceArtifactBlockKind.Divider,"bad",0,0,true);
         model.Blocks[0].ParticipantIds.Add("a");Assert.Throws<ArgumentException>(()=>model.ToSvg());model.Blocks[0].ParticipantIds.Clear();
         model.Blocks[0].EndStepIndex=1;Assert.Throws<ArgumentException>(()=>model.ToSvg());model.Blocks[0].EndStepIndex=0;
-        model.AddBranch(SequenceArtifactBlockKind.Reference,"Primary","bad",0,0,isEmpty:true);Assert.Throws<ArgumentException>(()=>model.ToSvg());
+        model.Branch(SequenceArtifactBlockKind.Reference,"Primary","bad",0,0,isEmpty:true);Assert.Throws<ArgumentException>(()=>model.ToSvg());
     }
 }

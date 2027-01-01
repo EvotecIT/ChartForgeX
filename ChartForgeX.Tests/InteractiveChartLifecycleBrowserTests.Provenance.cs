@@ -11,7 +11,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task DisposedConnectedPeerIgnoresSynchronizedSelectionUntilFreshMount() {
         if (!Enabled) return;
         var html = new[] { Readings().Title("Selection source"), Readings().Title("Selection peer") }
-            .ToInteractiveHtmlDashboardPage(options => {
+            .ToInteractiveHtmlDashboard(options => {
                 options.Columns = 1;
                 options.Interaction.GroupName = "chart-lifecycle-peers";
                 options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -58,16 +58,16 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         Chart Create(bool updated) {
             var values = new[] { new ChartBubble(1, updated ? 17 : 5, 25), new ChartBubble(2, 9, 9) };
-            var chart = Chart.Create().Size(640, 360).Title("Series identity provenance").Legend();
-            if (explicitSeries) chart.AddSeries(ChartSeries.CreateBubble(new ChartSeriesId("series-1"), "Samples", values));
-            else chart.AddBubble("Samples", values);
+            var chart = new Chart().Size(640, 360).Title("Series identity provenance").Legend();
+            if (explicitSeries) chart.Series(ChartSeries.CreateBubble(new ChartSeriesId("series-1"), "Samples", values));
+            else chart.Bubble("Samples", values);
             chart.Series[0].ObservationId(0, new ChartObservationId("north"));
             return chart;
         }
         var initial = Create(false); var updated = Create(true);
         // Independently authored charts can have the same automatic ordinal; metadata still marks it local.
         Assert.Equal(initial.Series[0].Id, updated.Series[0].Id);
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(initial.ToInteractiveHtml());
         var page = session.Page;
         await BindControllerAsync(page);
         await SelectAsync(page, North);

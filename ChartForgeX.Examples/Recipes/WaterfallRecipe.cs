@@ -14,7 +14,7 @@ public static class WaterfallRecipe {
             imported.Series[0].UpdateWaterfallItem(3, ChartWaterfallItem.Delta(4, -125));
             return imported;
         }
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is "options" or "compact-options" or "horizontal" or "compact-horizontal") {
             var horizontal = variant is "horizontal" or "compact-horizontal";
             var movement = ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movement", new[] {
@@ -24,7 +24,7 @@ public static class WaterfallRecipe {
             }).ObservationId(3, new ChartObservationId("cost-change"))
                 .ObservationId(4, new ChartObservationId("cost-checkpoint"))
                 .PointColor(4, ChartColor.FromHex("#A5358A"));
-            chart.XLabels("Open", "Adjust", "Stage", "Costs", "Cost sum", "Recover", "Balance").AddSeries(movement)
+            chart.XLabels("Open", "Adjust", "Stage", "Costs", "Cost sum", "Recover", "Balance").Series(movement)
                 .Waterfall(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical);
             if (horizontal) chart.XAxis(x => x.Title("Running balance")).YAxis(y => y.Title("Stage")).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule));
             else chart.YAxis(y => y.Title("Running balance"));
@@ -36,7 +36,7 @@ public static class WaterfallRecipe {
             var changes = new ChartSeries(new ChartSeriesId("changes"), "Changes", ChartSeriesKind.Waterfall, new[] {
                 new ChartPoint(1, 60), new ChartPoint(2, -15), new ChartPoint(3, 25), new ChartPoint(4, -10), new ChartPoint(5, 12)
             });
-            chart.XLabels("North", "South", "East", "West", "Central", "Total").AddSeries(changes);
+            chart.XLabels("North", "South", "East", "West", "Central", "Total").Series(changes);
         }
         return chart;
     }

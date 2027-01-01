@@ -10,12 +10,12 @@ namespace ChartForgeX.Tests;
 public sealed class RadialAreaEncodingBoundaryTests {
     [Fact]
     public void ExplicitRadiusRetainsDefaultBytesAndDoesNotChangeTheLegacyPolarAreaLaw() {
-        var chart = RadialAreaEncodingTests.Create().AddRadialColumn("Observed", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
+        var chart = RadialAreaEncodingTests.Create().RadialColumn("Observed", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
         var svg = chart.ToSvg(); var png = chart.ToPng();
         chart.RadialGeometry(new(valueEncoding: ChartRadialValueEncoding.Radius));
         Assert.Equal(svg, chart.ToSvg()); Assert.Equal(png, chart.ToPng());
         Assert.DoesNotContain("data-cfx-value-encoding", svg, StringComparison.Ordinal);
-        var legacy = RadialAreaEncodingTests.Create().AddPolarArea("Legacy rose", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
+        var legacy = RadialAreaEncodingTests.Create().PolarArea("Legacy rose", new[] { new ChartPoint(1, 25), new ChartPoint(2, 100) });
         var prepared = legacy.Prepare(new VisualRenderContext());
         var wedges = prepared.Scene.Nodes.OfType<VisualSceneSlice>().Where(mark => mark.Role == "polar-area-segment").ToArray();
         Assert.Equal(.5, wedges[0].Outer / wedges[1].Outer, 9);
@@ -28,7 +28,7 @@ public sealed class RadialAreaEncodingBoundaryTests {
     [InlineData(ChartSeriesKind.Radar)]
     public void AreaRejectsOtherCoordinateOwnersInsteadOfChangingTheirMeaning(ChartSeriesKind kind) {
         var chart = RadialAreaEncodingTests.Create().RadialGeometry(RadialAreaEncodingTests.Geometry())
-            .AddSeries(new ChartSeries(new ChartSeriesId("other"), "Other", kind, new[] { new ChartPoint(1, 25), new ChartPoint(2, 50), new ChartPoint(3, 75) }));
+            .Series(new ChartSeries(new ChartSeriesId("other"), "Other", kind, new[] { new ChartPoint(1, 25), new ChartPoint(2, 50), new ChartPoint(3, 75) }));
         Assert.Throws<NotSupportedException>(() => chart.ToSvg());
     }
 
@@ -37,20 +37,20 @@ public sealed class RadialAreaEncodingBoundaryTests {
     [InlineData(ChartScaleKind.SymmetricLogarithmic)]
     [InlineData(ChartScaleKind.Time)]
     public void AreaRejectsNonlinearSelectedRadiusAxes(ChartScaleKind scale) {
-        var chart = RadialAreaEncodingTests.Create().RadialGeometry(RadialAreaEncodingTests.Geometry()).AddRadialColumn("Observed", new[] { new ChartPoint(1, 25) });
+        var chart = RadialAreaEncodingTests.Create().RadialGeometry(RadialAreaEncodingTests.Geometry()).RadialColumn("Observed", new[] { new ChartPoint(1, 25) });
         chart.Options.YAxis.Bounds(1, 100).Scale(scale);
         Assert.Throws<NotSupportedException>(() => chart.ToSvg());
     }
 
     [Fact]
     public void AreaRejectsNegativeSourceOrSelectedBoundsAndMixedRadarWithoutRewritingThem() {
-        var chart = RadialAreaEncodingTests.Create().RadialGeometry(RadialAreaEncodingTests.Geometry()).AddRadialColumn("Observed", new[] { new ChartPoint(1, 25) });
+        var chart = RadialAreaEncodingTests.Create().RadialGeometry(RadialAreaEncodingTests.Geometry()).RadialColumn("Observed", new[] { new ChartPoint(1, 25) });
         chart.Options.SecondaryYAxis.Bounds(-20, -1); // The unused axis does not participate.
         Assert.NotEmpty(chart.ToPng());
         chart.Series[0].Points[0] = new ChartPoint(1, -1); Assert.Throws<InvalidOperationException>(() => chart.ToSvg());
         Assert.Equal(-1, chart.Series[0].Points[0].Y); chart.Series[0].Points[0] = new ChartPoint(1, 25);
         chart.Options.YAxis.Bounds(-10, 100); Assert.Throws<InvalidOperationException>(() => chart.ToSvg());
-        chart.Options.YAxis.Bounds(0, 100); chart.AddRadar("Reference", new[] { new ChartPoint(1, 25), new ChartPoint(2, 50), new ChartPoint(3, 75) });
+        chart.Options.YAxis.Bounds(0, 100); chart.Radar("Reference", new[] { new ChartPoint(1, 25), new ChartPoint(2, 50), new ChartPoint(3, 75) });
         Assert.Throws<NotSupportedException>(() => chart.ToSvg());
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartRadialGeometryOptions(valueEncoding: (ChartRadialValueEncoding)99));
     }
@@ -60,7 +60,7 @@ public sealed class RadialAreaEncodingBoundaryTests {
         var series = new ChartSeries(new ChartSeriesId("observed"), "Observed", ChartSeriesKind.RadialColumn,
             new[] { new ChartPoint(1, 0), new ChartPoint(3, 25) })
             .ObservationId(0, new ChartObservationId("north")).ObservationId(1, new ChartObservationId("east"));
-        var chart = Chart.Create().ShowHeader(false).Legend(false).RadialGeometry(RadialAreaEncodingTests.Geometry()).AddSeries(series);
+        var chart = new Chart().ShowHeader(false).Legend(false).RadialGeometry(RadialAreaEncodingTests.Geometry()).Series(series);
         var before = chart.Prepare(new VisualRenderContext());
         Assert.Single(NumericRadialSeriesTests.Marks(before.Scene)); Assert.Equal(2, before.Regions.Count(region => region.Role == "point"));
         Assert.Equal("zero", RadialAreaEncodingTests.Facts(before.Scene, 0, 0)["data-cfx-geometry-status"]);
@@ -73,7 +73,7 @@ public sealed class RadialAreaEncodingBoundaryTests {
         Assert.Contains(empty.Diagnostics, item => item.Code == "numeric-radial.no-data"); Assert.Empty(NumericRadialSeriesTests.Marks(empty.Scene));
         series.Points.Add(new ChartPoint(1, 50)); var refill = chart.Prepare(new VisualRenderContext());
         Assert.Single(NumericRadialSeriesTests.Marks(refill.Scene)); Assert.Equal("observed", RadialAreaEncodingTests.Facts(refill.Scene, 0, 0)["data-cfx-series-key"]);
-        chart.ClearSeries(); Assert.NotEmpty(chart.ToSvg()); chart.AddSeries(series); Assert.NotEmpty(chart.ToPng());
+        chart.ClearSeries(); Assert.NotEmpty(chart.ToSvg()); chart.Series(series); Assert.NotEmpty(chart.ToPng());
         Assert.Single(NumericRadialSeriesTests.Marks(before.Scene)); // The earlier prepared snapshot remains detached.
     }
 }

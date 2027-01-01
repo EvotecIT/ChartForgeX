@@ -15,7 +15,7 @@ public sealed class RadialObservationIdentityTests {
         });
         foreach (var index in Enumerable.Range(0, 4))
             series.ObservationId(index, new ChartObservationId("part-" + index));
-        var chart = Chart.Create().Size(640, 400).XLabels("North", "South", "East", "West").AddSeries(series);
+        var chart = new Chart().Size(640, 400).XLabels("North", "South", "East", "West").Series(series);
         chart.Options.Pie.MaxSlices = 3;
         var prepared = chart.Prepare(new VisualRenderContext());
         var svg = prepared.ToSvg();
@@ -49,7 +49,7 @@ public sealed class RadialObservationIdentityTests {
         var series = new ChartSeries(new ChartSeriesId("parts"), "Parts", kind,
             new[] { new ChartPoint(1, 0), new ChartPoint(2, 4) })
             .ObservationId(0, new ChartObservationId("north"));
-        var chart = Chart.Create().Size(640, 400).XLabels("North", "South").AddSeries(series);
+        var chart = new Chart().Size(640, 400).XLabels("North", "South").Series(series);
         var nodes = XDocument.Parse(chart.Prepare(new VisualRenderContext()).ToSvg()).Descendants().ToArray();
         var legend = Assert.Single(nodes, node => (string?)node.Attribute("data-cfx-role") == "legend-entry"
             && (string?)node.Attribute("data-cfx-point") == "0");

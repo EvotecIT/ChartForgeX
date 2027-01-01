@@ -4,7 +4,7 @@ public static class OhlcRecipe {
     public static Chart Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant is not ("wide" or "compact" or "sparse" or "options" or "compact-options" or "dashed" or "compact-dashed"))
             throw new ArgumentOutOfRangeException(nameof(variant));
-        var chart = Chart.Create();
+        var chart = new Chart();
         if (variant is "options" or "compact-options" or "dashed" or "compact-dashed") {
             var prices = ChartSeries.CreateOhlc(new ChartSeriesId("daily-prices"), "Daily prices", new[] {
                 new ChartCandlestick(1, 44, 58, 38, 53), new ChartCandlestick(2, 53, 60, 42, 45),
@@ -25,12 +25,12 @@ public static class OhlcRecipe {
                 financial.Falling.DashOffset = 2;
             });
             chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri").YAxis(y => y.Title("Price"))
-                .Legend(l => l.ShowPoints()).DataLabels(false).AddSeries(prices);
+                .Legend(l => l.ShowPoints()).DataLabels(false).Series(prices);
         }
         else if (variant == "sparse") {
             var values = Enumerable.Range(1, 2).Select(index => new ChartCandlestick(index, 30 + index * 3,
                 44 + index * 3, 20 + index * 3, index % 2 == 0 ? 26 + index * 3 : 38 + index * 3));
-            chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").AddSeries(ChartSeries.CreateOhlc(new ChartSeriesId("market-price"), "Market price", values));
+            chart.XLabels("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").Series(ChartSeries.CreateOhlc(new ChartSeriesId("market-price"), "Market price", values));
         }
         else {
             // Daily open, high, low and close for every October 2026 trading session.
@@ -52,7 +52,7 @@ public static class OhlcRecipe {
             var average = ChartSeries.CreateLine(new ChartSeriesId("five-session-average"), "Five-session average",
                 quotes.Select((quote, index) => new ChartPoint(index + 1,
                     Math.Round(quotes.Skip(Math.Max(0, index - 4)).Take(Math.Min(5, index + 1)).Average(item => item.Item4), 2))));
-            chart.XLabels(sessions).YAxis(y => y.Title("Price (USD)").Bounds(106, 126)).AddSeries(prices).AddSeries(average);
+            chart.XLabels(sessions).YAxis(y => y.Title("Price (USD)").Bounds(106, 126)).Series(prices).Series(average);
         }
         return chart;
     }

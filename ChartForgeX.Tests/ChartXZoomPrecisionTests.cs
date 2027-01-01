@@ -13,7 +13,7 @@ public sealed class ChartXZoomPrecisionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeTrackPrecisionRejectsFiniteLevelsWithExplicitTicksBeforeNavigation(bool reversed) {
-        var chart = Bare(0, 10).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
+        var chart = Bare(0, 10).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
         chart.Series[0].Markers.Enabled = false; chart.Options.XAxis.Reversed = reversed;
         // Explicit ticks bypass generated tick-count admission; coordinate precision still belongs to Core.
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "0"));
@@ -25,7 +25,7 @@ public sealed class ChartXZoomPrecisionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeTrackPrecisionBudgetDependsOnLogicalExtentAndCoversNegativeTranslatedPositions(bool reversed) {
-        var chart = Bare(0, 10).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
+        var chart = Bare(0, 10).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
         chart.Series[0].Markers.Enabled = false; chart.Options.XAxis.Reversed = reversed;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "0"));
         var levels = new ChartXZoomLevels(1, Math.Pow(2, 31));
@@ -52,7 +52,7 @@ public sealed class ChartXZoomPrecisionTests {
     [InlineData(-1, 3)]
     public void PreparationRejectsLevelsWhoseSourceWidthCannotPreserveTheFullSpanPrecision(int sign, double factor) {
         var minimum = sign * 1e15;
-        var chart = Bare(minimum, minimum + 1).AddLine("Observed", new[] { new ChartPoint(minimum, 2), new ChartPoint(minimum + 1, 8) });
+        var chart = Bare(minimum, minimum + 1).Line("Observed", new[] { new ChartPoint(minimum, 2), new ChartPoint(minimum + 1, 8) });
         chart.Series[0].Markers.Enabled = false;
         var error = Assert.Throws<ArgumentOutOfRangeException>(() => chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, factor)));
         Assert.Equal("levels", error.ParamName);
@@ -69,13 +69,13 @@ public sealed class ChartXZoomPrecisionTests {
         var offsets = new[] { 0d, .125, .25, .375, .5, 1 };
         for (var i = 0; i < offsets.Length; i++) {
             var point = new ChartPoint(minimum + offsets[i], 1 + i);
-            if (step) chart.AddStepLine("Point " + i, new[] { point }); else chart.AddLine("Point " + i, new[] { point });
+            if (step) chart.StepLine("Point " + i, new[] { point }); else chart.Line("Point " + i, new[] { point });
             chart.Series[i].Markers(marker => { marker.Enabled = true; marker.Radius = 4; });
             chart.Series[i].PointLabel(0, i == 1 ? "L" : i == 3 ? "R" : "");
             chart.Series[i].DataLabelPlacement = (i < 3) != reversed ? ChartDataLabelPlacement.Right : ChartDataLabelPlacement.Left;
         }
-        chart.AddVerticalLine(minimum).AddVerticalLine(minimum + .125).AddVerticalLine(minimum + .375).AddVerticalLine(minimum + .5)
-            .AddVerticalBand(minimum, minimum + .125).AddVerticalBand(minimum + .375, minimum + .5);
+        chart.VerticalLine(minimum).VerticalLine(minimum + .125).VerticalLine(minimum + .375).VerticalLine(minimum + .5)
+            .VerticalBand(minimum, minimum + .125).VerticalBand(minimum + .375, minimum + .5);
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, 4));
         var view = bank.At(1, .173); var projection = view.XProjection!;
         Assert.Equal(minimum + .125, projection.Minimum); Assert.Equal(minimum + .375, projection.Maximum);
@@ -130,7 +130,7 @@ public sealed class ChartXZoomPrecisionTests {
     [InlineData(false, 100)]
     [InlineData(true, 100)]
     public void OrdinaryFractionalLevelsRetainNativeProjectionAndExactInverseEndpoints(bool reversed, double factor) {
-        var chart = Bare(0, 10).AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
+        var chart = Bare(0, 10).Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
         chart.Series[0].Markers.Enabled = false; chart.Options.XAxis.Reversed = reversed;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "0"));
         var bank = chart.PrepareXZoom(Context(), new ChartXZoomLevels(1, factor));
@@ -145,7 +145,7 @@ public sealed class ChartXZoomPrecisionTests {
         }
     }
 
-    private static Chart Bare(double minimum, double maximum) => Chart.Create().Axes(false).ShowGrid(false).Legend(false)
+    private static Chart Bare(double minimum, double maximum) => new Chart().Axes(false).ShowGrid(false).Legend(false)
         .XAxis(x => x.Bounds(minimum, maximum)).YAxis(y => y.Bounds(0, 10));
     private static VisualRenderContext Context(double width = 420) => new(new VisualLayoutOptions(new VisualSize(width, 280)), VisualTheme.Graphite(),
         frame: new VisualFrame(showLegend: false), font: FontSpec.FromFile(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));

@@ -34,20 +34,20 @@ public static partial class VisualArtifactInterchangeMapping {
     internal static TableArtifact? RestoreTableContent(VisualArtifactInterchangeTableContent? source) {
         if (source == null) return null;
         VisualArtifactInterchangeValidation.TableContent(source);
-        var target = TableArtifact.Create(source.Id).Title(source.Title).Subtitle(source.Subtitle);
+        var target = new TableArtifact(source.Id).Title(source.Title).Subtitle(source.Subtitle);
         target.CapturedPresentationScale = source.PresentationScale;
         target.ShowGridLines = source.ShowGridLines;
         target.Capabilities = source.Capabilities; target.ExportFormats = source.ExportFormats; target.TotalRowCount = source.TotalRowCount;
         CopyTableBag(source.Extensions, target.Metadata);
         foreach (var column in source.Columns) {
-            target.AddColumn(column.Id, column.Label, column.Type, column.Alignment, column.Width);
+            target.Column(column.Id, column.Label, column.Type, column.Alignment, column.Width);
             var item = target.Columns[target.Columns.Count - 1]; item.Searchable = column.Searchable; item.Sortable = column.Sortable;
             item.Filterable = column.Filterable; item.Copyable = column.Copyable; item.Exportable = column.Exportable;
             CopyTableBag(column.Extensions, item.Metadata);
         }
         foreach (var row in source.Rows) {
             var values = new object?[row.Cells.Count]; for (var i = 0; i < values.Length; i++) values[i] = row.Cells[i].DisplayText;
-            target.AddRow(row.Key, values); var item = target.Rows[target.Rows.Count - 1]; item.Tone = row.Status; item.Selectable = row.Selectable;
+            target.Row(row.Key, values); var item = target.Rows[target.Rows.Count - 1]; item.Tone = row.Status; item.Selectable = row.Selectable;
             CopyTableBag(row.Extensions, item.Metadata);
             for (var i = 0; i < row.Cells.Count; i++) {
                 var cell = row.Cells[i]; var copy = item.Cells[i]; copy.SearchText = cell.SearchText; copy.SortText = cell.SortText;

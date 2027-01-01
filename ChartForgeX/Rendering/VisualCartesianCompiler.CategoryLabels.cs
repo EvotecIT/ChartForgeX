@@ -22,8 +22,7 @@ internal static partial class VisualCartesianCompiler {
             || ChartCartesianOrientation.IsHorizontal(chart)
             || chart.Series.Any(series => series.HistogramBinLayout != null || series.TimeBucketInterval != null)
             || chart.Series.Any(series => !ChartCartesianCategoryLabels.IsCategoricalKind(series.Kind))
-                && (axis.Labels.Count == 0 || chart.Series.SelectMany(ChartCartesianOrientation.Categories)
-                    .Any(value => ChartAxisValueFormatter.FindExplicitLabel(axis.Labels, value) == null))) return;
+                && !ChartCartesianCategoryLabels.NamesEvery(axis, chart.Series.SelectMany(ChartCartesianOrientation.Categories))) return;
         var style = chart.Options.TickLabelStyle.Resolve(new TextStyle {
             Font = context.Font, FontSize = context.Theme.Typography.AxisSize, Color = colors.MutedForeground
         });
@@ -50,7 +49,7 @@ internal static partial class VisualCartesianCompiler {
             if (index + 1 < positions.Length) pitch = Math.Min(pitch, Math.Abs(positions[index + 1] - positions[index]));
             var width = Math.Max(0, pitch - gap);
             if (width <= 0) continue;
-            var display = VisualAxisText.FitWrappedCategory(builder, source, style, width, out var shortened);
+            var display = VisualAxisText.FitWrappedCategory(builder.TextMeasurer(style), source, style, width, out var shortened);
             // Empty or ellipsis-only captions cannot identify a category. Keep their complete
             // source display so the existing regular-stride owner can select useful captions.
             if (display.Replace("…", string.Empty).Trim().Length == 0) continue;
@@ -83,7 +82,7 @@ internal static partial class VisualCartesianCompiler {
                     var pitch = track.Width;
                     if (index > 0) pitch = Math.Min(pitch, Math.Abs(Position(selected[index]) - Position(selected[index - 1])));
                     if (index + 1 < selected.Length) pitch = Math.Min(pitch, Math.Abs(Position(selected[index + 1]) - Position(selected[index])));
-                    var text = VisualAxisText.FitWrappedCategory(builder, sources[selected[index]], style, Math.Max(0, pitch - gap), out var shortened);
+                    var text = VisualAxisText.FitWrappedCategory(builder.TextMeasurer(style), sources[selected[index]], style, Math.Max(0, pitch - gap), out var shortened);
                     candidates[selected[index]] = (text, shortened);
                 }
                 if (candidates.Values.Any(item => item.Text.Replace("…", string.Empty).Trim().Length == 0)

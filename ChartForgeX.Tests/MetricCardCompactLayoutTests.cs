@@ -155,7 +155,7 @@ public sealed class MetricCardCompactLayoutTests {
         return (rows.Min(), rows.Max());
     }
 
-    private static MetricCard Compact(int height) => MetricCard.Create().Size(281, height).Padding(6.5)
+    private static MetricCard Compact(int height) => new MetricCard().Size(281, height).Padding(6.5)
         .ShowCard(false).RasterScale(1).Theme(VisualTheme.Graphite().WithTypography(new VisualTypography(family: "Arial", subtitleSize: 9)));
 
     private static Dictionary<string, XElement> Text(MetricCard card) => XDocument.Parse(card.ToSvg()).Descendants()

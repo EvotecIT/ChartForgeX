@@ -11,11 +11,11 @@ namespace ChartForgeX.Tests;
 public sealed class EmptyHorizontalBaselineCompanionTests {
     [Fact]
     public void EmptyVerticalBarDoesNotChangeSharedHorizontalLineCategoryBounds() {
-        var chart = Chart.Create().AddLine("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
+        var chart = new Chart().Line("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var expected = ChartRange.FromChart(chart);
-        chart.AddBar("Empty", Array.Empty<ChartPoint>());
-        ChartGrid.Create().Add(chart).ShareYAxis();
+        chart.Bar("Empty", Array.Empty<ChartPoint>());
+        new ChartGrid().Add(chart).ShareYAxis();
         Assert.Equal(expected.MinY, chart.Options.YAxis.Min);
         Assert.Equal(expected.MaxY, chart.Options.YAxis.Max);
     }
@@ -25,7 +25,7 @@ public sealed class EmptyHorizontalBaselineCompanionTests {
     [InlineData(1)]
     [InlineData(2)]
     public void EmptyBaselineCompanionDoesNotLowerALogarithmicLineDomain(int physicalAxis) {
-        var chart = Chart.Create().AddLine("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
+        var chart = new Chart().Line("Readings", new[] { new ChartPoint(1, 20), new ChartPoint(2, 40) });
         if (physicalAxis == 0) {
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
             chart.Options.XAxis.Scale = ChartScaleKind.Logarithmic;
@@ -39,9 +39,9 @@ public sealed class EmptyHorizontalBaselineCompanionTests {
             return physicalAxis == 2 ? ChartRange.FromSecondaryValueAxis(chart, primary) : primary;
         }
         var expected = Domain();
-        if (physicalAxis == 0) chart.AddHorizontalBar("Empty", Array.Empty<ChartPoint>());
+        if (physicalAxis == 0) chart.HorizontalBar("Empty", Array.Empty<ChartPoint>());
         else {
-            chart.AddBar("Empty", Array.Empty<ChartPoint>());
+            chart.Bar("Empty", Array.Empty<ChartPoint>());
             if (physicalAxis == 2) chart.Series[1].SecondaryAxis();
         }
         var actual = Domain();
@@ -55,13 +55,13 @@ public sealed class EmptyHorizontalBaselineCompanionTests {
     [InlineData(true)]
     public async Task EmptyBaselineCompanionDoesNotChangePopulatedHorizontalLineDomain(bool negative) {
         var sign = negative ? -1 : 1;
-        var chart = Chart.Create().ShowHeader(false).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
-            .AddLine("Readings", new[] { new ChartPoint(1, sign * 20), new ChartPoint(2, sign * 40) });
+        var chart = new Chart().ShowHeader(false).Legend(false).DataLabels(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.None))
+            .Line("Readings", new[] { new ChartPoint(1, sign * 20), new ChartPoint(2, sign * 40) });
         chart.Series[0].Color = ChartColor.FromHex("#E11D48");
         chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
         var expected = ChartRange.FromChart(chart);
         var before = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        chart.AddHorizontalBar("Empty", Array.Empty<ChartPoint>());
+        chart.HorizontalBar("Empty", Array.Empty<ChartPoint>());
         var actual = ChartRange.FromChart(chart);
         Assert.Equal(expected.MinX, actual.MinX); Assert.Equal(expected.MaxX, actual.MaxX);
         Assert.Equal(expected.MinY, actual.MinY); Assert.Equal(expected.MaxY, actual.MaxY);

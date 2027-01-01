@@ -64,7 +64,7 @@ public sealed class DrawioRenderingTests
         var pixel = png.Pixels.AsSpan((y * png.Width + x) * 4, 4).ToArray();
         Assert.Equal(new byte[] { 0xfe, 0xf3, 0xc7, 0xff }, pixel);
 
-        string html = result.Artifact.ToHtmlPage();
+        string html = result.Artifact.ToHtml();
         Assert.Contains("<svg", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Internal-only note", html);

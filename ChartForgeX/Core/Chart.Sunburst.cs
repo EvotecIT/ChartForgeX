@@ -7,7 +7,7 @@ namespace ChartForgeX.Core;
 public sealed partial class Chart {
     /// <summary>Adds a single-root Sunburst with explicit IDs, authored sizes and independent numeric colors.</summary>
     /// <remarks>Leaves require finite non-negative sizes. Groups aggregate leaves by default; authored-total sizing preserves unused capacity.</remarks>
-    public Chart AddSunburst(string name, IEnumerable<ChartHierarchyItem> items, ChartColor? color = null) {
+    public Chart Sunburst(string name, IEnumerable<ChartHierarchyItem> items, ChartColor? color = null) {
         EnsureCanAddSeries();
         var series = ChartSeries.CreateSunburst(name, items, color);
         _ = series.Relationships!.ResolveHierarchyValues(Options.Sunburst.ParentValuePolicy);

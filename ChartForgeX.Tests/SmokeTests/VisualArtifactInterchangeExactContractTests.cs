@@ -6,7 +6,7 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void VisualArtifactInterchangeEnforcesDeterministicExactTopologyContracts() {
-        var metricOrderA = TopologyChart.Create();
+        var metricOrderA = new TopologyChart();
         var metricNodeA = new TopologyNode { Id = "metrics", Label = "Metrics" };
         metricNodeA.Metrics["zeta"] = "2";
         metricNodeA.Metrics["alpha"] = "1";
@@ -16,7 +16,7 @@ internal static partial class SmokeTests {
         metricEdgeA.Metrics["zeta"] = "4";
         metricEdgeA.Metrics["alpha"] = "3";
         metricOrderA.Edges.Add(metricEdgeA);
-        var metricOrderB = TopologyChart.Create();
+        var metricOrderB = new TopologyChart();
         var metricNodeB = new TopologyNode { Id = "metrics", Label = "Metrics" };
         metricNodeB.Metrics["alpha"] = "1";
         metricNodeB.Metrics["zeta"] = "2";
@@ -84,9 +84,9 @@ internal static partial class SmokeTests {
                 pointJson.Replace("{\"x\":789.25,\"y\":654.5}", "{\"x\":789.25}", StringComparison.Ordinal)),
             "External label-anchor objects should require both typed coordinates.");
 
-        VisualArtifactInterchangeEnvelope nestedBlock = SequenceArtifact.Create("nested-block")
-            .AddParticipant("worker", "Worker")
-            .AddBlock(SequenceArtifactBlockKind.Opt, "Nested", 0, 0, depth: 1)
+        VisualArtifactInterchangeEnvelope nestedBlock = new SequenceArtifact("nested-block")
+            .Participant("worker", "Worker")
+            .Block(SequenceArtifactBlockKind.Opt, "Nested", 0, 0, depth: 1)
             .ToVisualArtifact()
             .ToInterchangeEnvelope();
         Assert(nestedBlock.Annotations[0].Sequence!.Depth == 1 && VisualArtifactInterchangeEnvelope.FromJson(nestedBlock.ToJson()).Annotations[0].Sequence!.Depth == 1,

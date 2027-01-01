@@ -210,7 +210,7 @@ public static class TopologyRenderOptionsExtensions {
     public static TopologyRenderOptions ForceGraphStyle(this TopologyRenderOptions options) {
         if (options == null) throw new ArgumentNullException(nameof(options));
         options.MonitoringDashboardStyle();
-        options.UseForceGraphPresentation = true;
+        options.ForceGraphPresentation = true;
         options.ForceLayoutProfile = TopologyForceLayoutProfile.RelationshipGraph;
         options.NodeDisplayMode = TopologyNodeDisplayMode.Dot;
         options.CanvasSurfaceStyle = TopologyCanvasSurfaceStyle.Panel;

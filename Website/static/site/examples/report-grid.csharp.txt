@@ -22,15 +22,15 @@ var samples = ChartDataset<CpuSample>.From(new CpuSample[] {
 var report = ChartGrid.FromFacets(
     samples,
     sample => sample.Site,
-    (site, rows) => Chart.Create()
+    (site, rows) => new Chart()
         .Title(site)
         .YAxis(y => y.Title("CPU (%)"))
-        .AddLine("CPU", rows,
+        .Line("CPU", rows,
             sample => sample.Minute, sample => sample.Cpu),
     columns: 2).ThemeMode(mode);
 
-report.SavePng("cpu-by-site.png");
-report.SaveSvg("cpu-by-site.svg");
+report.Save("cpu-by-site.png");
+report.Save("cpu-by-site.svg");
 
 /// <summary>One CPU observation from a named site.</summary>
 public sealed record CpuSample(string Site, double Minute, double Cpu);

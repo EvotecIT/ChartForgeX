@@ -23,7 +23,7 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 /// <summary>Native Core authoring for independent quadrant captions and source-owned Scatter marker styles.</summary>
@@ -47,17 +47,17 @@ public static class QuadrantPointStylesRecipe {
             marker.Stroke = ChartColor.FromHex("#075985"); marker.StrokeWidth = 1;
         });
         observations.PointMarkers(2, marker => { marker.Radius = 6; marker.Fill = ChartColor.FromHex("#7C3AED"); });
-        var chart = Chart.Create().Size(variant == "compact" ? 390 : 800, 500)
+        var chart = new Chart().Size(variant == "compact" ? 390 : 800, 500)
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Title("Native work priorities")
             .Subtitle("One source series, independent marker options and endpoint captions")
             .Legend(false).ShowGrid(false).DataLabels().XAxis(x => x.Bounds(0, 1)).YAxis(y => y.Bounds(0, 1))
-            .AddSeries(observations);
+            .Series(observations);
         chart.XAxis(axis => { axis.TickCount = 2; axis.Labels.Add(new ChartAxisLabel(.25, "Low effort")); axis.Labels.Add(new ChartAxisLabel(.75, "High effort")); });
         chart.YAxis(axis => { axis.TickCount = 2; axis.Labels.Add(new ChartAxisLabel(.25, "Low impact")); axis.Labels.Add(new ChartAxisLabel(.75, "High impact")); });
-        chart.AddPlotRegion(new ChartPlotRegion(0, xMinimum: .5, yMinimum: .5, label: "Plan"))
-            .AddPlotRegion(new ChartPlotRegion(1, xMaximum: .5, yMinimum: .5, label: "Prioritize"))
-            .AddPlotRegion(new ChartPlotRegion(2, xMaximum: .5, yMaximum: .5, label: "Consider"))
-            .AddPlotRegion(new ChartPlotRegion(3, xMinimum: .5, yMaximum: .5, label: "Reassess"));
+        chart.PlotRegion(new ChartPlotRegion(0, xMinimum: .5, yMinimum: .5, label: "Plan"))
+            .PlotRegion(new ChartPlotRegion(1, xMaximum: .5, yMinimum: .5, label: "Prioritize"))
+            .PlotRegion(new ChartPlotRegion(2, xMaximum: .5, yMaximum: .5, label: "Consider"))
+            .PlotRegion(new ChartPlotRegion(3, xMinimum: .5, yMaximum: .5, label: "Reassess"));
         // Keyed value replacement preserves Investment's authored radius, paint and identity.
         observations.ApplyPointChanges(new[] {
             ChartObservationChange<ChartPoint>.Replace(new ChartObservationId("investment"), new ChartPoint(.78, .76))

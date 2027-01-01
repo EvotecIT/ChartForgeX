@@ -56,10 +56,10 @@ public sealed class TopologyActorSubtitleTests {
         }
     }
     private static TopologyChart Fixture() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(700, 520, 24)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
-            .LayoutMode(TopologyLayoutMode.Manual).AddNode("actor", "Release coordinator", 220, 50, width: 180, height: 110)
-            .AddNode("work", "Publish", 220, 350, width: 180, height: 80)
-            .AddEdge("publish", "actor", "work", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(700, 520, 24)).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family))
+            .LayoutMode(TopologyLayoutMode.Manual).Node("actor", "Release coordinator", 220, 50, n => n.Width(180).Height(110))
+            .Node("work", "Publish", 220, 350, n => n.Width(180).Height(80))
+            .Edge("publish", "actor", "work", n => n.Routing(TopologyEdgeRouting.Straight));
         chart.Nodes[0].Shape = TopologyNodeShape.Actor;
         foreach (var node in chart.Nodes) { node.ShowStatusBadge = false; node.DisplayMode = TopologyNodeDisplayMode.Card; node.PreserveDisplayModeSize = true; }
         chart.DefaultRenderOptions = new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false,

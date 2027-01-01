@@ -218,7 +218,7 @@ public sealed class ChartFillTests {
         else series.ItemStyleBy<ChartPoint>(context => {
             calls++; return context.Index == 2 ? new ChartItemStyle(fill: Fill("radial")) : null;
         });
-        var chart = Chart.Create().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false).AddSeries(series);
+        var chart = new Chart().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false).Series(series);
         var renderer = new HtmlInteractiveChartRenderer();
         var section = renderer.PrepareVisibilitySection(chart, new ChartVisibilityView(Array.Empty<ChartVisibilityTarget>(), ChartVisibilityLayout.Reflow));
         var source = section.PreparedVisual.Scene.VisibilityCapture!.ReflowSource!;
@@ -294,8 +294,8 @@ public sealed class ChartFillTests {
         series.Markers(markers => markers.Enabled = false);
         if (datum) series.ItemStyleBy<ChartPoint>(context => context.Index == 1 ? new ChartItemStyle(fill: fill) : null);
         else series.Fill(fill);
-        return Chart.Create().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false)
-            .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).AddSeries(series);
+        return new Chart().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false)
+            .Lines(l => l.MarkerMode(ChartLineMarkerMode.None)).Series(series);
     }
 
     private static ChartVisibilityView HiddenFillView() => new(new[] {
@@ -319,16 +319,16 @@ public sealed class ChartFillTests {
     }
 
     private static Chart Family(string family) {
-        var chart = Chart.Create().Size(320, 240).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
+        var chart = new Chart().Size(320, 240).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
         var points = new[] { new ChartPoint(0, 4), new ChartPoint(1, 8), new ChartPoint(2, 6) };
         return family switch {
-            "bar" => chart.AddBar("Values", points), "horizontal-bar" => chart.AddHorizontalBar("Values", points),
-            "area" => chart.AddArea("Values", points), "scatter" => chart.AddScatter("Values", points),
-            "pie" => chart.AddPie("Values", points), "donut" => chart.AddDonut("Values", points),
-            "radar" => chart.AddRadar("Values", points), "heatmap" => chart.AddHeatmapRow("Values", points),
-            "treemap" => chart.AddTreemap("Values", new[] { new ChartHierarchyItem("a", "A", value: 4), new ChartHierarchyItem("b", "B", value: 8) }),
-            "funnel" => chart.AddFunnel("Values", points), "circle" => chart.AddCircle("Values", 65),
-            "progress-ring" => chart.AddProgressRing("Values", new[] { new ChartPoint(0, 65), new ChartPoint(1, 40) }),
+            "bar" => chart.Bar("Values", points), "horizontal-bar" => chart.HorizontalBar("Values", points),
+            "area" => chart.Area("Values", points), "scatter" => chart.Scatter("Values", points),
+            "pie" => chart.Pie("Values", points), "donut" => chart.Donut("Values", points),
+            "radar" => chart.Radar("Values", points), "heatmap" => chart.HeatmapRow("Values", points),
+            "treemap" => chart.Treemap("Values", new[] { new ChartHierarchyItem("a", "A", value: 4), new ChartHierarchyItem("b", "B", value: 8) }),
+            "funnel" => chart.Funnel("Values", points), "circle" => chart.Circle("Values", 65),
+            "progress-ring" => chart.ProgressRing("Values", new[] { new ChartPoint(0, 65), new ChartPoint(1, 40) }),
             _ => throw new ArgumentOutOfRangeException(nameof(family))
         };
     }

@@ -17,17 +17,17 @@ public sealed class GraphIconContrastTests {
     [InlineData(false, "#ffffff", ThemeMode.Light)]
     [InlineData(true, "#ffffff40", ThemeMode.Dark)]
     public void NativeIconsLeaveContrastingInkOnTheirAuthoredMark(bool card, string fill, ThemeMode theme) {
-        var graph = GraphScene.Create("icons", "Icons").AddNode("n", "Node", node => {
+        var graph = new GraphScene("icons", "Icons").Node("n", "Node", node => {
             node.X = 480; node.Y = 280; node.Fixed = true; node.Size = 60; node.IconText = "DOM";
             node.Style.BackgroundColor = fill;
             if (card) { node.Shape = GraphNodeShape.Box; node.Metadata["topology.card"] = "true"; }
         });
         void Configure(GraphSceneStaticRenderOptions options) { options.Width = 960; options.Height = 560; options.ThemeMode = theme; }
-        var svg = XDocument.Parse(graph.ToGraphSvg(configure: Configure));
-        var image = RasterImageDecoder.Decode(graph.ToGraphPng(configure: Configure));
+        var svg = XDocument.Parse(graph.ToSvg(configure: Configure));
+        var image = RasterImageDecoder.Decode(graph.ToPng(configure: Configure));
         graph.Nodes[0].IconText = null;
-        var referenceSvg = XDocument.Parse(graph.ToGraphSvg(configure: Configure));
-        var reference = RasterImageDecoder.Decode(graph.ToGraphPng(configure: Configure));
+        var referenceSvg = XDocument.Parse(graph.ToSvg(configure: Configure));
+        var reference = RasterImageDecoder.Decode(graph.ToPng(configure: Configure));
         var viewport = svg.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "graph-viewport");
         Assert.Equal(viewport.Attribute("transform")!.Value,
             referenceSvg.Descendants().Single(element => (string?)element.Attribute("data-cfx-role") == "graph-viewport").Attribute("transform")!.Value);

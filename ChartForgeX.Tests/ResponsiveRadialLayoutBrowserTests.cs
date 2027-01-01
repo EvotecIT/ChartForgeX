@@ -140,7 +140,8 @@ public sealed class ResponsiveRadialLayoutBrowserTests {
         var chart = ResponsiveRadialFixture.Model(false);
         var fragment = new HtmlResponsiveChartRenderer().RenderFragmentWithoutAssets(chart, 240, 1600, compressLayouts: compressed);
         Assert.DoesNotContain("<script", fragment, StringComparison.Ordinal);
-        Assert.DoesNotContain("<style", fragment, StringComparison.Ordinal);
+        // The drawing keeps its own forced-colour rules; only the page assets are left to the host.
+        Assert.DoesNotContain("<style", ChartForgeX.Rendering.VisualSceneSvgRenderer.WithoutTextures(fragment), StringComparison.Ordinal);
         var html = ResponsiveRadialFixture.Document(fragment + "<style>" + HtmlResponsiveChartRenderer.StyleSheet + "</style><script>" + HtmlResponsiveChartRenderer.Script + "</script>", false);
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 390, 1000);
         await session.Page.WaitForFunctionAsync("()=>document.querySelector('[data-cfx-responsive-chart]').dataset.cfxLayoutVersion==='spec-4'");

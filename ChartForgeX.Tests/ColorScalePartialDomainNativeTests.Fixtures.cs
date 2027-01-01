@@ -16,13 +16,13 @@ public sealed partial class ColorScalePartialDomainNativeTests {
     private static Chart Create(string family, double?[] values, int width = 800, bool dark = false) {
         const string font = "CFX Partial Color Carlito";
         FontRegistry.Register(font, Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf"));
-        var chart = Chart.Create().Size(width, 480).DataLabels(false).Raster(p => p.SupersamplingScale(1))
+        var chart = new Chart().Size(width, 480).DataLabels(false).Raster(p => p.SupersamplingScale(1))
             .Theme(VisualTheme.Graphite().WithFontFamily(font)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         chart.Options.TransparentBackground = false; chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.ShowGrid = false;
         if (family is "scatter" or "bubble") {
             var initial = values.Length > 0 ? values : new double?[] { 0 };
-            if (family == "bubble") chart.AddBubble("Observed", initial.Select((value, index) => new ChartBubble(index + 1, 10 + index * 5, 36).WithColorValue(value)));
-            else chart.AddScatter("Observed", initial.Select((value, index) => new ChartPoint(index + 1, 10 + index * 5).WithColorValue(value)));
+            if (family == "bubble") chart.Bubble("Observed", initial.Select((value, index) => new ChartBubble(index + 1, 10 + index * 5, 36).WithColorValue(value)));
+            else chart.Scatter("Observed", initial.Select((value, index) => new ChartPoint(index + 1, 10 + index * 5).WithColorValue(value)));
             if (values.Length == 0) {
                 if (family == "bubble") chart.Series[0].ReplaceBubbles(Array.Empty<ChartBubble>());
                 else chart.Series[0].Points.Clear();
@@ -31,26 +31,26 @@ public sealed partial class ColorScalePartialDomainNativeTests {
         } else if (family is "heatmap" or "hexbin") {
             // A refresh may clear observations while the row retains its declared columns.
             var initial = values.Any(value => value.HasValue) ? values : values.Select((value, index) => index == 0 ? (double?)0 : null).ToArray();
-            if (family == "heatmap") chart.AddHeatmapRow("Observed", initial); else chart.AddHexbinHeatmapRow("Observed", initial);
+            if (family == "heatmap") chart.HeatmapRow("Observed", initial); else chart.HexbinHeatmapRow("Observed", initial);
             if (!values.Any(value => value.HasValue)) chart.Series[0].Points.Clear();
         } else if (family == "calendar") {
             var initial = values.Length > 0 ? values : new double?[] { 0 };
-            chart.AddCalendarHeatmap("Observed", initial.Select((value, index) => (value, index))
+            chart.CalendarHeatmap("Observed", initial.Select((value, index) => (value, index))
                 .Where(item => item.value.HasValue).Select(item => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 5).AddDays(item.index), item.value!.Value)));
             if (values.Length == 0) chart.Series[0].ReplaceCalendarItems(Array.Empty<ChartCalendarHeatmapItem>());
         }
         else if (family is "treemap" or "sunburst") {
             var leaves = values.Select((value, index) => new ChartHierarchyItem("leaf-" + index, "Observation " + index,
                 family == "sunburst" ? "root" : null, index + 1, value));
-            if (family == "sunburst") chart.AddSunburst("Observed", new[] { new ChartHierarchyItem("root", "All") }.Concat(leaves));
-            else chart.AddTreemap("Observed", leaves).Treemap(options => options.ShowGroupLabels = false);
+            if (family == "sunburst") chart.Sunburst("Observed", new[] { new ChartHierarchyItem("root", "All") }.Concat(leaves));
+            else chart.Treemap("Observed", leaves).Treemap(options => options.ShowGroupLabels = false);
         } else {
             var codes = new[] { "CA", "NY", "TX", "WA" };
             var items = values.Select((value, index) => (value, index)).Where(item => item.value.HasValue)
                 .Select(item => new ChartRegionMapItem(codes[item.index], item.value!.Value)).ToArray();
             var initial = items.Length > 0 ? items : new[] { new ChartRegionMapItem(codes[0], 0) };
-            if (family == "region-map") chart.AddRegionMap("Observed", ChartMapCatalog.Get("us-states"), initial);
-            else chart.AddTileMap("Observed", ChartTileMapCatalog.Get("us-states"), initial);
+            if (family == "region-map") chart.RegionMap("Observed", ChartMapCatalog.Get("us-states"), initial);
+            else chart.TileMap("Observed", ChartTileMapCatalog.Get("us-states"), initial);
             if (items.Length == 0) chart.Series[0].ReplaceRegionValues(Array.Empty<ChartRegionMapItem>());
             chart.Map(m => m.ShowLabels(false));
         }

@@ -22,7 +22,7 @@ internal static partial class TopologyVisualExamples {
     }
 
     private static TopologyChart BuildDenseServiceEstate() {
-        var chart = TopologyChart.Create().Id("visual-dense-service-estate")
+        var chart = new TopologyChart().Id("visual-dense-service-estate")
             .Title("Service estate")
             .Subtitle("Twelve sites and their services. Find a service, or narrow by site or kind.")
             .Viewport(new TopologyViewport(1600, 900, 24))
@@ -31,20 +31,16 @@ internal static partial class TopologyVisualExamples {
         for (var site = 0; site < 12; site++) {
             var groupId = "site-" + (site + 1).ToString("00", CultureInfo.InvariantCulture);
             var count = 6 + site % 5;
-            chart.AddAutoGroup(groupId, "Site " + (site + 1).ToString(CultureInfo.InvariantCulture),
-                site == 7 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy, count.ToString(CultureInfo.InvariantCulture) + " services");
+            chart.Group(groupId, "Site " + (site + 1).ToString(CultureInfo.InvariantCulture), n => n.Status(site == 7 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy).Subtitle(count.ToString(CultureInfo.InvariantCulture) + " services"));
             for (var node = 0; node < count; node++) {
                 var role = EstateRoles[node % EstateRoles.Length];
                 var nodeId = groupId + "-" + node.ToString("00", CultureInfo.InvariantCulture);
                 var status = site == 7 && node == 4 ? TopologyHealthStatus.Critical : site == 3 && node == 2 ? TopologyHealthStatus.Warning : TopologyHealthStatus.Healthy;
-                chart.AddAutoNode(nodeId, role.Name + " " + (site + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + (node + 1).ToString(CultureInfo.InvariantCulture),
-                    role.Kind, status, groupId, width: 96, height: 40);
-                if (node > 0) chart.AddEdge(groupId + "-call-" + node.ToString("00", CultureInfo.InvariantCulture), groupId + "-00", nodeId,
-                    routing: TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+                chart.Node(nodeId, role.Name + " " + (site + 1).ToString("00", CultureInfo.InvariantCulture) + "-" + (node + 1).ToString(CultureInfo.InvariantCulture), n => n.Kind(role.Kind).Status(status).GroupId(groupId).Width(96).Height(40));
+                if (node > 0) chart.Edge(groupId + "-call-" + node.ToString("00", CultureInfo.InvariantCulture), groupId + "-00", nodeId, n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
             }
 
-            if (site > 0) chart.AddEdge(groupId + "-uplink", groupId + "-00", "site-01-00", null, TopologyEdgeKind.Link,
-                TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            if (site > 0) chart.Edge(groupId + "-uplink", groupId + "-00", "site-01-00", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         }
 
         return chart;

@@ -63,12 +63,12 @@ public sealed class VisualCanvasRolePaintTests {
         AssertRolePaints(canvas, new[] { ChartColors.Red, ChartColors.Green, ChartColors.Blue, ChartColors.Magenta });
     }
 
-    private static VisualCanvas CreateCanvas(ThemeMode mode) => VisualCanvas.Create(620, 220)
+    private static VisualCanvas CreateCanvas(ThemeMode mode) => new VisualCanvas(620, 220)
         .Theme(VisualTheme.Graphite()).ThemeMode(mode)
         .BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-        .AddInfoTile(12, 12, 360, 150, "", "Capacity label", "256 GB", "Calibrated detail")
-        .AddHeroBadge(410, 20, 150, 110, "PB")
-        .AddText(12, 180, 590, "Shared text", 24);
+        .InfoTile(12, 12, 360, 150, "", "Capacity label", "256 GB", "Calibrated detail")
+        .HeroBadge(410, 20, 150, 110, "PB")
+        .Text(12, 180, 590, "Shared text", 24);
 
     private static void AssertRolePaints(VisualCanvas canvas, ChartColor[] colors) {
         var svg = canvas.ToSvg();

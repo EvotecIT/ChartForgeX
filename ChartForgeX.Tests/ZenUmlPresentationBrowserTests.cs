@@ -13,7 +13,7 @@ public sealed class ZenUmlPresentationBrowserTests {
     [InlineData("zenuml-native-presentation-order",1100,false)] [InlineData("zenuml-native-presentation-order",1100,true)]
     public async Task NativeOrdinaryHtmlRetainsPresentationAndScrollableFullPaintWithoutScripts(string fixture,int width,bool dark) {
         var model=ZenUmlPresentationDepthTests.Model(fixture,width,dark);var artifact=model.ToVisualArtifact();
-        await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,980);
+        await using var session=await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize}),width,980);
         var observed=await session.Page.EvaluateAsync<JsonElement>("""
             ()=>{
                 const svg=document.querySelector('svg'),frame=svg.getBoundingClientRect();

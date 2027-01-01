@@ -16,10 +16,10 @@ public sealed class CartesianReversalTests {
     [InlineData(true, false, -1)]
     [InlineData(true, true, -1)]
     public void SegmentedCapsAndMinimumInkFollowTheMappedValueEnd(bool horizontal, bool reversed, int sign) {
-        var chart = Chart.Create().Size(300, 220).Axes(false).ShowGrid(false).ShowHeader(false)
+        var chart = new Chart().Size(300, 220).Axes(false).ShowGrid(false).ShowHeader(false)
             .Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule));
         var points = new[] { new ChartPoint(1, 10 * sign), new ChartPoint(2, .0001 * sign), new ChartPoint(3, 100 * sign) };
-        if (horizontal) chart.AddHorizontalBar("Values", points); else chart.AddBar("Values", points);
+        if (horizontal) chart.HorizontalBar("Values", points); else chart.Bar("Values", points);
         var axis = horizontal ? chart.Options.XAxis : chart.Options.YAxis;
         axis.Bounds(sign > 0 ? 0 : -100, sign > 0 ? 100 : 0).Reversed(reversed);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -49,8 +49,8 @@ public sealed class CartesianReversalTests {
     [InlineData(false)]
     [InlineData(true)]
     public void WaterfallConnectorsJoinFacingEdgesInMappedCategoryOrder(bool reversed) {
-        var chart = Chart.Create().Size(600, 360).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddWaterfall("Changes", new[] { new ChartPoint(1, 10), new ChartPoint(2, 5), new ChartPoint(3, -3) });
+        var chart = new Chart().Size(600, 360).Legend(false).DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat))
+            .Waterfall("Changes", new[] { new ChartPoint(1, 10), new ChartPoint(2, 5), new ChartPoint(3, -3) });
         chart.Options.XAxis.Reversed(reversed);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var bodies = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(node => node.Role == "waterfall-bar").ToArray();

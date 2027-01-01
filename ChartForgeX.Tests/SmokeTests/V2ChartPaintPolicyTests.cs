@@ -106,14 +106,14 @@ public sealed class V2ChartPaintPolicyTests {
     public void LayerOpacityRetainsExplicitAlphaAndPieContrastUsesTheConfiguredInk() {
         var alpha = Shared.WithAlpha(128);
         var layer = new ChartRadialLayer("Observed", 70, color: alpha) { Opacity = .5 };
-        var chart = Chart.Create().AddLayeredRadial("Observed", new[] { layer });
+        var chart = new Chart().LayeredRadial("Observed", new[] { layer });
         chart.Series[0].StateRole = ChartSeriesState.Danger;
         var variables = new SvgColorVariables().Add("--alpha", alpha, SvgColorRole.Series).Add("--status", Shared, SvgColorRole.Status);
         var mapped = chart.Prepare(Context()).ToSvg(new VisualSvgOptions(colorVariables: variables));
         Assert.Contains("color-mix(in srgb, var(--alpha, #2864B480) 50%, transparent)", mapped);
         var pie = Fixture(ChartSeriesKind.Pie).DataLabels();
         pie.Series[0].Color = Shared;
-        variables = Variables().AddInk("--ink", Shared, ChartColor.White, SvgColorRole.Series);
+        variables = Variables().Ink("--ink", Shared, ChartColor.White, SvgColorRole.Series);
         var ink = XDocument.Parse(pie.Prepare(Context()).ToSvg(new VisualSvgOptions(colorVariables: variables)));
         Assert.All(Paints(ink, "data-label", "fill"), paint => Assert.StartsWith("var(--ink,", paint));
         pie.Options.DataLabelStyle.Color = Shared;
@@ -124,15 +124,15 @@ public sealed class V2ChartPaintPolicyTests {
     [Fact]
     public void AutomaticSlicesUseTheInkTheHostKeyedToTheirColour() {
         var palette = new[] { ChartColor.FromHex("#2864B4"), ChartColor.FromHex("#207048"), ChartColor.FromHex("#803060") };
-        var chart = Chart.Create().Theme(VisualTheme.Graphite().WithPalette(ThemeMode.Light, palette)).ThemeMode(ThemeMode.Light).DataLabels()
-            .AddPie("Load", new[] { new ChartPoint(0, 10), new ChartPoint(1, 10), new ChartPoint(2, 10) });
+        var chart = new Chart().Theme(VisualTheme.Graphite().WithPalette(ThemeMode.Light, palette)).ThemeMode(ThemeMode.Light).DataLabels()
+            .Pie("Load", new[] { new ChartPoint(0, 10), new ChartPoint(1, 10), new ChartPoint(2, 10) });
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(2, "Other"));
         var fills = Paints(XDocument.Parse(chart.ToSvg()), "pie-slice", "fill");
         Assert.Equal(3, fills.Distinct().Count());
         var variables = new SvgColorVariables();
         for (var index = 0; index < fills.Length; index++) {
             var fill = ChartColor.Parse(fills[index]);
-            variables.Add("--slice-" + index, fill, SvgColorRole.Series).AddInk("--slice-ink-" + index, fill, ChartColor.White, SvgColorRole.Series);
+            variables.Add("--slice-" + index, fill, SvgColorRole.Series).Ink("--slice-ink-" + index, fill, ChartColor.White, SvgColorRole.Series);
         }
         var inks = Paints(XDocument.Parse(chart.SvgColorVariables(variables).ToSvg()), "data-label", "fill");
         Assert.Equal(new[] { "var(--slice-ink-0, #FFFFFF)", "var(--slice-ink-1, #FFFFFF)", "var(--slice-ink-2, #FFFFFF)" }, inks);
@@ -140,20 +140,20 @@ public sealed class V2ChartPaintPolicyTests {
 
     private static Chart Fixture(ChartSeriesKind kind) {
         var chart = kind switch {
-            ChartSeriesKind.Line => Chart.Create().AddLine("Observed", Points),
-            ChartSeriesKind.StepLine => Chart.Create().AddStepLine("Observed", Points),
-            ChartSeriesKind.Area => Chart.Create().AddArea("Observed", Points),
-            ChartSeriesKind.StepArea => Chart.Create().AddStepArea("Observed", Points),
-            ChartSeriesKind.StackedArea => Chart.Create().AddStackedArea("Observed", Points),
-            ChartSeriesKind.Bar => Chart.Create().AddBar("Observed", Points).Bars(b => b.Style(ChartBarStyle.Flat)),
-            ChartSeriesKind.Scatter => Chart.Create().AddScatter("Observed", Points),
-            ChartSeriesKind.Pie => Chart.Create().AddPie("Observed", Points),
-            ChartSeriesKind.Donut => Chart.Create().AddDonut("Observed", Points),
-            ChartSeriesKind.Gauge => Chart.Create().AddGauge("Observed", 35),
-            ChartSeriesKind.ProgressRing => Chart.Create().AddProgressRing("Observed", Points),
-            ChartSeriesKind.RadialBar => Chart.Create().AddRadialBar("Observed", Points),
-            ChartSeriesKind.RadialColumn => Chart.Create().AddRadialColumn("Observed", Points),
-            ChartSeriesKind.LayeredRadial => Chart.Create().AddLayeredRadial("Observed", new[] { new ChartRadialLayer("A", 35), new ChartRadialLayer("B", 75) }),
+            ChartSeriesKind.Line => new Chart().Line("Observed", Points),
+            ChartSeriesKind.StepLine => new Chart().StepLine("Observed", Points),
+            ChartSeriesKind.Area => new Chart().Area("Observed", Points),
+            ChartSeriesKind.StepArea => new Chart().StepArea("Observed", Points),
+            ChartSeriesKind.StackedArea => new Chart().StackedArea("Observed", Points),
+            ChartSeriesKind.Bar => new Chart().Bar("Observed", Points).Bars(b => b.Style(ChartBarStyle.Flat)),
+            ChartSeriesKind.Scatter => new Chart().Scatter("Observed", Points),
+            ChartSeriesKind.Pie => new Chart().Pie("Observed", Points),
+            ChartSeriesKind.Donut => new Chart().Donut("Observed", Points),
+            ChartSeriesKind.Gauge => new Chart().Gauge("Observed", 35),
+            ChartSeriesKind.ProgressRing => new Chart().ProgressRing("Observed", Points),
+            ChartSeriesKind.RadialBar => new Chart().RadialBar("Observed", Points),
+            ChartSeriesKind.RadialColumn => new Chart().RadialColumn("Observed", Points),
+            ChartSeriesKind.LayeredRadial => new Chart().LayeredRadial("Observed", new[] { new ChartRadialLayer("A", 35), new ChartRadialLayer("B", 75) }),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
         chart.Options.Legend.Visible = true;

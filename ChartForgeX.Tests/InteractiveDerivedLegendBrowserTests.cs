@@ -19,9 +19,9 @@ public sealed class InteractiveDerivedLegendBrowserTests {
         var source = new[] { new ChartPoint(.2, 5), new ChartPoint(1.2, 8), new ChartPoint(2, 3) };
         Chart Histogram(string title, double[] boundaries, ChartHistogramAggregation aggregation = ChartHistogramAggregation.Count,
             ChartHistogramEncoding encoding = ChartHistogramEncoding.Value) {
-            var chart = Chart.Create().Size(640, 360).Title(title).Legend(l => l.ShowPoints())
+            var chart = new Chart().Size(640, 360).Title(title).Legend(l => l.ShowPoints())
                 .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-                .AddSeries(ChartSeries.CreateHistogram(new ChartSeriesId("shared-observations"), "Observations", source, ChartHistogramBinLayout.FromBoundaries(boundaries), aggregation, encoding));
+                .Series(ChartSeries.CreateHistogram(new ChartSeriesId("shared-observations"), "Observations", source, ChartHistogramBinLayout.FromBoundaries(boundaries), aggregation, encoding));
             return chart;
         }
         await using var session = await OpenAsync(Dashboard(new[] {
@@ -67,13 +67,13 @@ public sealed class InteractiveDerivedLegendBrowserTests {
     public async Task ZeroRadialLegendRetainsDerivedIdentityAndCannotToggleRawRows(bool donut, bool isolate) {
         if (!Enabled) return;
         Chart Radial(double value) {
-            var chart = Chart.Create().Size(640, 360).Title(value == 0 ? "Zero radial source" : "Nonzero radial peer").XLabels("A", "B");
+            var chart = new Chart().Size(640, 360).Title(value == 0 ? "Zero radial source" : "Nonzero radial peer").XLabels("A", "B");
             var points = new[] { new ChartPoint(1, value), new ChartPoint(2, 4) };
-            if (donut) chart.AddSeries(new ChartSeries(new ChartSeriesId("radial-raw-sibling"), "Radial values", ChartSeriesKind.Donut, points)); else chart.AddSeries(new ChartSeries(new ChartSeriesId("radial-raw-sibling"), "Radial values", ChartSeriesKind.Pie, points));
+            if (donut) chart.Series(new ChartSeries(new ChartSeriesId("radial-raw-sibling"), "Radial values", ChartSeriesKind.Donut, points)); else chart.Series(new ChartSeries(new ChartSeriesId("radial-raw-sibling"), "Radial values", ChartSeriesKind.Pie, points));
             return chart;
         }
-        var raw = Chart.Create().Size(640, 360).Title("Raw peer").Legend(l => l.ShowPoints())
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("radial-raw-sibling"), "Raw values", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }));
+        var raw = new Chart().Size(640, 360).Title("Raw peer").Legend(l => l.ShowPoints())
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("radial-raw-sibling"), "Raw values", new[] { new ChartPoint(1, 2), new ChartPoint(2, 4) }));
         await using var session = await OpenAsync(Dashboard(new[] { Radial(0), raw, Radial(2) }), 700, 1000);
         var roots = session.Page.Locator(".cfx-interactive-chart");
         var legend = roots.Nth(0).Locator(PointLegend(0));
@@ -92,8 +92,8 @@ public sealed class InteractiveDerivedLegendBrowserTests {
     public async Task OtherLegendControlsMatchContributorSetsAcrossGroupingPolicies() {
         if (!Enabled) return;
         Chart Pie(int maximum) {
-            var chart = Chart.Create().Size(640, 360).XLabels("A", "B", "C", "D")
-                .AddSeries(new ChartSeries(new ChartSeriesId("shared-parts"), "Parts", ChartSeriesKind.Pie, new[] { new ChartPoint(1, 8), new ChartPoint(2, 4), new ChartPoint(3, 2), new ChartPoint(4, 1) }));
+            var chart = new Chart().Size(640, 360).XLabels("A", "B", "C", "D")
+                .Series(new ChartSeries(new ChartSeriesId("shared-parts"), "Parts", ChartSeriesKind.Pie, new[] { new ChartPoint(1, 8), new ChartPoint(2, 4), new ChartPoint(3, 2), new ChartPoint(4, 1) }));
             chart.Options.Pie.MaxSlices = maximum;
             return chart;
         }
@@ -119,7 +119,7 @@ public sealed class InteractiveDerivedLegendBrowserTests {
     }
 
     private static string PointLegend(int point) => "[data-cfx-role='legend-item'][data-cfx-point='" + point + "']";
-    private static string Dashboard(Chart[] charts) => charts.ToInteractiveHtmlDashboardPage(options => {
+    private static string Dashboard(Chart[] charts) => charts.ToInteractiveHtmlDashboard(options => {
         options.Columns = 1;
         options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
             | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts | ChartInteractionFeatures.LegendToggles;

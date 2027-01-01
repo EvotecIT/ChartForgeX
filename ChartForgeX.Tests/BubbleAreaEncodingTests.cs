@@ -69,9 +69,9 @@ public sealed class BubbleAreaEncodingTests {
     }
 
     private static Chart AreaChart(ChartMarkerShape shape, double size) {
-        var chart = Chart.Create().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(320, 240).ShowHeader(false).Legend(false).DataLabels(false)
             .Axes(false).ShowGrid(false).XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100))
-            .AddBubble("Samples", new[] { new ChartBubble(5, 50, size) }).Bubble(options => {
+            .Bubble("Samples", new[] { new ChartBubble(5, 50, size) }).Bubble(options => {
                 options.SizeDomain(0, 100); options.MinimumRadius = 0; options.MaximumRadius = 30;
                 options.SizeEncoding = ChartBubbleSizeEncoding.Area;
             });

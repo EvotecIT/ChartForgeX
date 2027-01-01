@@ -21,7 +21,7 @@ public sealed class AxisBreakTests {
     public void ProjectionAndInverseAgreeOutsideTheBreakAndMeetItsEndsInside(ChartScaleKind scale, bool reversed) {
         var from = scale == ChartScaleKind.Time ? 45010d : 20; var to = scale == ChartScaleKind.Time ? 45100d : 5000;
         var low = scale == ChartScaleKind.Time ? 45000d : 1; var high = scale == ChartScaleKind.Time ? 45120d : 9000;
-        var chart = Chart.Create().Size(800, 460).AddLine("Values", new[] { new ChartPoint(low, 1), new ChartPoint(from, 4), new ChartPoint(to, 2), new ChartPoint(high, 3) })
+        var chart = new Chart().Size(800, 460).Line("Values", new[] { new ChartPoint(low, 1), new ChartPoint(from, 4), new ChartPoint(to, 2), new ChartPoint(high, 3) })
             .XAxis(axis => axis.Scale(scale).Bounds(low, high).Break(from, to).Reversed(reversed));
         var axis = Prepare(chart).XProjection!;
         Assert.Equal(new[] { (from, to) }, axis.Breaks.Select(item => (item.From, item.To)));
@@ -91,7 +91,7 @@ public sealed class AxisBreakTests {
     public void ACondensedLineKeepsBothSidesOfTheBreak() {
         // Two dense halves on either side of a time gap, each with spikes beyond the value break.
         var points = Enumerable.Range(0, DensePolyline.MinimumPoints * 12).Select(i => new ChartPoint(i < DensePolyline.MinimumPoints * 6 ? i : i + 100000, i % 1000 == 500 ? 9000 + i % 7 : i % 40)).ToArray();
-        var chart = Chart.Create().Size(800, 460).AddLine("Load", points).XAxis(x => x.Break(25000, 124000)).YAxis(y => y.Break(60, 8900));
+        var chart = new Chart().Size(800, 460).Line("Load", points).XAxis(x => x.Break(25000, 124000)).YAxis(y => y.Break(60, 8900));
         var axis = Prepare(chart).YProjection!;
         var line = Assert.Single(chart.PrepareDrawing().Scene.Nodes.OfType<VisualScenePath>(), path => path.Role == "line");
         Assert.True(line.Commands.Zip(line.Commands.Skip(1), (left, right) => right.X - left.X).All(step => step >= 0 && step < 40));
@@ -103,7 +103,7 @@ public sealed class AxisBreakTests {
 
     [Fact]
     public void AWindowAcrossTheBreakKeepsItsGapAndOneEndingInsideStopsAtTheKeptSide() {
-        var chart = Chart.Create().Size(800, 460).AddLine("Load", Enumerable.Range(0, 21).Concat(Enumerable.Range(400, 21)).Select(x => new ChartPoint(x, x % 7)).ToArray()).XAxis(axis => axis.Break(20, 400));
+        var chart = new Chart().Size(800, 460).Line("Load", Enumerable.Range(0, 21).Concat(Enumerable.Range(400, 21)).Select(x => new ChartPoint(x, x % 7)).ToArray()).XAxis(axis => axis.Break(20, 400));
         var context = VisualExportRequest.ForChart(chart).Context;
         var across = chart.Prepare(context, new ChartCartesianViewport(x: new ChartAxisWindow(10, 410)));
         Assert.Equal(12, across.XProjection!.Project(400) - across.XProjection.Project(20), 6);
@@ -116,14 +116,14 @@ public sealed class AxisBreakTests {
     public static TheoryData<string, Action<Chart>> Refused() => new() {
         { "zero baseline", chart => chart.YAxis(axis => axis.Break(-5, 20)) },
         { "point 2", chart => chart.YAxis(axis => axis.Break(60, 100)) },
-        { "annotation 'Limit'", chart => chart.YAxis(axis => axis.Break(120, 1100)).AddHorizontalLine(500, "Limit") },
+        { "annotation 'Limit'", chart => chart.YAxis(axis => axis.Break(120, 1100)).HorizontalLine(500, "Limit") },
         { "axis maximum", chart => chart.YAxis(axis => axis.Break(1300, 1500).Bounds(0, 1400)) },
         { "have a width", chart => chart.XAxis(axis => axis.Break(1.2, 1.8)) },
         { "time spacing", chart => chart.XAxis(axis => axis.TimeScale().Break(5, 6).TimeSpacing(ChartTimeSpacing.Ordinal)) },
         { "too narrow", chart => chart.XAxis(axis => axis.Scale = ChartScaleKind.Logarithmic).XAxis(axis => axis.Break(1e18, 1e18 + 128)).Series[0].Kind = ChartSeriesKind.Line },
         { "every series uses the secondary one", chart => chart.YAxis(axis => axis.Break(120, 1100)).Series[0].ValueAxis = ChartAxisSide.Secondary },
         { "sparkline", chart => chart.YAxis(axis => axis.Break(120, 1100)).Sparkline() },
-        { "every series", chart => chart.YAxis(axis => axis.Break(120, 1100)).AddLine("Rate", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).Series[1].ValueAxis = ChartAxisSide.Secondary }
+        { "every series", chart => chart.YAxis(axis => axis.Break(120, 1100)).Line("Rate", new[] { new ChartPoint(1, 2), new ChartPoint(2, 3) }).Series[1].ValueAxis = ChartAxisSide.Secondary }
     };
 
     [Theory]
@@ -136,28 +136,28 @@ public sealed class AxisBreakTests {
     }
 
     public static TheoryData<string, Func<Chart, Chart>> MultiValueMarks() => new() {
-        { "error bar", chart => chart.AddErrorBar("A", new[] { new ChartErrorBar(1, 90, yBounds: new ChartErrorBounds(80, 500)) }) },
-        { "range band", chart => chart.AddRangeBand("A", new[] { new ChartRangeBand(1, 20, 500), new ChartRangeBand(2, 20, 90) }) },
-        { "range bar", chart => chart.AddRangeBar("A", new[] { new ChartInterval(1, 20, 500) }) },
-        { "candlestick", chart => chart.AddCandlestick("A", new[] { new ChartCandlestick(1, 90, 500, 80, 95) }) },
-        { "box plot", chart => chart.AddBoxPlot("A", new[] { new ChartBoxPlot(1, 20, 40, 60, 90, 500) }) },
-        { "sampled box plot", chart => chart.AddBoxPlot("A", 1, new double[] { 20, 30, 40, 50, 60, 500 }) },
-        { "dumbbell", chart => chart.AddDumbbell("A", new[] { new ChartDumbbell(1, 20, 500) }) },
-        { "waterfall total", chart => chart.AddWaterfall("A", new[] { new ChartPoint(1, 90), new ChartPoint(2, 60) }) }
+        { "error bar", chart => chart.ErrorBar("A", new[] { new ChartErrorBar(1, 90, yBounds: new ChartErrorBounds(80, 500)) }) },
+        { "range band", chart => chart.RangeBand("A", new[] { new ChartRangeBand(1, 20, 500), new ChartRangeBand(2, 20, 90) }) },
+        { "range bar", chart => chart.RangeBar("A", new[] { new ChartInterval(1, 20, 500) }) },
+        { "candlestick", chart => chart.Candlestick("A", new[] { new ChartCandlestick(1, 90, 500, 80, 95) }) },
+        { "box plot", chart => chart.BoxPlot("A", new[] { new ChartBoxPlot(1, 20, 40, 60, 90, 500) }) },
+        { "sampled box plot", chart => chart.BoxPlot("A", 1, new double[] { 20, 30, 40, 50, 60, 500 }) },
+        { "dumbbell", chart => chart.Dumbbell("A", new[] { new ChartDumbbell(1, 20, 500) }) },
+        { "waterfall total", chart => chart.Waterfall("A", new[] { new ChartPoint(1, 90), new ChartPoint(2, 60) }) }
     };
 
     [Theory]
     [MemberData(nameof(MultiValueMarks))]
     public void EveryValueOfAMarkIsCheckedAgainstTheBreak(string family, Func<Chart, Chart> add) {
-        var error = Record.Exception(() => add(Chart.Create().Size(640, 360).YAxis(axis => axis.Break(120, 1100))).ToSvg());
+        var error = Record.Exception(() => add(new Chart().Size(640, 360).YAxis(axis => axis.Break(120, 1100))).ToSvg());
         Assert.True(error is InvalidOperationException, family + ": " + error);
         Assert.Contains("cuts out", error!.Message, StringComparison.Ordinal);
-        Assert.Null(Record.Exception(() => add(Chart.Create().Size(640, 360)).ToSvg()));
+        Assert.Null(Record.Exception(() => add(new Chart().Size(640, 360)).ToSvg()));
     }
 
     [Fact]
     public void AStackBoundaryInsideTheBreakIsRefusedEvenWhenItsValuesAreNot() {
-        var chart = Chart.Create().Size(640, 360).Bars(bars => bars.Mode(ChartBarMode.Stacked)).AddBar("A", new[] { new ChartPoint(1, 80) }).AddBar("B", new[] { new ChartPoint(1, 70) }).AddBar("C", new[] { new ChartPoint(1, 900) })
+        var chart = new Chart().Size(640, 360).Bars(bars => bars.Mode(ChartBarMode.Stacked)).Bar("A", new[] { new ChartPoint(1, 80) }).Bar("B", new[] { new ChartPoint(1, 70) }).Bar("C", new[] { new ChartPoint(1, 900) })
             .YAxis(axis => axis.Break(100, 400));
         Assert.Contains("stacked point", Assert.Throws<InvalidOperationException>(() => chart.ToSvg()).Message, StringComparison.Ordinal);
     }
@@ -173,13 +173,13 @@ public sealed class AxisBreakTests {
     [Fact]
     public void ScriptedDataFormRefusesAndASavedPageStatesWhyItCannotZoom() {
         var points = Enumerable.Range(0, 30).Select(i => new ChartPoint(i, i == 12 ? 900 : 10 + i % 5)).ToArray();
-        Chart Line() => Chart.Create().Size(640, 360).AddLine("Load", points);
+        Chart Line() => new Chart().Size(640, 360).Line("Load", points);
         Assert.True(new HtmlChartRenderer().TryRenderData(Line(), new HtmlWidthSetOptions(), "chart", out _));
         Assert.False(new HtmlChartRenderer().TryRenderData(Line().YAxis(axis => axis.Break(40, 860)), new HtmlWidthSetOptions(), "chart", out _));
         Assert.Contains(HtmlChartXNavigationSupport.DiagnoseStandalone(Line().YAxis(axis => axis.Break(40, 860))), issue => issue.Issue == HtmlChartXNavigationIssue.AxisBreaks);
     }
 
-    private static Chart Spike() => Chart.Create().Size(640, 360).AddBar("Requests", new[] { new ChartPoint(1, 42), new ChartPoint(2, 88), new ChartPoint(3, 1240) });
+    private static Chart Spike() => new Chart().Size(640, 360).Bar("Requests", new[] { new ChartPoint(1, 42), new ChartPoint(2, 88), new ChartPoint(3, 1240) });
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     private static double[] Ticks(PreparedVisual prepared, string role) => prepared.Regions.Where(region => region.Role == role)
         .Select(region => double.Parse(region.Label!.Substring(region.Label.LastIndexOf('(') + 1).TrimEnd(')'), CultureInfo.InvariantCulture)).OrderBy(value => value).ToArray();

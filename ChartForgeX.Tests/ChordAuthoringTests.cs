@@ -12,7 +12,7 @@ public sealed class ChordAuthoringTests {
     public void ChordCopiesDirectedCyclicParallelAndSelfFactsWithoutNumericPoints() {
         var nodes = new List<ChartNode> { new("a", "Support"), new("b", "Support") };
         var links = new List<ChartFlowLink> { new("ab", "a", "b", 7), new("ba", "b", "a", 3), new("parallel", "a", "b", 2), new("self", "a", "a", 1), new("zero", "b", "a", 0) };
-        var chart = Chart.Create().AddChord("Transfers", nodes, links); var series = Assert.Single(chart.Series);
+        var chart = new Chart().Chord("Transfers", nodes, links); var series = Assert.Single(chart.Series);
         nodes.Clear(); links.Clear();
         Assert.Equal(ChartSeriesKind.Chord, series.Kind); Assert.Equal(52, (int)series.Kind); Assert.Equal(48, (int)ChartSeriesKind.GanttLane);
         Assert.Equal(new[] { "a", "b" }, series.Nodes.Select(node => node.Id));
@@ -26,10 +26,10 @@ public sealed class ChordAuthoringTests {
 
     [Fact]
     public void InvalidIdentitiesEndpointsAndFiniteEndpointTotalsAreRejectedAtomically() {
-        var chart = Chart.Create().AddLine("Existing", new[] { new ChartPoint(1, 2) }); var existing = chart.Series[0];
+        var chart = new Chart().Line("Existing", new[] { new ChartPoint(1, 2) }); var existing = chart.Series[0];
         var nodes = new[] { new ChartNode("a", "Same"), new ChartNode("b", "Same"), new ChartNode("c", "Other") };
         void Reject(IEnumerable<ChartNode> suppliedNodes, IEnumerable<ChartFlowLink> links) {
-            Assert.Throws<ArgumentException>(() => chart.AddChord("Invalid", suppliedNodes, links));
+            Assert.Throws<ArgumentException>(() => chart.Chord("Invalid", suppliedNodes, links));
             Assert.Same(existing, Assert.Single(chart.Series)); Assert.Equal(2, existing.Points[0].Y);
         }
         Reject(new[] { nodes[0], new ChartNode("a", "Renamed") }, Array.Empty<ChartFlowLink>());
@@ -49,16 +49,16 @@ public sealed class ChordAuthoringTests {
     public void ZeroFlowFactsDoNotRelaxSankeyGraphAndWeightPolicy() {
         var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B") };
         var zero = new ChartFlowLink("zero", "a", "b", 0);
-        Assert.Equal(0, Chart.Create().AddChord("Zero", nodes, new[] { zero }).Series[0].FlowLinks[0].Value);
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddSankey("Zero", nodes, new[] { zero }));
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddSankey("Self", nodes, new[] { new ChartFlowLink("self", "a", "a", 1) }));
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddSankey("Cycle", nodes, new[] { new ChartFlowLink("ab", "a", "b", 1), new ChartFlowLink("ba", "b", "a", 1) }));
+        Assert.Equal(0, new Chart().Chord("Zero", nodes, new[] { zero }).Series[0].FlowLinks[0].Value);
+        Assert.Throws<ArgumentException>(() => new Chart().Sankey("Zero", nodes, new[] { zero }));
+        Assert.Throws<ArgumentException>(() => new Chart().Sankey("Self", nodes, new[] { new ChartFlowLink("self", "a", "a", 1) }));
+        Assert.Throws<ArgumentException>(() => new Chart().Sankey("Cycle", nodes, new[] { new ChartFlowLink("ab", "a", "b", 1), new ChartFlowLink("ba", "b", "a", 1) }));
     }
 
     [Fact]
     public void NodeStatesValidateIdentityAndEnumBeforeMutationAndExposeAReadonlyView() {
-        var first = Chart.Create().AddChord("One", new[] { new ChartNode("a", "Support") }, new[] { new ChartFlowLink("self", "a", "a", 1) }).Series[0];
-        var second = Chart.Create().AddChord("Two", new[] { new ChartNode("a", "Support") }, new[] { new ChartFlowLink("self", "a", "a", 1) }).Series[0];
+        var first = new Chart().Chord("One", new[] { new ChartNode("a", "Support") }, new[] { new ChartFlowLink("self", "a", "a", 1) }).Series[0];
+        var second = new Chart().Chord("Two", new[] { new ChartNode("a", "Support") }, new[] { new ChartFlowLink("self", "a", "a", 1) }).Series[0];
         first.NodeState("a", ChartSeriesState.Warning);
         Assert.Throws<ArgumentException>(() => first.NodeState("Support", ChartSeriesState.Danger));
         Assert.Throws<ArgumentOutOfRangeException>(() => first.NodeState("a", (ChartSeriesState)999));
@@ -70,11 +70,11 @@ public sealed class ChordAuthoringTests {
     [Fact]
     public void ChordRejectsRawPointGeometryAndMixedCoordinateSystems() {
         Assert.Throws<ArgumentException>(() => new ChartSeries(new ChartSeriesId("fixture-series"), "Raw", ChartSeriesKind.Chord, new[] { new ChartPoint(1, 2) }));
-        var chart = Chart.Create().AddChord("Flows", new[] { new ChartNode("a", "A"), new ChartNode("b", "B") }, new[] { new ChartFlowLink("ab", "a", "b", 1) });
+        var chart = new Chart().Chord("Flows", new[] { new ChartNode("a", "A"), new ChartNode("b", "B") }, new[] { new ChartFlowLink("ab", "a", "b", 1) });
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(500, 350)));
         Assert.Throws<NotSupportedException>(() => chart.Series[0].Points.Add(new ChartPoint(1, 2)));
         Assert.NotEmpty(chart.Prepare(context).Scene.Nodes);
-        chart.AddLine("Other", new[] { new ChartPoint(1, 2) });
+        chart.Line("Other", new[] { new ChartPoint(1, 2) });
         Assert.Throws<InvalidOperationException>(() => chart.Prepare(context));
     }
 

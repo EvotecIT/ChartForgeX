@@ -20,16 +20,16 @@ public sealed class ScenarioReadabilityBrowserTests {
     public async Task ScenarioHeadingsAndProgressRemainReadableInStandaloneAndThemedHosts(bool dark, bool host, int width) {
         if (!Enabled) return;
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(640, 280)
-            .AddSeries(ChartSeries.CreateBar(new ChartSeriesId("counts"), "Counts", new[] { new ChartPoint(1, 7), new ChartPoint(2, 3) }));
+        var chart = new Chart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(640, 280)
+            .Series(ChartSeries.CreateBar(new ChartSeriesId("counts"), "Counts", new[] { new ChartPoint(1, 7), new ChartPoint(2, 3) }));
         var interactive = new HtmlInteractiveChartRenderer().RenderFragment(chart, options => {
             options.Interaction.Enable(ChartInteractionFeatures.Scenarios | ChartInteractionFeatures.StepPlayback);
-            options.Interaction.AddScenario("route", "Review route", scenario => scenario
-                .AddSeriesStep("counts", "Observe").AddSeriesStep("counts", "Confirm"));
+            options.Interaction.Scenario("route", "Review route", scenario => scenario
+                .SeriesStep("counts", "Observe").SeriesStep("counts", "Confirm"));
         });
-        var topology = TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
-            .AddNode("a", "API", 80, 100).AddNode("b", "Worker", 340, 100)
-            .AddScenario("route", "Topology route", scenario => scenario.AddNodeStep("a").AddNodeStep("b"));
+        var topology = new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
+            .Node("a", "API", 80, 100).Node("b", "Worker", 340, 100)
+            .Scenario("route", "Topology route", scenario => scenario.NodeStep("a").NodeStep("b"));
         var topologyHtml = new HtmlInteractiveTopologyRenderer().RenderFragment(topology,
             new TopologyRenderOptions { ActiveScenarioId = "route", Html = { SelectionPanel = false } });
         var background = dark ? "#0f172a" : "#ffffff";

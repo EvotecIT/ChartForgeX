@@ -37,14 +37,14 @@ public sealed class FamilyLabelLayoutRegressionTests {
     [Fact]
     public void MatrixWordCaptionsWrapBeforeRotationAndDenseColumnsThinUniformly() {
         var captions = new[] { "Access policy", "Backup health", "Network state" };
-        var wrapped = Prepare(Chart.Create().XLabels(captions).AddHeatmapRow("Service", new[] { 1d, 2, 3 }), 280, 280);
+        var wrapped = Prepare(new Chart().XLabels(captions).HeatmapRow("Service", new[] { 1d, 2, 3 }), 280, 280);
         var labels = Texts(wrapped, "heatmap-column-label");
         Assert.Equal(captions, labels.Select(label => string.Join(" ", label.Text.Lines.Select(line => line.Text))));
         Assert.Contains(labels, label => label.Text.Lines.Count == 2);
         Assert.All(LabelGeometry(wrapped, "heatmap-column-label"), corners => Assert.Equal(corners[0].Y, corners[1].Y));
 
         var denseCaptions = Enumerable.Range(1, 60).Select(index => "Check " + index).ToArray();
-        var dense = Prepare(Chart.Create().XLabels(denseCaptions).AddHexbinHeatmapRow("Service", Enumerable.Range(1, 60).Select(index => (double)index).ToArray()), 400, 380);
+        var dense = Prepare(new Chart().XLabels(denseCaptions).HexbinHeatmapRow("Service", Enumerable.Range(1, 60).Select(index => (double)index).ToArray()), 400, 380);
         var drawn = Texts(dense, "heatmap-column-label");
         Assert.InRange(drawn.Length, 2, denseCaptions.Length - 1);
         var indices = drawn.Select(text => int.Parse(text.Id!.Substring("matrix-column-".Length))).ToArray();
@@ -168,7 +168,7 @@ public sealed class FamilyLabelLayoutRegressionTests {
                         var code = (++added).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
                         regions.Add(new ChartTileMapRegion(code, "Additional region " + code, column, row));
                     }
-            chart = Chart.Create().AddTileMap("Observations", new ChartTileMapDefinition("filled", "Occupied grid", regions),
+            chart = new Chart().TileMap("Observations", new ChartTileMapDefinition("filled", "Occupied grid", regions),
                 new[] { new ChartRegionMapItem("CA", 39), new ChartRegionMapItem("NY", 91) }).Map(m => m.ShowLabels());
         }
         var prepared = Prepare(chart, 400, 280, frame: frame);
@@ -191,7 +191,7 @@ public sealed class FamilyLabelLayoutRegressionTests {
             source.Regions.Where(region => region.Code is not ("VT" or "NH"))) : source;
         var minimum = precisionRefinement ? 100000000000001d : 39;
         var maximum = precisionRefinement ? 100000100000001d : 91;
-        var chart = Chart.Create().AddTileMap("Observations", definition,
+        var chart = new Chart().TileMap("Observations", definition,
             new[] { new ChartRegionMapItem("CA", minimum), new ChartRegionMapItem("NY", maximum) }).Map(m => m.ShowLabels());
         var calls = new Dictionary<double, int>();
         if (!precisionRefinement) {

@@ -14,7 +14,7 @@ public sealed class ResponsiveChartGeometryTests {
     [InlineData(true)]
     [InlineData(false)]
     public void DisplayOnlyLayoutOmitsOnlyTheDuplicateSeriesCatalogue(bool assets) {
-        var chart = Chart.Create().Size(760, 280).AddBar("Orders", new[] { new ChartPoint(1, 7), new ChartPoint(2, 9) });
+        var chart = new Chart().Size(760, 280).Bar("Orders", new[] { new ChartPoint(1, 7), new ChartPoint(2, 9) });
         var renderer = new HtmlResponsiveChartRenderer();
         string Render() => assets ? renderer.RenderFragment(chart) : renderer.RenderFragmentWithoutAssets(chart);
         var full = Render();
@@ -37,8 +37,8 @@ public sealed class ResponsiveChartGeometryTests {
     [BrowserFact]
     public async Task RemovingCompressedHostBeforeDecodeCompletesDoesNotCreateAnObserver() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(760, 280).ShowHeader(false).Legend(false).DataLabels(false)
-            .AddBar("Count", new[] { new ChartPoint(1, 1) });
+        var chart = new Chart().Size(760, 280).ShowHeader(false).Legend(false).DataLabels(false)
+            .Bar("Count", new[] { new ChartPoint(1, 1) });
         var fragment = new HtmlResponsiveChartRenderer().RenderFragment(chart, 240, 800, compressLayouts: true);
         await using var session = await InteractiveChartBrowser.OpenAsync("<html><body><script>" + HtmlResponsiveChartRenderer.Script + "</script></body></html>");
         await session.Page.EvaluateAsync("""
@@ -61,9 +61,9 @@ public sealed class ResponsiveChartGeometryTests {
     [BrowserFact]
     public async Task InertFragmentsMountAndSparseBarsRespectTheirCapAcrossTheNativeClampTransition() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(760, 280).Padding(0, 0, 0, 0).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(760, 280).Padding(0, 0, 0, 0).ShowHeader(false).Legend(false)
             .Axes(false).DataLabels(false).ShowCard(false).Bars(b => b.Style(ChartBarStyle.Flat).MaxWidth(220))
-            .AddBar("A", new[] { new ChartPoint(1, 1) });
+            .Bar("A", new[] { new ChartPoint(1, 1) });
         var fragment = new HtmlResponsiveChartRenderer().RenderFragment(chart, 240, 1600);
         var html = "<html><body style='margin:0'><div id='panel' style='width:320px'></div><script>" + HtmlResponsiveChartRenderer.Script + "</script></body></html>";
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 1440, 600);
@@ -85,9 +85,9 @@ public sealed class ResponsiveChartGeometryTests {
     [BrowserFact]
     public async Task ResizedStackedColumnsKeepTheNativeBandWidth() {
         if (!InteractiveChartBrowser.Enabled) return;
-        Chart Build(int width) => Chart.Create().Size(width, 280).ShowHeader(false).Legend(false).DataLabels(false)
+        Chart Build(int width) => new Chart().Size(width, 280).ShowHeader(false).Legend(false).DataLabels(false)
             .Bars(b => b.Style(ChartBarStyle.Flat).Stacked())
-            .AddBar("Count", Enumerable.Range(0, 7).Select(i => new ChartPoint(i, 100 + i * 40)).ToArray());
+            .Bar("Count", Enumerable.Range(0, 7).Select(i => new ChartPoint(i, 100 + i * 40)).ToArray());
         var native = Build(1120);
         var expected = native.Prepare(VisualExportRequest.ForChart(native).Context).Scene.Nodes.OfType<VisualSceneRectangle>().First(n => n.Role == "bar").Bounds.Width;
         Assert.True(expected > 28, "The native drawing should exceed the horizontal-bar cap.");
@@ -108,8 +108,8 @@ public sealed class ResponsiveChartGeometryTests {
     [InlineData(true, false)]
     public async Task ContainerResizeKeepsCssPixelGeometryAndTypographyWithPlainOrCompressedSpecifications(bool compressed, bool includeSeriesData) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(760, 280).ShowHeader(false).Legend(false).DataLabels(false)
-            .AddLine("Count", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3), new ChartPoint(3, 2) }).YAxis(y => y.IntegerTicks());
+        var chart = new Chart().Size(760, 280).ShowHeader(false).Legend(false).DataLabels(false)
+            .Line("Count", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3), new ChartPoint(3, 2) }).YAxis(y => y.IntegerTicks());
         var html = "<html><body style='margin:0'><div id='panel' style='width:1120px'>" +
             new HtmlResponsiveChartRenderer { IncludeSeriesData = includeSeriesData }.RenderFragment(chart, 240, 1600, compressLayouts: compressed) + "</div></body></html>";
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 1440, 600);
@@ -130,9 +130,9 @@ public sealed class ResponsiveChartGeometryTests {
     [InlineData(false)]
     [InlineData(true)]
     public void LayoutSpecificationRetainsSourceValuesAndRestoresAuthoredAxisPolicies(bool bars) {
-        var chart=Chart.Create().Size(760,280).ShowHeader(false).Legend(false).DataLabels(false);
+        var chart=new Chart().Size(760,280).ShowHeader(false).Legend(false).DataLabels(false);
         var values=new[]{new ChartPoint(1,1),new ChartPoint(2,3),new ChartPoint(3,2)};
-        if(bars)chart.Bars(b => b.Style(ChartBarStyle.Flat).Stacked()).AddBar("A",values).AddBar("B",values);else chart.AddLine("A",values);
+        if(bars)chart.Bars(b => b.Style(ChartBarStyle.Flat).Stacked()).Bar("A",values).Bar("B",values);else chart.Line("A",values);
         var axis=chart.Options.XAxis;
         var fragment=new HtmlResponsiveChartRenderer().RenderFragment(chart,480,1600,printWidth:320);
         Assert.Equal(760,chart.Options.Size.Width);Assert.Same(axis,chart.Options.XAxis);
@@ -150,8 +150,8 @@ public sealed class ResponsiveChartGeometryTests {
     [BrowserFact]
     public async Task ArbitraryFractionalWidthsDebounceAndPrintAtTheActualPanelWidth() {
         if(!InteractiveChartBrowser.Enabled)return;
-        var chart=Chart.Create().Size(760,280).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.IntegerTicks())
-            .AddBar("Count",new[]{new ChartPoint(1,1),new ChartPoint(2,3),new ChartPoint(3,2)});
+        var chart=new Chart().Size(760,280).ShowHeader(false).Legend(false).DataLabels(false).YAxis(y => y.IntegerTicks())
+            .Bar("Count",new[]{new ChartPoint(1,1),new ChartPoint(2,3),new ChartPoint(3,2)});
         var html="<html><head><style>@media print{#panel{width:640px!important}}</style></head><body style='margin:0'><div id='panel' style='width:1120px'>"+
             new HtmlResponsiveChartRenderer().RenderFragment(chart,240,1600)+"</div></body></html>";
         await using var session=await InteractiveChartBrowser.OpenAsync(html,1440,600);var page=session.Page;
@@ -177,9 +177,9 @@ public sealed class ResponsiveChartGeometryTests {
     [BrowserFact]
     public async Task HiddenChartMeasuresItsLegendAndTicksWhenRevealedAndWrapsWithoutScalingText() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var chart = Chart.Create().Size(760, 280).ShowHeader(false).DataLabels(false).Bars(b => b.MaxWidth(40))
-            .AddBar("Verified observations", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3) })
-            .AddBar("Pending observations", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
+        var chart = new Chart().Size(760, 280).ShowHeader(false).DataLabels(false).Bars(b => b.MaxWidth(40))
+            .Bar("Verified observations", new[] { new ChartPoint(1, 1), new ChartPoint(2, 3) })
+            .Bar("Pending observations", new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) });
         var html = "<html><body style='margin:0'><div id='panel' style='display:none;width:320px'>" +
             new HtmlResponsiveChartRenderer().RenderFragment(chart, 240, 1600) + "</div></body></html>";
         await using var session = await InteractiveChartBrowser.OpenAsync(html, 390, 600);

@@ -24,10 +24,10 @@ public sealed class StrictStyleTests {
     [BrowserFact]
     public async Task EmbeddedAndOnDemandDrilldownWorkUnderAnEnforcedNoncePolicy() {
         if (!InteractiveChartBrowser.Enabled) return;
-        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtmlPage(options => {
+        var html = InteractiveDrilldownTests.Quarters().ToInteractiveHtml(options => {
             options.Nonce = Nonce;
             options.TextPresentation = HtmlChartTextPresentation.NativeContours;
-            options.Drilldown.Add("Q1", InteractiveDrilldownTests.Regions("Q1")).AddOnDemand("Q2");
+            options.Drilldown.Add("Q1", InteractiveDrilldownTests.Regions("Q1")).OnDemand("Q2");
         });
         var child = new HtmlInteractiveChartRenderer().PrepareSection(InteractiveDrilldownTests.Regions("Q2"), configure: options => {
             options.TextPresentation = HtmlChartTextPresentation.NativeContours;
@@ -67,7 +67,7 @@ public sealed class StrictStyleTests {
 
     [Fact]
     public void RendererNonceKeepsSvgStyleElementsInTheirSvg() {
-        var html = new HtmlChartRenderer { Nonce = Nonce }.RenderFragment(Chart.Create().Size(320, 200).AddLine("A", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }), "a");
+        var html = new HtmlChartRenderer { Nonce = Nonce }.RenderFragment(new Chart().Size(320, 200).Line("A", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2) }), "a");
         var svg = html.Substring(html.IndexOf("<svg", StringComparison.Ordinal));
         Assert.Matches("<style nonce=\"n0nce\">[^<]*@font-face", svg);
         Assert.DoesNotContain("@font-face", HtmlStrictStyles.Extract(html).Markup, StringComparison.Ordinal);
@@ -166,8 +166,8 @@ public sealed class StrictStyleTests {
     public async Task UpdateAcceptsAStrictSectionElementWhoseRulesThePageHolds() {
         if (!InteractiveChartBrowser.Enabled) return;
         var policy = "default-src 'none'; img-src data:; font-src data:; style-src 'nonce-" + Nonce + "'; script-src 'nonce-" + Nonce + "'";
-        var next = Chart.Create().Title("Checks").Size(520, 300).XLabels("Mon", "Tue")
-            .AddLine("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 9) });
+        var next = new Chart().Title("Checks").Size(520, 300).XLabels("Mon", "Tue")
+            .Line("Passed", new[] { new ChartPoint(1, 2), new ChartPoint(2, 9) });
         var expected = HtmlStrictStyles.Extract(next.ToInteractiveHtmlFragmentWithoutAssets());
         var wider = HtmlStrictStyles.Extract(next.Size(700, 300).ToInteractiveHtmlFragmentWithoutAssets());
         var page = Render("interactive-page", Nonce).Replace("</body>", "<style nonce=\"" + Nonce + "\">" + expected.StyleSheet + wider.StyleSheet + "</style><template id=\"next\">" + expected.Markup
@@ -213,13 +213,13 @@ public sealed class StrictStyleTests {
     [InlineData("print clip")]
     public async Task GraphExplorerKeepsAStrictPolicy(string action) {
         if (!InteractiveChartBrowser.Enabled) return;
-        var scene = GraphScene.Create("strict-graph", "Services");
-        for (var index = 0; index < 170; index++) scene.AddNode("n" + index, "Service " + index);
-        for (var index = 1; index < 170; index++) scene.AddEdge("e" + index, "n" + (index - 1), "n" + index, configure: edge => edge.Directed = index % 2 == 0);
+        var scene = new GraphScene("strict-graph", "Services");
+        for (var index = 0; index < 170; index++) scene.Node("n" + index, "Service " + index);
+        for (var index = 1; index < 170; index++) scene.Edge("e" + index, "n" + (index - 1), "n" + index, configure: edge => edge.Directed = index % 2 == 0);
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization | GraphSceneFeatures.IncrementalUpdates);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
         var policy = "default-src 'none'; img-src data: blob:; font-src data:; style-src 'nonce-" + Nonce + "'; script-src 'nonce-" + Nonce + "'";
-        var graphPage = scene.ToGraphExplorerHtmlPage(options => {
+        var graphPage = scene.ToGraphExplorerHtml(options => {
             options.Nonce = Nonce; options.PhysicsThread = HtmlGraphPhysicsThread.Main; options.PersistThemePreference = false;
         });
         // A host's own print rule, which the print snapshot's rules must not override.
@@ -331,14 +331,14 @@ public sealed class StrictStyleTests {
     }
 
     private static string Render(string output, string? nonce) {
-        var chart = Chart.Create().Title("Checks").Size(640, 360).XLabels("Mon", "Tue", "Wed")
-            .AddLine("Passed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 6), new ChartPoint(3, 5) });
-        var topology = TopologyChart.Create().Id("notes").Title("Save a note")
+        var chart = new Chart().Title("Checks").Size(640, 360).XLabels("Mon", "Tue", "Wed")
+            .Line("Passed", new[] { new ChartPoint(1, 4), new ChartPoint(2, 6), new ChartPoint(3, 5) });
+        var topology = new TopologyChart().Id("notes").Title("Save a note")
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddNode("app", "Notes app", 0, 0, TopologyNodeKind.Person)
-            .AddNode("api", "Notes API", 0, 0, TopologyNodeKind.Server)
-            .AddEdge("http", "app", "api", "HTTPS")
-            .AddScenario("save", "Save a note", scenario => scenario.AddEdgeStep("http"));
+            .Node("app", "Notes app", 0, 0, n => n.Kind(TopologyNodeKind.Person))
+            .Node("api", "Notes API", 0, 0, n => n.Kind(TopologyNodeKind.Server))
+            .Edge("http", "app", "api", "HTTPS")
+            .Scenario("save", "Save a note", scenario => scenario.EdgeStep("http"));
         var topologyOptions = new TopologyRenderOptions { Html = { Nonce = nonce } };
         void Interactive(HtmlChartInteractionOptions options) { options.Nonce = nonce; }
         return output switch {
@@ -346,18 +346,18 @@ public sealed class StrictStyleTests {
             "static-page" => new HtmlChartRenderer { Nonce = nonce }.RenderPage(chart),
             "responsive-fragment" => new HtmlResponsiveChartRenderer { Nonce = nonce }.RenderFragment(chart, idScope: "checks"),
             "interactive-fragment" => chart.ToInteractiveHtmlFragment(Interactive),
-            "interactive-page" => chart.ToInteractiveHtmlPage(Interactive),
+            "interactive-page" => chart.ToInteractiveHtml(Interactive),
             // The narrow drawing waits in a template until a narrow container selects it.
-            "interactive-adaptive-page" => chart.ToInteractiveHtmlPage(options => { Interactive(options); options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.Breakpoint = 1200; }),
+            "interactive-adaptive-page" => chart.ToInteractiveHtml(options => { Interactive(options); options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive; options.Adaptive.Breakpoint = 1200; }),
             "interactive-section" => chart.ToInteractiveHtmlFragmentWithoutAssets(Interactive),
             "dashboard-page" => new HtmlInteractiveDashboardRenderer().RenderPage(new[] { chart }, options => { options.Nonce = nonce; }),
             "topology-fragment" => new TopologyHtmlRenderer().RenderFragment(topology, topologyOptions),
             "topology-page" => new TopologyHtmlRenderer().RenderPage(topology, topologyOptions),
             "topology-interactive-fragment" => new HtmlInteractiveTopologyRenderer().RenderFragment(topology, topologyOptions),
             "topology-interactive-page" => new HtmlInteractiveTopologyRenderer().RenderPage(topology, topologyOptions),
-            "graph-fragment" => new HtmlGraphExplorerRenderer().RenderFragment(GraphScene.Create("map", "Map").AddNode("a", "A").AddNode("b", "B").AddEdge("ab", "a", "b"),
+            "graph-fragment" => new HtmlGraphExplorerRenderer().RenderFragment(new GraphScene("map", "Map").Node("a", "A").Node("b", "B").Edge("ab", "a", "b"),
                 options => { options.Nonce = nonce; }),
-            "flow-interactive-page" => FlowRecipe.Create().ToInteractiveHtmlPage(configure: options => options.Nonce = nonce),
+            "flow-interactive-page" => FlowRecipe.Create().ToInteractiveHtml(configure: options => options.Nonce = nonce),
             "sequence-interactive-fragment" => SequenceRecipe.Create().ToInteractiveHtmlFragment(configure: options => options.Nonce = nonce),
             _ => throw new ArgumentOutOfRangeException(nameof(output))
         };

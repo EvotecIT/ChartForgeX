@@ -17,7 +17,7 @@ public sealed class MermaidUseCaseSourceDepthBrowserTests {
         var source = UseCaseSourceDepthFixture.Read(width == 390);
         var result = MermaidRenderer.Render(source, MermaidUseCaseSourceDepthTests.Options(width, dark));
         var artifact = result.Artifact!;
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions {
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions {
             HtmlSizing = VisualArtifactHtmlSizing.PreserveSize }), width + 24, 900);
         var errors = new List<string>(); session.Page.PageError += (_, message) => errors.Add(message);
         var observed = await session.Page.EvaluateAsync<JsonElement>("""

@@ -21,8 +21,8 @@ public static class TopologyInterchangeRecipe {
         // Envelope IDs are retained. Common source-language/extension metadata remains on envelope.
         // The imported model uses Manual bounds. Set a fresh LayoutMode explicitly when rearranging it.
         var edited = Edit(envelope.ToTopologyChart());
-        edited.SaveSvg(Path.Combine(directory, "request-route-edited.svg"));
-        edited.SavePng(Path.Combine(directory, "request-route-edited.png"));
+        edited.Save(Path.Combine(directory, "request-route-edited.svg"));
+        edited.Save(Path.Combine(directory, "request-route-edited.png"));
         return edited;
     }
 
@@ -37,7 +37,7 @@ public static class TopologyInterchangeRecipe {
     private static TopologyChart Author(string variant, ThemeMode mode) {
         if (variant is not ("wide" or "compact")) throw new ArgumentOutOfRangeException(nameof(variant));
         var compact = variant == "compact";
-        var chart = TopologyChart.Create().Id("saved-request-route").Title("An editable saved route")
+        var chart = new TopologyChart().Id("saved-request-route").Title("An editable saved route")
             .Subtitle("The loaded graph owns independent native data")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(compact ? 390 : 900, compact ? 520 : 400));
         chart.Nodes.Add(new TopologyNode { Id = "request", Label = "Request", X = 40, Y = 75, Width = 210, Height = 110,

@@ -28,11 +28,11 @@ public sealed class TopologySwimlaneHeaderReservationTests {
     [Theory]
     [InlineData(false)] [InlineData(true)]
     public void AuthoredMultilineLaneHeadersReserveTheirCompleteHeightBeforeFactualCards(bool dark) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(600, 300, 24)).Legend((TopologyLegend?)null)
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(600, 300, 24)).Legend((TopologyLegend?)null)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoGroup("lane", "Orders\nrecords", subtitle: "Observed\nfacts")
-            .AddAutoNode("node", "Complete card", TopologyNodeKind.Generic, groupId: "lane", width: 144, height: 64);
+            .Group("lane", "Orders\nrecords", n => n.Subtitle("Observed\nfacts"))
+            .Node("node", "Complete card", n => n.Kind(TopologyNodeKind.Generic).GroupId("lane").Width(144).Height(64));
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true;
         var prepared = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false, IncludeTitle = false, AllowMultilineNodeLabels = true });
         var header = Assert.Single(prepared.Analyze().Groups).HeaderBounds!.Value;
@@ -49,8 +49,8 @@ public sealed class TopologySwimlaneHeaderReservationTests {
     [InlineData(TopologyLayoutDirection.TopToBottom, 72, 40, 240, 216)]
     public void OrdinarySingleLineAndVerticalControlsRetainTheirExistingNativeArithmetic(TopologyLayoutDirection direction,
         double x, double y, double width, double height) {
-        var chart = TopologyChart.Create().Title("").Viewport(new TopologyViewport(800, 400, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction);
-        chart.AddAutoGroup("lane", "Orders", TopologyHealthStatus.Unknown).AddAutoNode("node", "X", TopologyNodeKind.Generic, TopologyHealthStatus.Unknown, groupId: "lane", width: 144, height: 64);
+        var chart = new TopologyChart().Title("").Viewport(new TopologyViewport(800, 400, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction);
+        chart.Group("lane", "Orders", n => n.Status(TopologyHealthStatus.Unknown)).Node("node", "X", n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId("lane").Width(144).Height(64));
         chart.Nodes[0].DisplayMode = TopologyNodeDisplayMode.Card; chart.Nodes[0].PreserveDisplayModeSize = true; chart.Nodes[0].Metadata["layer"] = "0";
         chart.DefaultRenderOptions = new TopologyRenderOptions { IncludeTitle = false, IncludeLegend = false };
         var saved = chart.Prepare().ToInterchangeEnvelope(); var group = Assert.Single(saved.Groups); var node = Assert.Single(saved.Nodes);

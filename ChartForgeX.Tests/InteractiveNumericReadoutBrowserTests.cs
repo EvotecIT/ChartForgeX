@@ -27,10 +27,10 @@ public sealed class InteractiveNumericReadoutBrowserTests {
         var expectedDisplayY = new[] { "5.15", "-1E-12", "0.10" };
         var expectedTitles = new[] { "0.025", "1E-10", "0.1" };
         var compact = mode == HtmlChartTooltipMode.SharedX;
-        var chart = Chart.Create().Size(compact ? 316 : 596, 338).Legend(false)
+        var chart = new Chart().Size(compact ? 316 : 596, 338).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(compact ? ThemeMode.Dark : ThemeMode.Light)
-            .Title("Observed numeric values").AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", values));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode), compact ? 340 : 700, 500);
+            .Title("Observed numeric values").Series(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", values));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode), compact ? 340 : 700, 500);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         await page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.numericSelection = event.detail.target)");
         for (var index = 0; index < values.Length; index++) {
@@ -69,10 +69,10 @@ public sealed class InteractiveNumericReadoutBrowserTests {
     public async Task CapturedCaptionsIncludingEmptyStringsOwnTheReadout(HtmlChartTooltipMode mode, bool empty) {
         if (!Enabled) return;
         var xCaption = empty ? "" : "Sample <A>"; var valueCaption = empty ? "" : "5.15 ms";
-        var chart = Chart.Create().Size(596, 338).Legend(false)
+        var chart = new Chart().Size(596, 338).Legend(false)
             .XLabels(new[] { new ChartAxisLabel(.025, "Mapped coordinate") })
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", new[] { new ChartPoint(.025, 5.15) }));
-        var html = chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = mode);
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", new[] { new ChartPoint(.025, 5.15) }));
+        var html = chart.ToInteractiveHtml(options => options.Tooltip.Mode = mode);
         const string source = "data-cfx-source-id=\"series-0-point-0\"";
         Assert.Equal(2, html.Split(source, StringSplitOptions.None).Length);
         // An embedding host may author captured mark attributes before the adapter binds its chart.
@@ -98,10 +98,10 @@ public sealed class InteractiveNumericReadoutBrowserTests {
     [BrowserFact]
     public async Task SharedRowsKeepEqualXGroupingAndSeparateAdjacentUnequalNumbers() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(596, 338).Legend(false)
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", new[] { new ChartPoint(.025, 5.15), new ChartPoint(.10000000000000002, 8) }))
-            .AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("peer"), "Peer", new[] { new ChartPoint(.025, 2), new ChartPoint(.10000000000000003, 3) }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX));
+        var chart = new Chart().Size(596, 338).Legend(false)
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("observed"), "Observed", new[] { new ChartPoint(.025, 5.15), new ChartPoint(.10000000000000002, 8) }))
+            .Series(ChartSeries.CreateScatter(new ChartSeriesId("peer"), "Peer", new[] { new ChartPoint(.025, 2), new ChartPoint(.10000000000000003, 3) }));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX));
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var equal = page.Locator(Point(0, 0)); await equal.FocusAsync();
         Assert.Equal(new[] { "Observed", "Peer" }, await page.Locator(".cfx-tooltip dt").AllTextContentsAsync());

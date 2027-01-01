@@ -66,7 +66,7 @@ public sealed class TopologyMotionOptions {
     /// <returns>Topology motion options.</returns>
     public static TopologyMotionOptions RoutePulse(string? scenarioId = null, params string[] edgeIds) {
         var options = new TopologyMotionOptions { ScenarioId = scenarioId };
-        if (edgeIds != null) options.AddEdges(edgeIds);
+        if (edgeIds != null) options.Edges(edgeIds);
         return options;
     }
 
@@ -85,7 +85,7 @@ public sealed class TopologyMotionOptions {
     /// <returns>Topology motion options.</returns>
     public static TopologyMotionOptions RoutePulseForEdges(params string[] edgeIds) {
         var options = new TopologyMotionOptions();
-        options.AddEdges(edgeIds);
+        options.Edges(edgeIds);
         if (options.EdgeIds.Count == 0) throw new ArgumentException("Topology motion edge routes require at least one edge id.", nameof(edgeIds));
         return options;
     }
@@ -95,7 +95,7 @@ public sealed class TopologyMotionOptions {
     /// </summary>
     /// <param name="edgeIds">The edge ids to animate.</param>
     /// <returns>The current motion options.</returns>
-    public TopologyMotionOptions AddEdges(params string[] edgeIds) {
+    public TopologyMotionOptions Edges(params string[] edgeIds) {
         if (edgeIds == null) throw new ArgumentNullException(nameof(edgeIds));
         foreach (var edgeId in edgeIds) EdgeIds.Add(RequiredEdgeId(edgeId, nameof(edgeIds)));
         return this;

@@ -15,9 +15,9 @@ public sealed class TypedCanvasImageInputTests {
     public void BitmapInputSnapshotsCallerPixelsForBothOutputs(bool badge) {
         byte[] pixels = [255, 0, 0, 255, 0, 128, 0, 255];
         var image = new RgbaImage(2, 1, pixels);
-        var canvas = VisualCanvas.Create(64, 64).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
-        if (badge) canvas.AddHeroBadge(image, new VisualCanvasPlacement(VisualCanvasAnchor.Center), 48, 48, padding: 0, fit: VisualCanvasImageFit.Stretch);
-        else canvas.AddImage(image, new VisualCanvasPlacement(VisualCanvasAnchor.Center), 48, 48);
+        var canvas = new VisualCanvas(64, 64).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
+        if (badge) canvas.HeroBadge(image, new VisualCanvasPlacement(VisualCanvasAnchor.Center), 48, 48, padding: 0, fit: VisualCanvasImageFit.Stretch);
+        else canvas.Image(image, new VisualCanvasPlacement(VisualCanvasAnchor.Center), 48, 48);
         var expected = (byte[])pixels.Clone();
         var before = canvas.ToPng();
         Array.Clear(pixels, 0, pixels.Length);
@@ -34,18 +34,18 @@ public sealed class TypedCanvasImageInputTests {
     [Fact]
     public void RasterExtensionUsesSnapshotWhileLegacyRgbaOnlyEmbedsPixels() {
         byte[] pixels = [255, 0, 0, 255];
-        var snapshot = VisualCanvas.Create(32, 32).AddRasterImage(0, 0, 32, 32, new RgbaImage(1, 1, pixels));
+        var snapshot = new VisualCanvas(32, 32).Image(new RgbaImage(1, 1, pixels), 0, 0, 32, 32);
         pixels[0] = 0;
         Assert.Equal(new byte[] { 255, 0, 0, 255 }, RasterImageDecoder.Decode(EmbeddedPng(snapshot.ToSvg())).Pixels);
 
-        var legacy = VisualCanvas.Create(32, 32).AddImage(0, 0, 32, 32, rgba: pixels, sourceWidth: 1, sourceHeight: 1);
+        var legacy = new VisualCanvas(32, 32).Image(0, 0, 32, 32, rgba: pixels, sourceWidth: 1, sourceHeight: 1);
         Assert.Equal(pixels, RasterImageDecoder.Decode(EmbeddedPng(legacy.ToSvg())).Pixels);
     }
 
     [Fact]
     public void VectorProducerRetainsItsSvgRepresentation() {
-        var chart = Chart.Create().Size(80, 60).AddLine("Capacity", [new ChartPoint(0, 1), new ChartPoint(1, 2)]);
-        var canvas = VisualCanvas.Create(100, 80).AddChart(0, 0, 80, 60, chart);
+        var chart = new Chart().Size(80, 60).Line("Capacity", [new ChartPoint(0, 1), new ChartPoint(1, 2)]);
+        var canvas = new VisualCanvas(100, 80).Chart(0, 0, 80, 60, chart);
         var document = XDocument.Parse(canvas.ToSvg());
         Assert.StartsWith("data:image/svg+xml;", document.Descendants().Single(node => node.Name.LocalName == "image").Attribute("href")!.Value);
         Assert.NotEmpty(canvas.ToPng());
@@ -56,7 +56,7 @@ public sealed class TypedCanvasImageInputTests {
     [InlineData(true)]
     public void EncodedImageHelpersCaptureOriginalStaticContainerAndDecodedPixels(bool jpeg) {
         var source = ImageComposition.Create(3, 2, ChartColor.FromHex("#e02030"));
-        var encoded = jpeg ? source.ToJpeg() : source.ToPng(new RasterImageOptions { Dpi = 123 });
+        var encoded = jpeg ? source.Render(OutputFormat.Jpeg).ToBytes() : source.ToPng(new RasterImageOptions { Dpi = 123 });
         var original = (byte[])encoded.Clone();
         var decoded = RasterImageDecoder.Decode(original);
         var path = Path.Combine(Path.GetTempPath(), "cfx-encoded-image-" + Guid.NewGuid().ToString("N"));
@@ -102,9 +102,9 @@ public sealed class TypedCanvasImageInputTests {
 
     [Fact]
     public void InvalidDefaultImageIsRejectedBeforeTheCanvasChanges() {
-        var canvas = VisualCanvas.Create(32, 32);
-        Assert.Throws<ArgumentOutOfRangeException>(() => canvas.AddImage(default(RgbaImage), 0, 0, 20, 20));
-        Assert.Throws<ArgumentOutOfRangeException>(() => canvas.AddHeroBadge(default(RgbaImage), 0, 0, 20, 20));
+        var canvas = new VisualCanvas(32, 32);
+        Assert.Throws<ArgumentOutOfRangeException>(() => canvas.Image(default(RgbaImage), 0, 0, 20, 20));
+        Assert.Throws<ArgumentOutOfRangeException>(() => canvas.HeroBadge(default(RgbaImage), 0, 0, 20, 20));
         Assert.Empty(canvas.Layers);
     }
 
@@ -124,8 +124,8 @@ public sealed class TypedCanvasImageInputTests {
                 pixels[i + 3] = 255;
             }
         }
-        var canvas = VisualCanvas.Create(64, 64).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-            .AddImage(new RgbaImage(16, 8, pixels), 8, 8, 48, 48, opacity: .5, fit: fit);
+        var canvas = new VisualCanvas(64, 64).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+            .Image(new RgbaImage(16, 8, pixels), 8, 8, 48, 48, opacity: .5, fit: fit);
         var svg = canvas.ToSvg();
         var png = canvas.ToPng();
         var html = "<!doctype html><html><body style='margin:0;background:#fff'><img id='svg' width='256' height='256' src='data:image/svg+xml;base64,"
@@ -164,14 +164,14 @@ public sealed class TypedCanvasImageInputTests {
 
     private static VisualCanvas[] EncodedCanvases(byte[] encoded, string path, RasterDecodeOptions options) {
         var placement = new VisualCanvasPlacement(VisualCanvasAnchor.Center);
-        VisualCanvas Empty() => VisualCanvas.Create(16, 16).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
+        VisualCanvas Empty() => new VisualCanvas(16, 16).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
         return [
-            Empty().AddImageBytes(0, 0, 16, 16, encoded, options: options),
-            Empty().AddImageBytes(placement, 16, 16, encoded, options: options),
-            Empty().AddImageFile(0, 0, 16, 16, path, options: options),
-            Empty().AddImageFile(placement, 16, 16, path, options: options),
-            Empty().AddHeroBadgeImageFile(0, 0, 16, 16, path, fit: VisualCanvasImageFit.Stretch, padding: 0, options: options),
-            Empty().AddHeroBadgeImageFile(placement, 16, 16, path, fit: VisualCanvasImageFit.Stretch, padding: 0, options: options)
+            Empty().ImageBytes(0, 0, 16, 16, encoded, options: options),
+            Empty().ImageBytes(placement, 16, 16, encoded, options: options),
+            Empty().ImageFile(0, 0, 16, 16, path, options: options),
+            Empty().ImageFile(placement, 16, 16, path, options: options),
+            Empty().HeroBadgeImageFile(0, 0, 16, 16, path, fit: VisualCanvasImageFit.Stretch, padding: 0, options: options),
+            Empty().HeroBadgeImageFile(placement, 16, 16, path, fit: VisualCanvasImageFit.Stretch, padding: 0, options: options)
         ];
     }
 

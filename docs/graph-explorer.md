@@ -18,32 +18,32 @@ This keeps report and email output deterministic while letting browser, desktop,
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
-var graph = GraphScene.Create("service-estate", "Service estate")
-    .AddNode("estate", "Global estate", node => {
+var graph = new GraphScene("service-estate", "Service estate")
+    .Node("estate", "Global estate", node => {
         node.Kind = "platform";
         node.BadgeText = "42";
         node.SecondaryLabel = "9 sites";
         node.Shape = GraphNodeShape.Image;
         node.ImageUrl = "data:image/svg+xml,...";
     })
-    .AddNode("europe", "Europe", node => {
+    .Node("europe", "Europe", node => {
         node.ParentId = "estate";
         node.Kind = "region";
         node.Status = "warning";
         node.BadgeText = "18";
         node.SecondaryLabel = "4 sites · 18 workloads";
     })
-    .AddNode("identity", "Identity plane", node => {
+    .Node("identity", "Identity plane", node => {
         node.ParentId = "europe";
         node.Kind = "identity";
         node.Status = "healthy";
     })
-    .AddEdge("estate-europe", "estate", "europe", configure: edge => {
+    .Edge("estate-europe", "estate", "europe", configure: edge => {
         edge.Kind = "hierarchy";
         edge.Directed = true;
         edge.LayoutDirected = true;
     })
-    .AddEdge("europe-identity", "europe", "identity", configure: edge => {
+    .Edge("europe-identity", "europe", "identity", configure: edge => {
         edge.Kind = "hierarchy";
         edge.Directed = true;
         edge.LayoutDirected = true;
@@ -55,7 +55,7 @@ graph.Options.Layout.Direction = GraphLayoutDirection.LeftToRight;
 graph.Options.Hierarchy.InitialRootNodeId = "estate";
 graph.Options.Hierarchy.InitialDepth = 1;
 
-var html = graph.ToGraphExplorerHtmlPage(options => {
+var html = graph.ToGraphExplorerHtml(options => {
     options.PageTitle = "Service Estate";
     options.RenderBackend = HtmlGraphRenderBackend.Svg;
 });
@@ -73,8 +73,8 @@ Double-clicking a node with children enters that node. Double-clicking empty gra
 `GraphNodeShape.Card` draws a rounded card with a fixed, accessible layout: the image (or icon text) on the left, `Label` as the title, `SecondaryLabel` as the subtitle, `BadgeText` in the top corner and the status dot in the bottom corner. It covers what HTML node templates are usually used for (a person or device card with an avatar, a name, a role and a count) without injecting host HTML, so cards render the same in SVG, Canvas, WebGL and exported SVG/PNG.
 
 ```csharp
-var graph = GraphScene.Create("directory", "Directory estate")
-    .AddNode("dc01", "DC01", node => {
+var graph = new GraphScene("directory", "Directory estate")
+    .Node("dc01", "DC01", node => {
         node.Shape = GraphNodeShape.Card;
         node.ImageUrl = "data:image/svg+xml,...";   // keeps its aspect ratio inside a 32 px slot
         node.ImageAlt = "Domain controller";
@@ -82,12 +82,12 @@ var graph = GraphScene.Create("directory", "Directory estate")
         node.BadgeText = "3";
         node.Status = "warning";
     })
-    .AddNode("warsaw", "Warsaw", node => {
+    .Node("warsaw", "Warsaw", node => {
         node.Shape = GraphNodeShape.Card;
         node.IconText = "S";                         // shown when there is no image
         node.SecondaryLabel = "Site";
     })
-    .AddEdge("dc01-warsaw", "dc01", "warsaw");
+    .Edge("dc01-warsaw", "dc01", "warsaw");
 ```
 
 `Size` sets the card width (2.9 × `Size`); sizes below 62 use 62, which is a 180 px card. Without an image or icon, the text starts at the left edge and uses the whole card. Titles and subtitles that still don't fit end with an ellipsis; the tooltip, search and screen readers keep the full text. Patches can add cards with `shape: 'box'` and `card: true`.
@@ -99,7 +99,7 @@ Coming from vis-network HTML nodes (`VisNetworkHtmlNode` in HtmlForgeX): the car
 Large graphs that run physics on load show a progress bar while the first layout settles, like vis-network's loading bar. It reports how far the layout has come through its iteration budget, hides when the layout stabilizes or the reader pauses it, and never comes back for later reheats after a drag or a patch. The bar is a `role="progressbar"` element with a localizable label (`HtmlChartText.GraphLayoutProgress`); it doesn't block the stage.
 
 ```csharp
-var html = graph.ToGraphExplorerHtmlPage(options => {
+var html = graph.ToGraphExplorerHtml(options => {
     options.IncludeLayoutProgress = true;        // default
     options.LayoutProgressMinimumNodes = 150;    // default; smaller graphs settle too quickly to need it
 });
@@ -122,7 +122,7 @@ The HTML adapter owns one responsive explorer shell rather than leaving each gen
 `System` is the default. It follows `prefers-color-scheme` until the reader chooses Light or Dark, and the choice is reused on the same origin by default:
 
 ```csharp
-var html = graph.ToGraphExplorerHtmlPage(options => {
+var html = graph.ToGraphExplorerHtml(options => {
     options.ThemeMode = ThemeMode.Auto;
     options.IncludeThemeToggle = true;
     options.PersistThemePreference = true;
@@ -156,7 +156,7 @@ These defaults target [WCAG 2.2 contrast](https://www.w3.org/WAI/WCAG22/Understa
 Configure `Localization` on the HTML options to translate explorer controls, search counts, announcements, editing feedback, and appearance descriptions. Messages with named placeholders preserve the supplied values as text.
 
 ```csharp
-var html = graph.ToGraphExplorerHtmlPage(options => {
+var html = graph.ToGraphExplorerHtml(options => {
     options.Localization.Language = "pl-PL";
     options.Localization[HtmlChartText.GraphSearchPlaceholder] = "Szukaj węzłów i relacji";
     options.Localization[HtmlChartText.GraphMatches] = "Wyniki: {count}";
@@ -171,8 +171,8 @@ Unspecified messages use English. Set `Localization.Direction` to `HtmlChartText
 Set `Tooltip` on a node or edge to show plain text when the pointer rests on it. Line breaks start new lines, and the text is never read as markup. SVG, Canvas and WebGL all show it beside the pointer. A node's text stays clear of the whole mark, and the text stays inside the window. Keyboard focus on an SVG item shows the same text and links it with `aria-describedby`. On Canvas and WebGL, the selection readout adds it for the item selected with the arrow keys. `HtmlGraphExplorerOptions.TooltipDelayMilliseconds` makes the pointer rest before the text appears. As for charts, the default is no delay and keyboard focus is always immediate.
 
 ```csharp
-graph.AddNode("api", "API", node => node.Tooltip = "API gateway\nOwner: platform team");
-graph.AddEdge("api-db", "api", "db", configure: edge => {
+graph.Node("api", "API", node => node.Tooltip = "API gateway\nOwner: platform team");
+graph.Edge("api-db", "api", "db", configure: edge => {
     edge.Tooltip = "Reads and writes\n42 calls per second";
     edge.SourceArrow = true;
     edge.MiddleArrow = true;
@@ -196,7 +196,7 @@ graph.Options.EdgeWidthScale.MaximumWidth = 8;
 - `Style.Value` maps the scene's smallest value to `MinimumWidth` and its largest to `MaximumWidth`. When every value is equal, the edge takes the midpoint. An explicit `Style.Width` wins. Hierarchy stages and neighborhoods keep the widths of the complete scene.
 - `HoverWidth` replaces the width while the pointer rests on the edge. `SelectionWidth` replaces it while the edge is selected or highlighted.
 
-Every arrow, including the default arrowhead, is the same polygon in every backend and in `ToGraphSvg`/`ToGraphPng`, filled with the edge's own color. Its size is `ArrowScale × (6 + 1.7 × width)`, where width is the authored or value-mapped width (1.5 when unset), so heavier edges get gently larger arrows and selection or hover never resizes them. Static output has no pointer or selection, so it shows the resting width. Runtime host patches keep the arrow and tooltip settings of an existing edge. The `graph-edge-styles-svg.html`, `-canvas.html` and `-webgl.html` examples, with `graph-edge-styles.svg` and `.png`, show every shape, position, dash pattern and value width.
+Every arrow, including the default arrowhead, is the same polygon in every backend and in `ToSvg`/`ToPng`, filled with the edge's own color. Its size is `ArrowScale × (6 + 1.7 × width)`, where width is the authored or value-mapped width (1.5 when unset), so heavier edges get gently larger arrows and selection or hover never resizes them. Static output has no pointer or selection, so it shows the resting width. Runtime host patches keep the arrow and tooltip settings of an existing edge. The `graph-edge-styles-svg.html`, `-canvas.html` and `-webgl.html` examples, with `graph-edge-styles.svg` and `.png`, show every shape, position, dash pattern and value width.
 
 ## Large topology pipeline
 
@@ -287,7 +287,7 @@ graph.Options.Interaction.ReheatAfterGraphChange = true;
 The premium configurator is intentionally opt-in. It is useful while tuning an example or host preset, but normal generated reports do not need the extra controls:
 
 ```csharp
-var html = graph.ToGraphExplorerHtmlPage(options => {
+var html = graph.ToGraphExplorerHtml(options => {
     options.IncludePhysicsConfigurator = true;
 });
 ```
@@ -305,7 +305,7 @@ ChartForgeXGraphExplorer.physics("service-estate", {
 
 Both `physics` and the configurator check the whole change before applying it. An unknown solver or setting, or a value outside its range, throws an error that names the setting and changes nothing; the configurator puts the previous value back and shows the reason. `physics` skips a known setting that the active solver doesn't have.
 
-Static `ToGraphSvg`, `ToGraphPng`, and stage-image exports never execute browser physics. They remain deterministic, script-free renders of the prepared document or requested hierarchy stage.
+Static `ToSvg`, `ToPng`, and stage-image exports never execute browser physics. They remain deterministic, script-free renders of the prepared document or requested hierarchy stage.
 
 ### Repeatable layouts
 
@@ -386,7 +386,7 @@ var files = graph.SaveGraphStageImages("report-assets", "estate", options => {
 
 Files use stable names such as `estate-01-overview.png`, `estate-02-depth-1.png`, and `estate-05-full.png`. A frontier node receives a `+N` badge and `N hidden` secondary label, so a static overview still communicates what was collapsed. The deepest requested level is clamped to the scene depth and the complete view is included by default.
 
-For one image, use `graph.ToGraphSvg(stage)` or `graph.ToGraphPng(stage)`. These paths do not open a browser and do not add scripts. PNG export preserves self-contained PNG, JPEG, or SVG data-URI node images. Static output limits labels deterministically at large scale—frontier summaries, roots, and high-degree nodes win—because rendering 2,000 labels into one non-interactive frame would not be readable. Set `MaximumNodeLabels` explicitly for the target medium. Static output is light by default; set `Theme` to `ThemeMode.Dark` for a dark SVG and PNG, or to `System` so SVG follows the viewer's color preference (PNG has no viewer and renders light).
+For one image, use `graph.ToSvg(stage)` or `graph.ToPng(stage)`. These paths do not open a browser and do not add scripts. PNG export preserves self-contained PNG, JPEG, or SVG data-URI node images. Static output limits labels deterministically at large scale—frontier summaries, roots, and high-degree nodes win—because rendering 2,000 labels into one non-interactive frame would not be readable. Set `MaximumNodeLabels` explicitly for the target medium. Static output is light by default; set `Theme` to `ThemeMode.Dark` for a dark SVG and PNG, or to `System` so SVG follows the viewer's color preference (PNG has no viewer and renders light).
 
 For a high-degree node, `CreateNeighborhood` bounds the selected objects and relationships before rendering:
 
@@ -397,8 +397,8 @@ var view = graph.CreateNeighborhood("gateway", options => {
     options.Hops = 1;
     options.NeighborOffset = 0; // Use 12 for the next page.
 });
-File.WriteAllText("gateway.svg", graph.ToGraphSvg(view));
-File.WriteAllBytes("gateway.png", graph.ToGraphPng(view));
+File.WriteAllText("gateway.svg", graph.ToSvg(view));
+File.WriteAllBytes("gateway.png", graph.ToPng(view));
 ```
 
 `ScopeNodeCount` reports the neighborhood size before paging. `HiddenNodeCount` and `HiddenEdgeCount` count all source objects omitted from the view; `BoundaryEdgeCount` counts relationships with exactly one visible endpoint. Static stage images show these counts below the drawing. Pages retain the root and order other nodes by relationship distance, then ordinal id. Discovery follows relationships in both directions, while output preserves their original arrows. Edge budgets prefer relationships nearest the root. A page can contain disconnected nodes when their intermediate neighbors are on another page.

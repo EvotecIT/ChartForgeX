@@ -8,9 +8,9 @@ using ChartForgeX.VisualArtifacts;
 internal static partial class Program {
     private static void RetainedAppearanceContracts() {
         PackageAssertions.Owner(typeof(VisualArtifactInterchangeCapturedEffect), "ChartForgeX");
-        var model = SequenceArtifact.Create("package-retained-appearance").Width(320).Height(320)
-            .AddParticipant("review", "Review").AddParticipant("archive", "Archive")
-            .AddMessage("review", "archive", "Save");
+        var model = new SequenceArtifact("package-retained-appearance").Width(320).Height(320)
+            .Participant("review", "Review").Participant("archive", "Archive")
+            .Message("review", "archive", "Save");
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(320, 320), 20));
         var source = model.Prepare(context);
         var retained = source.WithDropShadow(new VisualDropShadow(ChartColor.Black, 2, 3, 1, opacity: .15))

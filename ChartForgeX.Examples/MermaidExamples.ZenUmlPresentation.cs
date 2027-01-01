@@ -6,8 +6,8 @@ internal static partial class MermaidExamples {
         foreach(var family in new[]{"presentation","order"})foreach(var variant in new[]{"compact","wide"})foreach(var mode in new[]{ThemeMode.Light,ThemeMode.Dark}) {
             var artifact=ZenUmlPresentationRecipe.Create(family,variant,mode,ExampleTypography.FontFamily);
             var name="zenuml-"+family+"-"+variant+"-"+mode.ToString().ToLowerInvariant();
-            artifact.SaveSvg(Path.Combine(output,name+".svg"));File.WriteAllBytes(Path.Combine(output,name+".png"),artifact.ToPng());
-            File.WriteAllText(Path.Combine(output,name+".html"),ExampleTypography.EmbedInHtml(artifact.ToHtmlPage(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize})));
+            artifact.Save(Path.Combine(output,name+".svg"));File.WriteAllBytes(Path.Combine(output,name+".png"),artifact.ToPng());
+            File.WriteAllText(Path.Combine(output,name+".html"),ExampleTypography.EmbedInHtml(artifact.ToHtml(new VisualArtifactRenderOptions{HtmlSizing=VisualArtifactHtmlSizing.PreserveSize})));
             File.WriteAllText(Path.Combine(output,name+".json"),artifact.ToInterchangeJson());
             File.WriteAllText(Path.Combine(output,name+".csharp.txt"),ExampleRecipeSource.EmitZenUmlPresentation(family,variant,mode));
         }

@@ -7,7 +7,7 @@ public static class SimpleTopologyRecipe {
         if (variant is not ("wide" or "feasibility"))
             throw new ArgumentOutOfRangeException(nameof(variant), variant, "Use wide or feasibility.");
 
-        var chart = TopologyChart.Create();
+        var chart = new TopologyChart();
         chart.Id = "service-request";
         chart.Viewport = new TopologyViewport { Width = 640, Height = 400 };
         chart.Nodes.Add(new TopologyNode {

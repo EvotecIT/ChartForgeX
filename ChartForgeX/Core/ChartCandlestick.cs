@@ -7,6 +7,9 @@ namespace ChartForgeX.Core;
 /// Represents one open, high, low, and close value.
 /// </summary>
 public readonly struct ChartCandlestick {
+    /// <summary>Gets whether the position was created from a date, which selects the time scale of an unconfigured axis.</summary>
+    internal bool IsDate { get; }
+
     /// <summary>
     /// Gets the horizontal coordinate.
     /// </summary>
@@ -63,6 +66,14 @@ public readonly struct ChartCandlestick {
     /// <param name="high">The highest value.</param>
     /// <param name="low">The lowest value.</param>
     /// <param name="close">The closing value.</param>
-    public ChartCandlestick(DateTime x, double open, double high, double low, double close) : this(ChartDateTime.ToOADate(x), open, high, low, close) {
-    }
+    public ChartCandlestick(DateTime x, double open, double high, double low, double close) : this(ChartDateTime.ToOADate(x), open, high, low, close) => IsDate = true;
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, double, double) Values => (X, Open, High, Low, Close);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartCandlestick other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

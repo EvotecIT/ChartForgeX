@@ -31,7 +31,7 @@ public sealed class FlowStyleTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartFlowStyle(fillPattern: (ChartFillPattern)99));
         series.FlowStyle("Priority", null).FlowState("Priority", null).FlowStyle("Priority", null).FlowState("Priority", null);
         Assert.Empty(styles); Assert.Empty(states);
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) }).Series[0];
+        var line = new Chart().Line("Line", new[] { new ChartPoint(1, 2) }).Series[0];
         Assert.Empty(line.FlowStyles); Assert.Empty(line.FlowStates);
         Assert.Throws<InvalidOperationException>(() => line.FlowStyle("Priority", null));
         Assert.Throws<InvalidOperationException>(() => line.FlowState("Priority", null));
@@ -172,7 +172,7 @@ public sealed class FlowStyleTests {
 
     [Fact]
     public void ChordOverridesRetainReciprocalParallelSelfAndZeroIdentities() {
-        var chart = Chart.Create().AddChord("Transfers", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
+        var chart = new Chart().Chord("Transfers", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
             new ChartFlowLink("priority", "a", "b", 7), new ChartFlowLink("Priority", "a", "b", 2),
             new ChartFlowLink("return", "b", "a", 3), new ChartFlowLink("self", "a", "a", 1), new ChartFlowLink("zero", "a", "b", 0)
         });
@@ -196,7 +196,7 @@ public sealed class FlowStyleTests {
     private static Chart Parallel(ChartSeriesKind kind) {
         var nodes = new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") };
         var flows = new[] { new ChartFlowLink("standard", "a", "b", 5), new ChartFlowLink("Priority", "a", "b", 8) };
-        return kind == ChartSeriesKind.Sankey ? Chart.Create().AddSankey("Flows", nodes, flows) : Chart.Create().AddChord("Flows", nodes, flows);
+        return kind == ChartSeriesKind.Sankey ? new Chart().Sankey("Flows", nodes, flows) : new Chart().Chord("Flows", nodes, flows);
     }
     private static VisualRenderContext Context() => PreparedChordTests.Context(360, 280);
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(Context());

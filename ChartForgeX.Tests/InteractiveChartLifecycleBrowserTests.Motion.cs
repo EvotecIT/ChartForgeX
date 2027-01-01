@@ -19,7 +19,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             Fit(options);
             options.Interaction.Enable(ChartInteractionFeatures.Export);
         }
-        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtmlPage(Configure), width + 24, 760);
+        await using var session = await OpenAsync(Readings(dark).ToInteractiveHtml(Configure), width + 24, 760);
         var page = session.Page; await BindControllerAsync(page);
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.NoPreference });
         var next = Readings(dark, updated: true).ToInteractiveHtmlFragmentWithoutAssets(Configure);
@@ -57,7 +57,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     [Trait("BrowserSuite", "Compatibility")]
     public async Task ReducedMotionAndInvalidMotionOptionsCannotLeavePresentationWorkOrMutateTheCommittedScene() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(Fit));
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(Fit));
         var page = session.Page; await BindControllerAsync(page);
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.Reduce });
         var next = Readings(updated: true).ToInteractiveHtmlFragmentWithoutAssets(Fit);

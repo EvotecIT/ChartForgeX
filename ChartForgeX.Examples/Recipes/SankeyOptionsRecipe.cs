@@ -23,7 +23,7 @@ public static class SankeyOptionsRecipe {
             .FlowStyle("north-priority", new ChartFlowStyle(fill: ChartColor.FromHex("#AF6B24"), fillOpacity: .7,
                 fillPattern: ChartFillPattern.DiagonalForward, stroke: ChartColor.FromHex("#764415"), strokeWidth: 1))
             .FlowState("north-priority", ChartSeriesState.Warning);
-        var chart = Chart.Create().AddSeries(requests).Sankey(options => {
+        var chart = new Chart().Series(requests).Sankey(options => {
             options.Alignment = ChartSankeyAlignment.Center;
             options.VerticalAlignment = ChartSankeyVerticalAlignment.Top;
             options.NodeOrder = ChartSankeyNodeOrder.LabelAscending;

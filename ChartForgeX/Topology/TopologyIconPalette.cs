@@ -93,7 +93,7 @@ public static class TopologyIconPaletteExtensions {
         const double groupPadding = 18;
         const double groupHeader = 58;
 
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id(RequiredText(options.Id, nameof(options.Id)))
             .Title(RequiredText(options.Title, nameof(options.Title)))
             .Legend((TopologyLegend?)null)
@@ -118,7 +118,7 @@ public static class TopologyIconPaletteExtensions {
             var rows = Math.Max(1, (int)Math.Ceiling(icons.Count / (double)actualColumns));
             var groupHeight = groupHeader + groupPadding + rows * nodeHeight + Math.Max(0, rows - 1) * nodeGap + groupPadding;
             var groupId = "icon-pack-" + StableId(pack.Id, packIndex);
-            chart.AddGroup(groupId, pack.Label, x, y, packWidth, groupHeight, TopologyHealthStatus.Healthy, subtitle: PackSubtitle(pack, icons.Count), symbol: PackSymbol(pack), color: PackColor(icons), iconId: PackIconId(icons));
+            chart.Group(groupId, pack.Label, x, y, packWidth, groupHeight, n => n.Status(TopologyHealthStatus.Healthy).Subtitle(PackSubtitle(pack, icons.Count)).Symbol(PackSymbol(pack)).IconId(PackIconId(icons)).Color(PackColor(icons)));
             var group = chart.Groups[chart.Groups.Count - 1];
             group.Metadata["packId"] = pack.Id;
             if (!string.IsNullOrWhiteSpace(pack.Vendor)) group.Metadata["vendor"] = pack.Vendor!;
@@ -133,7 +133,7 @@ public static class TopologyIconPaletteExtensions {
                 var row = iconIndex / actualColumns;
                 var nodeX = x + groupPadding + column * (nodeWidth + nodeGap);
                 var nodeY = y + groupHeader + groupPadding + row * (nodeHeight + nodeGap);
-                chart.AddNode(groupId + "-" + StableId(icon.Id, iconIndex), icon.Label, nodeX, nodeY, icon.NodeKind, TopologyHealthStatus.Healthy, groupId, IconSubtitle(icon), null, "Icon " + icon.QualifiedId, nodeWidth, nodeHeight, icon.Symbol, "topology-icon-palette-node", icon.Color, icon.QualifiedId);
+                chart.Node(groupId + "-" + StableId(icon.Id, iconIndex), icon.Label, nodeX, nodeY, n => n.Kind(icon.NodeKind).Status(TopologyHealthStatus.Healthy).GroupId(groupId).Subtitle(IconSubtitle(icon)).Width(nodeWidth).Height(nodeHeight).Symbol(icon.Symbol).IconId(icon.QualifiedId).Color(icon.Color).Tooltip("Icon " + icon.QualifiedId).CssClass("topology-icon-palette-node"));
                 var node = chart.Nodes[chart.Nodes.Count - 1];
                 node.DisplayMode = icon.DisplayMode ?? TopologyNodeDisplayMode.Tile;
                 node.Metadata["iconId"] = icon.QualifiedId;

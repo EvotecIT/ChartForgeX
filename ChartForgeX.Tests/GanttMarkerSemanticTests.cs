@@ -14,7 +14,7 @@ public sealed class GanttMarkerSemanticTests {
     public void MarkerDescriptionAndValueDescribeTheVisiblePositionWhileSchedulingRangeRemainsSeparate(bool mermaid) {
         var chart = mermaid
             ? new MermaidParser().ParseGantt("gantt\nWork :2026-01-01,8d\nDeadline :vert,2026-01-03,2d\nDeadline :vert,2026-01-06,1d").Document!.ToChart()
-            : Chart.Create().AddGanttTask("Work", 1, 9).AddGanttMarker("Deadline", 4, 6).AddGanttMarker("Deadline", 7, 8);
+            : new Chart().GanttTask("Work", 1, 9).GanttMarker("Deadline", 4, 6).GanttMarker("Deadline", 7, 8);
         var expected = mermaid ? "Deadline: 2026-01-03" : "Deadline: 4";
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var regions = prepared.Regions.Where(region => region.Role == "gantt-vertical-marker").ToArray();

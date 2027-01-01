@@ -9,44 +9,40 @@ internal static class RasterImageEncoder {
         if (stream == null) throw new ArgumentNullException(nameof(stream));
     }
 
-    internal static void ThrowIfUnsupported(RasterImageFormat format) {
-        if (!format.IsSupported()) throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported raster image format.");
-    }
-
-    internal static byte[] Encode(RgbaImage image, RasterImageFormat format, RasterImageOptions? options = null) {
+    internal static byte[] Encode(RgbaImage image, OutputFormat format, RasterImageOptions? options = null) {
         switch (format) {
-            case RasterImageFormat.Png:
+            case OutputFormat.Png:
                 return PngWriter.WriteRgba(image, options);
-            case RasterImageFormat.Jpeg:
+            case OutputFormat.Jpeg:
                 return JpegWriter.WriteRgba(image, options);
-            case RasterImageFormat.Bmp:
+            case OutputFormat.Bmp:
                 return BmpWriter.WriteRgba(image, options);
-            case RasterImageFormat.Ppm:
+            case OutputFormat.Ppm:
                 return PpmWriter.WriteRgba(image, options);
-            case RasterImageFormat.Tiff:
+            case OutputFormat.Tiff:
                 return TiffWriter.WriteRgba(image, options);
             default:
                 throw new ArgumentOutOfRangeException(nameof(format), format, "Unsupported raster image format.");
         }
     }
 
-    internal static void WriteTo(Stream stream, RgbaImage image, RasterImageFormat format, RasterImageOptions? options = null) {
+    internal static void WriteTo(Stream stream, RgbaImage image, OutputFormat format, RasterImageOptions? options = null) {
         ThrowIfNull(stream);
         switch (format) {
-            case RasterImageFormat.Png:
+            case OutputFormat.Png:
                 var png = PngWriter.WriteRgba(image, options);
                 stream.Write(png, 0, png.Length);
                 break;
-            case RasterImageFormat.Jpeg:
+            case OutputFormat.Jpeg:
                 JpegWriter.WriteRgba(stream, image, options);
                 break;
-            case RasterImageFormat.Bmp:
+            case OutputFormat.Bmp:
                 BmpWriter.WriteRgba(stream, image, options);
                 break;
-            case RasterImageFormat.Ppm:
+            case OutputFormat.Ppm:
                 PpmWriter.WriteRgba(stream, image, options);
                 break;
-            case RasterImageFormat.Tiff:
+            case OutputFormat.Tiff:
                 TiffWriter.WriteRgba(stream, image, options);
                 break;
             default:

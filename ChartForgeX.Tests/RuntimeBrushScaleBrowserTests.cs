@@ -19,17 +19,17 @@ public sealed class RuntimeBrushScaleBrowserTests {
         if (!Enabled) return;
         var minimum = symmetric ? -18d : 10;
         var maximum = symmetric ? 18d : 100;
-        var chart = Chart.Create().Size(reversed ? 330 : 700, 360).ShowHeader(false).Legend(false).DataLabels(false)
+        var chart = new Chart().Size(reversed ? 330 : 700, 360).ShowHeader(false).Legend(false).DataLabels(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(reversed ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(minimum, maximum)).YAxis(y => y.Bounds(0, 10))
             .XAxis(x => x.Scale(symmetric ? ChartScaleKind.SymmetricLogarithmic : ChartScaleKind.Logarithmic))
-            .AddLine("Measurements", new[] {new ChartPoint(minimum, 2), new ChartPoint(symmetric ? 0 : 30, 5), new ChartPoint(maximum, 8)});
+            .Line("Measurements", new[] {new ChartPoint(minimum, 2), new ChartPoint(symmetric ? 0 : 30, 5), new ChartPoint(maximum, 8)});
         chart.Options.XAxis.SymmetricLogarithmThreshold = 2;
         chart.Options.XAxis.Reversed = reversed;
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(minimum, "Lower"));
         if (symmetric) chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "Zero"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(maximum, "Upper"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Brush);
             options.Interaction.BrushAxis = ChartBrushAxis.X;
         }), reversed ? 390 : 900, 560);
@@ -58,10 +58,14 @@ public sealed class RuntimeBrushScaleBrowserTests {
               const rect=brush.getBoundingClientRect(),inverse=root.querySelector('.cfx-stage svg').getScreenCTM().inverse();
               const ends=[new DOMPoint(rect.left,rect.top),new DOMPoint(rect.right,rect.bottom)].map(point=>point.matrixTransform(inverse).x);
               return JSON.parse(JSON.stringify({detail:scaleBrush,ticks:projection.x.displayTicks,
+                captions:Array.from(root.querySelectorAll('[data-cfx-browser-axis="x"] text')).map(node=>node.textContent),
                 selected:Array.from(root.querySelectorAll('g[data-cfx-role="point"].cfx-selected')).map(node=>Number(node.dataset.cfxPoint)),
                 boxRatios:ends.map(x=>(x-projection.plotBounds.x)/projection.plotBounds.width),shown:!brush.hidden}));
             }
             """);
+        // A narrow page draws its own captions: the authored ones, without generated values between them.
+        if (reversed) Assert.Equal(symmetric ? new[] { "Lower", "Zero", "Upper" } : new[] { "Lower", "Upper" },
+            facts.GetProperty("captions").EnumerateArray().Select(value => value.GetString()));
         var detail = facts.GetProperty("detail");
         Assert.Equal("Lower – Upper", detail.GetProperty("rangeLabel").GetString());
         Assert.Equal(detail.GetProperty("rangeLabel").GetString(), detail.GetProperty("label").GetString());

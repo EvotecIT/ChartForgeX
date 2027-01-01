@@ -16,11 +16,11 @@ using Xunit;
 namespace ChartForgeX.Tests;
 
 public sealed class AutoThemeHtmlTests {
-    private static Chart Line(ThemeMode mode) => Chart.Create().Size(480, 300).ThemeMode(mode).Title("Orders")
-        .AddLine("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
+    private static Chart Line(ThemeMode mode) => new Chart().Size(480, 300).ThemeMode(mode).Title("Orders")
+        .Line("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
 
-    private static TopologyChart Topology(ThemeMode mode) => TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
-        .AddNode("a", "API", 80, 100).AddNode("b", "Worker", 340, 100).AddEdge("ab", "a", "b", "calls");
+    private static TopologyChart Topology(ThemeMode mode) => new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
+        .Node("a", "API", 80, 100).Node("b", "Worker", 340, 100).Edge("ab", "a", "b", "calls");
 
     public static IEnumerable<object[]> Renderers() {
         yield return new object[] { "chart fragment", (Func<ThemeMode, string>)(mode => new HtmlChartRenderer().RenderFragment(Line(mode))) };
@@ -32,16 +32,16 @@ public sealed class AutoThemeHtmlTests {
         }) };
         yield return new object[] { "interactive page", (Func<ThemeMode, string>)(mode => new HtmlInteractiveChartRenderer().RenderPage(Line(mode))) };
         yield return new object[] { "responsive fragment", (Func<ThemeMode, string>)(mode => new HtmlResponsiveChartRenderer().RenderFragment(Line(mode))) };
-        yield return new object[] { "chart grid page", (Func<ThemeMode, string>)(mode => new HtmlChartGridRenderer().RenderPage(ChartGrid.Create().ThemeMode(mode).Add(Line(mode)))) };
+        yield return new object[] { "chart grid page", (Func<ThemeMode, string>)(mode => new HtmlChartGridRenderer().RenderPage(new ChartGrid().ThemeMode(mode).Add(Line(mode)))) };
         yield return new object[] { "topology fragment", (Func<ThemeMode, string>)(mode => Topology(mode).ToHtmlFragment()) };
-        yield return new object[] { "topology page", (Func<ThemeMode, string>)(mode => Topology(mode).ToHtmlPage()) };
+        yield return new object[] { "topology page", (Func<ThemeMode, string>)(mode => Topology(mode).ToHtml()) };
         yield return new object[] { "interactive topology", (Func<ThemeMode, string>)(mode => new HtmlInteractiveTopologyRenderer().RenderPage(Topology(mode))) };
         yield return new object[] { "visual block page", (Func<ThemeMode, string>)(mode => new HtmlVisualBlockRenderer().RenderPage(
-            MetricCard.Create().ThemeMode(mode).Metric("Load", "42%").Size(360, 190))) };
+            new MetricCard().ThemeMode(mode).Metric("Load", "42%").Size(360, 190))) };
         yield return new object[] { "sequence diagram", (Func<ThemeMode, string>)(mode => {
-            var sequence = SequenceArtifact.Create("handoff").AddParticipant("api", "API").AddParticipant("db", "Database").AddMessage("api", "db", "query");
+            var sequence = new SequenceArtifact("handoff").Participant("api", "API").Participant("db", "Database").Message("api", "db", "query");
             sequence.ThemeMode = mode;
-            return sequence.ToInteractiveHtmlPage();
+            return sequence.ToInteractiveHtml();
         }) };
     }
 
@@ -75,7 +75,7 @@ public sealed class AutoThemeHtmlTests {
         var section = new HtmlInteractiveChartRenderer().PrepareSection(Line(ThemeMode.Auto));
         var style = Regex.Match(section.Html, "<section[^>]*\\sstyle=\"([^\"]*)\"").Groups[1].Value;
         Assert.DoesNotContain("--cfx-tooltip-surface", style);
-        Assert.DoesNotContain("<style", section.Html);
+        Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(section.Html));
         var css = section.AutoThemeStyleSheet!;
         Assert.Equal(css, HtmlInteractiveChartRenderer.AutoThemeStyleSheet(Line(ThemeMode.Auto)));
         var dark = VisualTheme.Graphite().Resolve(ThemeMode.Dark).Chrome.Surface.ToCss();
@@ -89,7 +89,7 @@ public sealed class AutoThemeHtmlTests {
         Assert.Null(chart.Options.SvgColorVariables);
         var css = HtmlResponsiveChartRenderer.AutoThemeStyleSheet(chart);
         Assert.NotNull(css);
-        Assert.DoesNotContain("<style", fragment);
+        Assert.DoesNotContain("<style", VisualSceneSvgRenderer.WithoutTextures(fragment));
         var scope = Regex.Match(fragment, "data-cfx-auto-theme=\"(cfx-auto-[0-9a-f]+)\"").Groups[1].Value;
         Assert.StartsWith("[data-cfx-auto-theme=\"" + scope + "\"]{", css);
         Assert.Null(HtmlResponsiveChartRenderer.AutoThemeStyleSheet(Line(ThemeMode.Light)));

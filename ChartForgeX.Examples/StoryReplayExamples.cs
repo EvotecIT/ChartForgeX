@@ -16,9 +16,9 @@ internal static class StoryReplayExamples {
             File.WriteAllBytes(Path.Combine(output, name + ".png"), prepared.ToPng());
             File.WriteAllBytes(Path.Combine(output, name + "-history.png"), prepared.ToPng(TimeSpan.FromSeconds(4)));
             using var gif = File.Create(Path.Combine(output, name + ".gif"));
-            prepared.WriteAnimation(gif, RasterAnimationFormat.Gif, new VisualStoryFrameOptions(6));
+            prepared.Save(gif, OutputFormat.Gif, new VisualStoryFrameOptions(6));
             using var apng = File.Create(Path.Combine(output, name + ".apng"));
-            prepared.WriteAnimation(apng, RasterAnimationFormat.Apng, new VisualStoryFrameOptions(6));
+            prepared.Save(apng, OutputFormat.Apng, new VisualStoryFrameOptions(6));
         }
     }
 
@@ -42,7 +42,7 @@ internal static class StoryReplayExamples {
             .Output(TimeSpan.FromSeconds(79), "report.html\n24 checks passed", Tone.Success);
         var replay = recording.CompressPauses(TimeSpan.FromSeconds(1.5))
             .Explain(TimeSpan.FromSeconds(5), "Idle waits shortened; original times retained.");
-        var story = VisualStory.Create("Replay the result.")
+        var story = new VisualStory("Replay the result.")
             .Description("Resolved demonstration events: scroll, update progress, switch sessions and keep the original timestamps. Commands are not executed.")
             .Theme(VisualTheme.Graphite()).Format(format, format == VisualStoryFormat.Portrait ? 480 : 720);
         story.Scene("session", "A complete session, at a readable pace", replay.Duration.TotalSeconds)

@@ -16,7 +16,7 @@ public static class MermaidRadarRendering {
     public static Chart ToChart(this MermaidRadarDocument document, MermaidRadarRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidRadarRenderOptions();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width ?? document.Configuration.Radar?.Width ?? 760, options.Height ?? document.Configuration.Radar?.Height ?? 620)
@@ -29,7 +29,7 @@ public static class MermaidRadarRendering {
         var tension = options.CurveTension ?? (string.Equals(document.Graticule, "polygon", StringComparison.OrdinalIgnoreCase)
             ? 0 : document.Configuration.Radar?.CurveTension ?? .17);
         foreach (var curve in document.Curves) {
-            chart.AddRadar(curve.Label, Points(document, curve));
+            chart.Radar(curve.Label, Points(document, curve));
             chart.Series[chart.Series.Count - 1].Radar.CurveTension = tension;
         }
         return MermaidPresentation.Apply(chart, document, options.Presentation);

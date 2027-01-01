@@ -13,7 +13,7 @@ internal static partial class VisualArtifactInterchangeJson {
         Boolean(writer, "directionMarkers", routes.IncludeDirectionMarkers); Boolean(writer, "edgeLabels", routes.IncludeEdgeLabels);
         Boolean(writer, "endpointLabels", routes.IncludeEndpointLabels); Boolean(writer, "backplates", routes.IncludeEdgeLabelBackplates);
         Boolean(writer, "leaders", routes.IncludeEdgeLabelLeaders); Boolean(writer, "groups", routes.IncludeGroups); Boolean(writer, "groupLabels", routes.IncludeGroupLabels);
-        Boolean(writer, "trunks", routes.ShareIncomingTrunks); Boolean(writer, "force", routes.UseForceGraphPresentation);
+        Boolean(writer, "trunks", routes.ShareIncomingTrunks); Boolean(writer, "force", routes.ForceGraphPresentation);
         String(writer, "visualStyle", routes.VisualStyle.ToString()); String(writer, "arrow", routes.ArrowMarkerStyle.ToString());
         String(writer, "corners", routes.EdgeCornerStyle.ToString()); Number(writer, "radius", routes.EdgeCornerRadius);
         String(writer, "measurement", routes.TextMeasurementMode.ToString());

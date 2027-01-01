@@ -18,7 +18,7 @@ public static class MermaidPacketRendering {
     public static PacketLayoutBlock ToPacketLayoutBlock(this MermaidPacketDocument document, MermaidPacketRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidPacketRenderOptions();
-        var block = PacketLayoutBlock.Create()
+        var block = new PacketLayoutBlock()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height ?? MermaidPacketRenderOptions.PreviewHeight)
@@ -31,7 +31,7 @@ public static class MermaidPacketRendering {
             .FieldGap(options.FieldGap ?? document.Configuration.Packet?.PaddingX)
             .RowGap(options.RowGap ?? document.Configuration.Packet?.PaddingY);
 
-        foreach (var field in document.Fields) block.AddField(field.StartBit, field.EndBit, field.Label);
+        foreach (var field in document.Fields) block.Field(field.StartBit, field.EndBit, field.Label);
         MermaidPresentation.Apply(block, document, options.Presentation);
         // Without a host height the frame ends where its field rows stop growing.
         if (!options.Height.HasValue && SvgVisualBlockRenderer.PacketContentHeight(block) is int content) block.Size(options.Width, content);
@@ -46,7 +46,7 @@ public static class MermaidPacketRendering {
         options ??= new MermaidPacketRenderOptions();
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-packet" : options.Id!.Trim();
         var block = document.ToPacketLayoutBlock(options);
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.Title = block.Title;
         artifact.Subtitle = block.Subtitle;

@@ -25,7 +25,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     public async Task RepeatedAnnotationCaptionsAndValuesRoundTripIndividualCommandAndActivationTargets(bool dark) {
         if (!Enabled) return;
         var chart = Model(dark);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Options(options); options.Interaction.Features |= ChartInteractionFeatures.CompareMarkers;
         }), dark ? 390 : 800, 720);
         var page = session.Page;
@@ -82,10 +82,10 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     [BrowserFact]
     public async Task AnnotationScenarioOpaqueIdentityWinsBeforeLegacyCaptionAliases() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Model(false).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Model(false).ToInteractiveHtml(options => {
             Options(options);
-            options.Interaction.AddScenario("exact", "Exact identity", route => route.AddAnnotationStep("annotation-0"));
-            options.Interaction.AddScenario("caption", "Caption route", route => route.AddAnnotationStep("Target"));
+            options.Interaction.Scenario("exact", "Exact identity", route => route.AnnotationStep("annotation-0"));
+            options.Interaction.Scenario("caption", "Caption route", route => route.AnnotationStep("Target"));
         }), 800, 820);
         var page = session.Page;
         await page.Locator("[data-cfx-scenario=exact]").ClickAsync();
@@ -108,7 +108,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     public async Task AutomaticAnnotationIdentitiesStayLocalToPeersAndClearOnFullReplacement(bool dark) {
         if (!Enabled) return;
         var charts = new[] { PeerModel(dark), PeerModel(dark, reversed: true) };
-        var html = charts.ToInteractiveHtmlDashboardPage(options => {
+        var html = charts.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.GroupName = "annotation-local-identity";
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -188,7 +188,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     [BrowserFact]
     public async Task SharedObservationHighlightFollowsItsCurrentAggregateAcrossPeersAndRepeatedReplacement() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(new[] { Parts(2), Parts(3) }.ToInteractiveHtmlDashboardPage(options => {
+        await using var session = await OpenAsync(new[] { Parts(2), Parts(3) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 1;
             options.Interaction.Features = ChartInteractionFeatures.Selection | ChartInteractionFeatures.SynchronizedCharts;
             options.Interaction.GroupName = "aggregate-observation-intent";
@@ -218,20 +218,20 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
     }
 
     private static Chart Model(bool dark, bool reversed = false) {
-        var chart = Chart.Create().Size(640, 360).ShowHeader(false).Legend(false)
+        var chart = new Chart().Size(640, 360).ShowHeader(false).Legend(false)
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 10));
-        chart.AddHorizontalLine(reversed ? 7 : 3, "Target").AddHorizontalLine(reversed ? 3 : 7, "Target")
-            .AddVerticalLine(5).AddVerticalLine(5).AddHorizontalBand(4, 6, "annotation-0");
+        chart.HorizontalLine(reversed ? 7 : 3, "Target").HorizontalLine(reversed ? 3 : 7, "Target")
+            .VerticalLine(5).VerticalLine(5).HorizontalBand(4, 6, "annotation-0");
         return chart;
     }
 
     private static Chart PeerModel(bool dark, bool reversed = false) {
         var chart = Model(dark, reversed).XLabels("East", "West");
-        chart.AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("shared-readings"), "Shared readings",
+        chart.Series(ChartSeries.CreateScatter(new ChartSeriesId("shared-readings"), "Shared readings",
             new[] { new ChartPoint(1, 2), new ChartPoint(2, 8) })
             .ObservationId(0, new ChartObservationId("shared-east")).ObservationId(1, new ChartObservationId("shared-west")));
-        chart.AddScatter("Local readings", new[] { new ChartPoint(1, 3), new ChartPoint(2, 7), new ChartPoint(3, 5) });
+        chart.Scatter("Local readings", new[] { new ChartPoint(1, 3), new ChartPoint(2, 7), new ChartPoint(3, 5) });
         chart.Series[^1].ObservationId(0, new ChartObservationId("local-east")).ObservationId(1, new ChartObservationId("local-west"))
             .ObservationId(2, new ChartObservationId("shared-east"));
         return chart;
@@ -242,7 +242,7 @@ public sealed partial class AnnotationTargetIdentityBrowserTests {
             new[] { new ChartPoint(1, 40), new ChartPoint(2, 30), new ChartPoint(3, 20), new ChartPoint(4, 10) });
         foreach (var (id, index) in new[] { "part-a", "part-b", "part-c", "part-d" }.Select((id, index) => (id, index)))
             series.ObservationId(index, new ChartObservationId(id));
-        var chart = Chart.Create().Size(520, 320).ShowHeader(false).Legend(false).AddSeries(series);
+        var chart = new Chart().Size(520, 320).ShowHeader(false).Legend(false).Series(series);
         chart.Options.Pie.MaxSlices = maximumSlices;
         return chart;
     }

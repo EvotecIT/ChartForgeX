@@ -64,8 +64,8 @@ public sealed class SequenceFragmentSpanTests {
 
     [Fact]
     public void AHeaderCaptionBreaksTheLifelineBehindIt() {
-        var artifact = new SequenceArtifact { Id = "retry" }.AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
-        artifact.AddMessage("a", "b", "One").AddMessage("a", "b", "Two").AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
+        var artifact = new SequenceArtifact { Id = "retry" }.Participant("a", "Alpha").Participant("b", "Beta");
+        artifact.Message("a", "b", "One").Message("a", "b", "Two").Block(SequenceArtifactBlockKind.Loop, "Retry", 0, 1);
         var svg = XDocument.Parse(SequencePreparedCompiler.PrepareDefault(artifact).ToSvg());
         var caption = svg.Descendants().Single(node => node.Name.LocalName == "text" && node.Value.StartsWith("loop", StringComparison.Ordinal));
         double x = (double)caption.Attribute("x")!, y = (double)caption.Attribute("y")! - 3;
@@ -101,9 +101,9 @@ public sealed class SequenceFragmentSpanTests {
     [Fact]
     public void AFrameHoldsTheSelfMessageOfAWideParticipant() {
         var artifact = new SequenceArtifact { Id = "wide", Width = 1200, Layout = new SequenceLayoutPolicy(selfMessageRouting: SequenceSelfMessageRouting.Orthogonal) }
-            .AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
+            .Participant("a", "Alpha").Participant("b", "Beta");
         artifact.Participants[0].MinimumWidth = 320;
-        artifact.AddMessage("a", "a", "Check").AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
+        artifact.Message("a", "a", "Check").Block(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
         var prepared = SequencePreparedCompiler.PrepareDefault(artifact);
         var frame = Assert.Single(prepared.Regions, region => region.Role == "sequence-block").Bounds; var message = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
         Assert.True(message.Right <= frame.Right && message.Left >= frame.Left, message.Right + " against " + frame.Right);
@@ -112,10 +112,10 @@ public sealed class SequenceFragmentSpanTests {
     [Fact]
     public void AFrameHoldsASelfMessageBesideNestedActivationBars() {
         var artifact = new SequenceArtifact { Id = "nested", Width = 1200, Layout = new SequenceLayoutPolicy(selfMessageRouting: SequenceSelfMessageRouting.Orthogonal) }
-            .AddParticipant("a", "Alpha").AddParticipant("b", "Beta");
+            .Participant("a", "Alpha").Participant("b", "Beta");
         artifact.Participants[0].MinimumWidth = 320;
-        for (var bar = 0; bar < 8; bar++) artifact.AddActivation("a", true, 0);
-        artifact.AddMessage("a", "a", "Check").AddBlock(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
+        for (var bar = 0; bar < 8; bar++) artifact.Activation("a", true, 0);
+        artifact.Message("a", "a", "Check").Block(SequenceArtifactBlockKind.Loop, "Retry", 0, 0);
         var prepared = SequencePreparedCompiler.PrepareDefault(artifact); var frame = Region(prepared, "sequence-block", "Retry").Bounds;
         var route = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
         Assert.True(route.Right <= frame.Right, route.Right + " against " + frame.Right);
@@ -135,8 +135,8 @@ public sealed class SequenceFragmentSpanTests {
     [Fact]
     public void ALongSelfCaptionBesideTheLastLifelineWrapsInsideTheFrame() {
         var artifact = new SequenceArtifact { Id = "edge", Layout = new SequenceLayoutPolicy(messageAlignment: TextAlignment.Right, fragmentMargin: 24) };
-        foreach (var id in new[] { "a", "b", "c", "d", "e" }) artifact.AddParticipant(id, id);
-        artifact.AddMessage("e", "e", "Writes a rather long audit record for the bank and waits for its answer").AddBlock(SequenceArtifactBlockKind.Loop, "Audit", 0, 0);
+        foreach (var id in new[] { "a", "b", "c", "d", "e" }) artifact.Participant(id, id);
+        artifact.Message("e", "e", "Writes a rather long audit record for the bank and waits for its answer").Block(SequenceArtifactBlockKind.Loop, "Audit", 0, 0);
         var prepared = SequencePreparedCompiler.PrepareDefault(artifact); var frame = Region(prepared, "sequence-block", "Audit").Bounds;
         var message = Assert.Single(prepared.Regions, region => region.Role == "sequence-message").Bounds;
         Assert.True(message.Right <= frame.Right, message.Right + " against " + frame.Right);

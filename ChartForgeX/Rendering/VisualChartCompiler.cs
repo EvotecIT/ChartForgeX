@@ -37,7 +37,7 @@ internal static class VisualChartCompiler {
 
     internal static IReadOnlyList<VisualLegendEntry> LegendEntries(VisualChartFamily family, Chart chart, VisualThemeColors colors,
         ChartAxisValueFormatter.Cache? axisLabels = null, ChartBubbleSizeScale? bubbleScale = null, ChartColorPresentationSet? colorScales = null) =>
-        VisualLegendControl.Apply(chart, FamilyLegendEntries(family, chart, colors, axisLabels, bubbleScale, colorScales));
+        VisualLegendControl.Apply(chart, FamilyLegendEntries(family, chart.WithCategories(), colors, axisLabels, bubbleScale, colorScales));
 
     private static IReadOnlyList<VisualLegendEntry> FamilyLegendEntries(VisualChartFamily family, Chart chart, VisualThemeColors colors,
         ChartAxisValueFormatter.Cache? axisLabels, ChartBubbleSizeScale? bubbleScale, ChartColorPresentationSet? colorScales) => family switch {
@@ -99,7 +99,7 @@ internal static class VisualChartCompiler {
     internal static VisualDiagnostic PaletteReused(int count, int slots, string items) => new("palette.extended",
         count.ToString(System.Globalization.CultureInfo.InvariantCulture) + " " + items + " use automatic colours but the palette has "
         + slots.ToString(System.Globalization.CultureInfo.InvariantCulture) + " base slots, so distinct shade extensions are used. Group the rest into Other or use small multiples for easier comparison.",
-        ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Information);
+        ChartForgeX.Diagnostics.VisualDiagnosticSeverity.Info);
 }
 
 internal enum VisualChartFamily { Cartesian, Radial, Gauge, RadialProgress, Polar, Scalar, Matrix, Schedule, Map, Hierarchy, Sankey, Chord, Specialty, NumericRadial }

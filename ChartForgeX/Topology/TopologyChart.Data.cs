@@ -40,7 +40,7 @@ public sealed partial class TopologyChart {
         if (targetNodeId == null) throw new ArgumentNullException(nameof(targetNodeId));
         TopologyModelGuards.EnumDefined(layoutMode, nameof(layoutMode));
 
-        var chart = Create();
+        var chart = new TopologyChart();
         chart.LayoutMode = layoutMode;
         var nodeIds = new HashSet<string>(StringComparer.Ordinal);
         foreach (var record in nodes) {
@@ -48,7 +48,7 @@ public sealed partial class TopologyChart {
             var id = RequiredSelectorText(nodeId(record), nameof(nodeId), "Node ids");
             var label = RequiredSelectorText(nodeLabel(record), nameof(nodeLabel), "Node labels");
             if (!nodeIds.Add(id)) throw new ArgumentException("Duplicate topology node id '" + id + "'.", nameof(nodes));
-            chart.AddAutoNode(id, label);
+            chart.Node(id, label);
             var mapped = chart.Nodes[chart.Nodes.Count - 1];
             configureNode?.Invoke(mapped, record);
             if (!string.Equals(mapped.Id, id, StringComparison.Ordinal)) throw new InvalidOperationException("Node configuration must not change the stable id selected by nodeId.");
@@ -63,7 +63,7 @@ public sealed partial class TopologyChart {
             if (!edgeIds.Add(id)) throw new ArgumentException("Duplicate topology edge id '" + id + "'.", nameof(edges));
             if (!nodeIds.Contains(source)) throw new ArgumentException("Topology edge '" + id + "' references unknown source node '" + source + "'.", nameof(edges));
             if (!nodeIds.Contains(target)) throw new ArgumentException("Topology edge '" + id + "' references unknown target node '" + target + "'.", nameof(edges));
-            chart.AddEdge(id, source, target);
+            chart.Edge(id, source, target);
             var mapped = chart.Edges[chart.Edges.Count - 1];
             configureEdge?.Invoke(mapped, record);
             if (!string.Equals(mapped.Id, id, StringComparison.Ordinal) || !string.Equals(mapped.SourceNodeId, source, StringComparison.Ordinal) || !string.Equals(mapped.TargetNodeId, target, StringComparison.Ordinal)) {

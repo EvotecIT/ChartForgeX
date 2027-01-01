@@ -54,7 +54,7 @@ public sealed class StorySourceTimelineTests {
 
     [Fact]
     public void EditorChromeCannotSilentlyConsumeTheWholeSourceViewport() {
-        var story = VisualStory.Create("Narrow editor").Size(600, 400);
+        var story = new VisualStory("Narrow editor").Size(600, 400);
         story.Scene("edit", "Edit", 2, VisualStorySceneLayout.Split)
             .Panel("source", new VisualStorySourceSurface(StorySourceText.Create("Ready"), options: new VisualStorySourceOptions("demo.cs")), weight: .15)
             .Panel("result", new VisualStoryTextSurface("Ready"), weight: .85);
@@ -74,7 +74,7 @@ public sealed class StorySourceTimelineTests {
     }
     [Fact]
     public void TypingACombiningMarkPreservesTheNeighbouringSyntaxAndCaretBoundary() {
-        var editor = StorySourceTimeline.Create(StorySourceText.Create("e").AddSpan(0, 1, StorySyntaxKind.Variable))
+        var editor = StorySourceTimeline.Create(StorySourceText.Create("e").Span(0, 1, StorySyntaxKind.Variable))
             .Type("\u0301", TimeSpan.FromSeconds(1)).Type("!", TimeSpan.Zero);
         Assert.Equal("e\u0301!", editor.Source.Text);
         Assert.Equal(2, editor.Source.Spans.Single().Length);
@@ -100,7 +100,7 @@ public sealed class StorySourceTimelineTests {
     public void SelectionReplacementAndPasteUseResolvedSyntax() {
         var editor = StorySourceTimeline.Create(StorySourceText.Create("Invoke-Bad", "powershell"))
             .Select(7, 3, TimeSpan.FromSeconds(1))
-            .Edit(7, 3, StorySourceText.Create("Good").AddSpan(0, 4, StorySyntaxKind.Command), TimeSpan.FromSeconds(1))
+            .Edit(7, 3, StorySourceText.Create("Good").Span(0, 4, StorySyntaxKind.Command), TimeSpan.FromSeconds(1))
             .Pause(TimeSpan.FromSeconds(1));
         var prepared = Story(editor).Prepare();
         var selection = XDocument.Parse(prepared.ToSvg(TimeSpan.FromSeconds(0.5)));
@@ -170,7 +170,7 @@ public sealed class StorySourceTimelineTests {
     }
 
     private static VisualStory Story(StorySourceTimeline editor) {
-        var story = VisualStory.Create("Source editing").Size(600, 400);
+        var story = new VisualStory("Source editing").Size(600, 400);
         story.Scene("edit", "Edit", 2).Panel("result", new VisualStorySourceSurface(editor, options: new VisualStorySourceOptions("demo.ps1")));
         story.Outcome("source", "Completed source", "result"); return story;
     }

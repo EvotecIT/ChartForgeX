@@ -52,10 +52,10 @@ public sealed class ChartLookV2LayoutTests {
     [InlineData("bullet", 390, ThemeMode.Dark)]
     [InlineData("timeline", 960, ThemeMode.Light)]
     public void RowContextsFitTheirContentWhileFixedHostsKeepTheirViewport(string family, int width, ThemeMode mode) {
-        var chart = Chart.Create().Title("Quarterly delivery").Legend(false).Size(width, 560).Theme(VisualTheme.Graphite()).ThemeMode(mode);
-        if (family == "progress") chart.AddProgressBars("Delivery", new[] { new ChartProgressItem("North", 72), new ChartProgressItem("South", 58) });
-        else if (family == "bullet") chart.AddBullet("North", 72, 80).AddBullet("South", 58, 65);
-        else chart.AddTimelineItem("North", 0, 10).AddTimelineItem("South", 2, 8);
+        var chart = new Chart().Title("Quarterly delivery").Legend(false).Size(width, 560).Theme(VisualTheme.Graphite()).ThemeMode(mode);
+        if (family == "progress") chart.ProgressBars("Delivery", new[] { new ChartProgressItem("North", 72), new ChartProgressItem("South", 58) });
+        else if (family == "bullet") chart.Bullet("North", 72, 80).Bullet("South", 58, 65);
+        else chart.TimelineItem("North", 0, 10).TimelineItem("South", 2, 8);
         RoundedRadialSeriesTests.UseFixtureFont(chart);
         var export = VisualExportRequest.ForChart(chart).Context;
         var context = new VisualRenderContext(new VisualLayoutOptions(export.Layout.Size, export.Layout.PaddingEdges, fitHeightToContent: true),
@@ -79,16 +79,16 @@ public sealed class ChartLookV2LayoutTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void FinancialValueAxesFitPricesWhileStackedColumnsKeepTheirBandWidth(ThemeMode mode) {
-        var candles = Chart.Create().Size(920, 520).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .AddCandlestick("Price", new[] { new ChartCandlestick(1, 102, 110, 98, 108), new ChartCandlestick(2, 108, 114, 104, 106), new ChartCandlestick(3, 112, 120, 108, 118) });
+        var candles = new Chart().Size(920, 520).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .Candlestick("Price", new[] { new ChartCandlestick(1, 102, 110, 98, 108), new ChartCandlestick(2, 108, 114, 104, 106), new ChartCandlestick(3, 112, 120, 108, 118) });
         var prices = candles.Prepare(VisualExportRequest.ForChart(candles).Context);
         var ticks = prices.Regions.Where(region => region.Role == "axis-y-label").Select(region => double.Parse(region.Label!.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture)).ToArray();
         Assert.NotEmpty(ticks);
         Assert.InRange(ticks.Min(), 80, 98);
 
-        var stacked = Chart.Create().Size(920, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Bars(b => b.Stacked())
-            .AddBar("Ready", new[] { new ChartPoint(1, 42), new ChartPoint(2, 58), new ChartPoint(3, 72), new ChartPoint(4, 86) })
-            .AddBar("In review", new[] { new ChartPoint(1, 18), new ChartPoint(2, 22), new ChartPoint(3, 16), new ChartPoint(4, 10) });
+        var stacked = new Chart().Size(920, 520).Theme(VisualTheme.Graphite()).ThemeMode(mode).Bars(b => b.Stacked())
+            .Bar("Ready", new[] { new ChartPoint(1, 42), new ChartPoint(2, 58), new ChartPoint(3, 72), new ChartPoint(4, 86) })
+            .Bar("In review", new[] { new ChartPoint(1, 18), new ChartPoint(2, 22), new ChartPoint(3, 16), new ChartPoint(4, 10) });
         var columns = stacked.Prepare(VisualExportRequest.ForChart(stacked).Context);
         var widths = columns.Regions.Where(region => region.Role == "point").Select(region => region.Bounds.Width).ToArray();
         Assert.Equal(8, widths.Length);
@@ -100,8 +100,8 @@ public sealed class ChartLookV2LayoutTests {
     [InlineData(360, ThemeMode.Dark)]
     [InlineData(800, ThemeMode.Light)]
     public void GaugeTargetCaptionSitsOnItsRayClearOfTheTick(int width, ThemeMode mode) {
-        var chart = Chart.Create().Size(width, width == 360 ? 360 : 440).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Available capacity",
+        var chart = new Chart().Size(width, width == 360 ? 360 : 440).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("capacity"), "Available capacity",
                 new ChartGaugeValue(76, targets: new[] { new ChartGaugeTarget(85) })));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var tick = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == "gauge-target");

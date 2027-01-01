@@ -116,8 +116,8 @@ public sealed class SankeyFlowColorTests {
         Assert.NotEmpty(Prepare(chart).ToPng());
     }
 
-    internal static Chart Model(params double?[] values) => Chart.Create().Size(800, 460).ShowHeader(false).Legend(false).DataLabels(false)
-        .AddSankey("Requests", new[] { new ChartNode("r", "Received"), new ChartNode("a", "Automatic"), new ChartNode("b", "Manual"), new ChartNode("c", "Review") },
+    internal static Chart Model(params double?[] values) => new Chart().Size(800, 460).ShowHeader(false).Legend(false).DataLabels(false)
+        .Sankey("Requests", new[] { new ChartNode("r", "Received"), new ChartNode("a", "Automatic"), new ChartNode("b", "Manual"), new ChartNode("c", "Review") },
             values.Select((value, index) => new ChartFlowLink("p" + index, "r", new[] { "a", "b", "c" }[index], index == 0 ? 4 : 3, value)));
     internal static PreparedVisual Prepare(Chart chart) => chart.Prepare(VisualExportRequest.ForChart(chart).Context);
     internal static VisualScenePath[] Ribbons(PreparedVisual prepared) => prepared.Scene.Nodes.OfType<VisualScenePath>().Where(node => node.Role == "sankey-ribbon").ToArray();

@@ -18,7 +18,7 @@ public sealed class MermaidTreemapStyleBrowserTests {
         if (!InteractiveChartBrowser.Enabled) return;
         var result = MermaidRenderer.Render(MermaidTreemapStyleMappingTests.GallerySource, MermaidTreemapStyleMappingTests.Options(width, dark));
         Assert.Empty(result.Diagnostics); var artifact = result.Artifact!;
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(), width, 700);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(), width, 700);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var node = page.Locator("[data-cfx-target-id='node-2']");
         Assert.Equal("1250.5", await node.GetAttributeAsync("data-cfx-value"));
@@ -55,7 +55,7 @@ public sealed class MermaidTreemapStyleBrowserTests {
         foreach (var mark in prepared.Scene.Nodes.OfType<ChartForgeX.Rendering.VisualSceneRectangle>().Where(item => item.Role is "treemap-group-mark" or "treemap-tile-mark"))
             surface = ChartForgeX.Rendering.ChartColorMath.CompositeOverOpaque(mark.Fill!.Value, surface);
         var ink = Assert.Single(prepared.Scene.Nodes.OfType<ChartForgeX.Rendering.VisualSceneText>(), item => item.Role == "treemap-label").Color;
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(), width, 700);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(), width, 700);
         var caption = session.Page.Locator("[data-cfx-target-id='node-2'] [data-cfx-role='treemap-label']");
         var directory = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(directory)) {

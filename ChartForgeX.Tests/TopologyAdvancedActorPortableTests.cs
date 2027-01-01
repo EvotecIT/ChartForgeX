@@ -15,8 +15,8 @@ public sealed class TopologyAdvancedActorPortableTests {
     [Fact]
     public void CustomGenericRouterIsCapturedAsFiniteNativeFactsAndRestoresWithoutItsProducerCatalog() {
         var definition = new TopologyIconDefinition("tools", "gateway", "A custom router", TopologyNodeKind.Generic, TopologyIconShape.Router) { Symbol = "R", Color = ChartColor.FromHex("#2563EB") };
-        var pack = new TopologyIconPack("tools", "Finite test icons").AddIcon(definition);
-        var catalog = new TopologyIconCatalog().AddPack(pack);
+        var pack = new TopologyIconPack("tools", "Finite test icons").Icon(definition);
+        var catalog = new TopologyIconCatalog().Pack(pack);
         var family = new MermaidFlowchartRenderOptions { Width = 640, Height = 360, FitContent = false, IconCatalog = catalog,
             Presentation = new MermaidPresentationOptions { FontFamily = BrowserProofFonts.Family, TopologySizing = MermaidTopologySizing.FixedViewport } };
         var copied = (MermaidFlowchartRenderOptions)family.Clone();
@@ -50,7 +50,7 @@ public sealed class TopologyAdvancedActorPortableTests {
     public void CatalogArtworkIsCopiedIntoNativeAndPortableActorOwnersBeforeProducerMutation() {
         var artwork = new TopologyIconArtwork { SvgViewBox = "0 0 20 20", SvgBody = "<path d='M 2 10 L 10 2 L 18 10 L 10 18 Z' fill='#2563EB'/>" };
         var definition = new TopologyIconDefinition("tools", "mark", "Finite artwork", TopologyNodeKind.Generic, TopologyIconShape.Badge) { Artwork = artwork };
-        var catalog = new TopologyIconCatalog().AddPack(new TopologyIconPack("tools", "Finite artwork").AddIcon(definition));
+        var catalog = new TopologyIconCatalog().Pack(new TopologyIconPack("tools", "Finite artwork").Icon(definition));
         var chart = new MermaidParser().ParseFlowchart("usecase-beta\nactor Mark @{icon:'tools:mark'}").Document!.ToTopologyChart(
             new MermaidFlowchartRenderOptions { Width = 500, Height = 300, FitContent = false, IconCatalog = catalog });
         Assert.NotSame(artwork, chart.Nodes[0].Artwork); var prepared = chart.Prepare(); var svg = prepared.ToSvg(); var png = prepared.ToPng();
@@ -66,8 +66,8 @@ public sealed class TopologyAdvancedActorPortableTests {
 
     [Fact]
     public void ExplicitGlyphWithoutIconIdOverridesKindAndCatalogShapeWhileNullRetainsInference() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("native-glyph-policy").Viewport(new TopologyViewport(480, 320, 0)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("router", "Native router", 100, 60, width: 170, height: 140);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("native-glyph-policy").Viewport(new TopologyViewport(480, 320, 0)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("router", "Native router", 100, 60, n => n.Width(170).Height(140));
         var node = chart.Nodes[0]; node.Kind = TopologyNodeKind.Database; node.IconShape = TopologyIconShape.Router;
         node.ShowStatusBadge = false; node.DisplayMode = TopologyNodeDisplayMode.Icon; node.PreserveDisplayModeSize = true; node.Color = ChartColor.FromHex("#2563EB");
         chart.DefaultRenderOptions(new TopologyRenderOptions { IncludeLegend = false });
@@ -86,10 +86,10 @@ public sealed class TopologyAdvancedActorPortableTests {
     [InlineData(TopologyNodeShape.ActorHollow)] [InlineData(TopologyNodeShape.ActorBusiness)]
     [InlineData(TopologyNodeShape.ActorBusinessHollow)] [InlineData(TopologyNodeShape.ActorSilhouette)] [InlineData(TopologyNodeShape.ActorIcon)]
     public void ActorVariantsUseMeasuredExternalRolesAndAttachEdgesToTheFigureRatherThanItsWideCaptionFrame(TopologyNodeShape shape) {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("actor-ports").Viewport(new TopologyViewport(640, 400, 0)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("actor", "External participant", 50, 60, width: 220, height: 140)
-            .AddNode("action", "Submit request", 390, 60, width: 180, height: 90)
-            .AddEdge("submit", "actor", "action", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Id("actor-ports").Viewport(new TopologyViewport(640, 400, 0)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("actor", "External participant", 50, 60, n => n.Width(220).Height(140))
+            .Node("action", "Submit request", 390, 60, n => n.Width(180).Height(90))
+            .Edge("submit", "actor", "action", n => n.Routing(TopologyEdgeRouting.Straight));
         var actor = chart.Nodes[0]; actor.LabelContent = TextContent.FromRuns(new[] { new TextContentRun("External "), new TextContentRun("participant", TextInlineEmphasis.Bold) }); actor.Kind = TopologyNodeKind.Generic; actor.Shape = shape; actor.Subtitle = "Business participant";
         actor.SubtitleTextStyle = new TextStyleOverride { FontSize = 13, FontWeight = 500, FontFamily = BrowserProofFonts.Family };
         if (shape == TopologyNodeShape.ActorIcon) actor.IconShape = TopologyIconShape.Router;
@@ -125,7 +125,7 @@ public sealed class TopologyAdvancedActorPortableTests {
 
     [Fact]
     public void InvalidExplicitGlyphPolicyRejectsNativeAndTypedPortableDataAndVersionOneCannotSilentlyLoseIt() {
-        var chart = TopologyChart.Create().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(300, 200)).AddNode("node", "Node", 30, 30);
+        var chart = new TopologyChart().Theme(ChartForgeX.Themes.VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).Viewport(new TopologyViewport(300, 200)).Node("node", "Node", 30, 30);
         chart.Nodes[0].IconShape = (TopologyIconShape)999; var validation = new TopologyChartValidator().Validate(chart);
         Assert.Contains(validation.Errors, error => error.Code == "node-icon-shape");
         chart.Nodes[0].IconShape = TopologyIconShape.Router; var envelope = chart.Prepare().ToInterchangeEnvelope();

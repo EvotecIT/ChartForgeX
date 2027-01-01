@@ -22,13 +22,13 @@ public sealed partial class ChordColorDimensionTests {
 
     [Fact]
     public void NullColorPreservesLegacyOutputAndSignedZeroColorDoesNotBecomeWeight() {
-        var legacy = Chart.Create().AddChord("Transfers", Nodes(), new[] { new ChartFlowLink("flow", "a", "b", 7) });
-        var nullable = Chart.Create().AddChord("Transfers", Nodes(), new[] { new ChartFlowLink("flow", "a", "b", 7, null) });
+        var legacy = new Chart().Chord("Transfers", Nodes(), new[] { new ChartFlowLink("flow", "a", "b", 7) });
+        var nullable = new Chart().Chord("Transfers", Nodes(), new[] { new ChartFlowLink("flow", "a", "b", 7, null) });
         Assert.Equal(Prepare(legacy).ToSvg(), Prepare(nullable).ToSvg());
         Assert.Equal(Prepare(legacy).ToPng(), Prepare(nullable).ToPng());
         var zero = new ChartFlowLink("zero", "a", "b", 7, 0); var negative = new ChartFlowLink("negative", "a", "b", 2, -12);
         Assert.Equal(7, zero.Value); Assert.Equal((double?)0, zero.ColorValue); Assert.Equal((double?)-12, negative.ColorValue);
-        var sankey = Chart.Create().AddSankey("Independent color fact", Nodes(), new[] { zero });
+        var sankey = new Chart().Sankey("Independent color fact", Nodes(), new[] { zero });
         Assert.Equal((double?)0, Assert.Single(sankey.Series[0].FlowLinks).ColorValue);
     }
 
@@ -76,7 +76,7 @@ public sealed partial class ChordColorDimensionTests {
             new ChartFlowLink("zero", "a", "b", 0, -50), new ChartFlowLink("missing", "b", "a", 0, null)
         });
         series.ShowInLegend = false;
-        var chart = Chart.Create().AddSeries(series).Chord(options => options.ColorScale = ChartColorScale.Sequential(Low, High));
+        var chart = new Chart().Series(series).Chord(options => options.ColorScale = ChartColorScale.Sequential(Low, High));
         var prepared = Prepare(chart, legend: true); var key = PreparedChordTests.Role(prepared, "chord-color-scale").Single();
         Assert.Equal("-50", (string?)key.Attribute("data-cfx-min-value")); Assert.Equal("100", (string?)key.Attribute("data-cfx-max-value"));
         Assert.Equal("precision-collapse", (string?)Link(prepared, "tiny").Attribute("data-cfx-geometry-status"));
@@ -145,7 +145,7 @@ public sealed partial class ChordColorDimensionTests {
         var series = ChartSeries.CreateChord(new ChartSeriesId("color-flows"), "Transfers", Nodes(), ids.Select((id, index) =>
             new ChartFlowLink(id, index == 2 ? "b" : "a", index is 2 or 3 ? "a" : "b", weights[index], values[index])));
         series.ShowInLegend = false;
-        return Chart.Create().AddSeries(series).Chord(options => {
+        return new Chart().Series(series).Chord(options => {
             options.ColorScale = ChartColorScale.Sequential(Low, High); options.ColorDimension.Name = "Delay";
             options.ColorDimension.ValueFormat = ChartValueFormat.Number("0.0 'ms'", CultureInfo.InvariantCulture);
         });

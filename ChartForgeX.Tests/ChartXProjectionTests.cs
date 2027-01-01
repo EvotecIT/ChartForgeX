@@ -61,10 +61,10 @@ public sealed class ChartAxisProjectionTests {
     public void BarFamiliesCapturePhysicalProjectionsAndAcceptAnXWindow(ChartSeriesKind kind) {
         var points = new[] { new ChartPoint(1, 2), new ChartPoint(3, 4) };
         var chart = kind switch {
-            ChartSeriesKind.Bar => Chart.Create().AddBar("Observed", points),
-            ChartSeriesKind.HorizontalBar => Chart.Create().AddHorizontalBar("Observed", points),
-            ChartSeriesKind.Area => Chart.Create().AddArea("Observed", points),
-            _ => Chart.Create().AddScatter("Observed", points)
+            ChartSeriesKind.Bar => new Chart().Bar("Observed", points),
+            ChartSeriesKind.HorizontalBar => new Chart().HorizontalBar("Observed", points),
+            ChartSeriesKind.Area => new Chart().Area("Observed", points),
+            _ => new Chart().Scatter("Observed", points)
         };
         Assert.NotNull(chart.Prepare(Context()).XProjection);
         var window = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(1, 2)));
@@ -74,9 +74,9 @@ public sealed class ChartAxisProjectionTests {
 
     [Fact]
     public void NonlinearAndMixedCartesianChartsCaptureProjectionsWhileSparklinesRemainExcluded() {
-        var nonlinear = Chart.Create().AddLine("Positive", new[] { new ChartPoint(1, 2), new ChartPoint(10, 4) })
+        var nonlinear = new Chart().Line("Positive", new[] { new ChartPoint(1, 2), new ChartPoint(10, 4) })
             .XAxis(x => x.Bounds(1, 10).Scale(ChartScaleKind.Logarithmic));
-        var mixed = Line().AddBar("Other", new[] { new ChartPoint(1, 2) });
+        var mixed = Line().Bar("Other", new[] { new ChartPoint(1, 2) });
         var sparkline = Line(); sparkline.Options.IsSparkline = true;
         foreach (var chart in new[] { nonlinear, mixed }) {
             var window = chart.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(1, 2)));
@@ -89,7 +89,7 @@ public sealed class ChartAxisProjectionTests {
 
     [Fact]
     public void EmptyExhaustedAndUnrepresentableWindowsFailClearly() {
-        var empty = Chart.Create().AddLine("Empty", Array.Empty<ChartPoint>());
+        var empty = new Chart().Line("Empty", Array.Empty<ChartPoint>());
         Assert.Null(empty.Prepare(Context()).XProjection);
         Assert.Throws<InvalidOperationException>(() => empty.Prepare(Context(), new ChartCartesianViewport(x: new ChartAxisWindow(0, 1))));
         var context = Context(); var style = new TextStyle { Font = context.Font, FontSize = 20, LineHeight = 1 };
@@ -127,7 +127,7 @@ public sealed class ChartAxisProjectionTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => narrow.Project(1));
     }
 
-    private static Chart Line() => Chart.Create().Legend(false)
-        .AddLine("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
+    private static Chart Line() => new Chart().Legend(false)
+        .Line("Observed", new[] { new ChartPoint(0, 2), new ChartPoint(5, 5), new ChartPoint(10, 8) });
     private static VisualRenderContext Context() => new(new VisualLayoutOptions(new VisualSize(420, 280)), frame: new VisualFrame(showLegend: false));
 }

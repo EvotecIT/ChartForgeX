@@ -196,10 +196,10 @@ public sealed class MapColorScaleStopsTests {
 
     private static Chart Map(string role, ChartColorScale scale) {
         var regions = new[] { new ChartRegionMapItem("CA", 0), new ChartRegionMapItem("NY", 2), new ChartRegionMapItem("TX", 8) };
-        var chart = Chart.Create().Size(760, 420).Map(m => m.ShowLabels(false).ColorScale(scale));
+        var chart = new Chart().Size(760, 420).Map(m => m.ShowLabels(false).ColorScale(scale));
         return role == "tile-map"
-            ? chart.AddTileMap("Change", ChartTileMapCatalog.Get("us-states"), regions)
-            : chart.AddRegionMap("Change", ChartMapCatalog.Get("us-states"), regions);
+            ? chart.TileMap("Change", ChartTileMapCatalog.Get("us-states"), regions)
+            : chart.RegionMap("Change", ChartMapCatalog.Get("us-states"), regions);
     }
 
     private static double Number(XElement element, string attribute) => double.Parse((string)element.Attribute(attribute)!, CultureInfo.InvariantCulture);

@@ -4,14 +4,14 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void TopologyRenderOptionsCloneKeepsIconCatalogIndependent() {
-        var catalog = new TopologyIconCatalog().AddPack(
+        var catalog = new TopologyIconCatalog().Pack(
             new TopologyIconPack("vendor", "Vendor", "Example")
                 .Metadata("source", "original")
-                .AddIcon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service)
+                .Icon(new TopologyIconDefinition("vendor", "service", "Service", TopologyNodeKind.Service)
                     .Artwork(TopologyIconArtwork.InlineSvg("<path d='M0 0h24v24H0z'/>", "0 0 24 24"))
                     .Metadata("tier", "one")
-                    .AddTags("service"))
-                .AddIcon(new TopologyIconDefinition("vendor", "worker", "Worker", TopologyNodeKind.Service)));
+                    .Tags("service"))
+                .Icon(new TopologyIconDefinition("vendor", "worker", "Worker", TopologyNodeKind.Service)));
         catalog.Packs[0].Tags.Add("  raw pack tag  ");
         catalog.Packs[0].Tags.Add("RAW PACK TAG");
         catalog.Packs[0].Icons[0].Tags.Add("  raw icon tag  ");

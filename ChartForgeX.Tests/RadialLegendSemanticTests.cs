@@ -12,9 +12,9 @@ public sealed class RadialLegendSemanticTests {
     [InlineData(true, false)]
     [InlineData(true, true)]
     public void UnpaintedRadialSlicesRetainTheirSourceCollectionInNativeLegends(bool donut, bool allZero) {
-        var chart = Chart.Create().Size(640, 360).XLabels("A", "B");
+        var chart = new Chart().Size(640, 360).XLabels("A", "B");
         var points = new[] { new ChartPoint(1, 0), new ChartPoint(2, allZero ? 0 : 4) };
-        if (donut) chart.AddDonut("Values", points); else chart.AddPie("Values", points);
+        if (donut) chart.Donut("Values", points); else chart.Pie("Values", points);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = prepared.ToSvg(); var png = prepared.ToPng();
         var legend = Assert.Single(XDocument.Parse(svg).Descendants(), node =>

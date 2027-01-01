@@ -30,7 +30,7 @@ public sealed class HierarchyTranslucentCaptionBrowserTests {
         var actualSurface = HierarchyCaptionSurfaceTestFacts.FrameSurface(prepared);
         var mark = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneMark>(), item => item.Role is "tree-node-mark" or "treemap-tile-mark" or "sunburst-segment-mark");
         actualSurface = ChartColorMath.CompositeOverOpaque(mark.Fill!.Value, actualSurface);
-        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtmlPage(), width, 560);
+        await using var session = await BrowserProofFonts.OpenAsync(artifact.ToHtml(), width, 560);
         var page = session.Page; var errors = new List<string>(); page.PageError += (_, error) => errors.Add(error);
         var caption = page.Locator("[data-cfx-role='tree-node-label'],[data-cfx-role='treemap-label'],[data-cfx-role='sunburst-label']");
         var name = "hierarchy-translucent-" + kind + "-" + width + "-" + (dark ? "dark" : "light");

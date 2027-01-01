@@ -12,8 +12,8 @@ internal static class DrawioExamples {
 
         var stem = Path.Combine(output, "drawio-review-steps");
         ExampleArtifactWriter.WriteText(stem + ".drawio", source);
-        artifact.SaveSvg(stem + ".svg");
-        artifact.SavePng(stem + ".png");
-        artifact.SaveHtml(stem + ".html");
+        artifact.Save(stem + ".svg");
+        artifact.Save(stem + ".png");
+        artifact.Save(stem + ".html");
     }
 }

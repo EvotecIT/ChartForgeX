@@ -41,7 +41,7 @@ public sealed class DrawioStencilTests {
             element.Name.LocalName == "path" && (string?)element.Attribute("data-cfx-role") == "topology-node-surface").ToArray();
         Assert.Equal(4, paths.Length);
         Assert.DoesNotContain(svg.Descendants(), element => element.Name.LocalName == "image");
-        Assert.Contains("topology-node-surface", artifact.ToHtmlPage(), StringComparison.Ordinal);
+        Assert.Contains("topology-node-surface", artifact.ToHtml(), StringComparison.Ordinal);
 
         var envelope = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson());
         var inline = envelope.Nodes.Single(node => node.Id == "inline");

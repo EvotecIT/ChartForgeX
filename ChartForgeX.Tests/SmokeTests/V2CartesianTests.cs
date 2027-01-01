@@ -12,7 +12,7 @@ public sealed class V2CartesianTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void ExplicitGridStyleSurvivesThemeAndModeChanges(ThemeMode mode) {
-        var chart = Chart.Create().AddLine("Observed", Points(3, 8)).Theme(VisualTheme.Graphite()).ThemeMode(mode);
+        var chart = new Chart().Line("Observed", Points(3, 8)).Theme(VisualTheme.Graphite()).ThemeMode(mode);
         var defaults = Compile(chart);
         Assert.DoesNotContain(defaults.Nodes, node => node.Role == "grid-x");
         Assert.Contains(defaults.Nodes, node => node.Role == "grid-y");
@@ -32,7 +32,7 @@ public sealed class V2CartesianTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DroppedPointLabels_RetainFullTextAndOneFormatterResult_InDetachedSemantics(bool bars) {
-        var chart = bars ? Chart.Create().AddBar("Observed", Points(3, 8)) : Chart.Create().AddScatter("Observed", Points(3, 8));
+        var chart = bars ? new Chart().Bar("Observed", Points(3, 8)) : new Chart().Scatter("Observed", Points(3, 8));
         chart.Axes(false).DataLabels(); chart.Options.ShowGrid = false;
         const string explicitLabel = "Complete operator supplied observation label that cannot fit this tiny viewport";
         chart.Series[0].PointLabel(0, explicitLabel);
@@ -59,7 +59,7 @@ public sealed class V2CartesianTests {
     [Fact]
     public void ShortenedPointLabel_RetainsItsCompleteDisplayTextInSemanticMetadata() {
         const string full = "A complete long observation label with details that do not fit the bar";
-        var chart = Chart.Create().AddBar("Observed", Points(8)).Axes(false).DataLabels();
+        var chart = new Chart().Bar("Observed", Points(8)).Axes(false).DataLabels();
         chart.Options.ShowGrid = false;
         chart.Series[0].PointLabel(0, full).DataLabelPlacement(ChartDataLabelPlacement.Inside);
         var scene = Compile(chart, new ChartRect(70, 30, 90, 80));
@@ -75,7 +75,7 @@ public sealed class V2CartesianTests {
     public void FittedOrDroppedAxisText_RetainsCompleteDescriptions_AndFormatsEachTickOnce(bool dropped) {
         const string title = "Complete axis title with operational context beyond the available width";
         const string prefix = "Complete formatted axis value with additional operational details ";
-        var chart = Chart.Create().AddScatter("Observed", new[] { new ChartPoint(0, 3), new ChartPoint(1, 8) }).XAxis(x => x.Title(title));
+        var chart = new Chart().Scatter("Observed", new[] { new ChartPoint(0, 3), new ChartPoint(1, 8) }).XAxis(x => x.Title(title));
         chart.Options.XAxis.Bounds(0, 1);
         chart.Options.YAxis.Visible = false;
         var calls = new Dictionary<double, int>();
@@ -110,9 +110,9 @@ public sealed class V2CartesianTests {
 
     [Fact]
     public void EmptySeries_ReportsNoData_AndSinglePointKeepsItsIdentity() {
-        var empty = Compile(Chart.Create().AddLine("Empty", Array.Empty<ChartPoint>()));
+        var empty = Compile(new Chart().Line("Empty", Array.Empty<ChartPoint>()));
         Assert.Contains(empty.Diagnostics, diagnostic => diagnostic.Code == "cartesian.no-data");
-        var single = Compile(Chart.Create().AddLine("Single", new[] { new ChartPoint(2, 3) }));
+        var single = Compile(new Chart().Line("Single", new[] { new ChartPoint(2, 3) }));
         Assert.Single(single.Regions, region => region.Role == "point");
         var line = Assert.Single(single.Nodes.OfType<VisualScenePath>());
         Assert.Equal(2, line.Commands.Count);
@@ -121,7 +121,7 @@ public sealed class V2CartesianTests {
 
     [Fact]
     public void MeasuredAxisGutters_StayInsideTheFrame_AndHiddenAxesRecoverTheViewport() {
-        var chart = Chart.Create().AddScatter("Measured", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) })
+        var chart = new Chart().Scatter("Measured", new[] { new ChartPoint(0, 0), new ChartPoint(10, 10) })
             .XAxis(x => x.Title("Observed time")).YAxis(y => y.Title("Measured value"));
         chart.Options.XAxis.Bounds(0, 10);
         chart.Options.YAxis.Bounds(0, 10);
@@ -148,7 +148,7 @@ public sealed class V2CartesianTests {
 
     [Fact]
     public void GroupedBars_OccupyAdjacentSlots_WhileStacksSeparatePositiveAndNegativeTotals() {
-        var chart = Chart.Create().AddBar("A", Points(4, -3)).AddBar("B", Points(6, -7));
+        var chart = new Chart().Bar("A", Points(4, -3)).Bar("B", Points(6, -7));
         chart.Options.YAxis.Bounds(-10, 10);
         var grouped = Compile(chart).Nodes.OfType<VisualSceneRectangle>().Where(mark => mark.Role == "bar").ToArray();
         Assert.Equal(4, grouped.Length);
@@ -167,8 +167,8 @@ public sealed class V2CartesianTests {
     [Fact]
     public void TimeAndSecondaryLogAxes_MapRealValues_AndUseConfiguredFormatting() {
         var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().AddLine("Primary", new[] { new ChartPoint(start, 0), new ChartPoint(start.AddDays(2), 100) })
-            .AddScatter("Secondary", new[] { new ChartPoint(start, 1), new ChartPoint(start.AddDays(1), 10), new ChartPoint(start.AddDays(2), 100) });
+        var chart = new Chart().Line("Primary", new[] { new ChartPoint(start, 0), new ChartPoint(start.AddDays(2), 100) })
+            .Scatter("Secondary", new[] { new ChartPoint(start, 1), new ChartPoint(start.AddDays(1), 10), new ChartPoint(start.AddDays(2), 100) });
         chart.Series[1].SecondaryAxis();
         chart.Options.XAxis.TimeScale().Bounds(start.ToOADate(), start.AddDays(2).ToOADate());
         chart.Options.YAxis.Bounds(0, 100);
@@ -183,7 +183,7 @@ public sealed class V2CartesianTests {
 
     [Fact]
     public void DisconnectedAreas_CloseEachSegmentWithoutFillingAcrossTheGap() {
-        var chart = Chart.Create().AddArea("Observed", new[] {
+        var chart = new Chart().Area("Observed", new[] {
             new ChartPoint(0, 3), new ChartPoint(1, 4), new ChartPoint(3, 6, true), new ChartPoint(4, 2)
         });
         var scene = Compile(chart);
@@ -200,7 +200,7 @@ public sealed class V2CartesianTests {
     [Fact]
     public void CompiledScene_KeepsExplicitPointColorAndSourceIdentity_AfterModelMutation() {
         var color = ChartColor.FromHex("#F17A42");
-        var chart = Chart.Create().AddSeries(ChartSeries.CreateScatter(new ChartSeriesId("measurements"), "Measured", Points(5, 8)));
+        var chart = new Chart().Series(ChartSeries.CreateScatter(new ChartSeriesId("measurements"), "Measured", Points(5, 8)));
         chart.Series[0].PointColor(0, color);
         var scene = Compile(chart);
         var svg = VisualSceneSvgRenderer.Render(scene);
@@ -216,7 +216,7 @@ public sealed class V2CartesianTests {
 
     [Fact]
     public void CrowdedDataLabels_AvoidOverlap_AndReportOmissions() {
-        var chart = Chart.Create().AddScatter("Dense", Enumerable.Range(0, 30).Select(index => new ChartPoint(index, 1))).DataLabels();
+        var chart = new Chart().Scatter("Dense", Enumerable.Range(0, 30).Select(index => new ChartPoint(index, 1))).DataLabels();
         var scene = Compile(chart, new ChartRect(70, 30, 120, 55));
         var labels = scene.Nodes.OfType<VisualSceneText>().Where(text => text.Role == "data-label").ToArray();
         Assert.Contains(scene.Diagnostics, diagnostic => diagnostic.Code == "cartesian.data-label-overflow");

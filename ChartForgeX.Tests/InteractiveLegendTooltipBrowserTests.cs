@@ -14,7 +14,7 @@ public sealed class InteractiveLegendTooltipBrowserTests {
     [InlineData(true)]
     public async Task LegendTooltip_FocusAndHover_SummarizesSeriesWithoutInternalFields(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml());
         var page = session.Page;
 
         await page.Locator(Legend(1)).FocusAsync();
@@ -36,7 +36,7 @@ public sealed class InteractiveLegendTooltipBrowserTests {
     [InlineData(true)]
     public async Task LegendTooltip_BarSeries_SummarizesTotal(bool dark) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(SeverityBars(dark).ToInteractiveHtmlPage());
+        await using var session = await OpenAsync(SeverityBars(dark).ToInteractiveHtml());
         var page = session.Page;
         await MoveToAsync(page, Legend(0));
         await MoveToAsync(page, Legend(0), 3);
@@ -49,9 +49,9 @@ public sealed class InteractiveLegendTooltipBrowserTests {
     public async Task LegendTooltip_ScatterSeries_CountsEveryPoint(int count) {
         if (!Enabled) return;
         var points = Enumerable.Range(0, count).Select(index => new ChartPoint(index, index * 37 % 101)).ToArray();
-        var chart = Chart.Create().Size(640, 360).AddScatter("Findings", points)
-            .AddScatter("Resolved", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) });
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage());
+        var chart = new Chart().Size(640, 360).Scatter("Findings", points)
+            .Scatter("Resolved", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) });
+        await using var session = await OpenAsync(chart.ToInteractiveHtml());
         var page = session.Page;
         await page.Locator(Legend(0)).FocusAsync();
         AssertSummary(await TooltipTextAsync(page), "Findings", "Points", count == 4 ? "4" : "6,000");
@@ -68,10 +68,10 @@ public sealed class InteractiveLegendTooltipBrowserTests {
             options.Localization[HtmlChartText.LegendLatestAt] = "Ostatnia ({label})";
             options.Localization[HtmlChartText.LegendPoints] = "Punkty";
         }
-        var scatter = Chart.Create().Size(640, 360).AddScatter("Wyniki", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) }).AddScatter("Plan", new[] { new ChartPoint(1, 5) });
+        var scatter = new Chart().Size(640, 360).Scatter("Wyniki", new[] { new ChartPoint(1, 3), new ChartPoint(2, 6) }).Scatter("Plan", new[] { new ChartPoint(1, 5) });
         foreach (var (chart, name, label, value) in new[] {
             (SeverityBars(false), "Current", "Razem", "450"), (StatusLines(false), "Warnings", "Ostatnia (Sun)", "72"), (scatter, "Wyniki", "Punkty", "2") }) {
-            await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Polish));
+            await using var session = await OpenAsync(chart.ToInteractiveHtml(Polish));
             await session.Page.Locator(Legend(name == "Warnings" ? 1 : 0)).FocusAsync();
             AssertSummary(await TooltipTextAsync(session.Page), name, label, value);
         }

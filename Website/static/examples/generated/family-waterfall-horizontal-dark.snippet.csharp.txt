@@ -18,7 +18,7 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create();
+var chart = new Chart();
 var movement = ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movement", new[] {
     ChartWaterfallItem.OpeningBalance(1, 120), ChartWaterfallItem.Delta(2, -30), ChartWaterfallItem.Subtotal(3),
     ChartWaterfallItem.Delta(4, -130), ChartWaterfallItem.Subtotal(5), ChartWaterfallItem.Delta(6, 70),
@@ -26,7 +26,7 @@ var movement = ChartSeries.CreateWaterfall(new ChartSeriesId("movement"), "Movem
 }).ObservationId(3, new ChartObservationId("cost-change"))
     .ObservationId(4, new ChartObservationId("cost-checkpoint"))
     .PointColor(4, ChartColor.FromHex("#A5358A"));
-chart.XLabels("Open", "Adjust", "Stage", "Costs", "Cost sum", "Recover", "Balance").AddSeries(movement)
+chart.XLabels("Open", "Adjust", "Stage", "Costs", "Cost sum", "Recover", "Balance").Series(movement)
     .Waterfall(options => options.Orientation = ChartOrientation.Horizontal);
 chart.XAxis(x => x.Title("Running balance")).YAxis(y => y.Title("Stage")).Bars(b => b.Style(ChartBarStyle.SegmentedCapsule));
 chart.Options.XAxis.Reversed(false);
@@ -40,5 +40,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

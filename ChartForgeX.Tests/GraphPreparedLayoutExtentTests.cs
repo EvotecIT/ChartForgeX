@@ -29,7 +29,7 @@ public sealed class GraphPreparedLayoutExtentTests {
     }
 
     private static GraphScene Scene(GraphLayoutMode mode, GraphLayoutDirection direction, int count, int explicitNodes) {
-        var graph = GraphScene.Create("extent-updates", "Badge counts");
+        var graph = new GraphScene("extent-updates", "Badge counts");
         graph.Options.Layout.Mode = mode;
         graph.Options.Layout.Direction = direction;
         graph.Options.Features = GraphSceneFeatures.Selection;
@@ -38,7 +38,7 @@ public sealed class GraphPreparedLayoutExtentTests {
             if (index > 0) node.ParentId = "n0";
             if (index < explicitNodes) { node.X = 480; node.Y = 280; }
             graph.Nodes.Add(node);
-            if (index > 0) graph.AddEdge("e" + index, "n0", node.Id, configure: edge => edge.Directed = true);
+            if (index > 0) graph.Edge("e" + index, "n0", node.Id, configure: edge => edge.Directed = true);
         }
         return graph;
     }

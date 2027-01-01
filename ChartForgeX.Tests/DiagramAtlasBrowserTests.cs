@@ -26,7 +26,7 @@ public sealed class DiagramAtlasBrowserTests {
             var xml = XDocument.Parse(svg);
             Assert.DoesNotContain(xml.Descendants(), element => element.Name.LocalName is "script" or "foreignObject");
             var naturalWidth = double.Parse(xml.Root!.Attribute("width")!.Value, CultureInfo.InvariantCulture);
-            await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(new VisualArtifactRenderOptions {
+            await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(new VisualArtifactRenderOptions {
                 HtmlSizing = VisualArtifactHtmlSizing.PreserveSize
             }), (int)Math.Ceiling(Math.Max(width, naturalWidth) + 64), 850);
             var escaped = await session.Page.EvaluateAsync<string[]>("""

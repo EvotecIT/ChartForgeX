@@ -13,14 +13,14 @@ public sealed class RangeBarNativeTests {
     [InlineData(false)]
     [InlineData(true)]
     public void GroupedBodiesCapsAndPointPaintRemainDistinctInNativeExports(bool horizontal) {
-        var chart = Chart.Create().Size(horizontal ? 360 : 800, 440).Title("Delivery time ranges")
+        var chart = new Chart().Size(horizontal ? 360 : 800, 440).Title("Delivery time ranges")
             .Subtitle("Expected and observed intervals by service").XLabels("Standard", "Express")
             .Theme(VisualTheme.Graphite()).ThemeMode(horizontal ? ThemeMode.Dark : ThemeMode.Light).DataLabels().FontFamily("Carlito")
             .Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
             .Bars(b => b.Style(horizontal ? ChartBarStyle.SegmentedCapsule : ChartBarStyle.Flat))
             .RangeBar(options => options.Orientation = horizontal ? ChartOrientation.Horizontal : ChartOrientation.Vertical)
-            .AddRangeBar("Expected", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 3, 9) }, ChartColor.FromRgb(11, 100, 190))
-            .AddRangeBar("Observed", new[] { new ChartInterval(1, 4, 10), new ChartInterval(2, 11, 5) }, ChartColor.FromRgb(220, 90, 35));
+            .RangeBar("Expected", new[] { new ChartInterval(1, 2, 8), new ChartInterval(2, 3, 9) }, ChartColor.FromRgb(11, 100, 190))
+            .RangeBar("Observed", new[] { new ChartInterval(1, 4, 10), new ChartInterval(2, 11, 5) }, ChartColor.FromRgb(220, 90, 35));
         if (horizontal) chart.Options.XAxis.Bounds(0, 12);
         chart.Series[1].PointColor(1, ChartColor.FromHex("#A5358A")).PointFillPattern(1, ChartFillPattern.Crosshatch);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);

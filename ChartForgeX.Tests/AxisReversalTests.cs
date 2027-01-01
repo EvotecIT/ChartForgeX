@@ -14,8 +14,8 @@ public sealed class AxisReversalTests {
     public void CartesianAxisReversalMovesMarksGridAndTickFactsTogether(ChartScaleKind scale) {
         var xs = scale == ChartScaleKind.Time ? new[] { 45000d, 45001, 45002 } : new[] { 1d, 10, 100 };
         var ys = new[] { 1d, 10, 100 };
-        var chart = Chart.Create().Size(800, 460).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).GridLineStyle(style => style.ShowVerticalLines())
-            .AddLine("Values", xs.Select((x, index) => new ChartPoint(x, ys[index])));
+        var chart = new Chart().Size(800, 460).Legend(false).Lines(l => l.MarkerMode(ChartLineMarkerMode.All)).GridLineStyle(style => style.ShowVerticalLines())
+            .Line("Values", xs.Select((x, index) => new ChartPoint(x, ys[index])));
         chart.Options.XAxis.Scale(scale).Bounds(xs[0], xs[2]);
         chart.Options.YAxis.Scale(scale == ChartScaleKind.Logarithmic ? scale : ChartScaleKind.Linear).Bounds(1, 100);
         foreach (var x in xs) chart.Options.XAxis.Labels.Add(new ChartAxisLabel(x, "X" + x.ToString(CultureInfo.InvariantCulture)));
@@ -40,13 +40,13 @@ public sealed class AxisReversalTests {
 
     [Fact]
     public void ReversedLogarithmicBarsRetainPositiveDomainBaselineAndCategoryDirection() {
-        var chart = Chart.Create().Size(800, 460).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddBar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100) });
+        var chart = new Chart().Size(800, 460).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
+            .Bar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100) });
         chart.Options.YAxis.Scale(ChartScaleKind.Logarithmic).Bounds(1, 100).Reversed();
         var prepared = Prepare(chart); var bars = prepared.Scene.Nodes.OfType<VisualSceneRectangle>().Where(mark => mark.Role == "bar").ToArray();
         Assert.Equal(bars[0].Bounds.Top, bars[1].Bounds.Top, 10); Assert.True(bars[1].Bounds.Height > bars[0].Bounds.Height);
-        var horizontal = Chart.Create().Size(800, 460).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
-            .AddHorizontalBar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100) });
+        var horizontal = new Chart().Size(800, 460).Legend(false).Bars(b => b.Style(ChartBarStyle.Flat))
+            .HorizontalBar("Counts", new[] { new ChartPoint(1, 10), new ChartPoint(2, 100) });
         horizontal.Options.XAxis.Scale(ChartScaleKind.Logarithmic).Bounds(1, 100).Reversed();
         horizontal.Options.YAxis.Reversed();
         var h = Prepare(horizontal); var marks = h.Scene.Nodes.OfType<VisualSceneRectangle>().Where(mark => mark.Role == "horizontal-bar").ToArray();
@@ -57,7 +57,7 @@ public sealed class AxisReversalTests {
 
     [Fact]
     public void ScheduleAxisReversalKeepsItsAuthoredTicksAndSpanOnTheSameCapturedMap() {
-        var chart = Chart.Create().Size(800, 460).XAxis(x => x.Bounds(0, 4)).AddTimelineItem("Window", 1, 3)
+        var chart = new Chart().Size(800, 460).XAxis(x => x.Bounds(0, 4)).TimelineItem("Window", 1, 3)
             .XAxis(axis => { axis.Reversed(); axis.Labels.Add(new ChartAxisLabel(1, "Start")); axis.Labels.Add(new ChartAxisLabel(3, "End")); });
         var prepared = Prepare(chart); var plot = prepared.Scene.DataProjection!.Plot;
         var span = prepared.Scene.Regions.Single(region => region.Role == "timeline-item").Bounds;
@@ -74,10 +74,10 @@ public sealed class AxisReversalTests {
     [InlineData(ChartSeriesKind.Ohlc, "ohlc-stem")]
     [InlineData(ChartSeriesKind.BoxPlot, "boxplot-whisker")]
     public void ReversedFinancialObservationBoundsContainThePaintedExtrema(ChartSeriesKind kind, string role) {
-        var chart = Chart.Create().Size(800, 460).Legend(false).YAxis(y => y.Bounds(0, 100));
-        if (kind == ChartSeriesKind.BoxPlot) chart.AddBoxPlot("Values", new[] { new ChartBoxPlot(1, 10, 30, 45, 60, 90) });
-        else if (kind == ChartSeriesKind.Candlestick) chart.AddCandlestick("Values", new[] { new ChartCandlestick(1, 30, 90, 10, 60) });
-        else chart.AddOhlc("Values", new[] { new ChartCandlestick(1, 30, 90, 10, 60) });
+        var chart = new Chart().Size(800, 460).Legend(false).YAxis(y => y.Bounds(0, 100));
+        if (kind == ChartSeriesKind.BoxPlot) chart.BoxPlot("Values", new[] { new ChartBoxPlot(1, 10, 30, 45, 60, 90) });
+        else if (kind == ChartSeriesKind.Candlestick) chart.Candlestick("Values", new[] { new ChartCandlestick(1, 30, 90, 10, 60) });
+        else chart.Ohlc("Values", new[] { new ChartCandlestick(1, 30, 90, 10, 60) });
         var forward = kind is ChartSeriesKind.Candlestick or ChartSeriesKind.Ohlc
             ? Assert.Single(Prepare(chart).Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == role) : null;
         chart.Options.YAxis.Reversed();

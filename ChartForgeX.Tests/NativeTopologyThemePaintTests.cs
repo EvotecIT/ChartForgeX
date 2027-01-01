@@ -37,7 +37,7 @@ public sealed class NativeTopologyThemePaintTests {
         var literalOptions = options.Clone(); literalOptions.SvgColorVariables = null;
         Assert.Equal(literal.ToPng(literalOptions), prepared.ToPng());
         var original = prepared.ToSvg();
-        variableTheme.AddThemeToken(VisualThemeColorToken.Surface, "--mutated");
+        variableTheme.ThemeToken(VisualThemeColorToken.Surface, "--mutated");
         variable.Theme = theme.Configure(builder => builder.Colors(mode).Foreground = ChartColor.FromHex("#00FF00"));
         Assert.Equal(original, prepared.ToSvg());
         Assert.Equal(literal.Prepare(literalOptions).WithOutputSize(prepared.Width, prepared.Height + 20).ToPng(), prepared.WithOutputSize(prepared.Width, prepared.Height + 20).ToPng());
@@ -56,7 +56,7 @@ public sealed class NativeTopologyThemePaintTests {
         });
         var chart = Diagram(theme);
         var options = new TopologyRenderOptions { IncludeLegend = false, DimmedOpacity = .5, NodeSurfaceStyle = TopologyNodeSurfaceStyle.Card, CanvasSurfaceStyle = TopologyCanvasSurfaceStyle.PanelGrid, SvgColorVariables = new SvgColorVariables()
-            .AddThemeToken(VisualThemeColorToken.Surface, "--card").AddThemeToken(VisualThemeColorToken.Foreground, "--text").AddThemeToken(VisualThemeColorToken.Border, "--border") };
+            .ThemeToken(VisualThemeColorToken.Surface, "--card").ThemeToken(VisualThemeColorToken.Foreground, "--text").ThemeToken(VisualThemeColorToken.Border, "--border") };
         options.HighlightNodeIds.Add("node-4");
         var prepared = chart.Prepare(options);
         var svg = prepared.ToSvg();
@@ -82,11 +82,11 @@ public sealed class NativeTopologyThemePaintTests {
     [InlineData(ThemeMode.Dark)]
     public void NamedThemeBindingsUseTheSelectedConcretePaletteAsFallback(ThemeMode mode) {
         var theme = VisualTheme.Graphite(); var chart = Diagram(theme, mode);
-        var bindings = new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Background, "--background");
+        var bindings = new SvgColorVariables().ThemeToken(VisualThemeColorToken.Background, "--background");
         var options = new TopologyRenderOptions { IncludeLegend = false, SvgColorVariables = bindings };
         Assert.Contains("var(--background, " + theme.Resolve(mode).Background.ToCss() + ")", chart.ToSvg(options));
-        Assert.Throws<ArgumentException>(() => bindings.AddThemeToken(VisualThemeColorToken.Background, "url(bad)"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => bindings.AddThemeToken((VisualThemeColorToken)999, "--valid"));
+        Assert.Throws<ArgumentException>(() => bindings.ThemeToken(VisualThemeColorToken.Background, "url(bad)"));
+        Assert.Throws<ArgumentOutOfRangeException>(() => bindings.ThemeToken((VisualThemeColorToken)999, "--valid"));
         var pixels = chart.ToPng(options); options.SvgColorVariables = null;
         Assert.Equal(chart.ToPng(options), pixels);
     }
@@ -94,10 +94,10 @@ public sealed class NativeTopologyThemePaintTests {
     [Fact]
     public void ThemeVariablesReachEveryLegendMarkerAndPreserveExplicitOverrides() {
         TopologyLegend Legend(bool variables) => TopologyLegend.Default()
-            .AddNodeKind("Server", TopologyNodeKind.Server)
-            .AddEdgeKind("Connection", TopologyEdgeKind.Generic)
-            .AddStatus("Override", TopologyHealthStatus.Healthy, variables ? ChartColorText.Parse("var(--override, #8833AA)") : ChartColor.FromHex("#8833AA"))
-            .AddNodeKind("Override node", TopologyNodeKind.Database, variables ? ChartColorText.Parse("var(--override, #8833AA)") : ChartColor.FromHex("#8833AA"), backgroundColor: variables ? ChartColorText.Parse("var(--override-card, #AABBCC)") : ChartColor.FromHex("#AABBCC"));
+            .NodeKind("Server", TopologyNodeKind.Server)
+            .EdgeKind("Connection", TopologyEdgeKind.Generic)
+            .Status("Override", TopologyHealthStatus.Healthy, variables ? ChartColorText.Parse("var(--override, #8833AA)") : ChartColor.FromHex("#8833AA"))
+            .NodeKind("Override node", TopologyNodeKind.Database, variables ? ChartColorText.Parse("var(--override, #8833AA)") : ChartColor.FromHex("#8833AA"), backgroundColor: variables ? ChartColorText.Parse("var(--override-card, #AABBCC)") : ChartColor.FromHex("#AABBCC"));
         var literal = Diagram(VisualTheme.Graphite()).Legend(Legend(false));
         var variable = Diagram(VisualTheme.Graphite()).Legend(Legend(true));
         var options = new TopologyRenderOptions { IncludeLegend = true, SvgColorVariables = Variables() };
@@ -142,11 +142,11 @@ public sealed class NativeTopologyThemePaintTests {
     [InlineData("#FF000080", 248, 218)]
     [InlineData("#FF000000", 255, 212)]
     public void GroupVariableClearanceUsesTheAuthoredFallbackTintAndAlpha(string fallback, int expectedGreen, int expectedAlpha) {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().Configure(builder => builder.Light.Background = ChartColor.White)).Viewport(new TopologyViewport(600, 360, 20)).Legend((TopologyLegend?)null)
-            .AddGroup("services", "Services", 10, 10, 560, 320, color: ChartColorText.Parse("var(--group, " + fallback + ")"))
-            .AddNode("source", "Source", 70, 150, groupId: "services")
-            .AddNode("target", "Target", 350, 150, groupId: "services")
-            .AddEdge("connection", "source", "target", label: "Connection", routing: TopologyEdgeRouting.Straight);
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().Configure(builder => builder.Light.Background = ChartColor.White)).Viewport(new TopologyViewport(600, 360, 20)).Legend((TopologyLegend?)null)
+            .Group("services", "Services", 10, 10, 560, 320, n => n.Color(ChartColorText.Parse("var(--group, " + fallback + ")")))
+            .Node("source", "Source", 70, 150, n => n.GroupId("services"))
+            .Node("target", "Target", 350, 150, n => n.GroupId("services"))
+            .Edge("connection", "source", "target", "Connection", n => n.Routing(TopologyEdgeRouting.Straight));
         var options = new TopologyRenderOptions { IncludeLegend = false, VisualStyle = TopologyVisualStyle.MonitoringDashboard, IncludeEdgeLabelBackplates = false };
         var prepared = chart.Prepare(options);
         var clearance = prepared.Visual.Scene.Nodes.OfType<VisualSceneRectangle>().Single(rectangle => rectangle.Role == "topology-edge-label-clearance");
@@ -164,7 +164,7 @@ public sealed class NativeTopologyThemePaintTests {
         theme = theme.Configure(builder => { builder.Light.Background = ChartColor.White; builder.Light.Accent = ChartColor.FromHex("#FF000080"); });
         var chart = Diagram(theme).LayoutMode(TopologyLayoutMode.Geographic)
             .UpdateNode("node-0", n => n.Longitude(-80).Latitude(30)).UpdateNode("node-1", n => n.Longitude(50).Latitude(30));
-        var options = new TopologyRenderOptions { IncludeLegend = false, MapBackgroundStyle = TopologyMapBackgroundStyle.SoftSilhouette, SvgColorVariables = new SvgColorVariables().AddThemeToken(VisualThemeColorToken.Accent, "--map-accent") };
+        var options = new TopologyRenderOptions { IncludeLegend = false, MapBackgroundStyle = TopologyMapBackgroundStyle.SoftSilhouette, SvgColorVariables = new SvgColorVariables().ThemeToken(VisualThemeColorToken.Accent, "--map-accent") };
         var prepared = chart.Prepare(options);
         var surface = prepared.Visual.Scene.Nodes.OfType<VisualSceneRectangle>().Single(rectangle => rectangle.Role == "topology-map-surface");
         Assert.Equal(251, surface.Fill!.Value.A);
@@ -175,19 +175,19 @@ public sealed class NativeTopologyThemePaintTests {
     }
 
     private static TopologyChart Diagram(VisualTheme theme, ThemeMode mode = ThemeMode.Light) {
-        var chart = TopologyChart.Create().Id("theme-paints").Theme(theme).ThemeMode(mode).Title("Network").Subtitle("Host theme")
+        var chart = new TopologyChart().Id("theme-paints").Theme(theme).ThemeMode(mode).Title("Network").Subtitle("Host theme")
             .Viewport(new TopologyViewport(820, 240, 20)).Legend((TopologyLegend?)null);
         var statuses = new[] { TopologyHealthStatus.Healthy, TopologyHealthStatus.Warning, TopologyHealthStatus.Critical, TopologyHealthStatus.Unknown, TopologyHealthStatus.Disabled };
-        for (var i = 0; i < statuses.Length; i++) chart.AddNode("node-" + i, statuses[i].ToString(), 30 + i * 150, 60, kind: TopologyNodeKind.Server, status: statuses[i], subtitle: "Status", width: 120, height: 85);
-        chart.AddEdge("route", "node-0", "node-1", routing: TopologyEdgeRouting.Straight);
+        for (var i = 0; i < statuses.Length; i++) chart.Node("node-" + i, statuses[i].ToString(), 30 + i * 150, 60, n => n.Kind(TopologyNodeKind.Server).Status(statuses[i]).Subtitle("Status").Width(120).Height(85));
+        chart.Edge("route", "node-0", "node-1", n => n.Routing(TopologyEdgeRouting.Straight));
         return chart;
     }
 
     private static SvgColorVariables Variables() => new SvgColorVariables()
-        .AddThemeToken(VisualThemeColorToken.Background, "--host-Background").AddThemeToken(VisualThemeColorToken.Surface, "--host-Card")
-        .AddThemeToken(VisualThemeColorToken.ElevatedSurface, "--host-Surface").AddThemeToken(VisualThemeColorToken.Border, "--host-Border")
-        .AddThemeToken(VisualThemeColorToken.Foreground, "--host-Foreground").AddThemeToken(VisualThemeColorToken.MutedForeground, "--host-MutedForeground")
-        .AddThemeToken(VisualThemeColorToken.Accent, "--host-Accent").AddThemeToken(VisualThemeColorToken.Positive, "--host-Healthy")
-        .AddThemeToken(VisualThemeColorToken.Warning, "--host-Warning").AddThemeToken(VisualThemeColorToken.Negative, "--host-Critical")
-        .AddThemeToken(VisualThemeColorToken.Neutral, "--host-Unknown").AddThemeToken(VisualThemeColorToken.Maintenance, "--host-Disabled");
+        .ThemeToken(VisualThemeColorToken.Background, "--host-Background").ThemeToken(VisualThemeColorToken.Surface, "--host-Card")
+        .ThemeToken(VisualThemeColorToken.ElevatedSurface, "--host-Surface").ThemeToken(VisualThemeColorToken.Border, "--host-Border")
+        .ThemeToken(VisualThemeColorToken.Foreground, "--host-Foreground").ThemeToken(VisualThemeColorToken.MutedForeground, "--host-MutedForeground")
+        .ThemeToken(VisualThemeColorToken.Accent, "--host-Accent").ThemeToken(VisualThemeColorToken.Positive, "--host-Healthy")
+        .ThemeToken(VisualThemeColorToken.Warning, "--host-Warning").ThemeToken(VisualThemeColorToken.Negative, "--host-Critical")
+        .ThemeToken(VisualThemeColorToken.Neutral, "--host-Unknown").ThemeToken(VisualThemeColorToken.Maintenance, "--host-Disabled");
 }

@@ -18,8 +18,8 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var model=SequenceArtifact.Create("sequence-self-routes").Width(1000).Height(820).Title("Self routes")
-    .AddParticipant("A","Review").AddMessage("A","A","Check").AddMessage("A","A","Save");
+var model=new SequenceArtifact("sequence-self-routes").Width(1000).Height(820).Title("Self routes")
+    .Participant("A","Review").Message("A","A","Check").Message("A","A","Save");
 model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:64,participantMinimumHeight:60,participantSpacing:8,wrapPadding:8,selfMessageRouting:SequenceSelfMessageRouting.Curved);
 model.Typography=new SequenceTypography(participant:new TextStyleOverride{FontSize=14},message:new TextStyleOverride{FontSize=12});
 model.Theme=VisualTheme.Graphite();
@@ -32,5 +32,5 @@ var context = new VisualRenderContext(
 var prepared = model.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Sequence).ToHtml());
 #endregion

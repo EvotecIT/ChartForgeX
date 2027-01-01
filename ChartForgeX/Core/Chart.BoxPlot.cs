@@ -7,7 +7,7 @@ namespace ChartForgeX.Core;
 
 public sealed partial class Chart {
     /// <summary>Adds raw measurement groups using interpolated quartiles and minimum/maximum whiskers by default.</summary>
-    public Chart AddBoxPlot(string name, IEnumerable<ChartBoxPlotSampleGroup> groups, ChartColor? color = null) {
+    public Chart BoxPlot(string name, IEnumerable<ChartBoxPlotSampleGroup> groups, ChartColor? color = null) {
         var series = ChartSeries.CreateBoxPlot(name, groups, color);
         AppendSeries(series); return this;
     }
@@ -24,7 +24,7 @@ public sealed partial class Chart {
     /// <param name="values">The raw sample values used to compute the five-number summary.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBoxPlot(string name, double x, IEnumerable<double> values, ChartColor? color = null) {
+    public Chart BoxPlot(string name, double x, IEnumerable<double> values, ChartColor? color = null) {
         AppendSeries(ChartSeries.CreateBoxPlot(name, x, values, color));
         return this;
     }
@@ -36,7 +36,7 @@ public sealed partial class Chart {
     /// <param name="boxes">The box plot summaries to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddBoxPlot(string name, IEnumerable<ChartBoxPlot> boxes, ChartColor? color = null) {
+    public Chart BoxPlot(string name, IEnumerable<ChartBoxPlot> boxes, ChartColor? color = null) {
         var series = ChartSeries.CreateBoxPlot(name, boxes, color);
         AppendSeries(series);
         return this;

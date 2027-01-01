@@ -110,7 +110,7 @@ public sealed class MermaidQuadrantPresentationTests {
         var palette = new[] { ChartColor.FromHex("#E02030"), ChartColor.FromHex("#20B040") };
         chart.Theme(VisualTheme.Graphite().WithPalette(palette));
         chart.PlotRegions.Clear();
-        chart.AddPlotRegion(new ChartPlotRegion(5, label: "Wrapped"));
+        chart.PlotRegion(new ChartPlotRegion(5, label: "Wrapped"));
         Assert.Null(chart.PlotRegions[0].Color);
         Assert.Equal(5, chart.PlotRegions[0].PaletteIndex);
         var svg = XDocument.Parse(chart.Prepare(VisualExportRequest.ForChart(chart).Context).ToSvg());

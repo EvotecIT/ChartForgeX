@@ -14,7 +14,7 @@ public sealed class V2ScalarProgressTests {
     [InlineData(50, .5)]
     [InlineData(150, 1)]
     public void CircleRetainsRawValueWhileItsRingClampsToTheDeclaredDomain(double raw, double ratio) {
-        var chart = Chart.Create().AddCircle("Capacity", raw);
+        var chart = new Chart().Circle("Capacity", raw);
         var scene = Compile(chart);
         var group = Assert.Single(scene.Nodes.OfType<VisualSceneGroup>(), group => group.Role == "circle-chart");
         Assert.Equal(raw.ToString("R", CultureInfo.InvariantCulture), group.Metadata["data-cfx-value"]);
@@ -28,7 +28,7 @@ public sealed class V2ScalarProgressTests {
 
     [Fact]
     public void CircleScalingAndStateOverridesAffectGeometryAndPaintWithinCompactBounds() {
-        var chart = Chart.Create().AddCircle("Load", 75);
+        var chart = new Chart().Circle("Load", 75);
         chart.Series[0].StateRole = ChartSeriesState.Info;
         var first = Assert.Single(Compile(chart).Nodes.OfType<VisualSceneSlice>(), slice => slice.Role == "circle-value");
         chart.Options.Circle.RadiusScale = 1.35; chart.Options.Circle.StrokeScale = 1.8;
@@ -45,8 +45,8 @@ public sealed class V2ScalarProgressTests {
 
     [Fact]
     public void BulletRowsUseOneTruthfulScaleAndPreserveRawTargetsRangesAndExplicitPaint() {
-        var chart = Chart.Create().AddBullet("Small", 50, 120, 0, 100, new[] { 30d, 60d })
-            .AddBullet("Large", 500, -100, 0, 1000, new[] { 200d, 700d });
+        var chart = new Chart().Bullet("Small", 50, 120, 0, 100, new[] { 30d, 60d })
+            .Bullet("Large", 500, -100, 0, 1000, new[] { 200d, 700d });
         var paint = ChartColor.FromHex("#2468AC"); chart.Series[0].PointColor(0, paint);
         var scene = Compile(chart);
         var groups = scene.Nodes.OfType<VisualSceneGroup>().Where(group => group.Role == "bullet-row").ToArray();
@@ -68,7 +68,7 @@ public sealed class V2ScalarProgressTests {
     [InlineData(640, 240)]
     public void ProgressRowsPreserveOverMaximumValuesAndFitHandlesAtBothTrackEnds(int width, int height) {
         const string full = "Complete progress category with retained additional context";
-        var chart = Chart.Create().AddProgressBars("Work", new[] { new ChartProgressItem(full, 0), new ChartProgressItem("Done", 175) });
+        var chart = new Chart().ProgressBars("Work", new[] { new ChartProgressItem(full, 0), new ChartProgressItem("Done", 175) });
         chart.Options.Progress.BarThicknessRatio = .72;
         chart.Options.ValueFormatter = number => number.ToString("0.0", CultureInfo.GetCultureInfo("pl-PL")) + " units";
         var scene = Compile(chart, new ChartRect(0, 0, width, height));
@@ -92,7 +92,7 @@ public sealed class V2ScalarProgressTests {
     [Fact]
     public void InvalidTypedRangesLeaveCustomLabelsAndCompactArtifactHandoffIntact() {
         const string full = "An operator-provided measurement label which will be shortened on this compact circle";
-        var chart = Chart.Create().AddCircle("Small", 70); chart.Series[0].PointLabel(0, full);
+        var chart = new Chart().Circle("Small", 70); chart.Series[0].PointLabel(0, full);
         var scene = Compile(chart, new ChartRect(0, 0, 100, 90));
         Assert.Contains(scene.Regions, region => region.Label == full);
         var artifact = new PreparedVisual(scene).ToArtifact("circle", VisualArtifactKind.Chart);

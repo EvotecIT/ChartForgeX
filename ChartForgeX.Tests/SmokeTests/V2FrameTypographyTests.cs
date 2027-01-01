@@ -28,8 +28,8 @@ public sealed class V2FrameTypographyTests {
         var frame = new VisualFrame("Shared heading", showLegend: false, titleStyle: style);
         style.FontSize = 60; frame.TitleStyle!.Font.Family = "Changed getter";
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(480, 320)), frame: frame);
-        var line = Chart.Create().AddLine("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Prepare(context);
-        var donut = Chart.Create().AddDonut("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Prepare(context);
+        var line = new Chart().Line("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Prepare(context);
+        var donut = new Chart().Donut("Data", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) }).Prepare(context);
         var lineText = Heading(line); var donutText = Heading(donut);
         Assert.Equal(lineText.ToString(), donutText.ToString());
         Assert.Equal("24", lineText.Attribute("font-size")!.Value);
@@ -42,7 +42,7 @@ public sealed class V2FrameTypographyTests {
 
     [Fact]
     public void ExplicitModelHeadingOverrideWinsOverContextAndSnapshotRetainsIt() {
-        var chart = Chart.Create().Title("Override").AddBar("Values", new[] { new ChartPoint(0, 1) });
+        var chart = new Chart().Title("Override").Bar("Values", new[] { new ChartPoint(0, 1) });
         chart.Options.TitleStyle.FontSize = 31;
         chart.Options.TitleStyle.Color = ChartColor.FromHex("#945112");
         var contextStyle = new TextStyle { FontSize = 18, Color = ChartColor.Black };

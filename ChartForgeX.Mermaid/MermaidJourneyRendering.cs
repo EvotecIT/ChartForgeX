@@ -13,14 +13,14 @@ public static class MermaidJourneyRendering {
     public static JourneyDiagramBlock ToJourneyDiagramBlock(this MermaidJourneyDocument document, MermaidJourneyRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidJourneyRenderOptions();
-        var block = JourneyDiagramBlock.Create().Title(MermaidHeading.Title(document, options.Title, document.Title))
+        var block = new JourneyDiagramBlock().Title(MermaidHeading.Title(document, options.Title, document.Title))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Size(options.Width, options.Height);
-        for (var index = 0; index < document.Sections.Count; index++) block.AddSection("section-" + index.ToString(CultureInfo.InvariantCulture), document.Sections[index].Name);
+        for (var index = 0; index < document.Sections.Count; index++) block.Section("section-" + index.ToString(CultureInfo.InvariantCulture), document.Sections[index].Name);
         for (var index = 0; index < document.Tasks.Count; index++) {
             var item = document.Tasks[index];
             var section = item.Section == null ? -1 : document.Sections.IndexOf(item.Section);
             if (item.Section != null && section < 0) throw new ArgumentException("A journey item references a section outside its document.", nameof(document));
-            block.AddTask("task-" + index.ToString(CultureInfo.InvariantCulture), item.Text, item.Score, item.Actors, section < 0 ? null : "section-" + section.ToString(CultureInfo.InvariantCulture));
+            block.Task("task-" + index.ToString(CultureInfo.InvariantCulture), item.Text, item.Score, item.Actors, section < 0 ? null : "section-" + section.ToString(CultureInfo.InvariantCulture));
         }
         return MermaidPresentation.Apply(block, document, options.Presentation);
     }
@@ -31,7 +31,7 @@ public static class MermaidJourneyRendering {
         options ??= new MermaidJourneyRenderOptions();
         var block = document.ToJourneyDiagramBlock(options);
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-journey" : options.Id!.Trim();
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid; artifact.Title = block.Title; artifact.Subtitle = block.Subtitle;
         artifact.NaturalSize = new VisualSize(block.Options.Size.Width, block.Options.Size.Height);
         artifact.ExportFormats = VisualArtifactExportFormat.Svg | VisualArtifactExportFormat.Png;

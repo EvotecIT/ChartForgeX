@@ -61,13 +61,13 @@ public sealed class IndependentColorDimensionTests {
     [InlineData(ChartSeriesKind.Treemap, false)]
     [InlineData(ChartSeriesKind.Sunburst, true)]
     public void HierarchyColorPolicyLeavesSizesTotalsAndSecondaryContextIndependent(ChartSeriesKind kind, bool discrete) {
-        var chart = Chart.Create().Size(800, 500).DataLabels(false).ValueFormat(ChartValueFormat.Number("0.0 'items'"));
+        var chart = new Chart().Size(800, 500).DataLabels(false).ValueFormat(ChartValueFormat.Number("0.0 'items'"));
         var items = new[] { new ChartHierarchyItem("root", "Root", colorValue: 0),
             new ChartHierarchyItem("a", "A", "root", 9, 7.125), new ChartHierarchyItem("b", "B", "root", 4) };
         var contexts = new List<ChartSunburstLabelContext>();
-        if (kind == ChartSeriesKind.Sunburst) chart.AddSunburst("Samples", items)
+        if (kind == ChartSeriesKind.Sunburst) chart.Sunburst("Samples", items)
             .Sunburst(options => options.SecondaryLabelFormatter = value => { contexts.Add(value); return value.FormattedValue + " secondary"; });
-        else chart.AddTreemap("Samples", items);
+        else chart.Treemap("Samples", items);
         var scale = discrete ? ChartColorScale.Discrete(new[] { new ChartColorBand(5, Low), new ChartColorBand(null, High) })
             : ChartColorScale.Sequential(new[] { new ChartColorStop(0, Low), new ChartColorStop(8, Empty), new ChartColorStop(20, High) });
         var options = kind == ChartSeriesKind.Sunburst ? chart.Options.Sunburst.ColorDimension : chart.Options.Treemap.ColorDimension;

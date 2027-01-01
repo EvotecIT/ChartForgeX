@@ -6,13 +6,13 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void PacketLayoutBlockRendersStaticSvgAndPng() {
-        var block = PacketLayoutBlock.Create()
+        var block = new PacketLayoutBlock()
             .Title("TCP Header")
             .Size(720, 260)
             .BitsPerRow(32)
-            .AddField(0, 15, "Source Port")
-            .AddField(16, 31, "Destination Port")
-            .AddField(32, 63, "Sequence Number");
+            .Field(0, 15, "Source Port")
+            .Field(16, 31, "Destination Port")
+            .Field(32, 63, "Sequence Number");
 
         var svg = block.ToSvg();
         var png = block.ToPng();
@@ -24,17 +24,17 @@ internal static partial class SmokeTests {
     }
 
     private static void PacketLayoutBlockRejectsNonContiguousFields() {
-        var block = PacketLayoutBlock.Create()
-            .AddField(0, 7, "First")
-            .AddField(16, 23, "Gap");
+        var block = new PacketLayoutBlock()
+            .Field(0, 7, "First")
+            .Field(16, 23, "Gap");
 
         AssertThrows<InvalidOperationException>(() => block.ToSvg(), "Packet layout blocks should reject gaps instead of silently hiding missing bits.");
     }
 
     private static void PacketLayoutBlockRejectsOversizedTotalBits() {
-        var block = PacketLayoutBlock.Create()
+        var block = new PacketLayoutBlock()
             .BitsPerRow(1)
-            .AddField(0, VisualBlockRendering.MaximumPacketBits, "Too large");
+            .Field(0, VisualBlockRendering.MaximumPacketBits, "Too large");
 
         AssertThrows<InvalidOperationException>(() => block.ToSvg(), "Packet layout blocks should reject oversized total bit lengths before materializing slices.");
     }

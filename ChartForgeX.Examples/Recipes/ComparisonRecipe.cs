@@ -16,8 +16,8 @@ public static class ComparisonRecipe {
                 : colors.Palette.Take(3).ToArray();
             observed.Color(selected[0]); expected.Color(selected[1]); capacity.Color(selected[2]);
         }
-        return Chart.Create().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
-            .AddSeries(capacity).AddSeries(expected).AddSeries(observed);
+        return new Chart().XLabels(Enumerable.Range(1, count).Select(index => "Day " + index).ToArray())
+            .Series(capacity).Series(expected).Series(observed);
     }
 
     private static IEnumerable<ChartPoint> Points(int count, string variant, int series, bool allowBreaks = true) {

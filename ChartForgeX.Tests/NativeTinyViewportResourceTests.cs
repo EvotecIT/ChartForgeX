@@ -28,7 +28,7 @@ public sealed class NativeTinyViewportResourceTests {
                 : ChartSeries.CreateRangeArea(id, "Source", new[] { new ChartRangeBand(0, 2, 4), new ChartRangeBand(1, 5, 7), new ChartRangeBand(2, 3, 5) });
         series.Smooth();
         for (var index = 0; index < 3; index++) series.ObservationId(index, new ChartObservationId("reading-" + index));
-        var chart = Chart.Create().Size(390, 280).Legend(false).XAxis(xAxis => xAxis.Bounds(0, 2)).YAxis(yAxis => yAxis.Bounds(0, 10)).AddSeries(series);
+        var chart = new Chart().Size(390, 280).Legend(false).XAxis(xAxis => xAxis.Bounds(0, 2)).YAxis(yAxis => yAxis.Bounds(0, 10)).Series(series);
         if (kind == ChartSeriesKind.Line) chart.DataLabels();
         chart.Options.XAxis.Reversed = reversed; chart.Options.YAxis.Reversed = reversed;
         var x = axes.Contains('x') ? new ChartAxisWindow(1, Math.BitIncrement(1)) : null;

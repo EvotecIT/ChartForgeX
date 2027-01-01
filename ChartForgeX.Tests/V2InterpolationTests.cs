@@ -42,7 +42,7 @@ public sealed class V2InterpolationTests {
     [InlineData(ChartStepPosition.Middle)]
     [InlineData(ChartStepPosition.End)]
     public void RangeBoundariesAndMidlineShareStepPlacement(ChartStepPosition position) {
-        var chart = Chart.Create().AddRangeArea("Range", new[] { new ChartRangeBand(0, 1, 3), new ChartRangeBand(2, 5, 9) })
+        var chart = new Chart().RangeArea("Range", new[] { new ChartRangeBand(0, 1, 3), new ChartRangeBand(2, 5, 9) })
             .Axes(false).ShowGrid(false).Legend(false);
         chart.Series[0].Interpolation(ChartInterpolation.Step, position);
         var prepared = chart.Prepare(Context());
@@ -102,8 +102,8 @@ public sealed class V2InterpolationTests {
 
     [Fact]
     public void ExistingConveniencesResolveCanonicalDefaultsAndExplicitChoicesOverrideThem() {
-        var chart = Chart.Create().AddStepLine("Steps", new[] { new ChartPoint(0, 2), new ChartPoint(1, 4) })
-            .AddSmoothArea("Smooth", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2), new ChartPoint(2, 1) });
+        var chart = new Chart().StepLine("Steps", new[] { new ChartPoint(0, 2), new ChartPoint(1, 4) })
+            .SmoothArea("Smooth", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2), new ChartPoint(2, 1) });
         Assert.Equal(ChartInterpolation.Step, chart.Series[0].Interpolation);
         Assert.Equal(ChartStepPosition.End, chart.Series[0].StepPosition);
         Assert.Equal(ChartInterpolation.Smooth, chart.Series[1].Interpolation);
@@ -119,7 +119,7 @@ public sealed class V2InterpolationTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => series.Interpolation = (ChartInterpolation)99);
         Assert.Throws<ArgumentOutOfRangeException>(() => series.StepPosition = (ChartStepPosition)99);
         Assert.Throws<ArgumentException>(() => series.Interpolation(ChartInterpolation.Linear, ChartStepPosition.Middle));
-        var bar = Chart.Create().AddBar("Data", new[] { new ChartPoint(0, 1) });
+        var bar = new Chart().Bar("Data", new[] { new ChartPoint(0, 1) });
         bar.Series[0].Interpolation(ChartInterpolation.Step);
         Assert.Throws<InvalidOperationException>(() => bar.Prepare(Context()));
         var line = Model(ChartSeriesKind.Line, new[] { new ChartPoint(0, 1) });
@@ -131,7 +131,7 @@ public sealed class V2InterpolationTests {
     [InlineData(ChartInterpolation.Smooth)]
     [InlineData(ChartInterpolation.Step)]
     public void RegressionLinesRejectNonlinearInterpolationRatherThanIgnoringIt(ChartInterpolation interpolation) {
-        var chart = Chart.Create().AddTrendLine("Regression", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 8) });
+        var chart = new Chart().TrendLine("Regression", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 8) });
         chart.Series[0].Interpolation(interpolation);
         Assert.Throws<InvalidOperationException>(() => chart.Prepare(Context()));
         chart.Series[0].Interpolation(ChartInterpolation.Linear);
@@ -145,8 +145,8 @@ public sealed class V2InterpolationTests {
     }
 
     private static Chart Model(ChartSeriesKind kind, IEnumerable<ChartPoint> points) {
-        var chart = Chart.Create().Axes(false).ShowGrid(false).Legend(false).DataLabels(false);
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("fixture-series"), "Observations", kind, points));
+        var chart = new Chart().Axes(false).ShowGrid(false).Legend(false).DataLabels(false);
+        chart.Series(new ChartSeries(new ChartSeriesId("fixture-series"), "Observations", kind, points));
         chart.Series[0].Markers(markers => markers.Radius = 0);
         return chart;
     }

@@ -7,32 +7,32 @@ namespace ChartForgeX.Core;
 
 public sealed partial class Chart {
     /// <summary>Adds an explicitly decimated line series and records its source-point provenance.</summary>
-    public Chart AddDecimatedLine(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
+    public Chart DecimatedLine(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
         return AddDecimated(name, ChartSeriesKind.Line, points, maximumPoints, mode, color);
     }
 
     /// <summary>Adds an explicitly decimated area series and records its source-point provenance.</summary>
-    public Chart AddDecimatedArea(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
+    public Chart DecimatedArea(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
         return AddDecimated(name, ChartSeriesKind.Area, points, maximumPoints, mode, color);
     }
 
     /// <summary>Adds an explicitly decimated scatter series and records its source-point provenance.</summary>
-    public Chart AddDecimatedScatter(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
+    public Chart DecimatedScatter(string name, IEnumerable<ChartPoint> points, int maximumPoints, ChartDecimationMode mode = ChartDecimationMode.LargestTriangleThreeBuckets, ChartColor? color = null) {
         return AddDecimated(name, ChartSeriesKind.Scatter, points, maximumPoints, mode, color);
     }
 
     /// <summary>Adds a line series that is decimated only when its source exceeds the width-aware policy budget.</summary>
-    public Chart AddAdaptiveLine(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
+    public Chart AdaptiveLine(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
         return AddAdaptive(name, ChartSeriesKind.Line, points, viewportWidth, policy, color);
     }
 
     /// <summary>Adds an area series that is decimated only when its source exceeds the width-aware policy budget.</summary>
-    public Chart AddAdaptiveArea(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
+    public Chart AdaptiveArea(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
         return AddAdaptive(name, ChartSeriesKind.Area, points, viewportWidth, policy, color);
     }
 
     /// <summary>Adds a scatter series that is decimated only when its source exceeds the width-aware policy budget.</summary>
-    public Chart AddAdaptiveScatter(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
+    public Chart AdaptiveScatter(string name, IEnumerable<ChartPoint> points, double viewportWidth, ChartResolutionPolicy? policy = null, ChartColor? color = null) {
         return AddAdaptive(name, ChartSeriesKind.Scatter, points, viewportWidth, policy, color);
     }
 

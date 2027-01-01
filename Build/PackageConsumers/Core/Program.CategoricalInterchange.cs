@@ -6,17 +6,17 @@ using ChartForgeX.VisualBlocks;
 
 internal static partial class Program {
     private static void CategoricalInterchangeContracts() {
-        var journey = JourneyDiagramBlock.Create().Title("Review journey").Size(800, 500)
-            .AddSection("first", "Review").AddSection("second", "Review")
-            .AddTask("read", "Read", 2, new[] { "Author", "Reviewer" }, "first")
-            .AddTask("accept", "Accept", 5, new[] { "Reviewer" }, "second");
-        var timeline = TimelineDiagramBlock.Create().Title("Release history").Size(800, 500)
-            .AddSection("first", "Delivery").AddSection("second", "Delivery")
-            .AddPeriod("before", "Before launch", new[] { "Review", "Document" }, "first")
-            .AddPeriod("after", "After launch", new[] { "Observe" }, "second");
+        var journey = new JourneyDiagramBlock().Title("Review journey").Size(800, 500)
+            .Section("first", "Review").Section("second", "Review")
+            .Task("read", "Read", 2, new[] { "Author", "Reviewer" }, "first")
+            .Task("accept", "Accept", 5, new[] { "Reviewer" }, "second");
+        var timeline = new TimelineDiagramBlock().Title("Release history").Size(800, 500)
+            .Section("first", "Delivery").Section("second", "Delivery")
+            .Period("before", "Before launch", new[] { "Review", "Document" }, "first")
+            .Period("after", "After launch", new[] { "Observe" }, "second");
         timeline.Direction = TimelineDiagramDirection.TopToBottom;
-        var journeyJson = VisualArtifact.Create("journey", VisualArtifactKind.VisualBlock, journey).ToInterchangeJson();
-        var timelineJson = VisualArtifact.Create("timeline", VisualArtifactKind.VisualBlock, timeline).ToInterchangeJson();
+        var journeyJson = new VisualArtifact("journey", VisualArtifactKind.VisualBlock, journey).ToInterchangeJson();
+        var timelineJson = new VisualArtifact("timeline", VisualArtifactKind.VisualBlock, timeline).ToInterchangeJson();
         var journeyEnvelope = VisualArtifactInterchangeEnvelope.FromJson(journeyJson);
         var timelineEnvelope = VisualArtifactInterchangeEnvelope.FromUtf8Json(System.Text.Encoding.UTF8.GetBytes(timelineJson));
         var importedJourney = journeyEnvelope.ToJourneyDiagramBlock(); var importedTimeline = timelineEnvelope.ToTimelineDiagramBlock();

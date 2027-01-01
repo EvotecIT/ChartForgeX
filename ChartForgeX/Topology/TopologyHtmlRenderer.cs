@@ -605,7 +605,7 @@ public sealed partial class TopologyHtmlRenderer {
 
     internal static void EnsureStatic(TopologyRenderOptions? options) {
         if (options?.Html.Interactions == true) {
-            throw new InvalidOperationException("Interactive topology HTML is owned by ChartForgeX.Interactivity.Html. Use ToInteractiveHtmlPage or HtmlInteractiveTopologyRenderer from that package.");
+            throw new InvalidOperationException("Interactive topology HTML is owned by ChartForgeX.Interactivity.Html. Use ToInteractiveHtml or HtmlInteractiveTopologyRenderer from that package.");
         }
     }
 

@@ -106,7 +106,8 @@ public sealed partial class TerminalStory {
     private readonly Dictionary<string, TerminalTab> _tabsById = new(StringComparer.OrdinalIgnoreCase);
     private string _activeTabId = DefaultTabId;
 
-    private TerminalStory() {
+    /// <summary>Creates a story with one empty terminal tab.</summary>
+    public TerminalStory() {
         var initialTab = new TerminalTab(
             DefaultTabId,
             "PowerShell",
@@ -258,9 +259,6 @@ public sealed partial class TerminalStory {
             _pngOutputScale = value;
         }
     }
-
-    /// <summary>Creates an empty terminal story.</summary>
-    public static TerminalStory Create() => new();
 
     /// <summary>Sets the prompt dialect and optional custom prompt.</summary>
     internal TerminalStory SetDialect(TerminalDialect dialect, string? customPrompt = null, ThemeMode themeMode = ThemeMode.Dark, TerminalStyleOptions? style = null) {

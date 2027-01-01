@@ -11,19 +11,19 @@ namespace ChartForgeX.Tests;
 public sealed class GalleryHtmlHealthTests {
     [Fact]
     public void NativeGridAndHostOwnedFlatSurfacesQualifyWhileClippingAndMissingPagePoliciesFail() {
-        var chart = Chart.Create().Size(320, 220).Title("Counts").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .AddBar("Counts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
-        var grid = ChartGrid.Create().Title("Comparison").Columns(1).Add(chart);
-        var gridHtml = grid.ToHtmlPage();
+        var chart = new Chart().Size(320, 220).Title("Counts").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+            .Bar("Counts", new[] { new ChartPoint(1, 20), new ChartPoint(2, 50) });
+        var grid = new ChartGrid().Title("Comparison").Columns(1).Add(chart);
+        var gridHtml = grid.ToHtml();
         Assert.DoesNotContain("overflow:visible", gridHtml);
         Assert.Contains("data-cfx-role=\"panel\"", gridHtml);
-        var host = chart.HostOwnsFrame().ToHtmlPage();
+        var host = chart.HostOwnsFrame().ToHtml();
         Assert.DoesNotContain("data-cfx-role=\"frame-card\"", host);
-        var table = ChartTable.Create().Title("Release gates").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
-            .Columns("Gate", "Status").AddRow("Build", "Passed");
-        var tableHtml = table.ToHtmlPage();
-        var artifactHtml = TableArtifact.Create("packed-table").AddColumn("gate", "Gate")
-            .AddRow("build", "Passed").ToVisualArtifact().ToHtmlPage();
+        var table = new ChartTable().Title("Release gates").Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Light)
+            .Columns("Gate", "Status").Row("Build", "Passed");
+        var tableHtml = table.ToHtml();
+        var artifactHtml = new TableArtifact("packed-table").Column("gate", "Gate")
+            .Row("build", "Passed").ToVisualArtifact().ToHtml();
         Assert.DoesNotContain("data-cfx-role=\"frame-card\"", tableHtml);
         var variants = new Dictionary<string, string> {
             ["grid"] = gridHtml,

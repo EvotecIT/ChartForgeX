@@ -12,9 +12,9 @@ public static class MixedRadialRecipe {
         var target = new ChartSeries(new ChartSeriesId("target"), "Target", ChartSeriesKind.Radar, Points(1400, 1200, 1300, 1250))
             .Radar(options => { options.Form = ChartLineAreaForm.Line; options.CurveTension = tension; })
             .Markers(markers => { markers.Shape = ChartMarkerShape.Diamond; markers.Radius = 4; });
-        var chart = Chart.Create().XLabels("North", "East", "South", "West").YAxis(y => y.Bounds(0, 1600)).DataLabels(false)
+        var chart = new Chart().XLabels("North", "East", "South", "West").YAxis(y => y.Bounds(0, 1600)).DataLabels(false)
             .RadialGeometry(new ChartRadialGeometryOptions(innerRadiusRatio: .22, cornerRadius: 4))
-            .AddSeries(reference).AddSeries(observed).AddSeries(target);
+            .Series(reference).Series(observed).Series(target);
         if (variant is "mixed-angular-reversal" or "compact-mixed-angular-reversal") chart.XAxis(axis => axis.Reversed());
         return chart;
     }

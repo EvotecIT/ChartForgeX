@@ -23,7 +23,7 @@ public sealed class MermaidTreemapGroupedValueTests {
         Assert.Contains(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "treemap-group-label" && element.Value.Contains("Storage", StringComparison.Ordinal));
         Assert.Contains(svg.Descendants(), element => (string?)element.Attribute("data-cfx-role") == "treemap-label" && element.Value.Contains("Documents", StringComparison.Ordinal));
         if (!InteractiveChartBrowser.Enabled) return;
-        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtmlPage(), width, 520);
+        await using var session = await InteractiveChartBrowser.OpenAsync(artifact.ToHtml(), width, 520);
         Assert.Equal("1234.5", await session.Page.Locator("[data-cfx-target-id=node-1]").GetAttributeAsync("data-cfx-value"));
         Assert.True(await session.Page.Locator("[data-cfx-target-id=node-1]").IsVisibleAsync());
         Assert.Contains("Documents", await session.Page.Locator("[data-cfx-target-id=node-1] [data-cfx-role=treemap-label]").TextContentAsync());

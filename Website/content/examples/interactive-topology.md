@@ -31,4 +31,4 @@ The page carries its own script and styles. Switch the backend to Canvas or WebG
 
 {{< cfx-example-code id="interactive-topology" part="save" >}}
 
-`graph.ToGraphSvg()` writes a script-free SVG of the same scene for documents that cannot run script; set `Theme` in its options for a dark export. The card image on the examples page is that export, in both themes.
+`graph.ToSvg()` writes a script-free SVG of the same scene for documents that cannot run script; set `Theme` in its options for a dark export. The card image on the examples page is that export, in both themes.

@@ -8,11 +8,13 @@
     return data.cfxXLabel ?? data.cfxCategoryLabel ?? data.cfxCategory
       ?? (['pie', 'donut', 'pyramid', 'funnel'].includes((data.cfxKind || '').toLowerCase()) ? data.cfxLabel : undefined);
   };
+  // OLE Automation days as UTC milliseconds, rounded to whole milliseconds as DateTime does.
+  const oaMilliseconds = value => Math.round(value * 864e5) - 2209161600000;
   const dataValue = (value, time) => {
     if (!tooltipNumber(value)) return undefined;
     const number = Number(value);
     if (!time || number < 0) return number;
-    const instant = new Date((number - 25569) * 86400000);
+    const instant = new Date(oaMilliseconds(number));
     return Number.isFinite(instant.valueOf()) ? instant.toISOString() : undefined;
   };
   const timeTarget = node => {

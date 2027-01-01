@@ -77,9 +77,6 @@ public sealed class WardleyMapBlock : VisualBlock<WardleyMapBlock> {
     /// <inheritdoc />
     public override string AccessibleName => Options.Accessibility.Name ?? (Title.Length == 0 ? "Wardley map" : Title);
 
-    /// <summary>Creates an empty Wardley map block.</summary>
-    public static WardleyMapBlock Create() => new();
-
     internal WardleyMapBlock SetStages(IEnumerable<string> stages) {
         if (stages == null) throw new ArgumentNullException(nameof(stages));
         _stages.Clear();
@@ -92,49 +89,49 @@ public sealed class WardleyMapBlock : VisualBlock<WardleyMapBlock> {
     }
 
     /// <summary>Adds a map node.</summary>
-    public WardleyMapNode AddNode(string id, string label, double visibility, double evolution, WardleyMapNodeKind kind = WardleyMapNodeKind.Component) {
+    public WardleyMapNode Node(string id, string label, double visibility, double evolution, WardleyMapNodeKind kind = WardleyMapNodeKind.Component) {
         var node = new WardleyMapNode(id, label, visibility, evolution, kind);
         _nodes.Add(node);
         return node;
     }
 
     /// <summary>Adds a dependency link between nodes.</summary>
-    public WardleyMapLink AddLink(string fromId, string toId, string? label = null, bool dashed = false, VisualLinkDirection flow = VisualLinkDirection.None) {
+    public WardleyMapLink Link(string fromId, string toId, string? label = null, bool dashed = false, VisualLinkDirection flow = VisualLinkDirection.None) {
         var link = new WardleyMapLink(fromId, toId, label ?? string.Empty, dashed, flow);
         _links.Add(link);
         return link;
     }
 
     /// <summary>Adds an evolution trend for a node.</summary>
-    public WardleyMapEvolution AddEvolution(string nodeId, double targetEvolution) {
+    public WardleyMapEvolution Evolution(string nodeId, double targetEvolution) {
         var evolution = new WardleyMapEvolution(nodeId, targetEvolution);
         _evolutions.Add(evolution);
         return evolution;
     }
 
     /// <summary>Adds a note.</summary>
-    public WardleyMapNote AddNote(string text, double visibility, double evolution) {
+    public WardleyMapNote Note(string text, double visibility, double evolution) {
         var note = new WardleyMapNote(text, visibility, evolution);
         _notes.Add(note);
         return note;
     }
 
     /// <summary>Adds a numbered annotation.</summary>
-    public WardleyMapAnnotation AddAnnotation(int number, string text, double visibility, double evolution) {
+    public WardleyMapAnnotation Annotation(int number, string text, double visibility, double evolution) {
         var annotation = new WardleyMapAnnotation(number, text, visibility, evolution);
         _annotations.Add(annotation);
         return annotation;
     }
 
     /// <summary>Adds an accelerator or deaccelerator marker.</summary>
-    public WardleyMapMarker AddMarker(string label, double visibility, double evolution, WardleyMapMarkerKind kind) {
+    public WardleyMapMarker Marker(string label, double visibility, double evolution, WardleyMapMarkerKind kind) {
         var marker = new WardleyMapMarker(label, visibility, evolution, kind);
         _markers.Add(marker);
         return marker;
     }
 
     /// <summary>Adds a pipeline group.</summary>
-    public WardleyMapPipeline AddPipeline(string parentId) {
+    public WardleyMapPipeline Pipeline(string parentId) {
         var pipeline = new WardleyMapPipeline(parentId);
         _pipelines.Add(pipeline);
         return pipeline;
@@ -330,14 +327,14 @@ public sealed class WardleyMapPipeline {
     public bool ShowEvolutionLinks { get; set; }
 
     /// <summary>Adds an explicitly identified child that may be used by ordinary dependency/evolution links.</summary>
-    public WardleyMapPipelineComponent AddComponent(string id, string label, double evolution) {
+    public WardleyMapPipelineComponent Component(string id, string label, double evolution) {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Pipeline component ids must not be empty.", nameof(id));
         var component = new WardleyMapPipelineComponent(label, evolution, id);
         _components.Add(component); return component;
     }
 
     /// <summary>Adds a pipeline child component.</summary>
-    public WardleyMapPipelineComponent AddComponent(string label, double evolution) {
+    public WardleyMapPipelineComponent Component(string label, double evolution) {
         var component = new WardleyMapPipelineComponent(label, evolution);
         _components.Add(component);
         return component;

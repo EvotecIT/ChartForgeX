@@ -12,7 +12,7 @@ internal static class NativeDropShadowExamples {
             var stem = Path.Combine(output, "native-drop-shadow-" + variant + "-" + mode.ToString().ToLowerInvariant());
             File.WriteAllText(stem + ".source.svg", layer.Source.ToSvg()); File.WriteAllBytes(stem + ".source.png", layer.Source.ToPng());
             File.WriteAllText(stem + ".svg", layer.Visual.ToSvg()); File.WriteAllBytes(stem + ".png", layer.Visual.ToPng());
-            File.WriteAllText(stem + ".html", layer.Visual.ToArtifact("native-drop-shadow", VisualArtifactKind.Chart).ToHtmlPage());
+            File.WriteAllText(stem + ".html", layer.Visual.ToArtifact("native-drop-shadow", VisualArtifactKind.Chart).ToHtml());
             File.WriteAllText(stem + ".csharp.txt", ExampleRecipeSource.EmitNativeDropShadow(variant, mode));
         }
         var source = NativeDropShadowExample.FilterSource();

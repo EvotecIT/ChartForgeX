@@ -20,7 +20,7 @@ public static class MermaidBlockRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidBlockRenderOptions();
         var columns = document.Columns ?? options.Columns;
-        var block = BlockLayoutBlock.Create()
+        var block = new BlockLayoutBlock()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height ?? MermaidBlockRenderOptions.PreviewHeight)
@@ -30,10 +30,10 @@ public static class MermaidBlockRendering {
 
         block.AutoColumns = document.AutoColumns;
         foreach (var item in document.Items) {
-            if (item.IsComposite) block.AddComposite(item.Id, item.Label, item.ColumnSpan, item.Columns, item.ParentId, item.AutoColumns);
-            else if (item.IsSpace) { if (item.ParentId == null) block.AddSpace(item.ColumnSpan); else block.AddSpace(item.ParentId, item.ColumnSpan); }
-            else if (item.ParentId == null) block.AddItem(item.Id, item.Label, item.ColumnSpan, item.Shape);
-            else block.AddItem(item.Id, item.Label, item.ParentId, item.ColumnSpan, item.Shape);
+            if (item.IsComposite) block.Composite(item.Id, item.Label, item.ColumnSpan, item.Columns, item.ParentId, item.AutoColumns);
+            else if (item.IsSpace) { if (item.ParentId == null) block.Space(item.ColumnSpan); else block.Space(item.ParentId, item.ColumnSpan); }
+            else if (item.ParentId == null) block.Item(item.Id, item.Label, item.ColumnSpan, item.Shape);
+            else block.Item(item.Id, item.Label, item.ParentId, item.ColumnSpan, item.Shape);
             var target = block.Items[block.Items.Count - 1]; target.LabelContent = Structured(item.Label, out var plain); target.Label = plain; target.ArrowDirections = item.ArrowDirections;
             target.Metadata["mermaid.source.line"] = item.Span.Line.ToString(CultureInfo.InvariantCulture);
             target.Metadata["mermaid.source.column"] = item.Span.Column.ToString(CultureInfo.InvariantCulture);
@@ -56,7 +56,7 @@ public static class MermaidBlockRendering {
         }
 
         foreach (var edge in document.Edges) {
-            block.AddEdge(edge.SourceId, edge.TargetId, edge.Label, edge.Directed);
+            block.Edge(edge.SourceId, edge.TargetId, edge.Label, edge.Directed);
             block.Edges[block.Edges.Count - 1].LabelContent = Structured(edge.Label, out var caption); block.Edges[block.Edges.Count - 1].Label = caption;
             block.Edges[block.Edges.Count - 1].Visible = edge.Visible;
             block.Edges[block.Edges.Count - 1].Stroke = edge.Stroke;
@@ -84,7 +84,7 @@ public static class MermaidBlockRendering {
         options ??= new MermaidBlockRenderOptions();
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-block" : options.Id!.Trim();
         var block = document.ToBlockLayoutBlock(options);
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.Title = block.Title;
         artifact.Subtitle = block.Subtitle;

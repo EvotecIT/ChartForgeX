@@ -84,7 +84,7 @@ public sealed class TopologySiblingGroupingTests {
             element => Role(element) == "topology-node" && (string?)element.Attribute("data-node-id") == "dc1");
 
         var shared = Site(3).SiblingGrouping(new TopologySiblingGrouping {  });
-        foreach (var index in new[] { 1, 2, 3 }) shared.AddEdgeStripe("e" + index, ChartColor.FromHex("#2563EB"), "IP").AddEdgeStripe("e" + index, ChartColor.FromHex("#F97316"), "SMTP").AddEdgeChip("e" + index, "cost 100")
+        foreach (var index in new[] { 1, 2, 3 }) shared.EdgeStripe("e" + index, ChartColor.FromHex("#2563EB"), "IP").EdgeStripe("e" + index, ChartColor.FromHex("#F97316"), "SMTP").EdgeChip("e" + index, "cost 100")
             .UpdateEdge("e" + index, e => e.SourceLabel(null).TargetLabel("bridgehead")).UpdateEdge("e" + index, e => e.UplinkEnd(TopologyEdgeEnd.Target));
         var aggregate = XDocument.Parse(shared.Prepare(Options()).ToSvg()).Descendants().Single(element => Role(element) == "topology-edge"
             && ((string?)element.Attribute("data-target-node-id"))!.EndsWith("~siblings", StringComparison.Ordinal));
@@ -104,13 +104,13 @@ public sealed class TopologySiblingGroupingTests {
             (string?)styledEdge.Attribute("data-edge-dash-pattern"), (string?)styledEdge.Attribute("data-target-marker")));
 
         var both = Site(3).SiblingGrouping(new TopologySiblingGrouping {  });
-        foreach (var index in new[] { 1, 2, 3 }) both.AddEdge("back" + index, "dc" + index, "hub", kind: TopologyEdgeKind.Replication);
+        foreach (var index in new[] { 1, 2, 3 }) both.Edge("back" + index, "dc" + index, "hub", n => n.Kind(TopologyEdgeKind.Replication));
         var bothWays = XDocument.Parse(both.Prepare(Options()).ToSvg());
         var cardId = (string?)bothWays.Descendants().Single(element => element.Attribute("data-sibling-count") != null).Attribute("data-node-id");
         Assert.Single(bothWays.Descendants(), element => Role(element) == "topology-edge" && (string?)element.Attribute("data-target-node-id") == cardId);
         Assert.Single(bothWays.Descendants(), element => Role(element) == "topology-edge" && (string?)element.Attribute("data-source-node-id") == cardId);
 
-        var linked = Site(3).SiblingGrouping(new TopologySiblingGrouping {  }).AddEdge("peer", "dc1", "dc2");
+        var linked = Site(3).SiblingGrouping(new TopologySiblingGrouping {  }).Edge("peer", "dc1", "dc2");
         Assert.Equal(5, linked.Prepare(Options()).NodeCount);
     }
 
@@ -218,14 +218,13 @@ public sealed class TopologySiblingGroupingTests {
     }
 
     private static TopologyChart Site(int controllers, TopologyLayoutDirection direction = TopologyLayoutDirection.TopToBottom) {
-        var chart = TopologyChart.Create().Id("site").Viewport(new TopologyViewport(1200, 700, 30)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction).Legend((TopologyLegend?)null)
-            .AddAutoNode("hub", "London", TopologyNodeKind.Location, TopologyHealthStatus.Healthy)
-            .AddAutoNode("par", "Paris", TopologyNodeKind.Location, TopologyHealthStatus.Healthy)
-            .AddEdge("link", "hub", "par", kind: TopologyEdgeKind.Replication);
+        var chart = new TopologyChart().Id("site").Viewport(new TopologyViewport(1200, 700, 30)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction).Legend((TopologyLegend?)null)
+            .Node("hub", "London", n => n.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy))
+            .Node("par", "Paris", n => n.Kind(TopologyNodeKind.Location).Status(TopologyHealthStatus.Healthy))
+            .Edge("link", "hub", "par", n => n.Kind(TopologyEdgeKind.Replication));
         for (var index = 1; index <= controllers; index++)
-            chart.AddAutoNode("dc" + index, "LON-DC" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture), TopologyNodeKind.Server,
-                TopologyHealthStatus.Healthy, subtitle: "10.0.0." + index, symbol: "DC")
-                .AddEdge("e" + index, "hub", "dc" + index, kind: TopologyEdgeKind.Replication);
+            chart.Node("dc" + index, "LON-DC" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture), n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).Subtitle("10.0.0." + index).Symbol("DC"))
+                .Edge("e" + index, "hub", "dc" + index, n => n.Kind(TopologyEdgeKind.Replication));
         return chart;
     }
 

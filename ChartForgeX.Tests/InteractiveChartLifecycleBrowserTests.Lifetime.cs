@@ -27,9 +27,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             Fit(options);
             options.Tooltip.DelayMilliseconds = 350;
             options.Interaction.Enable(ChartInteractionFeatures.Scenarios | ChartInteractionFeatures.StepPlayback);
-            options.Interaction.AddScenario("loop", "Review observations", scenario => scenario
+            options.Interaction.Scenario("loop", "Review observations", scenario => scenario
                 .PlaybackDelayMilliseconds(250).LoopPlayback().AutoPlay(false)
-                .AddSeriesStep("samples", "Samples").AddSeriesStep("reference", "Reference"));
+                .SeriesStep("samples", "Samples").SeriesStep("reference", "Reference"));
         });
         var samples = new List<JsonElement>();
         for (var cycle = 0; cycle < 3; cycle++) {

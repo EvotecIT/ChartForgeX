@@ -21,16 +21,16 @@ var outputTheme = VisualTheme.Graphite();
 
 var theme = VisualTheme.Graphite();
 var colors = theme.Resolve(mode);
-var chart = Chart.Create().Size(390, 560).Theme(theme).ThemeMode(mode)
+var chart = new Chart().Size(390, 560).Theme(theme).ThemeMode(mode)
     .Title("Service states by region and work window")
     .XAxis(x => x.Title("Work window")).YAxis(y => y.Title("Source row slots")).DataLabels(false)
     .Heatmap(h => h.CellGap(3));
 chart.StateCategories(new ChartStateCategory("pass", "Available", colors.Status.Pass.Fill),
     new ChartStateCategory("review", "Review", colors.Status.Medium.Fill));
-chart.AddSeries(States("west", "West service", new[] { "pass", null, "review", "pass" }));
-chart.AddSeries(States("unknown", "Unknown service", new string?[] { null, null, null, null }));
-chart.AddSeries(States("east", "East service", new[] { "review", "pass", "pass", "review" }));
-chart.AddSeries(States("return", "Return service", new[] { null, "pass", "review", "pass" }));
+chart.Series(States("west", "West service", new[] { "pass", null, "review", "pass" }));
+chart.Series(States("unknown", "Unknown service", new string?[] { null, null, null, null }));
+chart.Series(States("east", "East service", new[] { "review", "pass", "pass", "review" }));
+chart.Series(States("return", "Return service", new[] { null, "pass", "review", "pass" }));
 chart.XLabels(new[] {
     new ChartAxisLabel(1, "A", "Morning", "Work"), new ChartAxisLabel(2, "B", "Morning", "Work"),
     new ChartAxisLabel(3, "A", "Evening", "Work"), new ChartAxisLabel(4, "B", "Evening", "Work")
@@ -49,7 +49,7 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion
 
 static class HeatmapHierarchicalAxesRecipe {

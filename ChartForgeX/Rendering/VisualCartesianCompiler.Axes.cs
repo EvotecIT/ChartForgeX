@@ -21,6 +21,7 @@ internal static partial class VisualCartesianCompiler {
         private readonly Dictionary<ChartAxis, Func<double, string>> _formatters = new();
         private readonly Dictionary<ChartAxis, Func<double, string>> _readoutFormatters = new();
         private readonly Dictionary<ChartAxis, HashSet<double>> _formattedValues = new();
+        private readonly Dictionary<ChartAxis, ChartAxisLabelIndex> _labelIndexes = new();
         private readonly Dictionary<ChartAxis, Dictionary<double, (string Text, bool Shortened)>> _categoryDisplay = new();
         private readonly Dictionary<ChartAxis, (IReadOnlyList<double> Ticks, double TrackLength)> _categoryPlan = new();
         private IReadOnlyList<double>? _regularTimeBarObservations;
@@ -69,12 +70,13 @@ internal static partial class VisualCartesianCompiler {
             return ticks;
         }
         private void RefreshFormatter(ChartAxis axis, IReadOnlyList<double> ticks) {
-            // Every caption asks here, so one unchanged tick list must not be compared tick by tick each time.
-            if (_captionTicks.TryGetValue(axis, out var previous) && ReferenceEquals(previous, ticks)) return;
+            // Every caption passes here, so a list already seen must not be compared again value by value.
+            var known = _captionTicks.TryGetValue(axis, out var previous);
+            if (known && ReferenceEquals(previous, ticks)) return;
             _captionTicks[axis] = ticks;
-            if (previous == null || !previous.SequenceEqual(ticks)
-                || ChartTicks.IsNumericTimeFallback(previous) != ChartTicks.IsNumericTimeFallback(ticks)
-                || !ChartTimeScale.SameFormatting(previous, ticks)) {
+            if (!known || !previous!.SequenceEqual(ticks)
+                || ChartTicks.IsNumericTimeFallback(previous!) != ChartTicks.IsNumericTimeFallback(ticks)
+                || !ChartTimeScale.SameFormatting(previous!, ticks)) {
                 _formatters.Remove(axis);
                 _readoutFormatters.Remove(axis);
             }
@@ -88,11 +90,16 @@ internal static partial class VisualCartesianCompiler {
             if (!_formatters.TryGetValue(axis, out var formatter)) _formatters.Add(axis, formatter = ChartAxisValueFormatter.Create(axis, ticks, fallback));
             return _labels.Format(axis, value, formatter, axis.LabelFormatter != null || fallback != null);
         }
+        private string? ExplicitLabel(ChartAxis axis, double value) {
+            if (axis.Labels.Count == 0) return null;
+            if (!_labelIndexes.TryGetValue(axis, out var index)) _labelIndexes.Add(axis, index = ChartAxisLabelIndex.For(axis.Labels));
+            return index.Find(value);
+        }
         // Readouts reuse painted axis captions, but must not materialize a data-label fallback
         // for an unpainted tick or an observation whose authored caption kept that callback lazy.
         internal string FormatReadout(ChartAxis axis, double value, IReadOnlyList<double> ticks, string? numericCaption = null) {
             var authoredAxis = axis.LabelFormatter != null || axis.Scale == ChartScaleKind.Time
-                || ChartAxisValueFormatter.FindExplicitLabel(axis.Labels, value) != null;
+                || ExplicitLabel(axis, value) != null;
             if (!authoredAxis && numericCaption != null) return numericCaption;
             return FormatDisplay(axis, value, ticks);
         }
@@ -155,10 +162,10 @@ internal static partial class VisualCartesianCompiler {
     }
 
     private static TextMetrics TickMetrics(VisualSceneBuilder builder, ChartAxis axis, IReadOnlyList<double> ticks, TextStyle style, Func<double, string>? fallback, AxisLabelCache labels) {
-        var width = 0d; var height = 0d;
+        var width = 0d; var height = 0d; var measure = builder.TextMeasurer(style);
         foreach (var tick in labels.PlannedCategoryTicks(axis) ?? ticks) {
             var text = labels.CategoryDisplay(axis, tick, labels.Format(axis, tick, fallback, ticks));
-            var metrics = VisualAxisText.RotatedMetrics(builder.MeasureText(text, style), axis.LabelAngle);
+            var metrics = VisualAxisText.RotatedMetrics(measure(text), axis.LabelAngle);
             width = Math.Max(width, metrics.Width); height = Math.Max(height, metrics.Height);
         }
         return new TextMetrics(width, height, height);
@@ -275,7 +282,7 @@ internal static partial class VisualCartesianCompiler {
             style = VisualAxisText.FitOversized(builder, style, new ChartRect(0, 0, horizontal ? Math.Min(bounds.Width, pitch) : bounds.Width,
                 horizontal ? bounds.Height : Math.Min(bounds.Height, pitch)), ticks.Select(tick => labels.Format(axis, tick, fallback, ticks)).ToArray(), axis.LabelAngle);
         }
-        var shortenedCategories = false;
+        var shortenedCategories = false; var measure = builder.TextMeasurer(style);
         string Display(double tick) {
             var text = labels.Format(axis, tick, fallback, ticks);
             if (horizontal) {
@@ -286,7 +293,7 @@ internal static partial class VisualCartesianCompiler {
             // Only named horizontal categories use this bounded caption fallback. Numeric
             // and calendar value axes keep their complete-caption scale/stride policy.
             if (ReferenceEquals(axis, labels.HorizontalCategoryAxis) && axis.Labels.Count > 0 && axis.Scale != ChartScaleKind.Time) {
-                var displayed = VisualAxisText.FitWrappedCategory(builder, text, style, bounds.Width, out var shortened);
+                var displayed = VisualAxisText.FitWrappedCategory(measure, text, style, bounds.Width, out var shortened);
                 shortenedCategories |= shortened;
                 return displayed;
             }

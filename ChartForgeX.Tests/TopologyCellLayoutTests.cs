@@ -120,8 +120,8 @@ public sealed class TopologyCellLayoutTests {
     [InlineData(TopologyCellGlyphSet.Unicode)]
     [InlineData(TopologyCellGlyphSet.Ascii)]
     public void Paint_WideCharacters_KeepTheirTwoCells(TopologyCellGlyphSet glyphs) {
-        var chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddAutoNode("a", "東京 DC").AddAutoNode("b", "Zürich").AddEdge("ab", "a", "b", "同期");
+        var chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
+            .Node("a", "東京 DC").Node("b", "Zürich").Edge("ab", "a", "b", "同期");
         var canvas = TopologyCellLayout.Create(chart.Prepare()).Paint(new TopologyCellPaintOptions { Glyphs = glyphs });
 
         Assert.Contains("東京 DC", canvas.ToText(), StringComparison.Ordinal);

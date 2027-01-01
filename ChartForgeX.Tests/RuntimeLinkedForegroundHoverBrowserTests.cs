@@ -24,7 +24,7 @@ public sealed class RuntimeLinkedForegroundHoverBrowserTests {
     public async Task SelectedAndHighlightedMarksKeepNativeForegroundWhenAnotherMarkIsHovered(
         ChartSeriesKind kind, bool graphite, bool dark, int width) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Create(kind, graphite, dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(Create(kind, graphite, dark).ToInteractiveHtml(options => {
             options.Interaction.Enable(ChartInteractionFeatures.Selection | ChartInteractionFeatures.KeyboardNavigation);
             options.Interaction.Disable(ChartInteractionFeatures.CompareMarkers);
             options.Highlight.DimOthersWhileSelected = true;
@@ -72,9 +72,9 @@ public sealed class RuntimeLinkedForegroundHoverBrowserTests {
             new[] { new ChartPoint(1, 7), new ChartPoint(2, 3), new ChartPoint(3, 2) })
             .PointColor(1, ChartColor.FromRgb(40, 120, 200).WithOpacity(.65))
             .ObservationIds(new[] { new ChartObservationId("a"), new ChartObservationId("b"), new ChartObservationId("c") });
-        var chart = Chart.Create().Size(640, 360).Title("Linked foreground")
+        var chart = new Chart().Size(640, 360).Title("Linked foreground")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .XLabels("A", "B", "C").Legend(l => l.ShowPoints()).AddSeries(series);
+            .XLabels("A", "B", "C").Legend(l => l.ShowPoints()).Series(series);
         return kind == ChartSeriesKind.Bar ? chart.Bars(b => b.Style(ChartBarStyle.Flat)) : chart;
     }
 

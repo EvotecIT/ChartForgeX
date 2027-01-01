@@ -30,7 +30,7 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void RotatedHalfTurnRegionsContainThePaintedSector(bool bars) {
-        var chart = Add(Chart.Create(), bars, "Observed", new ChartPoint(1, 1200))
+        var chart = Add(new Chart(), bars, "Observed", new ChartPoint(1, 1200))
             .YAxis(y => y.Bounds(0, 1200)).RadialGeometry(new(-180, 0, .2, 0, 0));
         var scene = Compile(chart); var mark = Assert.Single(Marks(scene));
         var bounds = Assert.Single(scene.Regions, region => region.Id == "series-0-point-0").Bounds;
@@ -44,7 +44,7 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void GroupedSignedSourceValuesUseNumericDomainsAndSeparatePhysicalSlots(bool bars) {
-        var chart = Add(Chart.Create(), bars, "Observed", new(1, 1200), new(2, -400));
+        var chart = Add(new Chart(), bars, "Observed", new(1, 1200), new(2, -400));
         Add(chart, bars, "Expected", new(1, 800), new(2, -200));
         chart.YAxis(y => y.Bounds(-500, 1500)).RadialGeometry(new(-60, 240, .25, .2, .1));
         var scene = Compile(chart); var marks = Marks(scene);
@@ -65,7 +65,7 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NamedNormalizedStacksShareSlotsAndKeepRawContributionAndSignedTotals(bool bars) {
-        var chart = Add(Chart.Create(), bars, "First", new(1, 200), new(2, -150));
+        var chart = Add(new Chart(), bars, "First", new(1, 200), new(2, -150));
         Add(chart, bars, "Second", new(1, 300), new(2, -50));
         Add(chart, bars, "Other", new ChartPoint(1, 700));
         chart.Series[0].StackGroup("work").NormalizedTo(100);
@@ -92,7 +92,7 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void FixedNonzeroDomainsClipBaselineAndReversePositionsWithoutChangingSourceFacts(bool bars) {
-        var chart = Add(Chart.Create(), bars, "Requests", new(1, 500), new(2, 1000));
+        var chart = Add(new Chart(), bars, "Requests", new(1, 500), new(2, 1000));
         chart.YAxis(y => y.Bounds(100, 1100)).RadialGeometry(new(0, 180, .2, 0, 0));
         var normal = Marks(Compile(chart)); var first = normal[0];
         if (bars) Assert.Equal(.4 * Math.PI, first.Sweep, 10);
@@ -109,18 +109,18 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void MissingCategoriesAndZeroObservationsRemainDistinctFromPaintedValues(bool bars) {
-        var chart = Add(Chart.Create(), bars, "Observed", new(1, 0), new(3, 250));
+        var chart = Add(new Chart(), bars, "Observed", new(1, 0), new(3, 250));
         Add(chart, bars, "Sparse", new ChartPoint(2, 100));
         var scene = Compile(chart);
         Assert.Equal(2, Marks(scene).Length); Assert.Equal(3, scene.Regions.Count(region => region.Role == "point"));
         Assert.Equal("0", Point(scene, 0, 0)["data-cfx-y"]);
         Assert.DoesNotContain(scene.Nodes.OfType<VisualSceneGroup>(), group => group.Id == "series-1-point-1");
-        var zeros = Add(Chart.Create(), bars, "Empty contribution", new ChartPoint(1, 0));
+        var zeros = Add(new Chart(), bars, "Empty contribution", new ChartPoint(1, 0));
         zeros.Series[0].StackGroup("zero").NormalizedTo(100);
         var zeroScene = Compile(zeros);
         Assert.Empty(Marks(zeroScene)); Assert.Contains(zeroScene.Diagnostics, item => item.Code == "numeric-radial.stack-zero-total");
         Assert.Equal("0", Point(zeroScene, 0, 0)["data-cfx-stack-end"]);
-        var empty = Add(Chart.Create(), bars, "Missing", Array.Empty<ChartPoint>());
+        var empty = Add(new Chart(), bars, "Missing", Array.Empty<ChartPoint>());
         Assert.Contains(Compile(empty).Diagnostics, item => item.Code == "numeric-radial.no-data");
     }
 
@@ -129,7 +129,7 @@ public sealed class NumericRadialSeriesTests {
     [InlineData(true)]
     public void NativePixelsMatchSvgPaintAndPreparedObservationsRemainDetached(bool bars) {
         var color = ChartColor.FromHex("#2468AC");
-        var chart = Add(Chart.Create(), bars, new ChartSeriesId("requests"), "Authored", new(1, 600), new(2, 900));
+        var chart = Add(new Chart(), bars, new ChartSeriesId("requests"), "Authored", new(1, 600), new(2, 900));
         chart.Series[0].StateRole(ChartSeriesState.Danger).PointColor(0, color);
         chart.Options.ShowAxes = false; chart.Options.ShowGrid = false;
         var scene = Compile(chart); var mark = Marks(scene)[0]; var image = VisualSceneRasterRenderer.Render(scene);
@@ -151,8 +151,8 @@ public sealed class NumericRadialSeriesTests {
 
     [Fact]
     public void StackAxesAndTickFormattersRemainIndependentWhileSourceLabelsRetainUnits() {
-        var chart = Chart.Create().AddRadialBar("First", new[] { new ChartPoint(1, 200) })
-            .AddRadialBar("Second", new[] { new ChartPoint(1, 300) }).AddRadialBar("Independent", new[] { new ChartPoint(1, 250) });
+        var chart = new Chart().RadialBar("First", new[] { new ChartPoint(1, 200) })
+            .RadialBar("Second", new[] { new ChartPoint(1, 300) }).RadialBar("Independent", new[] { new ChartPoint(1, 250) });
         chart.Series[0].StackGroup("work").NormalizedTo(100);
         chart.Series[1].StackGroup("work").NormalizedTo(100);
         chart.Series[2].SecondaryAxis().StackGroup("work").NormalizedTo(10);
@@ -175,7 +175,7 @@ public sealed class NumericRadialSeriesTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartRadialGeometryOptions(categorySpacing: double.NaN));
         var options = new ChartRadialGeometryOptions(-60, 240, .3, .2, .1);
         Assert.Equal(-60, options.StartAngleDegrees); Assert.Equal(.3, options.InnerRadiusRatio);
-        var chart = Chart.Create().AddRadialBar("Numeric", new[] { new ChartPoint(1, 500) }).RadialGeometry(options);
+        var chart = new Chart().RadialBar("Numeric", new[] { new ChartPoint(1, 500) }).RadialGeometry(options);
         chart.Options.XAxis.Min = 0;
         Assert.Throws<NotSupportedException>(() => Compile(chart)); chart.Options.XAxis.Min = null;
         chart.Options.YAxis.Scale = ChartScaleKind.Time;
@@ -183,14 +183,14 @@ public sealed class NumericRadialSeriesTests {
         chart.Series[0].Points[0] = new ChartPoint(1, 0);
         Assert.Throws<InvalidOperationException>(() => Compile(chart));
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartPoint(1, double.PositiveInfinity));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().AddProgressRing("Percent", new[] { new ChartPoint(1, 101) }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().ProgressRing("Percent", new[] { new ChartPoint(1, 101) }));
     }
 
     [Theory]
     [InlineData(ChartScaleKind.Logarithmic, 20, 800)]
     [InlineData(ChartScaleKind.SymmetricLogarithmic, -250, 800)]
     public void FixedNonlinearDomainsKeepEveryValueTickWithinItsDeclaredBounds(ChartScaleKind kind, double minimum, double maximum) {
-        var chart = Chart.Create().AddRadialColumn("Observed", new[] { new ChartPoint(1, 100), new ChartPoint(2, 700) }).YAxis(y => y.Bounds(minimum, maximum));
+        var chart = new Chart().RadialColumn("Observed", new[] { new ChartPoint(1, 100), new ChartPoint(2, 700) }).YAxis(y => y.Bounds(minimum, maximum));
         chart.Options.YAxis.Scale(kind).Reversed();
         var scale = RadialValueScale.Create(chart.Options.YAxis, new[] { 100d, 700d }, "Numeric radial", true);
         Assert.NotEmpty(scale.Ticks);
@@ -201,9 +201,9 @@ public sealed class NumericRadialSeriesTests {
         Assert.Equal(maximum.ToString(System.Globalization.CultureInfo.InvariantCulture), axis.Metadata["data-cfx-max"]);
     }
 
-    internal static Chart Add(Chart chart, bool bars, string name, params ChartPoint[] points) => bars ? chart.AddRadialBar(name, points) : chart.AddRadialColumn(name, points);
+    internal static Chart Add(Chart chart, bool bars, string name, params ChartPoint[] points) => bars ? chart.RadialBar(name, points) : chart.RadialColumn(name, points);
     internal static Chart Add(Chart chart, bool bars, ChartSeriesId id, string name, params ChartPoint[] points) =>
-        chart.AddSeries(new ChartSeries(id, name, bars ? ChartSeriesKind.RadialBar : ChartSeriesKind.RadialColumn, points));
+        chart.Series(new ChartSeries(id, name, bars ? ChartSeriesKind.RadialBar : ChartSeriesKind.RadialColumn, points));
     internal static VisualScene Compile(Chart chart) {
         var context = new VisualRenderContext(); var builder = new VisualSceneBuilder(new VisualSize(600, 440), context.Font);
         VisualNumericRadialCompiler.Build(chart, context, builder, new ChartRect(0, 0, 600, 440)); return builder.Build();

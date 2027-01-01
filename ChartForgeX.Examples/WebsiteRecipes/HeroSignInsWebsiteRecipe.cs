@@ -14,7 +14,7 @@ public static class HeroSignInsWebsiteRecipe {
     public static Chart Create(ThemeMode mode = ThemeMode.Light) {
 #region chart
         var (series, weeks, values) = SignInData();
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Sign-ins by method")
             .Subtitle("Weekly sign-ins across the tenant, last 12 weeks")
             .YAxis(y => y.Title("Sign-ins"))
@@ -25,10 +25,10 @@ public static class HeroSignInsWebsiteRecipe {
                 "en"))
             .Size(800, 450)
             .XLabels(weeks)
-            .AddStackedArea(series[0], Points(values[0]))
-            .AddStackedArea(series[1], Points(values[1]))
-            .AddStackedArea(series[2], Points(values[2]))
-            .AddStackedArea(series[3], Points(values[3]));
+            .StackedArea(series[0], Points(values[0]))
+            .StackedArea(series[1], Points(values[1]))
+            .StackedArea(series[2], Points(values[2]))
+            .StackedArea(series[3], Points(values[3]));
 #endregion
         return chart;
     }
@@ -39,9 +39,9 @@ public static class HeroSignInsWebsiteRecipe {
     /// <summary>Writes the ordinary standalone program's static exports.</summary>
     public static void Save(Chart chart) {
 #region save
-        chart.SaveSvg("sign-ins.svg");
-        chart.SavePng("sign-ins.png");
-        chart.SaveHtml("sign-ins.html");
+        chart.Save("sign-ins.svg");
+        chart.Save("sign-ins.png");
+        chart.Save("sign-ins.html");
 #endregion
     }
 

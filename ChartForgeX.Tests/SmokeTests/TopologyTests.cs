@@ -31,19 +31,19 @@ internal static partial class SmokeTests {
         Assert(legend.Items.All(item => item.NodeKind == null), "Default topology legend should not hardcode node-kind entries.");
         Assert(legend.Items.All(item => item.EdgeKind == null), "Default topology legend should not hardcode edge-kind entries.");
 
-        legend.AddNodeKind("API", TopologyNodeKind.Service, symbol: "API").AddEdgeKind("Dependency", TopologyEdgeKind.Dependency);
+        legend.NodeKind("API", TopologyNodeKind.Service, symbol: "API").EdgeKind("Dependency", TopologyEdgeKind.Dependency);
         Assert(legend.Items.Any(item => item.NodeKind == TopologyNodeKind.Service && item.Symbol == "API"), "Topology callers should be able to add caller-specific node legend symbols explicitly.");
         Assert(legend.Items.Any(item => item.EdgeKind == TopologyEdgeKind.Dependency), "Topology callers should be able to add caller-specific edge kinds explicitly.");
     }
 
     private static void TopologyLegendGrowsForDomainSpecificItems() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(420, 500, 20)).Title("Legend rows")
-            .AddNode("one", "One", 40, 80);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(420, 500, 20)).Title("Legend rows")
+            .Node("one", "One", 40, 80);
         chart.Legend = TopologyLegend.Default()
-            .AddNodeKind("Hub site", TopologyNodeKind.Hub, symbol: "H")
-            .AddNodeKind("Branch site", TopologyNodeKind.Branch, symbol: "B")
-            .AddNodeKind("Bridgehead", TopologyNodeKind.Server, symbol: "BH")
-            .AddEdgeKind("Site link", TopologyEdgeKind.Link);
+            .NodeKind("Hub site", TopologyNodeKind.Hub, symbol: "H")
+            .NodeKind("Branch site", TopologyNodeKind.Branch, symbol: "B")
+            .NodeKind("Bridgehead", TopologyNodeKind.Server, symbol: "BH")
+            .EdgeKind("Site link", TopologyEdgeKind.Link);
 
         var svg = chart.ToSvg();
         Assert(svg.Contains("data-legend-kind=\"node\"", StringComparison.Ordinal), "Topology legend should render explicit node-kind items.");
@@ -55,15 +55,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyNormalizesOverlappingManualContent() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("overlap-demo")
             .Title("Overlap Demo")
             .Viewport(new TopologyViewport(360, 260, 20))
-            .Legend(TopologyLegend.Default().AddNodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
-            .AddGroup("g", "Group", 40, 70, 205, 130, TopologyHealthStatus.Healthy)
-            .AddNode("a", "NODE-A", 70, 125, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "g", width: 128)
-            .AddNode("b", "NODE-B", 150, 125, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "g", width: 128)
-            .AddEdge("a-b", "a", "b", "12 ms", TopologyEdgeKind.Replication, TopologyHealthStatus.Healthy);
+            .Legend(TopologyLegend.Default().NodeKind("Server", TopologyNodeKind.Server, symbol: "S"))
+            .Group("g", "Group", 40, 70, 205, 130, n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("a", "NODE-A", 70, 125, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("g").Width(128))
+            .Node("b", "NODE-B", 150, 125, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("g").Width(128))
+            .Edge("a-b", "a", "b", "12 ms", n => n.Kind(TopologyEdgeKind.Replication).Status(TopologyHealthStatus.Healthy));
 
         var svg = chart.ToSvg();
         Assert(!svg.Contains("viewBox=\"0 0 360 260\"", StringComparison.Ordinal), "Topology renderer should expand the viewport when the legend would overlap content.");
@@ -72,14 +72,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyFitsManualContentIntoViewport() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("fit-demo")
             .Title("Fit Demo")
             .Viewport(new TopologyViewport(260, 180, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", -40, 20, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 300, 20, TopologyNodeKind.Database, TopologyHealthStatus.Warning)
-            .AddEdge("left-right", "left", "right", "42 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight);
+            .Node("left", "Left", -40, 20, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 300, 20, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning))
+            .Edge("left-right", "left", "right", "42 ms", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(svg.Contains("viewBox=\"0 0 500 183\"", StringComparison.Ordinal), "Topology renderer should expand the viewport for manual content and its resolved responsive title.");
@@ -91,12 +91,12 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyReservesGroupHeaderSpace() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("header-safe-demo")
             .Viewport(new TopologyViewport(360, 260, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("g", "Data Tier", 40, 70, 240, 130, TopologyHealthStatus.Warning, subtitle: "Storage")
-            .AddNode("inside", "Orders Queue", 60, 94, TopologyNodeKind.Queue, TopologyHealthStatus.Warning, "g", symbol: "Q");
+            .Group("g", "Data Tier", 40, 70, 240, 130, n => n.Status(TopologyHealthStatus.Warning).Subtitle("Storage"))
+            .Node("inside", "Orders Queue", 60, 94, n => n.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Warning).GroupId("g").Symbol("Q"));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(svg.Contains("data-node-id=\"inside\"", StringComparison.Ordinal), "Topology renderer should keep header-colliding nodes visible.");
@@ -123,16 +123,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyLayeredLayoutsCanFlowLeftToRight() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("layer-flow")
             .Viewport(new TopologyViewport(600, 320, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight)
-            .AddNode("namespace", "Tenant", 0, 0, TopologyNodeKind.Namespace, TopologyHealthStatus.Healthy, symbol: "T")
-            .AddNode("service", "API", 0, 0, TopologyNodeKind.Service, TopologyHealthStatus.Warning, symbol: "API")
-            .AddNode("database", "SQL", 0, 0, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, symbol: "SQL")
-            .AddEdge("tenant-api", "namespace", "service", "auth", TopologyEdgeKind.AuthenticationPath, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward)
-            .AddEdge("api-sql", "service", "database", "queries", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward);
+            .Node("namespace", "Tenant", 0, 0, n => n.Kind(TopologyNodeKind.Namespace).Status(TopologyHealthStatus.Healthy).Symbol("T"))
+            .Node("service", "API", 0, 0, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Warning).Symbol("API"))
+            .Node("database", "SQL", 0, 0, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).Symbol("SQL"))
+            .Edge("tenant-api", "namespace", "service", "auth", n => n.Kind(TopologyEdgeKind.AuthenticationPath).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
+            .Edge("api-sql", "service", "database", "queries", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(svg.Contains("data-layout-direction=\"LeftToRight\"", StringComparison.Ordinal), "Topology SVG should expose layout direction for host adapters.");
@@ -150,25 +150,25 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutPacksGroupsAndNodes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-grouped")
             .Viewport(new TopologyViewport(760, 360, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddGroup("amer", "AMER", 0, 0, 0, 0, TopologyHealthStatus.Healthy, subtitle: "4 sites", symbol: "region")
-            .AddGroup("emea", "EMEA", 0, 0, 0, 0, TopologyHealthStatus.Warning, subtitle: "4 sites", symbol: "region")
-            .AddGroup("apac", "APAC", 0, 0, 0, 0, TopologyHealthStatus.Critical, subtitle: "4 sites", symbol: "region")
-            .AddNode("amer-hub", "AMER Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "amer", width: 92, height: 52)
-            .AddNode("amer-east", "East", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "amer", width: 72, height: 46)
-            .AddNode("amer-west", "West", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "amer", width: 72, height: 46)
-            .AddNode("emea-hub", "EMEA Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "emea", width: 92, height: 52)
-            .AddNode("emea-lon", "London", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "emea", width: 72, height: 46)
-            .AddNode("emea-fra", "Frankfurt", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Warning, "emea", width: 82, height: 46)
-            .AddNode("apac-hub", "APAC Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Critical, "apac", width: 92, height: 52)
-            .AddNode("apac-sin", "Singapore", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "apac", width: 82, height: 46)
-            .AddNode("apac-syd", "Sydney", 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Critical, "apac", width: 72, height: 46)
-            .AddEdge("amer-emea", "amer-hub", "emea-hub", "68 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("emea-apac", "emea-hub", "apac-hub", "92 ms", TopologyEdgeKind.Link, TopologyHealthStatus.Critical, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            .Group("amer", "AMER", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy).Subtitle("4 sites").Symbol("region"))
+            .Group("emea", "EMEA", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Warning).Subtitle("4 sites").Symbol("region"))
+            .Group("apac", "APAC", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Critical).Subtitle("4 sites").Symbol("region"))
+            .Node("amer-hub", "AMER Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("amer").Width(92).Height(52))
+            .Node("amer-east", "East", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("amer").Width(72).Height(46))
+            .Node("amer-west", "West", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("amer").Width(72).Height(46))
+            .Node("emea-hub", "EMEA Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("emea").Width(92).Height(52))
+            .Node("emea-lon", "London", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("emea").Width(72).Height(46))
+            .Node("emea-fra", "Frankfurt", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Warning).GroupId("emea").Width(82).Height(46))
+            .Node("apac-hub", "APAC Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Critical).GroupId("apac").Width(92).Height(52))
+            .Node("apac-sin", "Singapore", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("apac").Width(82).Height(46))
+            .Node("apac-syd", "Sydney", 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Critical).GroupId("apac").Width(72).Height(46))
+            .Edge("amer-emea", "amer-hub", "emea-hub", "68 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("emea-apac", "emea-hub", "apac-hub", "92 ms", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("amer-emea", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("emea-apac", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
 
@@ -186,26 +186,26 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutSupportsGroupPolicies() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-policies")
             .Viewport(new TopologyViewport(760, 420, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddGroup("pair", "Pair Rows", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddGroup("dots", "Collapsed", 0, 0, 0, 0, TopologyHealthStatus.Warning)
-            .AddGroup("mesh", "Mini Mesh", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddNode("pair-a", "DC-A", 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "pair", width: 72, height: 42)
-            .AddNode("pair-b", "DC-B", 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "pair", width: 72, height: 42)
-            .AddNode("pair-c", "DC-C", 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Warning, "pair", width: 72, height: 42)
-            .AddNode("pair-d", "DC-D", 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Critical, "pair", width: 72, height: 42)
+            .Group("pair", "Pair Rows", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("dots", "Collapsed", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Warning))
+            .Group("mesh", "Mini Mesh", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("pair-a", "DC-A", 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("pair").Width(72).Height(42))
+            .Node("pair-b", "DC-B", 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("pair").Width(72).Height(42))
+            .Node("pair-c", "DC-C", 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Warning).GroupId("pair").Width(72).Height(42))
+            .Node("pair-d", "DC-D", 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Critical).GroupId("pair").Width(72).Height(42))
             .UpdateGroup("pair", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.PairRows))
             .UpdateGroup("dots", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.CollapsedDots))
             .UpdateGroup("mesh", g => g.LayoutPolicy(TopologyGroupLayoutPolicy.MiniMesh));
         for (var i = 0; i < 12; i++) {
-            chart.AddNode("dot-" + i.ToString(CultureInfo.InvariantCulture), "N" + i.ToString(CultureInfo.InvariantCulture), 0, 0, TopologyNodeKind.Branch, TopologyHealthStatus.Healthy, "dots", width: 54, height: 36);
+            chart.Node("dot-" + i.ToString(CultureInfo.InvariantCulture), "N" + i.ToString(CultureInfo.InvariantCulture), 0, 0, n => n.Kind(TopologyNodeKind.Branch).Status(TopologyHealthStatus.Healthy).GroupId("dots").Width(54).Height(36));
         }
         for (var i = 0; i < 5; i++) {
-            chart.AddNode("mesh-" + i.ToString(CultureInfo.InvariantCulture), "DC" + i.ToString(CultureInfo.InvariantCulture), 0, 0, TopologyNodeKind.Server, TopologyHealthStatus.Healthy, "mesh", width: 54, height: 36);
+            chart.Node("mesh-" + i.ToString(CultureInfo.InvariantCulture), "DC" + i.ToString(CultureInfo.InvariantCulture), 0, 0, n => n.Kind(TopologyNodeKind.Server).Status(TopologyHealthStatus.Healthy).GroupId("mesh").Width(54).Height(36));
         }
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile });
@@ -220,17 +220,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyDenseGroupedLayoutAssignsInterGroupEdgeDefaults() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("dense-edge-defaults")
             .Viewport(new TopologyViewport(580, 260, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddGroup("left", "Left", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddGroup("right", "Right", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddNode("left-hub", "Left Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "left", width: 72, height: 42)
-            .AddNode("right-hub", "Right Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "right", width: 72, height: 42)
-            .AddEdge("a-link", "left-hub", "right-hub", "primary", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
-            .AddEdge("b-link", "left-hub", "right-hub", "backup", TopologyEdgeKind.Link, TopologyHealthStatus.Warning, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+            .Group("left", "Left", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("right", "Right", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("left-hub", "Left Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("left").Width(72).Height(42))
+            .Node("right-hub", "Right Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("right").Width(72).Height(42))
+            .Edge("a-link", "left-hub", "right-hub", "primary", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
+            .Edge("b-link", "left-hub", "right-hub", "backup", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile });
         Assert(SvgHasAttributes(svg, "data-source-port=\"Right\" data-target-port=\"Left\" data-route-lane=\"-9\""), "Dense grouped layout should assign outside-facing ports and a negative lane to the first repeated inter-group edge.");
@@ -240,16 +240,16 @@ internal static partial class SmokeTests {
         Assert(svg.Contains("data-route-candidate-count=\"", StringComparison.Ordinal), "Dense grouped inter-group routes should still expose obstacle-aware diagnostics.");
         Assert(chart.ToPng(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile }).Length > 64, "Dense grouped inter-group edge defaults should render as PNG.");
 
-        var explicitChart = TopologyChart.Create()
+        var explicitChart = new TopologyChart()
             .Id("dense-explicit-edge")
             .Viewport(new TopologyViewport(580, 260, 24))
             .Legend((TopologyLegend?)null)
             .LayoutMode(TopologyLayoutMode.DenseGrouped)
-            .AddGroup("top", "Top", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddGroup("bottom", "Bottom", 0, 0, 0, 0, TopologyHealthStatus.Healthy)
-            .AddNode("top-hub", "Top Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "top", width: 72, height: 42)
-            .AddNode("bottom-hub", "Bottom Hub", 0, 0, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "bottom", width: 72, height: 42)
-            .AddEdge("explicit", "top-hub", "bottom-hub", "manual", TopologyEdgeKind.Link, TopologyHealthStatus.Healthy, VisualLinkDirection.Bidirectional, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            .Group("top", "Top", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Group("bottom", "Bottom", 0, 0, 0, 0, n => n.Status(TopologyHealthStatus.Healthy))
+            .Node("top-hub", "Top Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("top").Width(72).Height(42))
+            .Node("bottom-hub", "Bottom Hub", 0, 0, n => n.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("bottom").Width(72).Height(42))
+            .Edge("explicit", "top-hub", "bottom-hub", "manual", n => n.Kind(TopologyEdgeKind.Link).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Bidirectional).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("explicit", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("explicit", edge => edge.RouteLane(42));
         var explicitSvg = explicitChart.ToSvg(new TopologyRenderOptions { IncludeLegend = false, NodeDisplayMode = TopologyNodeDisplayMode.Tile });
@@ -276,14 +276,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEmitsSafeCssAndDataHooks() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("hooks")
             .Viewport(new TopologyViewport(520, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("tier", "Tier", 30, 70, 420, 160, TopologyHealthStatus.Healthy, cssClass: "tier-primary tier.primary")
-            .AddNode("api", "API", 70, 130, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, "tier", cssClass: "is-primary bad\"class")
-            .AddNode("sql", "SQL", 270, 130, TopologyNodeKind.Database, TopologyHealthStatus.Warning, "tier")
-            .AddEdge("api-sql", "api", "sql", "42 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, cssClass: "critical:path odd$class", tertiaryLabel: "p95")
+            .Group("tier", "Tier", 30, 70, 420, 160, node => node.Status(TopologyHealthStatus.Healthy).CssClass("tier-primary tier.primary"))
+            .Node("api", "API", 70, 130, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("tier").CssClass("is-primary bad\"class"))
+            .Node("sql", "SQL", 270, 130, node => node.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).GroupId("tier"))
+            .Edge("api-sql", "api", "sql", "42 ms", node => node.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).TertiaryLabel("p95").CssClass("critical:path odd$class"))
             .UpdateGroup("tier", g => g.Symbol("region"))
             .UpdateGroup("tier", g => g.Color(ChartColor.FromHex("#7C3AED")))
             .UpdateNode("sql", n => n.Color(ChartColor.FromHex("#2563EB")))
@@ -334,7 +334,7 @@ internal static partial class SmokeTests {
         Assert(result.Errors.Any(error => error.Code == "missing-node-group"), "Topology validator should detect nodes referencing missing groups.");
         Assert(result.Errors.Any(error => error.Code == "missing-edge-target"), "Topology validator should detect edges referencing missing target nodes.");
         AssertThrows<TopologyValidationException>(() => chart.ToSvg(), "Topology renderer should throw a clear validation exception for invalid data.");
-        AssertThrows<TopologyValidationException>(() => chart.ToGif(new TopologyRenderOptions(), motion: TopologyMotionOptions.RoutePulseForEdges("e")), "Topology GIF export should preserve renderer validation errors for invalid data.");
+        AssertThrows<TopologyValidationException>(() => chart.Motion(TopologyMotionOptions.RoutePulseForEdges("e"), new TopologyRenderOptions()).ToGif(), "Topology GIF export should preserve renderer validation errors for invalid data.");
     }
 
     private static void TopologyValidatorRejectsInvalidDimensions() {
@@ -365,26 +365,26 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyFluentApisRejectInvalidInputs() {
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().Id(" "), "Topology chart ids should reject empty values close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().Viewport(new TopologyViewport(0, 400)), "Topology viewport widths should reject non-positive values close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().LayoutMode((TopologyLayoutMode)999), "Topology layout modes should reject undefined enum values close to the caller.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddGroup(" ", "Group", 0, 0, 100, 80), "Topology groups should reject empty ids close to the caller.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddGroup("g", " ", 0, 0, 100, 80), "Topology groups should reject empty labels close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddGroup("g", "Group", double.NaN, 0, 100, 80), "Topology groups should reject non-finite coordinates close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddGroup("g", "Group", 0, 0, -1, 80), "Topology groups should reject negative dimensions close to the caller while preserving auto-sized layout groups.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddNode(" ", "Node", 0, 0), "Topology nodes should reject empty ids close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddNode("n", "Node", 0, 0, (TopologyNodeKind)999), "Topology nodes should reject undefined kind values close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddNode("n", "Node", 0, 0, width: double.PositiveInfinity), "Topology nodes should reject non-finite dimensions close to the caller.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddEdge(" ", "a", "b"), "Topology edges should reject empty ids close to the caller.");
-        AssertThrows<ArgumentException>(() => TopologyChart.Create().AddEdge("e", " ", "b"), "Topology edges should reject empty source node ids close to the caller.");
-        AssertThrows<ArgumentOutOfRangeException>(() => TopologyChart.Create().AddEdge("e", "a", "b", kind: (TopologyEdgeKind)999), "Topology edges should reject undefined kind values close to the caller.");
-        var chart = TopologyChart.Create()
-            .AddGroup("g", "Group", 0, 0, 120, 90)
-            .AddNode("a", "A", 20, 20)
-            .AddNode("b", "B", 160, 20)
-            .AddEdge("a-b", "a", "b");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Id(" "), "Topology chart ids should reject empty values close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Viewport(new TopologyViewport(0, 400)), "Topology viewport widths should reject non-positive values close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().LayoutMode((TopologyLayoutMode)999), "Topology layout modes should reject undefined enum values close to the caller.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Group(" ", "Group", 0, 0, 100, 80), "Topology groups should reject empty ids close to the caller.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Group("g", " ", 0, 0, 100, 80), "Topology groups should reject empty labels close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Group("g", "Group", double.NaN, 0, 100, 80), "Topology groups should reject non-finite coordinates close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Group("g", "Group", 0, 0, -1, 80), "Topology groups should reject negative dimensions close to the caller while preserving auto-sized layout groups.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Node(" ", "Node", 0, 0), "Topology nodes should reject empty ids close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Node("n", "Node", 0, 0, node => node.Kind((TopologyNodeKind)999)), "Topology nodes should reject undefined kind values close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Node("n", "Node", 0, 0, node => node.Width(double.PositiveInfinity)), "Topology nodes should reject non-finite dimensions close to the caller.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Edge(" ", "a", "b"), "Topology edges should reject empty ids close to the caller.");
+        AssertThrows<ArgumentException>(() => new TopologyChart().Edge("e", " ", "b"), "Topology edges should reject empty source node ids close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => new TopologyChart().Edge("e", "a", "b", node => node.Kind((TopologyEdgeKind)999)), "Topology edges should reject undefined kind values close to the caller.");
+        var chart = new TopologyChart()
+            .Group("g", "Group", 0, 0, 120, 90)
+            .Node("a", "A", 20, 20)
+            .Node("b", "B", 160, 20)
+            .Edge("a-b", "a", "b");
 
-        AssertThrows<ArgumentOutOfRangeException>(() => chart.UpdateNode("a", n => n.DisplayMode((TopologyNodeDisplayMode)999).Badge(null)), "Topology node display APIs should reject undefined display modes close to the caller.");
+        AssertThrows<ArgumentOutOfRangeException>(() => chart.UpdateNode("a", n => n.DisplayMode((TopologyNodeDisplayMode)999).Badge((string?)null)), "Topology node display APIs should reject undefined display modes close to the caller.");
         AssertThrows<ArgumentOutOfRangeException>(() => chart.UpdateGroup("g", g => g.LayoutPolicy((TopologyGroupLayoutPolicy)999)), "Topology group layout APIs should reject undefined policies close to the caller.");
         AssertThrows<ArgumentOutOfRangeException>(() => chart.UpdateEdge("a-b", e => e.SourcePort((TopologyEdgePort)999).TargetPort(TopologyEdgePort.Auto)), "Topology edge port APIs should reject undefined ports close to the caller.");
         AssertThrows<ArgumentOutOfRangeException>(() => chart.UpdateEdge("a-b", edge => edge.RouteLane(double.NaN)), "Topology edge route lane APIs should reject non-finite values close to the caller.");
@@ -406,17 +406,17 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyViewsFilterByKindStatusAndNeighbors() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("service-view")
             .Title("Service View")
             .Viewport(new TopologyViewport(640, 360, 20))
-            .AddNode("gateway", "Gateway", 60, 140, TopologyNodeKind.Gateway, TopologyHealthStatus.Healthy, symbol: "GW")
-            .AddNode("api", "API", 230, 140, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, symbol: "API")
-            .AddNode("queue", "Queue", 400, 70, TopologyNodeKind.Queue, TopologyHealthStatus.Warning, symbol: "Q")
-            .AddNode("sql", "SQL", 400, 210, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, symbol: "SQL")
-            .AddEdge("gateway-api", "gateway", "api", "18 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward)
-            .AddEdge("api-queue", "api", "queue", "lag 9m", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning, VisualLinkDirection.Forward)
-            .AddEdge("api-sql", "api", "sql", "412 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Critical, VisualLinkDirection.Forward);
+            .Node("gateway", "Gateway", 60, 140, n => n.Kind(TopologyNodeKind.Gateway).Status(TopologyHealthStatus.Healthy).Symbol("GW"))
+            .Node("api", "API", 230, 140, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Symbol("API"))
+            .Node("queue", "Queue", 400, 70, n => n.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Warning).Symbol("Q"))
+            .Node("sql", "SQL", 400, 210, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).Symbol("SQL"))
+            .Edge("gateway-api", "gateway", "api", "18 ms", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward))
+            .Edge("api-queue", "api", "queue", "lag 9m", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward))
+            .Edge("api-sql", "api", "sql", "412 ms", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Critical).Direction(VisualLinkDirection.Forward));
 
         var neighbor = chart.ToSvg(new TopologyRenderOptions {
             View = TopologyView.AroundNode("api", 1),
@@ -446,14 +446,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEdgeLabelsAvoidNodes() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("edge-label-avoidance")
             .Viewport(new TopologyViewport(520, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 40, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("middle", "Middle", 180, 120, TopologyNodeKind.Queue, TopologyHealthStatus.Warning)
-            .AddNode("right", "Right", 320, 120, TopologyNodeKind.Database, TopologyHealthStatus.Healthy)
-            .AddEdge("left-right", "left", "right", "blocked", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight);
+            .Node("left", "Left", 40, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("middle", "Middle", 180, 120, n => n.Kind(TopologyNodeKind.Queue).Status(TopologyHealthStatus.Warning))
+            .Node("right", "Right", 320, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy))
+            .Edge("left-right", "left", "right", "blocked", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(SvgHasAttributes(svg, "data-edge-id=\"left-right\" data-label-x=\"240\" data-label-y=\"92\""), "Topology edge labels should move away from node boxes when their midpoint overlaps a node.");
@@ -461,16 +461,16 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEdgeLabelsAvoidUnrelatedEdges() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("edge-label-edge-avoidance")
             .Viewport(new TopologyViewport(560, 340, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("top", "Top", 200, 40, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("bottom", "Bottom", 200, 240, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("left", "Left", 40, 140, TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 420, 140, TopologyNodeKind.Endpoint, TopologyHealthStatus.Healthy)
-            .AddEdge("vertical", "top", "bottom", "latency", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
-            .AddEdge("horizontal", "left", "right", null, TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.None, TopologyEdgeRouting.Straight);
+            .Node("top", "Top", 200, 40, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("bottom", "Bottom", 200, 240, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("left", "Left", 40, 140, n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 420, 140, n => n.Kind(TopologyNodeKind.Endpoint).Status(TopologyHealthStatus.Healthy))
+            .Edge("vertical", "top", "bottom", "latency", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
+            .Edge("horizontal", "left", "right", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.None).Routing(TopologyEdgeRouting.Straight));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         var envelope = chart.Prepare(new TopologyRenderOptions { IncludeLegend = false }).ToInterchangeEnvelope();
@@ -481,14 +481,14 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyParallelEdgesRouteWithDeterministicOffsets() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("parallel-routes")
             .Viewport(new TopologyViewport(560, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 80, 130, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 340, 130, TopologyNodeKind.Database, TopologyHealthStatus.Warning)
-            .AddEdge("left-right", "left", "right", "send", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
-            .AddEdge("right-left", "right", "left", "ack", TopologyEdgeKind.DataFlow, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight);
+            .Node("left", "Left", 80, 130, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 340, 130, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning))
+            .Edge("left-right", "left", "right", "send", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
+            .Edge("right-left", "right", "left", "ack", n => n.Kind(TopologyEdgeKind.DataFlow).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(svg.Contains("data-edge-id=\"left-right\"", StringComparison.Ordinal), "Topology parallel edge test should render the forward path.");
@@ -504,13 +504,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEdgesSupportManualWaypoints() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("waypoint-routes")
             .Viewport(new TopologyViewport(560, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 40, 40, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 360, 40, TopologyNodeKind.Database, TopologyHealthStatus.Warning)
-            .AddEdge("left-right", "left", "right", "via route", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("left", "Left", 40, 40, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 360, 40, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning))
+            .Edge("left-right", "left", "right", "via route", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .EdgeWaypoints("left-right", new ChartForgeX.Primitives.ChartPoint(200, 180), new ChartForgeX.Primitives.ChartPoint(300, 180));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
@@ -525,13 +525,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyEdgesSupportPortsAndRouteLanes() {
-        var straight = TopologyChart.Create()
+        var straight = new TopologyChart()
             .Id("ported-straight")
             .Viewport(new TopologyViewport(540, 260, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 80, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("right", "Right", 340, 120, TopologyNodeKind.Database, TopologyHealthStatus.Warning)
-            .AddEdge("left-right", "left", "right", "port", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.Straight)
+            .Node("left", "Left", 80, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("right", "Right", 340, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning))
+            .Edge("left-right", "left", "right", "port", n => n.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Straight))
             .UpdateEdge("left-right", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left))
             .UpdateEdge("left-right", e => e.LineStyle(TopologyEdgeLineStyle.Dashed));
 
@@ -541,26 +541,26 @@ internal static partial class SmokeTests {
         Assert(straightSvg.Contains("stroke-dasharray=\"8 5\"", StringComparison.Ordinal), "Explicit edge line style should override health-derived dash behavior.");
         Assert(straightSvg.Contains("d=\"M 200 152 L 340 152\"", StringComparison.Ordinal), "Straight topology edges should attach to the requested source and target ports.");
 
-        var lane = TopologyChart.Create()
+        var lane = new TopologyChart()
             .Id("ported-lane")
             .Viewport(new TopologyViewport(620, 360, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 80, 80, TopologyNodeKind.Service, TopologyHealthStatus.Healthy)
-            .AddNode("target", "Target", 320, 240, TopologyNodeKind.Database, TopologyHealthStatus.Warning)
-            .AddEdge("source-target", "source", "target", "lane", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.Orthogonal)
+            .Node("source", "Source", 80, 80, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy))
+            .Node("target", "Target", 320, 240, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning))
+            .Edge("source-target", "source", "target", "lane", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal))
             .UpdateEdge("source-target", e => e.SourcePort(TopologyEdgePort.Bottom).TargetPort(TopologyEdgePort.Top))
             .UpdateEdge("source-target", edge => edge.RouteLane(24));
         var laneSvg = lane.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(SvgHasAttributes(laneSvg, "data-source-port=\"Bottom\" data-target-port=\"Top\" data-route-lane=\"24\""), "Topology SVG should expose non-zero route lanes.");
         Assert(laneSvg.Contains("d=\"M 140 144 L 140 216 L 380 216 L 380 240\"", StringComparison.Ordinal), "Orthogonal topology edges should use requested ports and deterministic route lanes.");
         Assert(lane.ToPng(new TopologyRenderOptions { IncludeLegend = false }).Length > 64, "Topology PNG should render ported orthogonal route lanes.");
-        var obstacleAware = TopologyChart.Create()
+        var obstacleAware = new TopologyChart()
             .Id("ported-obstacle-aware")
             .Viewport(new TopologyViewport(720, 360, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 270, 210, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 150, height: 70)
-            .AddNode("target", "Target", 480, 70, TopologyNodeKind.Database, TopologyHealthStatus.Warning, width: 150, height: 70)
-            .AddEdge("source-target", "source", "target", "ported", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal).UpdateEdge("source-target", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
+            .Node("source", "Source", 270, 210, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(150).Height(70))
+            .Node("target", "Target", 480, 70, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).Width(150).Height(70))
+            .Edge("source-target", "source", "target", "ported", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal)).UpdateEdge("source-target", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         var obstacleAwareSvg = obstacleAware.ToSvg(new TopologyRenderOptions { IncludeLegend = false });
         Assert(obstacleAwareSvg.Contains("data-route-corridor=\"", StringComparison.Ordinal), "Obstacle-aware topology routing should expose the selected route corridor.");
         var obstacleAwarePoints = ParseSvgPathPoints(ExtractEdgePathData(obstacleAwareSvg, "source-target"));
@@ -570,14 +570,14 @@ internal static partial class SmokeTests {
             "Obstacle-aware routes should exit and enter requested side ports horizontally.");
     }
     private static void TopologyEdgesCanAvoidNodeObstacles() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("obstacle-route")
             .Viewport(new TopologyViewport(560, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("left", "Left", 40, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, width: 100, height: 60)
-            .AddNode("blocker", "Blocker", 210, 120, TopologyNodeKind.Service, TopologyHealthStatus.Warning, width: 100, height: 60)
-            .AddNode("right", "Right", 360, 120, TopologyNodeKind.Database, TopologyHealthStatus.Healthy, width: 100, height: 60)
-            .AddEdge("left-right", "left", "right", "avoid", TopologyEdgeKind.Dependency, TopologyHealthStatus.Healthy, VisualLinkDirection.Forward, TopologyEdgeRouting.ObstacleAvoidingOrthogonal)
+            .Node("left", "Left", 40, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Width(100).Height(60))
+            .Node("blocker", "Blocker", 210, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Warning).Width(100).Height(60))
+            .Node("right", "Right", 360, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Healthy).Width(100).Height(60))
+            .Edge("left-right", "left", "right", "avoid", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Healthy).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal))
             .UpdateEdge("left-right", e => e.SourcePort(TopologyEdgePort.Right).TargetPort(TopologyEdgePort.Left));
         chart.Edges[0].Metadata["owner"] = "routing";
         chart.Edges[0].Metrics["lag"] = "64";
@@ -667,15 +667,15 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyNodesCanOverrideDisplayModeAndBadges() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("mixed-node-display")
             .Viewport(new TopologyViewport(520, 300, 20))
             .Legend((TopologyLegend?)null)
-            .AddGroup("site", "Site", 40, 70, 380, 170, TopologyHealthStatus.Healthy)
-            .AddNode("hub", "Hub", 95, 135, TopologyNodeKind.Hub, TopologyHealthStatus.Healthy, "site", symbol: "H")
-            .AddNode("cluster", "Worker Pool", 270, 132, TopologyNodeKind.Service, TopologyHealthStatus.Warning, "site", symbol: "API")
-            .AddNode("queue", "Queue", 335, 134, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, "site", symbol: "Q")
-            .AddEdge("hub-cluster", "hub", "cluster", "18 ms", TopologyEdgeKind.Connectivity, TopologyHealthStatus.Warning, VisualLinkDirection.Forward)
+            .Group("site", "Site", 40, 70, 380, 170, node => node.Status(TopologyHealthStatus.Healthy))
+            .Node("hub", "Hub", 95, 135, node => node.Kind(TopologyNodeKind.Hub).Status(TopologyHealthStatus.Healthy).GroupId("site").Symbol("H"))
+            .Node("cluster", "Worker Pool", 270, 132, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Warning).GroupId("site").Symbol("API"))
+            .Node("queue", "Queue", 335, 134, node => node.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).GroupId("site").Symbol("Q"))
+            .Edge("hub-cluster", "hub", "cluster", "18 ms", node => node.Kind(TopologyEdgeKind.Connectivity).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward))
             .UpdateNodes(TopologyNodeKind.Service, n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge("+"))
             .UpdateNode("cluster", n => n.DisplayMode(TopologyNodeDisplayMode.Dot).Badge("+12"));
 
@@ -691,13 +691,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyInferredLegendsAreGenericAndDataDriven() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("service-map")
             .Title("Service Map")
             .Viewport(new TopologyViewport(520, 320, 20))
-            .AddNode("api", "API", 80, 120, TopologyNodeKind.Service, TopologyHealthStatus.Healthy, symbol: "API")
-            .AddNode("sql", "SQL", 300, 120, TopologyNodeKind.Database, TopologyHealthStatus.Warning, symbol: "SQL")
-            .AddEdge("api-sql", "api", "sql", "14 ms", TopologyEdgeKind.Dependency, TopologyHealthStatus.Warning, VisualLinkDirection.Forward);
+            .Node("api", "API", 80, 120, n => n.Kind(TopologyNodeKind.Service).Status(TopologyHealthStatus.Healthy).Symbol("API"))
+            .Node("sql", "SQL", 300, 120, n => n.Kind(TopologyNodeKind.Database).Status(TopologyHealthStatus.Warning).Symbol("SQL"))
+            .Edge("api-sql", "api", "sql", "14 ms", n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Warning).Direction(VisualLinkDirection.Forward));
 
         var svg = chart.ToSvg(new TopologyRenderOptions { LegendMode = TopologyLegendMode.Auto });
         Assert(svg.Contains("data-cfx-role=\"legend-entry\"", StringComparison.Ordinal), "Topology auto legend should render when requested.");

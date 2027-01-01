@@ -11,10 +11,10 @@ public static class SunburstBranchHighlightExamples {
     /// <param name="graphite">Whether to use the Graphite palette.</param>
     /// <returns>The chart model.</returns>
     public static Chart CreateChart(int width = 800, bool dark = false, bool graphite = true) {
-        var chart = Chart.Create().Size(width, width < 500 ? 360 : 460).DataLabels()
+        var chart = new Chart().Size(width, width < 500 ? 360 : 460).DataLabels()
             .Title("Work allocation").Subtitle("Hover or focus a team to follow its branch; click to pin a reading")
             .Theme(graphite ? VisualTheme.Graphite() : VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Allocated work", new[] {
+            .Series(ChartSeries.CreateSunburst(new ChartSeriesId("allocation"), "Allocated work", new[] {
                 new ChartHierarchyItem("all", "All teams"),
                 new ChartHierarchyItem("engineering", "Engineering", "all", colorValue: 12),
                 new ChartHierarchyItem("operations", "Operations", "all", colorValue: 0),
@@ -34,7 +34,7 @@ public static class SunburstBranchHighlightExamples {
     /// <summary>Creates the interactive gallery page through the public HTML options.</summary>
     /// <param name="dark">Whether to use dark colors.</param>
     /// <returns>A complete interactive HTML page.</returns>
-    public static string CreatePage(bool dark = false) => CreateChart(dark: dark).ToInteractiveHtmlPage(options => {
+    public static string CreatePage(bool dark = false) => CreateChart(dark: dark).ToInteractiveHtml(options => {
         options.Highlight.Mode = HtmlChartHighlightMode.RootBranch;
         options.Highlight.HighlightedItem.Stroke = ChartColor.FromHex("#38bdf8");
         options.Highlight.HighlightedItem.StrokeWidth = 2;
@@ -55,10 +55,10 @@ using ChartForgeX.Interactivity.Html;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
 
-var chart = Chart.Create().Size(800, 460).Title("Work allocation").DataLabels()
+var chart = new Chart().Size(800, 460).Title("Work allocation").DataLabels()
     .Subtitle("Hover or focus a team to follow its branch; click to pin a reading")
     .Theme(VisualTheme.Graphite()).ThemeMode(MODE)
-    .AddSunburst("Allocated work", new[] {
+    .Sunburst("Allocated work", new[] {
         new ChartHierarchyItem("all", "All teams"),
         new ChartHierarchyItem("engineering", "Engineering", "all", colorValue: 12),
         new ChartHierarchyItem("operations", "Operations", "all", colorValue: 0),

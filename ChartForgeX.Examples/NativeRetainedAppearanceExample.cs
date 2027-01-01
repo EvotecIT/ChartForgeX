@@ -2,12 +2,12 @@
 public static class NativeRetainedAppearanceExample {
     public static PreparedVisual PrepareSource(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         var width = Width(variant);
-        var model = SequenceArtifact.Create("retained-appearance").Width(width).Height(420)
-            .AddParticipant("review", "Review").AddParticipant("archive", "Archive")
-            .AddMessage("review", "archive", "Save").AddMessage("archive", "review", "Stored");
+        var model = new SequenceArtifact("retained-appearance").Width(width).Height(420)
+            .Participant("review", "Review").Participant("archive", "Archive")
+            .Message("review", "archive", "Save").Message("archive", "review", "Stored");
         model.Participants[0].Href = "#guide";
         model.Theme = VisualTheme.Graphite(); model.ThemeMode = mode;
-        model.AddNote(SequenceArtifactNotePlacement.Over, new[] { "review", "archive" }, "Facts stay editable");
+        model.Note(SequenceArtifactNotePlacement.Over, new[] { "review", "archive" }, "Facts stay editable");
         model.Notes[0].StepIndex = 1;
         return model.Prepare(Context(width, mode));
     }

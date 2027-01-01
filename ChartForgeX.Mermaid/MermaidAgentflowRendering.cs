@@ -13,7 +13,7 @@ public static class MermaidAgentflowRendering {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidTopologyRenderOptions();
         var padding=!options.HasExplicitPadding&&document.Configuration.Graph?.Padding is double sourcePadding?sourcePadding:options.Padding;
-        var chart = TopologyChart.Create().Id(options.Id ?? "mermaid-agentflow")
+        var chart = new TopologyChart().Id(options.Id ?? "mermaid-agentflow")
             .Title(MermaidHeading.Title(document, options.Title, null))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle)).Viewport(new TopologyViewport(options.Width, options.Height, padding))
             .LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(Direction(document.Direction));
@@ -37,8 +37,7 @@ public static class MermaidAgentflowRendering {
             MermaidResourceGuard.Checkpoint();
             if (Visible(flow.Id) != flow.Id) continue;
             if (flow.Collapsed) {
-                chart.AddAutoNode(flow.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                    groupId: flow.ParentId, width: 180, height: 80);
+                chart.Node(flow.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id)), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(flow.ParentId).Width(180).Height(80));
                 var node = chart.Nodes[chart.Nodes.Count - 1];
                 node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id));
                 node.Shape = TopologyNodeShape.CollapsedContainer; node.ShowStatusBadge = false; node.FitLabelToContent = true;
@@ -47,7 +46,7 @@ public static class MermaidAgentflowRendering {
                 Copy(flow.Metadata, node.Metadata);
                 MermaidNativeStyles.Node(node,flow.Classes,flow.Styles);
             } else {
-                chart.AddAutoGroup(flow.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id)));
+                chart.Group(flow.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id)));
                 var group = chart.Groups[chart.Groups.Count - 1]; group.ParentGroupId = flow.ParentId;
                 group.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(flow.Label, flow.Id));
                 group.BackgroundColor = ChartColorText.Parse("transparent");
@@ -60,8 +59,7 @@ public static class MermaidAgentflowRendering {
             MermaidResourceGuard.Checkpoint();
             if (Visible(item.Id) != item.Id) continue;
             if (!TryNativeShape(item.Shape, out var shape)) throw new ArgumentException("Agentflow node shape has no native mapping: " + item.Shape, nameof(document));
-            chart.AddAutoNode(item.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                groupId: item.IsGlobal ? null : item.ParentFlowId, width: 160, height: 64);
+            chart.Node(item.Id, MermaidInlineCaption.Plain(MermaidInlineCaption.OrIdentity(item.Label, item.Id)), n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).GroupId(item.IsGlobal ? null : item.ParentFlowId).Width(160).Height(64));
             var node = chart.Nodes[chart.Nodes.Count - 1]; node.Shape = shape; node.ShowStatusBadge = false;
             node.LabelContent = MermaidInlineCaption.Content(MermaidInlineCaption.OrIdentity(item.Label, item.Id));
             node.FitLabelToContent = true; node.PreserveDisplayModeSize = true;
@@ -75,9 +73,7 @@ public static class MermaidAgentflowRendering {
             MermaidResourceGuard.Checkpoint();
             var source = Visible(item.SourceId); var target = Visible(item.TargetId);
             if (source == target && (source != item.SourceId || target != item.TargetId)) continue;
-            chart.AddEdge(item.Id, source, target, item.Label == null ? null : MermaidInlineCaption.Plain(item.Label), item.Kind == MermaidAgentflowEdgeKind.Reference ? TopologyEdgeKind.Dependency : TopologyEdgeKind.Generic,
-                TopologyHealthStatus.Unknown, item.Kind == MermaidAgentflowEdgeKind.Reference ? VisualLinkDirection.None : VisualLinkDirection.Forward,
-                TopologyEdgeRouting.Orthogonal);
+            chart.Edge(item.Id, source, target, item.Label == null ? null : MermaidInlineCaption.Plain(item.Label), n => n.Kind(item.Kind == MermaidAgentflowEdgeKind.Reference ? TopologyEdgeKind.Dependency : TopologyEdgeKind.Generic).Status(TopologyHealthStatus.Unknown).Direction(item.Kind == MermaidAgentflowEdgeKind.Reference ? VisualLinkDirection.None : VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Orthogonal));
             var edge = chart.Edges[chart.Edges.Count - 1];
             edge.LabelContent = item.Label == null ? null : MermaidInlineCaption.Content(item.Label);
             edge.LineStyle = item.Kind == MermaidAgentflowEdgeKind.Reference ? TopologyEdgeLineStyle.Dashed : TopologyEdgeLineStyle.Solid;

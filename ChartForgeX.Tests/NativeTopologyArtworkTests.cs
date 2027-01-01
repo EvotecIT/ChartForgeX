@@ -13,8 +13,8 @@ public sealed class NativeTopologyArtworkTests {
     [InlineData("none", 1.875)]
     public void BitmapArtworkUsesItsAuthoredAspectPolicyInTheNativeScene(string aspect, double ratio) {
         var artwork = Bitmap().PreserveAspectRatio(aspect);
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
-            .AddArtworkNode("image", "Image", artwork, 40, 30, width: 120, height: 64);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
+            .Node("image", "Image", 40, 30, n => n.Artwork(artwork, TopologyNodeDisplayMode.Artwork).Width(120).Height(64));
         var prepared = chart.Prepare(Options());
         var image = Assert.Single(prepared.Visual.Scene.Nodes.OfType<VisualSceneImage>());
         Assert.Equal(ratio, image.Bounds.Width / image.Bounds.Height, 6);
@@ -28,9 +28,8 @@ public sealed class NativeTopologyArtworkTests {
 
     [Fact]
     public void FittedArtworkFallbackKeepsItsExternalCaptionInTheViewport() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(460, 240, 8)).Legend((TopologyLegend?)null)
-            .AddArtworkNode("fallback", "Artwork fallback caption", TopologyIconArtwork.Image("data:image/png;base64,AA=="),
-                12, 10, width: 88, height: 52);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(460, 240, 8)).Legend((TopologyLegend?)null)
+            .Node("fallback", "Artwork fallback caption", 12, 10, n => n.Artwork(TopologyIconArtwork.Image("data:image/png;base64,AA=="), TopologyNodeDisplayMode.Artwork).Width(88).Height(52));
         var options = new TopologyRenderOptions { FitContentToViewport = true, IncludeLegend = false };
         var prepared = chart.Prepare(options);
         Assert.Contains(prepared.Visual.Scene.Diagnostics, diagnostic => diagnostic.Code == "topology.artwork-fallback");
@@ -53,8 +52,8 @@ public sealed class NativeTopologyArtworkTests {
     public void BitmapSliceKeepsAlignedSourcePixelsAndClipsToTheNativeNodeViewport() {
         var artwork = TopologyIconArtwork.Image("data:image/png;base64," + Convert.ToBase64String(PngWriter.WriteRgba(
             new RgbaImage(2, 1, new byte[] { 220, 30, 40, 255, 30, 40, 220, 255 })))).PreserveAspectRatio("xMaxYMid slice");
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
-            .AddArtworkNode("image", "Image", artwork, 80, 30, width: 40, height: 64);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
+            .Node("image", "Image", 80, 30, n => n.Artwork(artwork, TopologyNodeDisplayMode.Artwork).Width(40).Height(64));
         var prepared = chart.Prepare(Options()); var scene = prepared.Visual.Scene;
         var image = Assert.Single(scene.Nodes.OfType<VisualSceneImage>());
         var node = Assert.Single(prepared.ToInterchangeEnvelope().Nodes);
@@ -77,8 +76,8 @@ public sealed class NativeTopologyArtworkTests {
         const string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 2 1\"><rect width=\"2\" height=\"1\" fill=\"#DC2626\"/></svg>";
         foreach (var href in new[] { "data:image/svg+xml;base64," + Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(svg)),
             "data:image/svg+xml," + Uri.EscapeDataString(svg) }) {
-            var chart = TopologyChart.Create().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
-                .AddArtworkNode("image", "Image", TopologyIconArtwork.Image(href), 40, 30, width: 120, height: 64);
+            var chart = new TopologyChart().Viewport(new TopologyViewport(220, 140, 10)).Legend((TopologyLegend?)null)
+                .Node("image", "Image", 40, 30, n => n.Artwork(TopologyIconArtwork.Image(href), TopologyNodeDisplayMode.Artwork).Width(120).Height(64));
             var prepared = chart.Prepare(Options());
             var image = Assert.Single(prepared.Visual.Scene.Nodes.OfType<VisualSceneImage>());
             var center = ((image.Image.Height / 2) * image.Image.Width + image.Image.Width / 2) * 4;
@@ -90,10 +89,10 @@ public sealed class NativeTopologyArtworkTests {
 
     [Fact]
     public void HighlightDimsResolvedArtworkAndCardGlyphPixelsWhileSelectionKeepsItsNativeOutline() {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(400, 180, 10)).Legend((TopologyLegend?)null)
-            .AddArtworkNode("active", "Active", Bitmap(), 20, 40, width: 60, height: 60)
-            .AddArtworkNode("dim", "Dim", Bitmap(), 130, 40, width: 60, height: 60, color: ChartColorText.Parse("var(--selection, #22AA44)"))
-            .AddArtworkNode("card", "Card", Bitmap(), 240, 40, width: 120, height: 64, displayMode: TopologyNodeDisplayMode.Card);
+        var chart = new TopologyChart().Viewport(new TopologyViewport(400, 180, 10)).Legend((TopologyLegend?)null)
+            .Node("active", "Active", 20, 40, n => n.Artwork(Bitmap(), TopologyNodeDisplayMode.Artwork).Width(60).Height(60))
+            .Node("dim", "Dim", 130, 40, n => n.Artwork(Bitmap(), TopologyNodeDisplayMode.Artwork).Width(60).Height(60).Color(ChartColorText.Parse("var(--selection, #22AA44)")))
+            .Node("card", "Card", 240, 40, n => n.Artwork(Bitmap(), TopologyNodeDisplayMode.Card).Width(120).Height(64));
         var options = Options(); options.HighlightNodeIds.Add("active"); options.SelectedNodeIds.Add("dim"); options.DimmedOpacity = .25;
         var prepared = chart.Prepare(options);
         var images = prepared.Visual.Scene.Nodes.OfType<VisualSceneImage>().ToArray();
@@ -117,14 +116,14 @@ public sealed class NativeTopologyArtworkTests {
 
     [Fact]
     public void EmbeddedAndHostedLegendArtworkPrepareBeforeTopologyStateAndKeepExplicitLegendOpacity() {
-        var catalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("legend-art", "Legend Artwork")
-            .AddIcon(new TopologyIconDefinition("legend-art", "bitmap", "Bitmap", TopologyNodeKind.Server) { Artwork = Bitmap() })
-            .AddIcon(new TopologyIconDefinition("legend-art", "hosted", "Hosted", TopologyNodeKind.Server) { Artwork = TopologyIconArtwork.Image("/assets/legend-server.png") }));
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(600, 360, 20))
-            .Legend(TopologyLegend.Create("Artwork legend")
-                .AddNodeKind("Embedded", TopologyNodeKind.Server, iconId: "legend-art:bitmap")
-                .AddNodeKind("Hosted", TopologyNodeKind.Server, iconId: "legend-art:hosted"))
-            .AddNode("source", "Source", 60, 60, width: 100, height: 60);
+        var catalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("legend-art", "Legend Artwork")
+            .Icon(new TopologyIconDefinition("legend-art", "bitmap", "Bitmap", TopologyNodeKind.Server) { Artwork = Bitmap() })
+            .Icon(new TopologyIconDefinition("legend-art", "hosted", "Hosted", TopologyNodeKind.Server) { Artwork = TopologyIconArtwork.Image("/assets/legend-server.png") }));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(600, 360, 20))
+            .Legend(new TopologyLegend("Artwork legend")
+                .NodeKind("Embedded", TopologyNodeKind.Server, iconId: "legend-art:bitmap")
+                .NodeKind("Hosted", TopologyNodeKind.Server, iconId: "legend-art:hosted"))
+            .Node("source", "Source", 60, 60, n => n.Width(100).Height(60));
         var options = Options(); options.IncludeLegend = true; options.IconCatalog = catalog;
         options.HighlightNodeIds.Add("source"); options.DimmedOpacity = .15;
         var prepared = chart.Prepare(options);
@@ -144,10 +143,10 @@ public sealed class NativeTopologyArtworkTests {
     [Fact]
     public void CatalogImageGlyphsAndHostedArtworkRetainDetachedResourcesWithNetworkFreeNativeFallback() {
         var icon = new TopologyIconDefinition("custom", "bitmap", "Bitmap", TopologyNodeKind.Server) { Artwork = Bitmap(), DisplayMode = TopologyNodeDisplayMode.Card };
-        var catalog = TopologyIconCatalog.Default().AddPack(new TopologyIconPack("custom", "Custom").AddIcon(icon));
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(360, 180, 10)).Legend((TopologyLegend?)null)
-            .AddNode("card", "Card", 20, 40, width: 120, height: 64).NodeIcon("card", "custom:bitmap", catalog)
-            .AddArtworkNode("external", "External", TopologyIconArtwork.Image("/assets/device.png?x=1&y=2"), 200, 40, width: 120, height: 64);
+        var catalog = TopologyIconCatalog.Default().Pack(new TopologyIconPack("custom", "Custom").Icon(icon));
+        var chart = new TopologyChart().Viewport(new TopologyViewport(360, 180, 10)).Legend((TopologyLegend?)null)
+            .Node("card", "Card", 20, 40, n => n.Width(120).Height(64)).NodeIcon("card", "custom:bitmap", catalog)
+            .Node("external", "External", 200, 40, n => n.Artwork(TopologyIconArtwork.Image("/assets/device.png?x=1&y=2"), TopologyNodeDisplayMode.Artwork).Width(120).Height(64));
         var options = Options(); options.IconCatalog = catalog;
         var prepared = chart.Prepare(options); var svg = prepared.ToSvg(); var png = prepared.ToPng();
         Assert.Single(prepared.Visual.Scene.Nodes.OfType<VisualSceneImage>());

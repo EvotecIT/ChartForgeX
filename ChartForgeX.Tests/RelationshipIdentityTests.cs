@@ -18,7 +18,7 @@ public sealed class RelationshipIdentityTests {
         new ChartTreeLink("root", "north", 5), new ChartTreeLink("root", "south", 8),
         new ChartTreeLink("north", "north-support", 5), new ChartTreeLink("south", "south-support", 8)
     };
-    internal static Chart RepeatedLabels(ChartSeriesKind kind) => Add(Chart.Create(), kind, SupportNodes(), SupportBranches());
+    internal static Chart RepeatedLabels(ChartSeriesKind kind) => Add(new Chart(), kind, SupportNodes(), SupportBranches());
     internal static ChartHierarchyItem[] SupportItems() => Items(SupportNodes(), SupportBranches());
     private static ChartHierarchyItem[] Items(IEnumerable<ChartNode> nodes, IEnumerable<ChartTreeLink> links) {
         var parents = links.ToDictionary(link => link.ChildId, StringComparer.Ordinal);
@@ -27,9 +27,9 @@ public sealed class RelationshipIdentityTests {
             : new ChartHierarchyItem(node.Id, node.Label)).ToArray();
     }
     private static Chart Add(Chart chart, ChartSeriesKind kind, IEnumerable<ChartNode> nodes, IEnumerable<ChartTreeLink> links) => kind switch {
-        ChartSeriesKind.Tree => chart.AddSeries(ChartSeries.CreateTree(new ChartSeriesId("team-source"), "Teams", nodes, links)),
-        ChartSeriesKind.Sunburst => chart.AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("team-source"), "Teams", Items(nodes, links))),
-        _ => chart.AddSeries(ChartSeries.CreateSankey(new ChartSeriesId("team-source"), "Teams", nodes, links.Select(link => new ChartFlowLink("flow-" + link.ChildId, link.ParentId, link.ChildId, link.Value))))
+        ChartSeriesKind.Tree => chart.Series(ChartSeries.CreateTree(new ChartSeriesId("team-source"), "Teams", nodes, links)),
+        ChartSeriesKind.Sunburst => chart.Series(ChartSeries.CreateSunburst(new ChartSeriesId("team-source"), "Teams", Items(nodes, links))),
+        _ => chart.Series(ChartSeries.CreateSankey(new ChartSeriesId("team-source"), "Teams", nodes, links.Select(link => new ChartFlowLink("flow-" + link.ChildId, link.ParentId, link.ChildId, link.Value))))
     };
     private static PreparedVisual Prepare(Chart chart) => chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(720, 460)), frame: new VisualFrame(showLegend: false)));
     private static XElement[] Targets(Chart chart) => XDocument.Parse(Prepare(chart).ToSvg()).Descendants().Where(e => e.Attribute("data-cfx-target-kind") != null).ToArray();
@@ -62,7 +62,7 @@ public sealed class RelationshipIdentityTests {
 
     [Fact]
     public void ParallelSankeyFlowsRetainSeparateIdsAndConserveTheirWidths() {
-        var chart = Chart.Create().AddSankey("Traffic", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
+        var chart = new Chart().Sankey("Traffic", new[] { new ChartNode("a", "Support"), new ChartNode("b", "Support") }, new[] {
             new ChartFlowLink("standard", "a", "b", 5), new ChartFlowLink("priority", "a", "b", 8)
         }).Sankey(options => { options.Alignment = ChartSankeyAlignment.Center; options.NodeWidth = 18; options.NodeGap = 24; });
         var targets = Targets(chart); var links = targets.Where(e => (string?)e.Attribute("data-cfx-target-kind") == "link").ToArray();
@@ -82,7 +82,7 @@ public sealed class RelationshipIdentityTests {
     public void IdentitySurvivesInputReorderingAndLabelRenaming(ChartSeriesKind kind) {
         var first = RepeatedLabels(kind);
         var nodes = SupportNodes().AsEnumerable().Reverse().Select(node => new ChartNode(node.Id, node.Id == "north-support" ? "Customer care" : node.Label)).ToArray();
-        var second = Add(Chart.Create(), kind, nodes, SupportBranches().AsEnumerable().Reverse());
+        var second = Add(new Chart(), kind, nodes, SupportBranches().AsEnumerable().Reverse());
         if (kind == ChartSeriesKind.Sankey) {
             first.Series[0].NodeState("north-support", ChartSeriesState.Warning);
             second.Series[0].NodeState("north-support", ChartSeriesState.Warning);
@@ -105,7 +105,7 @@ public sealed class RelationshipIdentityTests {
     [InlineData(ChartSeriesKind.Tree)]
     [InlineData(ChartSeriesKind.Sankey)]
     public void InvalidNodesReferencesAndCyclesLeaveTheChartUnchanged(ChartSeriesKind kind) {
-        var chart = Chart.Create().AddLine("Existing", new[] { new ChartPoint(1, 2) });
+        var chart = new Chart().Line("Existing", new[] { new ChartPoint(1, 2) });
         var existing = chart.Series[0];
         void Reject(IEnumerable<ChartNode> nodes, IEnumerable<ChartTreeLink> links) {
             Assert.Throws<ArgumentException>(() => Add(chart, kind, nodes, links));
@@ -127,9 +127,9 @@ public sealed class RelationshipIdentityTests {
 
     [Fact]
     public void SankeyRejectsDefaultAndDuplicateFlowIdsWithoutAddingPartialData() {
-        var chart = Chart.Create(); var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B") };
-        Assert.Throws<ArgumentException>(() => chart.AddSankey("Flow", nodes, new[] { default(ChartFlowLink) }));
-        Assert.Throws<ArgumentException>(() => chart.AddSankey("Flow", nodes, new[] { new ChartFlowLink("same", "a", "b", 1), new ChartFlowLink("same", "a", "b", 2) }));
+        var chart = new Chart(); var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B") };
+        Assert.Throws<ArgumentException>(() => chart.Sankey("Flow", nodes, new[] { default(ChartFlowLink) }));
+        Assert.Throws<ArgumentException>(() => chart.Sankey("Flow", nodes, new[] { new ChartFlowLink("same", "a", "b", 1), new ChartFlowLink("same", "a", "b", 2) }));
         Assert.Empty(chart.Series);
         Assert.Throws<ArgumentException>(() => new ChartNode(" ", "Label"));
         Assert.Throws<ArgumentException>(() => new ChartNode("id", " "));
@@ -145,8 +145,8 @@ public sealed class RelationshipIdentityTests {
         var nodes = SupportNodes().ToList(); var branches = SupportBranches().ToList();
         var items = SupportItems().ToList();
         var flows = branches.Select(link => new ChartFlowLink("flow-" + link.ChildId, link.ParentId, link.ChildId, link.Value)).ToList();
-        var chart = kind == ChartSeriesKind.Sankey ? Chart.Create().AddSeries(ChartSeries.CreateSankey(new ChartSeriesId("team-source"), "Teams", nodes, flows))
-            : kind == ChartSeriesKind.Sunburst ? Chart.Create().AddSeries(ChartSeries.CreateSunburst(new ChartSeriesId("team-source"), "Teams", items)) : Add(Chart.Create(), kind, nodes, branches);
+        var chart = kind == ChartSeriesKind.Sankey ? new Chart().Series(ChartSeries.CreateSankey(new ChartSeriesId("team-source"), "Teams", nodes, flows))
+            : kind == ChartSeriesKind.Sunburst ? new Chart().Series(ChartSeries.CreateSunburst(new ChartSeriesId("team-source"), "Teams", items)) : Add(new Chart(), kind, nodes, branches);
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
         nodes.Clear(); branches.Clear(); flows.Clear(); items.Clear();
         Assert.Equal(5, chart.Series[0].Nodes.Count); Assert.Equal(svg, Prepare(chart).ToSvg());
@@ -164,7 +164,7 @@ public sealed class RelationshipIdentityTests {
     [InlineData(double.Epsilon, double.Epsilon * 2)]
     [InlineData(double.MaxValue / 8, double.MaxValue / 4)]
     public void SunburstPreservesAuthoredSizesAndNormalizesBeforeMultiplyingAngles(double small, double large) {
-        var chart = Chart.Create().AddSunburst("Weights", new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("small", "Small", "root", small), new ChartHierarchyItem("large", "Large", "root", large) });
+        var chart = new Chart().Sunburst("Weights", new[] { new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("small", "Small", "root", small), new ChartHierarchyItem("large", "Large", "root", large) });
         var nodes = Targets(chart).ToDictionary(e => (string)e.Attribute("data-cfx-target-id")!);
         Assert.Equal(small, Number(nodes["small"], "authored-value")); Assert.Equal(large, Number(nodes["large"], "authored-value"));
         Assert.Equal(small, Number(nodes["small"], "value")); Assert.Equal(large, Number(nodes["large"], "value"));
@@ -178,19 +178,19 @@ public sealed class RelationshipIdentityTests {
     [Fact]
     public void TreeRetainsTinyWeightsWithoutChangingUnweightedNodePlacement() {
         var nodes = new[] { new ChartNode("r", "Root"), new ChartNode("a", "A"), new ChartNode("b", "B") };
-        var tiny = Chart.Create().AddTree("Structure", nodes, new[] { new ChartTreeLink("r", "a", 5e-8), new ChartTreeLink("r", "b", 5e-7) });
-        var scaled = Chart.Create().AddTree("Structure", nodes, new[] { new ChartTreeLink("r", "a", 1), new ChartTreeLink("r", "b", 10) });
+        var tiny = new Chart().Tree("Structure", nodes, new[] { new ChartTreeLink("r", "a", 5e-8), new ChartTreeLink("r", "b", 5e-7) });
+        var scaled = new Chart().Tree("Structure", nodes, new[] { new ChartTreeLink("r", "a", 1), new ChartTreeLink("r", "b", 10) });
         Assert.Equal(Prepare(scaled).Regions.Where(r => r.Role == "tree-node").Select(r => r.Bounds), Prepare(tiny).Regions.Where(r => r.Role == "tree-node").Select(r => r.Bounds));
         Assert.Equal(new[] { 5e-8, 5e-7 }, Targets(tiny).Where(e => (string?)e.Attribute("data-cfx-target-kind") == "link").Select(e => Number(e, "value")));
     }
 
     [Fact]
     public void SunburstKeepsAuthoredGroupSizesSeparateFromLeafAggregatesAndRejectsOverflow() {
-        var chart = Chart.Create().AddSunburst("Nested", new[] { new ChartHierarchyItem("r", "Root"), new ChartHierarchyItem("p", "Parent", "r", 100), new ChartHierarchyItem("leaf", "Leaf", "p", 5e-8) });
+        var chart = new Chart().Sunburst("Nested", new[] { new ChartHierarchyItem("r", "Root"), new ChartHierarchyItem("p", "Parent", "r", 100), new ChartHierarchyItem("leaf", "Leaf", "p", 5e-8) });
         var parent = Targets(chart).Single(e => (string?)e.Attribute("data-cfx-target-id") == "p");
         Assert.Equal(100, Number(parent, "authored-value")); Assert.Equal(5e-8, Number(parent, "value"));
-        var invalid = Chart.Create();
-        Assert.Throws<ArgumentException>(() => invalid.AddSunburst("Too large", new[] { new ChartHierarchyItem("r", "Root"), new ChartHierarchyItem("a", "A", "r", double.MaxValue), new ChartHierarchyItem("b", "B", "r", double.MaxValue) }));
+        var invalid = new Chart();
+        Assert.Throws<ArgumentException>(() => invalid.Sunburst("Too large", new[] { new ChartHierarchyItem("r", "Root"), new ChartHierarchyItem("a", "A", "r", double.MaxValue), new ChartHierarchyItem("b", "B", "r", double.MaxValue) }));
         Assert.Empty(invalid.Series);
     }
 
@@ -211,8 +211,8 @@ public sealed class RelationshipIdentityTests {
         var reverse = new ChartFlowLink("reverse", "b", "a", 2);
         var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B") };
         Assert.Equal("a", self.TargetId); Assert.Equal("a", reverse.TargetId);
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddSankey("Flow", nodes, new[] { self }));
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddSankey("Flow", nodes, new[] { forward, reverse }));
+        Assert.Throws<ArgumentException>(() => new Chart().Sankey("Flow", nodes, new[] { self }));
+        Assert.Throws<ArgumentException>(() => new Chart().Sankey("Flow", nodes, new[] { forward, reverse }));
     }
 
     [Theory]
@@ -221,7 +221,7 @@ public sealed class RelationshipIdentityTests {
     [InlineData(1e-310, 2e-310)]
     [InlineData(double.Epsilon, double.Epsilon * 2)]
     public void SankeyPreservesSupportedFiniteWeightsAndTheirProportions(double small, double large) {
-        var chart = Chart.Create().AddSankey("Weights", new[] { new ChartNode("r", "Root"), new ChartNode("a", "A"), new ChartNode("b", "B") },
+        var chart = new Chart().Sankey("Weights", new[] { new ChartNode("r", "Root"), new ChartNode("a", "A"), new ChartNode("b", "B") },
             new[] { new ChartFlowLink("small", "r", "a", small), new ChartFlowLink("large", "r", "b", large) });
         var links = Targets(chart).Where(e => (string?)e.Attribute("data-cfx-target-kind") == "link").ToArray();
         Assert.Equal(new[] { small, large }, links.Select(e => Number(e, "value")));
@@ -234,19 +234,19 @@ public sealed class RelationshipIdentityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SankeyRejectsOverflowingNodeTotalsWithoutAppending(bool incoming) {
-        var chart = Chart.Create();
+        var chart = new Chart();
         var nodes = new[] { new ChartNode("r", "Root"), new ChartNode("a", "A"), new ChartNode("b", "B") };
         var links = incoming
             ? new[] { new ChartFlowLink("a", "a", "r", double.MaxValue), new ChartFlowLink("b", "b", "r", double.MaxValue) }
             : new[] { new ChartFlowLink("a", "r", "a", double.MaxValue), new ChartFlowLink("b", "r", "b", double.MaxValue) };
-        Assert.Throws<ArgumentException>(() => chart.AddSankey("Overflow", nodes, links));
+        Assert.Throws<ArgumentException>(() => chart.Sankey("Overflow", nodes, links));
         Assert.Empty(chart.Series);
     }
 
     [Fact]
     public void SankeyColumnsMayContainLargeIndependentFiniteFlows() {
         var nodes = new[] { new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C"), new ChartNode("d", "D") };
-        var chart = Chart.Create().AddSankey("Large", nodes,
+        var chart = new Chart().Sankey("Large", nodes,
             new[] { new ChartFlowLink("ab", "a", "b", 1e308), new ChartFlowLink("cd", "c", "d", 1e308) });
         var prepared = Prepare(chart);
         var links = XDocument.Parse(prepared.ToSvg()).Descendants().Where(e => (string?)e.Attribute("data-cfx-role") == "sankey-link").ToArray();

@@ -15,7 +15,7 @@ public sealed class V2TopologyMigrationTests {
     [InlineData(ThemeMode.Light)]
     [InlineData(ThemeMode.Dark)]
     public void PreparedTopologyAllShapesAndMarkersExportOneDetachedSemanticGeometry(ThemeMode mode) {
-        var chart = TopologyChart.Create(); chart.Id = "shape-atlas";
+        var chart = new TopologyChart(); chart.Id = "shape-atlas";
         var shapes = Enum.GetValues(typeof(TopologyNodeShape)).Cast<TopologyNodeShape>().ToArray();
         for (var i = 0; i < shapes.Length; i++) chart.Nodes.Add(new TopologyNode {
             Id = "shape-" + i, Label = shapes[i].ToString(), X = 24 + i % 5 * 150, Y = 24 + i / 5 * 130,
@@ -47,7 +47,7 @@ public sealed class V2TopologyMigrationTests {
     [Fact]
     public void PreparedTopologyReusesEveryLayoutAndPreservesSourceCoordinates() {
         foreach (TopologyLayoutMode mode in Enum.GetValues(typeof(TopologyLayoutMode))) {
-            var chart = TopologyChart.Create(); chart.Id = "layouts"; chart.LayoutMode = mode;
+            var chart = new TopologyChart(); chart.Id = "layouts"; chart.LayoutMode = mode;
             chart.Groups.Add(new TopologyGroup { Id = "lane", Label = "Region", X = 12, Y = 12, Width = 420, Height = 260, Longitude = 10, Latitude = 30 });
             chart.Nodes.Add(new TopologyNode { Id = "first", Label = "First", X = 30, Y = 80, Width = 120, Height = 64, GroupId = "lane", Longitude = 5, Latitude = 30 });
             chart.Nodes.Add(new TopologyNode { Id = "second", Label = "Second", X = 260, Y = 80, Width = 120, Height = 64, GroupId = "lane", Longitude = 15, Latitude = 35 });
@@ -62,7 +62,7 @@ public sealed class V2TopologyMigrationTests {
 
     [Fact]
     public void PreparedWallpaperOverlayRetainsTransparentCanvasGroupsIconsDetailsAndRoutes() {
-        var chart = TopologyChart.Create(); chart.Id = "wallpaper-overlay";
+        var chart = new TopologyChart(); chart.Id = "wallpaper-overlay";
         chart.Groups.Add(new TopologyGroup { Id = "site", Label = "Site", X = 12, Y = 12, Width = 480, Height = 240, Status = TopologyHealthStatus.Healthy });
         var first = new TopologyNode { Id = "server", Label = "Server", Subtitle = "Primary", Kind = TopologyNodeKind.Server, GroupId = "site", X = 30, Y = 80, Width = 184, Height = 90, Status = TopologyHealthStatus.Healthy };
         first.Details.Add(new TopologyNodeDetail { Label = "State", Value = "Available", Status = TopologyHealthStatus.Healthy });
@@ -83,7 +83,7 @@ public sealed class V2TopologyMigrationTests {
 
     [Fact]
     public void CenterBannerUsesCommonFrameAlignment() {
-        var chart = TopologyChart.Create(); chart.Id = "centered"; chart.Title = "Centered topology";
+        var chart = new TopologyChart(); chart.Id = "centered"; chart.Title = "Centered topology";
         chart.Nodes.Add(new TopologyNode { Id = "node", Label = "Node", X = 20, Y = 20, Width = 120, Height = 64 });
         var context = Context();
         var svg = XDocument.Parse(chart.Prepare(context, new TopologyRenderOptions { HeaderStyle = TopologyHeaderStyle.CenterBanner }).ToSvg());
@@ -94,10 +94,10 @@ public sealed class V2TopologyMigrationTests {
 
     [Fact]
     public void PreparedTopologyLegendRetainsNodeGlyphStatusAndDashedEdgeSwatchesInCommonFrame() {
-        var chart = TopologyChart.Create(); chart.Id = "legend";
+        var chart = new TopologyChart(); chart.Id = "legend";
         chart.Nodes.Add(new TopologyNode { Id = "server", Label = "Server", X = 20, Y = 20, Width = 120, Height = 64 });
-        chart.Legend = TopologyLegend.Create().AddStatus("Healthy", TopologyHealthStatus.Healthy)
-            .AddNodeKind("Server", TopologyNodeKind.Server).AddEdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
+        chart.Legend = new TopologyLegend().Status("Healthy", TopologyHealthStatus.Healthy)
+            .NodeKind("Server", TopologyNodeKind.Server).EdgeKind("Dependency", TopologyEdgeKind.Dependency, lineStyle: TopologyEdgeLineStyle.Dashed);
         var context = new VisualRenderContext(new VisualLayoutOptions(new VisualSize(640, 400)), frame: new VisualFrame(showLegend: true));
         var svg = chart.Prepare(context).ToSvg();
         Assert.Contains("topology-legend-status", svg); Assert.Contains("topology-legend-node", svg); Assert.Contains("topology-legend-edge", svg);
@@ -106,12 +106,12 @@ public sealed class V2TopologyMigrationTests {
 
     [Fact]
     public void PreparedFlowRetainsLaneStepConnectorSemanticsAndResolvedGeometry() {
-        var flow = FlowArtifact.Create("workflow").Title("Workflow").AddLane("team", "Team")
-            .AddStep("start", "Start", FlowArtifactStepKind.Start, "team")
-            .AddStep("decision", "Approve?", FlowArtifactStepKind.Decision, "team")
-            .AddStep("end", "Done", FlowArtifactStepKind.End, "team")
-            .AddConnector("start", "decision", "Review")
-            .AddConnector("decision", "end", "Approved");
+        var flow = new FlowArtifact("workflow").Title("Workflow").Lane("team", "Team")
+            .Step("start", "Start", FlowArtifactStepKind.Start, "team")
+            .Step("decision", "Approve?", FlowArtifactStepKind.Decision, "team")
+            .Step("end", "Done", FlowArtifactStepKind.End, "team")
+            .Connector("start", "decision", "Review")
+            .Connector("decision", "end", "Approved");
         var prepared = flow.Prepare(Context());
         var envelope = prepared.ToArtifact("workflow", VisualArtifactKind.Flow).ToInterchangeEnvelope();
         Assert.Equal(VisualArtifactInterchangeFamily.Flow, envelope.Family);

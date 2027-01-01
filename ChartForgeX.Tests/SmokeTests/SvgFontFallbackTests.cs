@@ -12,13 +12,13 @@ namespace ChartForgeX.Tests;
 internal static partial class SmokeTests {
     private static void SvgFontStacksEndWithGenericFamily() {
         const string Missing = "CFX Missing Proof Face 7C1D";
-        var chart = Chart.Create().Title("Fallback").Legend(true).FontFamily(Missing).AddLine("Values", Points(1, 2, 3));
+        var chart = new Chart().Title("Fallback").Legend(true).FontFamily(Missing).Line("Values", Points(1, 2, 3));
         var svg = chart.ToSvg();
         var families = Regex.Matches(svg, "font-family=\"([^\"]*)\"").Cast<Match>().Select(match => match.Groups[1].Value).Distinct().ToArray();
         Assert(families.Length > 0 && families.All(EndsWithGenericFamily), "Every SVG font stack should end with a generic family: " + string.Join(" | ", families));
         Assert(svg.Contains("font-family=\"" + Missing + ", sans-serif\"", StringComparison.Ordinal), "A single named family should fall back to sans-serif in SVG output.");
 
-        var prepared = Chart.Create().AddBar("Values", Points(4, 5, 6)).Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(480, 300)),
+        var prepared = new Chart().Bar("Values", Points(4, 5, 6)).Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(480, 300)),
             VisualTheme.Graphite(), ThemeMode.Light, new VisualFrame("Prepared", "Registered proof fonts", showSurface: false), FontSpec.FromFamily(Missing)));
         Assert(prepared.ToSvg().Contains("font-family=\"" + Missing + ", sans-serif\"", StringComparison.Ordinal), "Prepared-scene SVG should end registered proof font stacks with a generic family.");
 

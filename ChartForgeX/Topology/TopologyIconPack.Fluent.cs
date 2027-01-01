@@ -12,4 +12,10 @@ public static partial class TopologyIconPackFluent {
     /// </summary>
     public static global::ChartForgeX.Topology.TopologyIconPack Metadata(this global::ChartForgeX.Topology.TopologyIconPack topologyIconPack, string key, string value)
         => (topologyIconPack ?? throw new System.ArgumentNullException(nameof(topologyIconPack))).SetMetadata(key, value);
+
+    /// <summary>
+    /// Adds pack-level search tags and returns the current pack.
+    /// </summary>
+    public static global::ChartForgeX.Topology.TopologyIconPack Tags(this global::ChartForgeX.Topology.TopologyIconPack topologyIconPack, params string[] tags)
+        => (topologyIconPack ?? throw new System.ArgumentNullException(nameof(topologyIconPack))).SetTags(tags);
 }

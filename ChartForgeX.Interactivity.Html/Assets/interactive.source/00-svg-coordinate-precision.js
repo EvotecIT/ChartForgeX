@@ -45,3 +45,16 @@
     const matrix = region && svgScreenMatrix(node, projection);
     return matrix ? screenBounds(region, matrix) : null;
   };
+
+  // ChartMath.SameCoordinate: two source coordinates within four representable steps name one position, so 0.3 and 0.1 + 0.2 agree.
+  const coordinateBits = new DataView(new ArrayBuffer(8));
+  const sameCoordinate = (left, right) => {
+    if (left === right) return true;
+    const magnitude = Math.max(Math.abs(left), Math.abs(right));
+    if (!Number.isFinite(magnitude) || !magnitude) return false;
+    coordinateBits.setFloat64(0, magnitude); coordinateBits.setBigInt64(0, coordinateBits.getBigInt64(0) + 1n);
+    const step = coordinateBits.getFloat64(0) - magnitude;
+    return Number.isFinite(step) && Math.abs(left - right) <= step * 4;
+  };
+  // ChartAxisTickPolicy.Clean: the 15-digit decimal a value's binary noise hides, or the value itself when it is whole or no such decimal is that close.
+  const cleanCoordinate = value => { const decimal = Number.isInteger(value) ? value : Number(value.toPrecision(15)); return sameCoordinate(decimal, value) ? decimal : value; };

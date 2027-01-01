@@ -39,13 +39,6 @@ internal sealed class CartesianXZoomLayers {
         _layers.Add(new PreparedCartesianXLayer(motion, clip, builder.Build(), caption));
     }
 
-    internal void UnavailableCaption(CartesianXMotion motion, ChartRect clip, string id, string text, string reason) {
-        var builder = new VisualSceneBuilder(_size, _font);
-        builder.AddRegion(new VisualSemanticRegion(id + "-caption-fact", "x-zoom-caption", default, text));
-        builder.AddDiagnostic(new VisualDiagnostic("cartesian.x-zoom-caption-unavailable", id + ": " + reason + "."));
-        _layers.Add(new PreparedCartesianXLayer(motion, clip, builder.Build(), new CartesianXCaption(id, text, default, null, reason)));
-    }
-
     internal PreparedCartesianXLevel Seal(CartesianXZoomCoordinates coordinates, IReadOnlyList<double> ticks) {
         var travel = coordinates.Travel;
         var fixedCaptions = _layers.Where(layer => layer.Motion == CartesianXMotion.Fixed && layer.Caption != null

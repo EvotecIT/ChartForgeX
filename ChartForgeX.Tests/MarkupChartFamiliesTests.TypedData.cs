@@ -133,8 +133,8 @@ public sealed partial class MarkupChartFamiliesTests {
     }
 
     private static Chart NativeTyped(string family) {
-        var chart = Chart.Create();
-        if (family == "treemap") return chart.AddTreemap("Observations", new[] {
+        var chart = new Chart();
+        if (family == "treemap") return chart.Treemap("Observations", new[] {
             new ChartHierarchyItem("root", "All work", colorValue: 0),
             new ChartHierarchyItem("group", "Shared label", "root"),
             new ChartHierarchyItem("a", "Shared label", "group", 30, -5),
@@ -142,13 +142,13 @@ public sealed partial class MarkupChartFamiliesTests {
             new ChartHierarchyItem("zero", "No work", "root", 0),
             new ChartHierarchyItem("standalone", "Other root", value: 5, colorValue: 12)
         });
-        if (family == "sankey") return chart.AddSankey("Observations", new[] {
+        if (family == "sankey") return chart.Sankey("Observations", new[] {
             new ChartNode("in", "Shared label"), new ChartNode("middle", "Shared label"), new ChartNode("out", "Output")
         }, new[] {
             new ChartFlowLink("first", "in", "middle", 7, -10), new ChartFlowLink("parallel", "in", "middle", 2),
             new ChartFlowLink("onward", "middle", "out", 9, 0)
         });
         var candles = new[] { new ChartCandlestick(2.5, 10, 15, 8, 12), new ChartCandlestick(7, 12, 14, 6, 9), new ChartCandlestick(11, 9, 9, 9, 9) };
-        return family == "candlestick" ? chart.AddCandlestick("Observations", candles) : chart.AddOhlc("Observations", candles);
+        return family == "candlestick" ? chart.Candlestick("Observations", candles) : chart.Ohlc("Observations", candles);
     }
 }

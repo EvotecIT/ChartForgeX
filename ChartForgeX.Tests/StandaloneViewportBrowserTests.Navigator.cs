@@ -13,7 +13,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     // A saved reader with no zoom toolbar and no controller: only the navigator windows the drawing.
     private static string NavigatorPage(Chart chart, bool dark = false, HtmlChartResponsiveLayout layout = HtmlChartResponsiveLayout.Fit) {
         chart.ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
-        return chart.ToInteractiveHtmlPage(options => {
+        return chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.ChartId = "saved-navigator";
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.Export;
@@ -37,9 +37,9 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task CalendarRangesSelectWholeMonthsInASavedPage() {
         if (!Enabled) return;
         var first = new DateTime(2025, 10, 1, 0, 0, 0, DateTimeKind.Utc); var last = new DateTime(2026, 3, 31, 0, 0, 0, DateTimeKind.Utc);
-        var html = Chart.Create().Size(800, 440).XAxis(x => x.TimeScale())
-            .AddLine("Readings", Enumerable.Range(0, (last - first).Days + 1).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 7)))
-            .ToInteractiveHtmlPage(options => {
+        var html = new Chart().Size(800, 440).XAxis(x => x.TimeScale())
+            .Line("Readings", Enumerable.Range(0, (last - first).Days + 1).Select(day => new ChartPoint(first.AddDays(day), 40 + day % 7)))
+            .ToInteractiveHtml(options => {
                 options.Runtime = HtmlChartRuntime.Standalone; options.XNavigation.Enabled = true;
                 options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.Last("1M", HtmlChartCalendarUnit.Month));
                 options.XNavigation.RangePresets.Add(HtmlChartXRangePreset.ToDate("YTD", HtmlChartCalendarUnit.Year));
@@ -62,7 +62,7 @@ public sealed partial class StandaloneViewportBrowserTests {
         if (!Enabled) return;
         const string assetOrigin = "https://assets.example.test/";
         IReadOnlyList<HtmlAssetFile> assets = Array.Empty<HtmlAssetFile>();
-        var html = TimeChart(ChartSeriesKind.Line, null, null).ToInteractiveHtmlPage(options => {
+        var html = TimeChart(ChartSeriesKind.Line, null, null).ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
             options.XNavigation.Enabled = true;
@@ -133,7 +133,7 @@ public sealed partial class StandaloneViewportBrowserTests {
         if (!Enabled) return;
         var chart = NativeWindow("horizontal-secondary").Build(null);
         Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(chart));
-        var html = chart.ToInteractiveHtmlPage(options => {
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.XNavigation.Enabled = true;
@@ -149,10 +149,10 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task SavedNavigatorUsesClockCaptionsAndDistinguishesSubsecondBounds() {
         if (!Enabled) return;
         var first = new DateTime(2026, 2, 1, 10, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(800, 440)
+        var chart = new Chart().Size(800, 440)
             .XAxis(axis => axis.TimeScale().Bounds(ChartDateTime.ToOADate(first), ChartDateTime.ToOADate(first.AddHours(8.5).AddMilliseconds(300))))
-            .AddLine("Readings", Enumerable.Range(0, 18).Select(index => new ChartPoint(first.AddMinutes(index * 30), index + 1)));
-        var html = chart.ToInteractiveHtmlPage(options => {
+            .Line("Readings", Enumerable.Range(0, 18).Select(index => new ChartPoint(first.AddMinutes(index * 30), index + 1)));
+        var html = chart.ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips;
             options.XNavigation.Enabled = true;
@@ -289,7 +289,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task SavedNavigatorDeclinesChartsWithSourceOverlays() {
         if (!Enabled) return;
         var chart = TimeChart(ChartSeriesKind.Line, null, null)
-            .AddNote(new ChartPoint(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), 40), "Deployment");
+            .Note(new ChartPoint(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), 40), "Deployment");
         Assert.Contains(HtmlChartXNavigationSupport.DiagnoseStandalone(chart), issue => issue.Issue == HtmlChartXNavigationIssue.UnsupportedSourceOverlays);
         await using var session = await OpenAsync(NavigatorPage(chart), 980, 800);
         var panel = session.Page.Locator("[data-cfx-x-navigation]");
@@ -302,7 +302,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     public async Task SavedNavigatorReprojectsAndRestoresReferenceGuides() {
         if (!Enabled) return;
         var chart = TimeChart(ChartSeriesKind.Line, null, null)
-            .AddVerticalLine(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), "Deployment");
+            .VerticalLine(new DateTime(2026, 2, 1, 0, 0, 0, DateTimeKind.Utc), "Deployment");
         Assert.Empty(HtmlChartXNavigationSupport.DiagnoseStandalone(chart));
         await using var session = await OpenAsync(NavigatorPage(chart), 980, 800);
         var page = session.Page;

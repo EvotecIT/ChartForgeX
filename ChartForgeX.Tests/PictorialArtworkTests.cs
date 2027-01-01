@@ -91,9 +91,9 @@ public sealed class PictorialArtworkTests {
         Assert.Equal("M", chart.Options.Pictorial.SvgPathData); // Artwork precedence does not rewrite fallback configuration.
     }
 
-    internal static Chart Model(double value) => Chart.Create().Size(480, 220).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
+    internal static Chart Model(double value) => new Chart().Size(480, 220).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false)
         .Pictorial(p => p.Columns(1).ValuePerSymbol(1).ShowValues(false).EmptyOpacity(0).Shape(ChartPictorialShape.Square).SvgPathData(null)).XLabels("Team")
-        .AddSeries(new ChartSeries(new ChartSeriesId("assessments"), "Assessments", ChartSeriesKind.Pictorial,
+        .Series(new ChartSeries(new ChartSeriesId("assessments"), "Assessments", ChartSeriesKind.Pictorial,
             new[] { new ChartPoint(1, value) }).PointColor(0, ChartColor.FromHex("#336699")));
     internal static PreparedVisual Prepare(Chart chart, ThemeMode mode = ThemeMode.Light) => chart.Prepare(new VisualRenderContext(
         new VisualLayoutOptions(new VisualSize(480, 220)), VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family), mode,

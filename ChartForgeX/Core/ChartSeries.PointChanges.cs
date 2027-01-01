@@ -36,7 +36,7 @@ public sealed partial class ChartSeries {
         var presentation = CaptureObservationChangePresentation(retained);
         cancellationToken.ThrowIfCancellationRequested();
 
-        _points.Clear(); _points.AddRange(points);
+        _points.Clear(); _points.AddRange(points); _readDatePositions = false;
         InstallObservationChangePresentation(retained, presentation);
         return this;
     }

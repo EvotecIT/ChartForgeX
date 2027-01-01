@@ -28,14 +28,14 @@
 
     <figure class="cfx-codeblock cfx-hero__code" data-lang="csharp">
       <figcaption class="cfx-codeblock__bar"><span class="cfx-codeblock__lang">C#</span><span class="cfx-codeblock__file">Report.cs</span><span class="cfx-codeblock__actions"></span></figcaption>
-<pre><code class="language-csharp">var report = ChartGrid.Create()
-    .WithThemeMode(ThemeMode.Dark)
-    .WithColumns(3)
+<pre><code class="language-csharp">var report = new ChartGrid()
+    .ThemeMode(ThemeMode.Dark)
+    .Columns(3)
     .Add(signIns, columnSpan: 2)
     .Add(methods).Add(posture)
     .Add(byHour).Add(coverage);
 
-report.SavePng("identity-overview.png");</code></pre>
+report.Save("identity-overview.png");</code></pre>
     </figure>
 
     <figure class="cfx-codeblock cfx-hero__code" data-lang="powershell">

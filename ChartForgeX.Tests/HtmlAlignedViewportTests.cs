@@ -17,11 +17,11 @@ public sealed class HtmlAlignedViewportTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void AdaptiveYWindowKeepsTheDirectNativeTickScene(bool includeNavigator, bool secondary) {
-        var chart = Chart.Create().Size(800, 480).Title("Native exploration")
+        var chart = new Chart().Size(800, 480).Title("Native exploration")
             .XAxis(x => x.Bounds(0, 10)).YAxis(y => y.Bounds(0, 100)).Legend(false)
-            .AddLine("Measurements", new[] { new ChartPoint(0, 10), new ChartPoint(5, 40), new ChartPoint(10, 90) });
+            .Line("Measurements", new[] { new ChartPoint(0, 10), new ChartPoint(5, 40), new ChartPoint(10, 90) });
         if (secondary) {
-            chart.AddLine("Secondary", new[] { new ChartPoint(0, 100), new ChartPoint(5, 400), new ChartPoint(10, 900) });
+            chart.Line("Secondary", new[] { new ChartPoint(0, 100), new ChartPoint(5, 400), new ChartPoint(10, 900) });
             chart.Series[1].SecondaryAxis();
             chart.Options.SecondaryYAxis.Min = 0; chart.Options.SecondaryYAxis.Max = 1000;
         }
@@ -52,7 +52,7 @@ public sealed class HtmlAlignedViewportTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AdaptiveAutomaticMarkerDomainsStayAlignedAcrossWindowResetAndExports(bool reversed) {
-        var chart = Chart.Create().Size(800, 440).AddScatter("Samples", new[] { new ChartPoint(0, 10), new ChartPoint(12, 30) });
+        var chart = new Chart().Size(800, 440).Scatter("Samples", new[] { new ChartPoint(0, 10), new ChartPoint(12, 30) });
         chart.Series[0].Markers.Radius = 18; chart.Options.XAxis.Reversed = reversed;
         var renderer = new HtmlInteractiveChartRenderer();
         var initial = renderer.PrepareSection(chart, configure: Configure);
@@ -80,8 +80,8 @@ public sealed class HtmlAlignedViewportTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AlignedAuthoredEdgesAndExplicitXYWindowsRetainRawDomainPolicy(bool includeNavigator) {
-        var chart = Chart.Create().Size(800, 440).XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 40))
-            .AddScatter("Samples", new[] { new ChartPoint(0, 10), new ChartPoint(12, 30) });
+        var chart = new Chart().Size(800, 440).XAxis(x => x.Bounds(0, 12)).YAxis(y => y.Bounds(0, 40))
+            .Scatter("Samples", new[] { new ChartPoint(0, 10), new ChartPoint(12, 30) });
         chart.Series[0].Markers.Radius = 18;
         var section = new HtmlInteractiveChartRenderer().PrepareSection(chart,
             new ChartCartesianViewport(new ChartAxisWindow(2, 10), new ChartAxisWindow(12, 24)), options => {
@@ -133,7 +133,7 @@ public sealed class HtmlAlignedViewportTests {
 
     [Fact]
     public void AdaptiveSecondaryYFittingKeepsItsFullLabelsAndExactSharedXBounds() {
-        var chart = MetricSamples(3).AddStepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(6, 10), new ChartPoint(12, 1000) });
+        var chart = MetricSamples(3).StepLine("Secondary", new[] { new ChartPoint(0, 1), new ChartPoint(6, 10), new ChartPoint(12, 1000) });
         chart.Series[1].SecondaryAxis(); chart.Options.SecondaryYAxis.Scale = ChartScaleKind.Logarithmic;
         foreach (var series in chart.Series) series.Markers(markers => { markers.Enabled = true; markers.Radius = 9; });
         var renderer = new HtmlInteractiveChartRenderer();
@@ -188,9 +188,9 @@ public sealed class HtmlAlignedViewportTests {
             .Select(index => new ChartPoint(12d * index / (count - 1), 10 + 20d * index / (count - 1))))
             .ObservationIds(Enumerable.Range(0, count).Select(index => new ChartObservationId("row-" + index.ToString(CultureInfo.InvariantCulture))));
         series.Markers(markers => { markers.Enabled = true; markers.Radius = 4; });
-        return Chart.Create().Size(800, 440).Padding(24, 24, 24, 24).ShowHeader(false).Legend(false).DataLabels(false)
+        return new Chart().Size(800, 440).Padding(24, 24, 24, 24).ShowHeader(false).Legend(false).DataLabels(false)
             .Theme(theme).ThemeMode(ThemeMode.Light).Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")))
-            .AddSeries(series);
+            .Series(series);
     }
     private static void ConfigureMetricDrawing(HtmlChartInteractionOptions options) {
         options.IdScope = "aligned-domain-proof"; options.Interaction.ChartId = "aligned-domain-proof";

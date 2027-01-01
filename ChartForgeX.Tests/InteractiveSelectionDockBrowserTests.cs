@@ -14,7 +14,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
     [InlineData(true, false)]
     public async Task ReadableCompareInspectionRevealsEachSelectedSourceBeforeShowingItsReadout(bool dark, bool pinOnSelect) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Readable;
             options.Tooltip.PinOnSelect = pinOnSelect;
         }), 390, 844);
@@ -79,7 +79,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
     public async Task CompareActivationInspectsTheRequestedObservationWithoutChangingSelectionOrCoveringTheDock(
         bool dark, int width, bool pinOnSelect) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml(options => {
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit;
             options.Tooltip.PinOnSelect = pinOnSelect;
         }), width, 560);
@@ -142,7 +142,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
         if (!Enabled) return;
         var chart = StatusLines(dark).XLabels("Monday reading", "Tuesday reading", "Wednesday reading",
             "Thursday reading", "Friday reading", "Saturday reading", "Sunday reading");
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options =>
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options =>
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit), 320, 560);
         var page = session.Page;
         for (var point = 0; point < 6; point++) {
@@ -191,7 +191,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
     [InlineData(true, HtmlChartResponsiveLayout.Fit, 700, 460)]
     public async Task SelectedTargetsRemainBelowTheNativeViewportWithoutResizingIt(bool dark, HtmlChartResponsiveLayout layout, int width, int height) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtmlPage(options => options.ResponsiveLayout = layout), width, height);
+        await using var session = await OpenAsync(StatusLines(dark).ToInteractiveHtml(options => options.ResponsiveLayout = layout), width, height);
         var page = session.Page;
         var before = await BoxAsync(page, ".cfx-stage svg");
         var hostBefore = await BoxAsync(page, ".cfx-interactive-chart");
@@ -251,7 +251,7 @@ public sealed partial class InteractiveSelectionDockBrowserTests {
     [BrowserFact]
     public async Task SynchronizedDashboardDocksPreserveBothChartViewports() {
         if (!Enabled) return;
-        var html = new[] { StatusLines(false), StatusLines(true) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { StatusLines(false), StatusLines(true) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 2;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Readable;
             options.Interaction.Enable(ChartInteractionFeatures.SynchronizedCharts);

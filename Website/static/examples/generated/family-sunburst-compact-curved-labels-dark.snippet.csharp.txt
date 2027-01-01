@@ -18,8 +18,8 @@ var mode = ThemeMode.Dark;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().Legend(false).DataLabels().TransparentBackground(false)
-    .AddSunburst("Regional allocation", new[] {
+var chart = new Chart().Legend(false).DataLabels().TransparentBackground(false)
+    .Sunburst("Regional allocation", new[] {
         new ChartHierarchyItem("all", "Allocation"),
         new ChartHierarchyItem("operations", "Operations and service delivery", "all"),
         new ChartHierarchyItem("engineering", "Engineering and platform ownership", "all"),
@@ -42,5 +42,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

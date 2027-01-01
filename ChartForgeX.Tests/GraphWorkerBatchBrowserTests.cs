@@ -106,7 +106,7 @@ public sealed class GraphWorkerBatchBrowserTests {
         scene.Options.Physics.Stabilization.Iterations = 100_000;
         scene.Options.Physics.MinVelocity = 0.000001;
         scene.Options.LevelOfDetail.HideEdgeLabelsThreshold = 1000;
-        scene.AddEdge("caption-probe", "n0", "n1", "Replication");
+        scene.Edge("caption-probe", "n0", "n1", "Replication");
         await using var session = await OpenWorkerPageAsync(scene, HtmlGraphRenderBackend.Svg);
         Assert.True(await session.Page.EvaluateAsync<bool>("""
             async () => {

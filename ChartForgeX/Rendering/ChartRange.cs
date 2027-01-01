@@ -486,7 +486,11 @@ internal sealed partial class ChartRange {
     }
 
     private static (double Minimum, double Maximum) ResolveClippedBounds(double minimum, double maximum, ChartAxis axis) {
-        if (axis.Scale != ChartScaleKind.Logarithmic || axis.LogarithmicDomain != ChartLogarithmicDomain.Negative) return (minimum, minimum + 1);
+        if (axis.Scale != ChartScaleKind.Logarithmic || axis.LogarithmicDomain != ChartLogarithmicDomain.Negative) {
+            // Only the automatic end moves. An authored maximum below the data stays where the author put it.
+            if (!axis.Max.HasValue || axis.Min.HasValue) return (minimum, minimum + 1);
+            return (axis.Scale == ChartScaleKind.Logarithmic ? maximum / axis.LogarithmBase : maximum - 1, maximum);
+        }
         if (axis.Max.HasValue && !axis.Min.HasValue) {
             var lower = maximum * axis.LogarithmBase;
             if (axis.IsInLogarithmicDomain(lower) && lower < maximum) return (lower, maximum);

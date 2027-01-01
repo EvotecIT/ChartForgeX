@@ -14,7 +14,7 @@ public sealed class DashboardSharedLegendBrowserTests {
     private static string Page(HtmlChartRuntime runtime) => new[] {
         ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"), ChartGridSharedLegendTests.Panel("Berlin", "Requests", "Errors"),
         ChartGridSharedLegendTests.Panel("Paris", "Requests", "Errors", "Latency")
-    }.ToInteractiveHtmlDashboardPage(options => {
+    }.ToInteractiveHtmlDashboard(options => {
         options.Runtime = runtime; options.SharedLegend = true;
         options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation
             | ChartInteractionFeatures.LegendToggles | ChartInteractionFeatures.Export;
@@ -63,7 +63,7 @@ public sealed class DashboardSharedLegendBrowserTests {
             Assert.Equal(new[] { 1, 1, 1 }, await HiddenAsync(page, 0));
             await buttons.Nth(0).ClickAsync();
             // A drawing with other series, or the same ones in another order, explains itself again.
-            var pie = Chart.Create().Size(420, 280).Title("Share").XLabels("Open", "Closed").AddPie("Tickets", ChartPoints.FromValues(3, 7));
+            var pie = new Chart().Size(420, 280).Title("Share").XLabels("Open", "Closed").Pie("Tickets", ChartPoints.FromValues(3, 7));
             foreach (var chart in new[] { pie, ChartGridSharedLegendTests.Panel("Warsaw", "Errors", "Requests") }) {
                 await first.EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)", chart.ToInteractiveHtmlFragmentWithoutAssets());
                 Assert.NotEqual(0, await first.Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync());
@@ -86,9 +86,9 @@ public sealed class DashboardSharedLegendBrowserTests {
     [BrowserFact]
     public async Task ChartsWithOneSeriesFollowTheSharedLegendWithoutOneOfTheirOwn() {
         if (!Enabled) return;
-        var bars = Chart.Create().Size(420, 280).Title("Berlin").AddBar("Errors", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5) });
+        var bars = new Chart().Size(420, 280).Title("Berlin").Bar("Errors", new[] { new ChartPoint(1, 2), new ChartPoint(2, 5) });
         await using var session = await OpenAsync(new[] { ChartGridSharedLegendTests.Panel("Warsaw", "Requests"), ChartGridSharedLegendTests.Panel("Paris", "Requests"), bars }
-            .ToInteractiveHtmlDashboardPage(options => options.SharedLegend = true), 1100, 900);
+            .ToInteractiveHtmlDashboard(options => options.SharedLegend = true), 1100, 900);
         var page = session.Page; var buttons = page.Locator(".cfx-dashboard-legend button");
         Assert.Equal(new[] { "Requests", "Errors" }, await buttons.AllInnerTextsAsync());
         Assert.Equal(0, await page.Locator("[data-cfx-source-id^='legend-']").CountAsync());
@@ -107,12 +107,12 @@ public sealed class DashboardSharedLegendBrowserTests {
         if (!Enabled) return;
         // The chart whose legend stays beside its plot isolates the series in the chart that has no legend.
         static Chart Lines(string title, params string[] names) {
-            var chart = Chart.Create().Size(420, 280).Title(title);
-            foreach (var name in names) chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId(name), name, new[] { new ChartPoint(1, name.Length), new ChartPoint(2, 5) }));
+            var chart = new Chart().Size(420, 280).Title(title);
+            foreach (var name in names) chart.Series(ChartSeries.CreateLine(new ChartSeriesId(name), name, new[] { new ChartPoint(1, name.Length), new ChartPoint(2, 5) }));
             return chart;
         }
         var beside = Lines("Warsaw", "Requests", "Errors").Legend(l => l.Position(ChartLegendPosition.Right));
-        await using var session = await OpenAsync(new[] { beside, Lines("Paris", "Requests") }.ToInteractiveHtmlDashboardPage(options => {
+        await using var session = await OpenAsync(new[] { beside, Lines("Paris", "Requests") }.ToInteractiveHtmlDashboard(options => {
             options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; options.Interaction.GroupName = "sites";
             options.Interaction.Features |= ChartInteractionFeatures.LegendToggles | ChartInteractionFeatures.KeyboardNavigation | ChartInteractionFeatures.SynchronizedCharts;
         }), 1100, 900);
@@ -148,7 +148,7 @@ public sealed class DashboardSharedLegendBrowserTests {
         static Chart Marked(ChartMarkerShape shape) { var chart = ChartGridSharedLegendTests.Panel("Warsaw", "Requests", "Errors"); chart.Options.Legend.KeyShape = ChartLegendKeyShape.Marker; chart.Series[0].Markers.Shape = shape; return chart; }
         static Chart Colored(string color) { var chart = ChartGridSharedLegendTests.Panel("Berlin", "Latency"); chart.Series[0].Color = ChartColor.FromHex(color); return chart; }
         await using var session = await OpenAsync(new[] { Marked(ChartMarkerShape.Triangle), Colored("#0055AA") }
-            .ToInteractiveHtmlDashboardPage(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; }), 1100, 900);
+            .ToInteractiveHtmlDashboard(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; }), 1100, 900);
         var page = session.Page; var roots = page.Locator(".cfx-interactive-chart"); var buttons = page.Locator(".cfx-dashboard-legend button");
         Task Update(int index, Chart chart) => roots.Nth(index).EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(html)", chart.ToInteractiveHtmlFragmentWithoutAssets());
         Task<int> OwnLabels() => roots.Nth(0).Locator(".cfx-stage svg [data-cfx-role=legend-label]:visible, .cfx-responsive-legend:visible").CountAsync();
@@ -167,7 +167,7 @@ public sealed class DashboardSharedLegendBrowserTests {
         await Update(0, Marked(ChartMarkerShape.Triangle));
         Assert.Equal(0, await OwnLabels()); Assert.False(await buttons.Nth(0).IsDisabledAsync());
         // The host may take the new drawing from another dashboard, where a shared legend described it.
-        var other = new[] { Marked(ChartMarkerShape.Diamond) }.ToInteractiveHtmlDashboardPage(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; });
+        var other = new[] { Marked(ChartMarkerShape.Diamond) }.ToInteractiveHtmlDashboard(options => { options.Runtime = HtmlChartRuntime.Full; options.SharedLegend = true; });
         await roots.Nth(0).EvaluateAsync("(root, html) => ChartForgeXCharts.get(root).update(new DOMParser().parseFromString(html, 'text/html').querySelector('.cfx-interactive-chart').outerHTML)", other);
         Assert.NotEqual(0, await OwnLabels()); Assert.True(await buttons.Nth(0).IsDisabledAsync());
         await Update(0, Marked(ChartMarkerShape.Triangle));

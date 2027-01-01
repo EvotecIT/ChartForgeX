@@ -28,7 +28,7 @@ public sealed partial class Chart {
     /// <param name="summary">Optional text for the summary column, for example <c>3 incidents</c>.</param>
     /// <param name="id">Optional stable series identity. When omitted, the chart assigns a local ID.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddGanttLane(string name, IEnumerable<ChartGanttLaneItem> items, string? group = null, string? summary = null, ChartSeriesId? id = null) {
+    public Chart GanttLane(string name, IEnumerable<ChartGanttLaneItem> items, string? group = null, string? summary = null, ChartSeriesId? id = null) {
         AppendSeries(id.HasValue ? ChartSeries.CreateGanttLane(id.Value, name, items, group, summary)
             : ChartSeries.CreateGanttLane(name, items, group, summary));
         return this;

@@ -36,7 +36,7 @@ public sealed class SunburstFitAndSpacingTests {
         }
         Assert.Throws<ArgumentOutOfRangeException>(() => options.MinimumLabelFontSize = 0);
         options.MinimumLabelFontSize = .5; options.MinimumLabelFontSize = null; options.SectorGap = 0;
-        var other = Chart.Create().AddBar("Work", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
+        var other = new Chart().Bar("Work", new[] { new ChartPoint(0, 1), new ChartPoint(1, 2) });
         other.Sunburst(sunburst => sunburst.SectorGap = 2);
         Assert.Throws<InvalidOperationException>(() => other.Prepare(Context(false)));
         other.Sunburst(sunburst => { sunburst.SectorGap = 0; sunburst.MinimumLabelFontSize = 9; });
@@ -143,7 +143,7 @@ public sealed class SunburstFitAndSpacingTests {
 
     [Fact]
     public void FullCircleChildAndSingleRootKeepClosedGeometryWithoutAnArtificialSeam() {
-        var chart = Chart.Create().Legend(false).AddSunburst("One branch", new[] {
+        var chart = new Chart().Legend(false).Sunburst("One branch", new[] {
             new ChartHierarchyItem("root", "Root"), new ChartHierarchyItem("leaf", "Leaf", "root", 4)
         }).Sunburst(options => { options.SectorGap = 8; options.CornerRadius = 20; });
         var prepared = chart.Prepare(Context(false));
@@ -179,7 +179,7 @@ public sealed class SunburstFitAndSpacingTests {
         Assert.NotEmpty(exhausted.ToPng());
     }
 
-    private static Chart Source() => Chart.Create().Legend(false).DataLabels().AddSunburst("Allocation", new[] {
+    private static Chart Source() => new Chart().Legend(false).DataLabels().Sunburst("Allocation", new[] {
         new ChartHierarchyItem("root", "Infrastructure", value: 120),
         new ChartHierarchyItem("services", "Services", "root", 80),
         new ChartHierarchyItem("api", "API", "services", 30), new ChartHierarchyItem("worker", "Worker", "services", 20),

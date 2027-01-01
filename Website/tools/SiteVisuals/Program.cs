@@ -38,35 +38,35 @@ File.WriteAllText(Path.Combine(partials, "hero-svg.html"), heroSvg, new UTF8Enco
 foreach (var (name, mode) in modes) {
     var chart = HeroChart(mode);
     File.WriteAllBytes(Path.Combine(output, $"hero-{name}.png"), chart.ToPng());
-    Write($"hero-{name}.html", chart.ToHtmlPage());
-    Write($"hero-{name}.interactive.html", chart.ToInteractiveHtmlPage());
+    Write($"hero-{name}.html", chart.ToHtml());
+    Write($"hero-{name}.interactive.html", chart.ToInteractiveHtml());
 }
 
 // Hero dashboard: one ChartGrid of several families, rendered in both themes.
 ChartGrid HeroDashboard(ThemeMode mode) {
     ChartPoint[] Values(params double[] values) => values.Select((value, index) => new ChartPoint(index + 1, value)).ToArray();
     var trend = HeroChart(mode).Title("Sign-ins by method").Subtitle("Last 12 weeks").Size(1056, 320);
-    var methods = Chart.Create().ThemeMode(mode).Title("This week").Subtitle("Share of sign-ins")
-        .XLabels(HeroSeries).AddDonut("Sign-ins", Values(HeroData.Select(series => series[^1]).ToArray()));
-    var posture = Chart.Create().ThemeMode(mode).Title("Security posture").Subtitle("Current against target")
+    var methods = new Chart().ThemeMode(mode).Title("This week").Subtitle("Share of sign-ins")
+        .XLabels(HeroSeries).Donut("Sign-ins", Values(HeroData.Select(series => series[^1]).ToArray()));
+    var posture = new Chart().ThemeMode(mode).Title("Security posture").Subtitle("Current against target")
         .XLabels("Mail auth", "DNSSEC", "TLS", "CT", "Policy", "Monitoring").YAxis(y => y.Bounds(0, 100)).DataLabels(false)
-        .AddRadar("Current", Values(91, 72, 88, 95, 79, 84)).AddRadarLine("Target", Values(95, 90, 95, 95, 90, 92));
+        .Radar("Current", Values(91, 72, 88, 95, 79, 84)).RadarLine("Target", Values(95, 90, 95, 95, 90, 92));
     var hours = new[] { "0", "2", "4", "6", "8", "10", "12", "14", "16", "18", "20", "22" };
     var days = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
     var activity = days.Select((day, d) => hours.Select((hour, h) => {
         var working = d < 5 && h >= 4 && h <= 9;
         return Math.Round((working ? 60 + 30 * Math.Sin(h * .9) : 8 + 6 * Math.Cos(h)) * (d < 5 ? 1 : .35));
     }));
-    var heat = Chart.Create().ThemeMode(mode).Title("Sign-ins by hour").Subtitle("Weekday working hours stand out")
-        .XLabels(hours).AddHeatmapRows(days, activity);
-    var coverage = Chart.Create().ThemeMode(mode).Title("MFA coverage").Subtitle("Accounts with a strong method")
-        .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage",
+    var heat = new Chart().ThemeMode(mode).Title("Sign-ins by hour").Subtitle("Weekday working hours stand out")
+        .XLabels(hours).HeatmapRows(days, activity);
+    var coverage = new Chart().ThemeMode(mode).Title("MFA coverage").Subtitle("Accounts with a strong method")
+        .Series(ChartSeries.CreateGauge(new ChartSeriesId("coverage"), "Coverage",
             new ChartGaugeValue(87, targets: new[] { new ChartGaugeTarget(95) })));
     foreach (var panel in new[] { methods, posture, heat, coverage }) {
         panel.Size(520, 320);
     }
 
-    return ChartGrid.Create().ThemeMode(mode).Columns(3).Gap(16).PanelSize(520, 320).PanelFit(VisualPanelFit.Stretch)
+    return new ChartGrid().ThemeMode(mode).Columns(3).Gap(16).PanelSize(520, 320).PanelFit(VisualPanelFit.Stretch)
         .Add(trend, 2).Add(methods).Add(posture).Add(heat).Add(coverage);
 }
 

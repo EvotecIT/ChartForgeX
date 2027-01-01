@@ -11,11 +11,11 @@ public sealed class TopologyAuthoredGeometryTests {
     [Fact]
     public void CoincidentConnectorsAndNamedWaypointKeepTheirAuthoredPositionsThroughJsonReplay() {
         var chart = new TopologyChart { PreserveManualGeometry = true };
-        chart.AddNode("left", "Left", 30, 40, width: 100, height: 80);
-        chart.AddNode("right", "Right", 300, 40, width: 100, height: 80);
-        chart.AddEdge("first", "left", "right", routing: TopologyEdgeRouting.Straight);
-        chart.AddEdge("second", "left", "right", routing: TopologyEdgeRouting.Straight);
-        chart.AddEdge("waypoint", "left", "right");
+        chart.Node("left", "Left", 30, 40, n => n.Width(100).Height(80));
+        chart.Node("right", "Right", 300, 40, n => n.Width(100).Height(80));
+        chart.Edge("first", "left", "right", n => n.Routing(TopologyEdgeRouting.Straight));
+        chart.Edge("second", "left", "right", n => n.Routing(TopologyEdgeRouting.Straight));
+        chart.Edge("waypoint", "left", "right");
         chart.Nodes[0].Ports.Add(new TopologyNodePort { Id = "quarter", Side = TopologyEdgePort.Right, Offset = .25 });
         chart.Edges[2].SourcePortId = "quarter";
         chart.Edges[2].Waypoints.Add(new ChartPoint(200, 80));
@@ -57,13 +57,13 @@ public sealed class TopologyAuthoredGeometryTests {
             Viewport = new TopologyViewport(320, 180, 10)
         };
         chart.Groups.Add(new TopologyGroup { Id = "container", ShowLabel = false, X = -35, Y = -20, Width = 115, Height = 80 });
-        chart.AddNode("behind", "Behind", -30, -10, width: 80, height: 40, groupId: "container");
-        chart.AddNode("front", "Front", 10, -10, width: 80, height: 40, groupId: "container");
-        chart.AddNode("outside", "Outside", 440, 20, width: 80, height: 40);
+        chart.Node("behind", "Behind", -30, -10, n => n.GroupId("container").Width(80).Height(40));
+        chart.Node("front", "Front", 10, -10, n => n.GroupId("container").Width(80).Height(40));
+        chart.Node("outside", "Outside", 440, 20, n => n.Width(80).Height(40));
         foreach (var node in chart.Nodes) node.Shape = TopologyNodeShape.Rectangle;
         chart.Nodes[0].BackgroundColor = ChartColor.FromHex("#DC2040");
         chart.Nodes[1].BackgroundColor = ChartColor.FromHex("#2159C9");
-        chart.AddEdge("connector", "behind", "outside", "");
+        chart.Edge("connector", "behind", "outside", "");
         chart.Edges[0].PathGeometry = new TopologyPathGeometry("M 50 10 L 108 -18 L 440 38");
 
         var options = new TopologyRenderOptions {

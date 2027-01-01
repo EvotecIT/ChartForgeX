@@ -12,9 +12,9 @@ public sealed class NeutralOtherCategoryTests {
     [Theory]
     [InlineData(ChartSeriesKind.Pie, ThemeMode.Light)] [InlineData(ChartSeriesKind.Donut, ThemeMode.Dark)]
     public void PartToWholeOtherIsNeutralAndTheHuesStayContiguous(ChartSeriesKind kind, ThemeMode mode) {
-        var chart = Chart.Create().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(mode)
+        var chart = new Chart().Size(640, 360).Theme(VisualTheme.Graphite()).ThemeMode(mode)
             .XLabels("Licenses", "Support", "Other", "Training")
-            .AddSeries(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", kind, new[] { new ChartPoint(1, 48), new ChartPoint(2, 41), new ChartPoint(3, 45), new ChartPoint(4, 26) }));
+            .Series(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", kind, new[] { new ChartPoint(1, 48), new ChartPoint(2, 41), new ChartPoint(3, 45), new ChartPoint(4, 26) }));
         var colors = chart.Options.Theme.Resolve(mode);
         var series = chart.Series[0];
         Assert.Equal(colors.Other, ChartSeriesColours.CategoryPoint(series, 2, colors));
@@ -28,9 +28,9 @@ public sealed class NeutralOtherCategoryTests {
 
     [Fact]
     public void SeriesNamedOtherIsNeutralWhileAnExplicitColourStillWins() {
-        var chart = Chart.Create().XLabels("Q1", "Q2")
-            .AddSeries(new ChartSeries(new ChartSeriesId("product"), "Product", ChartSeriesKind.Bar, new[] { new ChartPoint(1, 4), new ChartPoint(2, 5) }))
-            .AddSeries(new ChartSeries(new ChartSeriesId("other"), "Other", ChartSeriesKind.Bar, new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) }));
+        var chart = new Chart().XLabels("Q1", "Q2")
+            .Series(new ChartSeries(new ChartSeriesId("product"), "Product", ChartSeriesKind.Bar, new[] { new ChartPoint(1, 4), new ChartPoint(2, 5) }))
+            .Series(new ChartSeries(new ChartSeriesId("other"), "Other", ChartSeriesKind.Bar, new[] { new ChartPoint(1, 2), new ChartPoint(2, 1) }));
         var colors = chart.Options.Theme.Resolve(chart.Options.ThemeMode);
         Assert.Equal(colors.Other, ChartSeriesColours.Resolve(chart, 1, colors));
         Assert.Equal(colors.CategoricalColor(0), ChartSeriesColours.Resolve(chart, 0, colors));
@@ -40,8 +40,8 @@ public sealed class NeutralOtherCategoryTests {
 
     [Fact]
     public void SlicesAtNearlyEqualPositionsKeepTheirOwnNameAndColour() {
-        var chart = Chart.Create().Size(640, 360)
-            .AddSeries(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Pie, new[] { new ChartPoint(0, 30), new ChartPoint(1e-7, 70) }));
+        var chart = new Chart().Size(640, 360)
+            .Series(new ChartSeries(new ChartSeriesId("revenue"), "Revenue", ChartSeriesKind.Pie, new[] { new ChartPoint(0, 30), new ChartPoint(1e-7, 70) }));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(0, "Other"));
         chart.Options.XAxis.Labels.Add(new ChartAxisLabel(1e-7, "Sales"));
         var colors = chart.Options.Theme.Resolve(ThemeMode.Light);

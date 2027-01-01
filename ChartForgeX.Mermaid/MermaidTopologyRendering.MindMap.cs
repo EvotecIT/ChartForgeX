@@ -17,8 +17,7 @@ public static partial class MermaidTopologyRendering {
         var sections = MindMapSections(document);
         foreach (var item in document.Nodes) {
             var caption = MermaidLabelText.DisplayCaption(item.Text);
-            chart.AddAutoNode(item.Id, caption, TopologyNodeKind.Generic, TopologyHealthStatus.Unknown,
-                width: item.ParentId == null ? 150 : 120, height: 58, cssClass: "cfx-mermaid-mindmap-node");
+            chart.Node(item.Id, caption, n => n.Kind(TopologyNodeKind.Generic).Status(TopologyHealthStatus.Unknown).Width(item.ParentId == null ? 150 : 120).Height(58).CssClass("cfx-mermaid-mindmap-node"));
             var node = chart.Nodes[chart.Nodes.Count - 1];
             node.LabelContent = MermaidInlineCaption.Content(item.Text, markdownByDefault: true);
             node.Shape = MermaidMindMapNotation.Shape(item.Shape);
@@ -48,7 +47,7 @@ public static partial class MermaidTopologyRendering {
             if (item.Classes.Count > 0) node.Metadata["mermaid.classes"] = string.Join(",", item.Classes);
             if (item.Icons.Count > 0) node.Metadata["mermaid.icons"] = string.Join(",", item.Icons);
             if (item.ParentId != null) {
-                chart.AddEdge("mindmap-edge-" + item.Id, item.ParentId, item.Id, null, TopologyEdgeKind.Dependency, TopologyHealthStatus.Unknown, VisualLinkDirection.Forward, TopologyEdgeRouting.Curved);
+                chart.Edge("mindmap-edge-" + item.Id, item.ParentId, item.Id, n => n.Kind(TopologyEdgeKind.Dependency).Status(TopologyHealthStatus.Unknown).Direction(VisualLinkDirection.Forward).Routing(TopologyEdgeRouting.Curved));
                 var edge = chart.Edges[chart.Edges.Count - 1];
                 edge.LineStyle = TopologyEdgeLineStyle.Solid;
                 edge.PaletteIndex = node.PaletteIndex;

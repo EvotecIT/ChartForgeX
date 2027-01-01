@@ -101,8 +101,8 @@ public sealed class VisualTokenContractTests {
 
     [Fact]
     public void InteractiveOutputRetainsExplicitChartOverridesAndUsesLiveHostRolesBeforeLiteralDefaults() {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(400, 260)
-            .AddSeries(ChartSeries.CreateLine(new ChartSeriesId("requests"), "Requests", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 3) }));
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(400, 260)
+            .Series(ChartSeries.CreateLine(new ChartSeriesId("requests"), "Requests", new[] { new ChartPoint(0, 2), new ChartPoint(1, 5), new ChartPoint(2, 3) }));
         var html = new HtmlInteractiveChartRenderer().RenderPage(chart);
         Assert.Contains("--cfx-tooltip-surface:var(--cfx-surface-card,var(--hfx-color-surface,", html);
         Assert.Contains("--cfx-tooltip-shadow:var(--cfx-shadow-tooltip,var(--hfx-elevation-2,", html);

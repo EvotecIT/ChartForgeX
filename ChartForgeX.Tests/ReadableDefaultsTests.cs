@@ -17,9 +17,9 @@ public sealed class ReadableDefaultsTests {
         svg.Descendants().Where(element => (string?)element.Attribute("data-cfx-role") == role).ToArray();
 
     internal static Chart Availability(int width) {
-        var chart = Chart.Create().Theme(VisualTheme.Graphite()).Size(width, 420).Title("Daily availability");
+        var chart = new Chart().Theme(VisualTheme.Graphite()).Size(width, 420).Title("Daily availability");
         for (var row = 0; row < 14; row++)
-            chart.AddHeatmapRow($"DC{row + 1}.ad.evotec.pl", Enumerable.Range(0, 30).Select(day => new ChartPoint(day, 99 + (row + day) % 10 / 10d)));
+            chart.HeatmapRow($"DC{row + 1}.ad.evotec.pl", Enumerable.Range(0, 30).Select(day => new ChartPoint(day, 99 + (row + day) % 10 / 10d)));
         return chart;
     }
 
@@ -44,8 +44,8 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void ToSvg_WideNumericBarAxis_KeepsAboutOneTickPerEightyPixels() {
-        var chart = Chart.Create().Size(900, 360).Legend(false)
-            .AddBar("Orders", Enumerable.Range(0, 7).Select(index => new ChartPoint(index * 8, 20 + index * 3)));
+        var chart = new Chart().Size(900, 360).Legend(false)
+            .Bar("Orders", Enumerable.Range(0, 7).Select(index => new ChartPoint(index * 8, 20 + index * 3)));
         var ticks = ByRole(XDocument.Parse(chart.ToSvg()), "axis-x-label");
         Assert.InRange(ticks.Length, 4, 12);
     }
@@ -55,14 +55,14 @@ public sealed class ReadableDefaultsTests {
     [InlineData(360)]
     [InlineData(520)]
     public void ToSvg_ValueAxisOfUsefulLength_HasFourToNineTicks(int height) {
-        var chart = Chart.Create().Size(640, height).Legend(false).ShowHeader(false)
-            .AddLine("Requests", new[] { new ChartPoint(1, 3), new ChartPoint(2, 41), new ChartPoint(3, 27), new ChartPoint(4, 45) });
+        var chart = new Chart().Size(640, height).Legend(false).ShowHeader(false)
+            .Line("Requests", new[] { new ChartPoint(1, 3), new ChartPoint(2, 41), new ChartPoint(3, 27), new ChartPoint(4, 45) });
         var ticks = ByRole(XDocument.Parse(chart.ToSvg()), "axis-y-label");
         Assert.InRange(ticks.Length, 4, 9);
     }
 
-    private static Chart Latency() => Chart.Create().Size(800, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-        .AddLine("dc-03", Enumerable.Range(0, 6).Select(index => new ChartPoint(Start.AddHours(index * 4), 50 + index * 1.5)));
+    private static Chart Latency() => new Chart().Size(800, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+        .Line("dc-03", Enumerable.Range(0, 6).Select(index => new ChartPoint(Start.AddHours(index * 4), 50 + index * 1.5)));
 
     [Fact]
     public void ToSvg_TimeSeriesPoint_AnnouncesFormattedDateAndValueInsteadOfRawCoordinates() {
@@ -76,9 +76,9 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithValueUnit_HeatmapCellReadoutsCarryTheUnit() {
-        var chart = Chart.Create().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("%")
+        var chart = new Chart().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("%")
             .ValueFormat(ChartValueFormat.Number("0.#", CultureInfo.InvariantCulture))
-            .AddHeatmapRow("dc1", new double?[] { 99.5, 100 });
+            .HeatmapRow("dc1", new double?[] { 99.5, 100 });
 
         var cell = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell").First();
 
@@ -91,8 +91,8 @@ public sealed class ReadableDefaultsTests {
     [InlineData("0.0", "12.5\u00A0ms")]
     [InlineData("0.0 'ms'", "12.5 ms")]
     public void WithValueUnit_HeatmapColorDimensionFormatsKeepOneUnit(string format, string expected) {
-        var chart = Chart.Create().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("ms")
-            .AddHeatmapRow("dc1", new double?[] { 12.5, 30 })
+        var chart = new Chart().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("ms")
+            .HeatmapRow("dc1", new double?[] { 12.5, 30 })
             .Heatmap(heatmap => heatmap.ColorDimension(options => options.ValueFormat = ChartValueFormat.Number(format, CultureInfo.InvariantCulture)));
 
         var cell = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell").First();
@@ -105,8 +105,8 @@ public sealed class ReadableDefaultsTests {
     [InlineData("0.0", "12.5 ms")]
     [InlineData("0.0 'ms'", "12.5 ms")]
     public void WithValueUnit_CalendarReadoutsKeepOneUnit(string format, string expected) {
-        var chart = Chart.Create().Size(600, 300).ValueUnit("ms")
-            .AddCalendarHeatmap("Latency", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 10, 1), 12.5) })
+        var chart = new Chart().Size(600, 300).ValueUnit("ms")
+            .CalendarHeatmap("Latency", new[] { new ChartCalendarHeatmapItem(new DateTime(2026, 10, 1), 12.5) })
             .ValueFormat(ChartValueFormat.Number(format, CultureInfo.InvariantCulture));
 
         var day = ByRole(XDocument.Parse(chart.ToSvg()), "calendar-cell").First(cell => (string?)cell.Attribute("data-cfx-empty") == "false");
@@ -117,9 +117,9 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithValueUnit_CartesianFormatThatWritesTheUnitKeepsOneCopy() {
-        var chart = Chart.Create().Size(600, 300).XLabels("Mon", "Tue").ValueUnit("ms")
+        var chart = new Chart().Size(600, 300).XLabels("Mon", "Tue").ValueUnit("ms")
             .ValueFormat(ChartValueFormat.Number("0.0 'ms'", CultureInfo.InvariantCulture))
-            .AddLine("dc1", new[] { new ChartPoint(1, 12.5), new ChartPoint(2, 30) });
+            .Line("dc1", new[] { new ChartPoint(1, 12.5), new ChartPoint(2, 30) });
 
         var svg = chart.ToSvg();
 
@@ -130,8 +130,8 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithValueUnit_WaterfallTooltipValuesCarryTheUnitWhileTheirAccessibleNamesStayAsDescribed() {
-        var chart = Chart.Create().Size(600, 300).XLabels("Open", "Change", "Total").ValueUnit("ms")
-            .AddSeries(ChartSeries.CreateWaterfall(new ChartSeriesId("w"), "Budget",
+        var chart = new Chart().Size(600, 300).XLabels("Open", "Change", "Total").ValueUnit("ms")
+            .Series(ChartSeries.CreateWaterfall(new ChartSeriesId("w"), "Budget",
                 new[] { ChartWaterfallItem.OpeningBalance(1, 100), ChartWaterfallItem.Delta(2, -20), ChartWaterfallItem.Total(3) }));
 
         var change = XDocument.Parse(chart.ToSvg()).Descendants().First(element => (string?)element.Attribute("data-cfx-formatted-delta") != null);
@@ -143,9 +143,9 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithValueUnit_CategoricalHeatmapCellsNameTheirStateWithoutAUnit() {
-        var chart = Chart.Create().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("%")
+        var chart = new Chart().Size(600, 300).XLabels("14 Oct", "15 Oct").ValueUnit("%")
             .StateCategories(new ChartStateCategory("up", "Up", ChartColor.FromHex("#1d8a52")))
-            .AddHeatmapCategoryRow("dc1", new ChartHeatmapCell?[] { new ChartHeatmapCell("up"), new ChartHeatmapCell("up") });
+            .HeatmapCategoryRow("dc1", new ChartHeatmapCell?[] { new ChartHeatmapCell("up"), new ChartHeatmapCell("up") });
 
         var cell = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-cell").First();
 
@@ -158,9 +158,9 @@ public sealed class ReadableDefaultsTests {
     [InlineData("0.0 's'", "s", "12.0 s")]
     [InlineData("0.0", "s", "12.0 s")]
     public void WithValueUnit_OnlyAWholeMatchingUnitCountsAsAlreadyWritten(string format, string unit, string expected) {
-        var chart = Chart.Create().Size(600, 300).XLabels("Mon", "Tue").ValueUnit(unit)
+        var chart = new Chart().Size(600, 300).XLabels("Mon", "Tue").ValueUnit(unit)
             .ValueFormat(ChartValueFormat.Number(format, CultureInfo.InvariantCulture))
-            .AddLine("dc1", new[] { new ChartPoint(1, 12), new ChartPoint(2, 30) });
+            .Line("dc1", new[] { new ChartPoint(1, 12), new ChartPoint(2, 30) });
 
         var point = XDocument.Parse(chart.ToSvg()).Descendants().First(element => (string?)element.Attribute("data-cfx-formatted-value") != null);
 
@@ -169,9 +169,9 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithValueUnit_RoundedTimeReadoutKeepsTheExactValueInItsAccessibleName() {
-        var chart = Chart.Create().Size(600, 300).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc)).ValueUnit("ms")
+        var chart = new Chart().Size(600, 300).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc)).ValueUnit("ms")
             .ValueFormat(ChartValueFormat.Number("0.0", CultureInfo.InvariantCulture))
-            .AddLine("dc-03", new[] { new ChartPoint(Start, 52.734), new ChartPoint(Start.AddHours(1), 40) });
+            .Line("dc-03", new[] { new ChartPoint(Start, 52.734), new ChartPoint(Start.AddHours(1), 40) });
 
         var point = ByRole(XDocument.Parse(chart.ToSvg()), "point").First();
 
@@ -182,9 +182,9 @@ public sealed class ReadableDefaultsTests {
     [InlineData("")]
     [InlineData("   ")]
     public void ValueUnit_BlankSetThroughOptionsMeansNoUnit(string unit) {
-        var line = Chart.Create().Size(600, 300).XLabels("Mon", "Tue").AddLine("dc1", new[] { new ChartPoint(1, 12), new ChartPoint(2, 30) });
+        var line = new Chart().Size(600, 300).XLabels("Mon", "Tue").Line("dc1", new[] { new ChartPoint(1, 12), new ChartPoint(2, 30) });
         line.Options.ValueUnit = unit;
-        var heatmap = Chart.Create().Size(600, 300).XLabels("Mon", "Tue").AddHeatmapRow("dc1", new double?[] { 99.5, 100 });
+        var heatmap = new Chart().Size(600, 300).XLabels("Mon", "Tue").HeatmapRow("dc1", new double?[] { 99.5, 100 });
         heatmap.Options.ValueUnit = unit;
         var waterfall = WaterfallInterchangeTests.Model();
         waterfall.Options.ValueUnit = unit;
@@ -219,8 +219,8 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void ToSvg_OverfullHeatmap_HidesRowLabelsRatherThanOverlappingThem() {
-        var chart = Chart.Create().Size(600, 260).Legend(false);
-        for (var row = 0; row < 30; row++) chart.AddHeatmapRow($"target-{row:00}", Enumerable.Range(0, 10).Select(day => new ChartPoint(day, row + day)));
+        var chart = new Chart().Size(600, 260).Legend(false);
+        for (var row = 0; row < 30; row++) chart.HeatmapRow($"target-{row:00}", Enumerable.Range(0, 10).Select(day => new ChartPoint(day, row + day)));
         var labels = ByRole(XDocument.Parse(chart.ToSvg()), "heatmap-row-label").SelectMany(label => label.DescendantsAndSelf().Where(element => element.Name.LocalName == "text"))
             .Select(label => (Y: double.Parse((string)label.Attribute("y")!, CultureInfo.InvariantCulture), Size: double.Parse((string)label.Attribute("font-size")!, CultureInfo.InvariantCulture)))
             .OrderBy(label => label.Y).ToArray();
@@ -241,8 +241,8 @@ public sealed class ReadableDefaultsTests {
     [InlineData(ChartSeriesKind.Bar)]
     [InlineData(ChartSeriesKind.Scatter)]
     public void NumericPoint_AccessibleNameIncludesUnitAndExactCoordinates(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(800, 320).ValueUnit("ms")
-            .AddSeries(new ChartSeries(new ChartSeriesId("requests"), "Requests", kind,
+        var chart = new Chart().Size(800, 320).ValueUnit("ms")
+            .Series(new ChartSeries(new ChartSeriesId("requests"), "Requests", kind,
                 new[] { new ChartPoint(1.125, 50.25), new ChartPoint(2, 60) }));
         var point = ByRole(XDocument.Parse(chart.ToSvg()), "point")[0];
         var label = (string)point.Attribute("data-cfx-description")!;
@@ -255,8 +255,8 @@ public sealed class ReadableDefaultsTests {
     [InlineData(ChartTimeTickUnit.Millisecond)]
     public void Gantt_FixedTimeTicksUseGermanCulture(ChartTimeTickUnit unit) {
         var end = unit == ChartTimeTickUnit.Day ? Start.AddDays(3) : Start.AddMilliseconds(800);
-        var chart = Chart.Create().Size(1000, 320).Legend(false).Culture(CultureInfo.GetCultureInfo("de-DE"))
-            .AddGanttTask("Task", Start, end).Gantt(g => g.TickInterval(new ChartTimeTickInterval(unit, unit == ChartTimeTickUnit.Day ? 1 : 200)));
+        var chart = new Chart().Size(1000, 320).Legend(false).Culture(CultureInfo.GetCultureInfo("de-DE"))
+            .GanttTask("Task", Start, end).Gantt(g => g.TickInterval(new ChartTimeTickInterval(unit, unit == ChartTimeTickUnit.Day ? 1 : 200)));
         var labels = ByRole(XDocument.Parse(chart.ToSvg()), "schedule-tick-label").Select(node => node.Value).ToArray();
         Assert.NotEmpty(labels);
         Assert.Contains(labels, label => label.Contains("21.10.2026", StringComparison.Ordinal));
@@ -265,9 +265,9 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void MixedGantt_FixedMillisecondTicksKeepLocalizedDistinctInstants() {
-        var chart = Chart.Create().Size(1000, 400).Legend(false).Culture(CultureInfo.GetCultureInfo("de-DE"))
-            .AddGanttTask("Task", Start, Start.AddMilliseconds(800))
-            .AddGanttLane("Service", new[] { new ChartGanttLaneItem(Start, Start.AddMilliseconds(800), "up") })
+        var chart = new Chart().Size(1000, 400).Legend(false).Culture(CultureInfo.GetCultureInfo("de-DE"))
+            .GanttTask("Task", Start, Start.AddMilliseconds(800))
+            .GanttLane("Service", new[] { new ChartGanttLaneItem(Start, Start.AddMilliseconds(800), "up") })
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond, 200)));
         var labels = ByRole(XDocument.Parse(chart.ToSvg()), "schedule-tick-label").Select(node => node.Value).ToArray();
         Assert.Contains(labels, label => label.Contains(",200", StringComparison.Ordinal));
@@ -276,8 +276,8 @@ public sealed class ReadableDefaultsTests {
 
     [Fact]
     public void WithCulture_FractionalSecondInstantsUseTheCulture() {
-        var chart = Chart.Create().Size(800, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-            .AddLine("dc-03", Enumerable.Range(0, 4).Select(index => new ChartPoint(Start.AddSeconds(index + .25), 50 + index)))
+        var chart = new Chart().Size(800, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+            .Line("dc-03", Enumerable.Range(0, 4).Select(index => new ChartPoint(Start.AddSeconds(index + .25), 50 + index)))
             .Culture(CultureInfo.GetCultureInfo("de-DE"));
         var label = (string)ByRole(XDocument.Parse(chart.ToSvg()), "point")[0].Attribute("data-cfx-description")!;
         Assert.Contains("21.10.2026 00:00:00,250", label, StringComparison.Ordinal);
@@ -300,22 +300,22 @@ public sealed class ReadableDefaultsTests {
     [InlineData("pl-PL", "paź")]
     [InlineData("en-US", "Oct")]
     public void WithCulture_LocalisesDayLabelsAndKeepsNumbersAndCompactTicks(string name, string month) {
-        var chart = Chart.Create().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-            .AddLine("Requests", Enumerable.Range(0, 8).Select(index => new ChartPoint(Start.AddDays(index), 1000 + index * 700)))
+        var chart = new Chart().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+            .Line("Requests", Enumerable.Range(0, 8).Select(index => new ChartPoint(Start.AddDays(index), 1000 + index * 700)))
             .Culture(CultureInfo.GetCultureInfo(name));
         var svg = XDocument.Parse(chart.ToSvg());
         Assert.Contains(ByRole(svg, "axis-x-label"), tick => tick.Value.Contains(month, StringComparison.OrdinalIgnoreCase));
         // The default value policy, including compact value ticks, is unchanged by a date culture.
-        var invariant = XDocument.Parse(Chart.Create().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-            .AddLine("Requests", Enumerable.Range(0, 8).Select(index => new ChartPoint(Start.AddDays(index), 1000 + index * 700))).ToSvg());
+        var invariant = XDocument.Parse(new Chart().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+            .Line("Requests", Enumerable.Range(0, 8).Select(index => new ChartPoint(Start.AddDays(index), 1000 + index * 700))).ToSvg());
         Assert.Equal(ByRole(invariant, "axis-y-label").Select(tick => tick.Value), ByRole(svg, "axis-y-label").Select(tick => tick.Value));
         Assert.Equal((string?)ByRole(invariant, "point")[1].Attribute("data-cfx-formatted-value"), (string?)ByRole(svg, "point")[1].Attribute("data-cfx-formatted-value"));
     }
 
     [Fact]
     public void WithCulture_YearlyTicksKeepTheirYear() {
-        var chart = Chart.Create().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
-            .AddLine("Certificates", Enumerable.Range(0, 5).Select(index => new ChartPoint(new DateTime(2022 + index, 1, 1, 0, 0, 0, DateTimeKind.Utc), index)))
+        var chart = new Chart().Size(900, 320).XAxis(x => x.TimeScale(timeZone: TimeZoneInfo.Utc))
+            .Line("Certificates", Enumerable.Range(0, 5).Select(index => new ChartPoint(new DateTime(2022 + index, 1, 1, 0, 0, 0, DateTimeKind.Utc), index)))
             .Culture(CultureInfo.GetCultureInfo("en-GB"));
         var ticks = ByRole(XDocument.Parse(chart.ToSvg()), "axis-x-label").Select(tick => tick.Value).ToArray();
         Assert.Equal(ticks.Length, ticks.Distinct().Count());

@@ -12,14 +12,14 @@ public sealed partial class Chart {
     /// <param name="color">An optional high-intensity tile color.</param>
     /// <param name="id">Optional stable identity assigned before attachment.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddTileMap(string name, ChartTileMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColor? color = null, ChartSeriesId? id = null) {
+    public Chart TileMap(string name, ChartTileMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColor? color = null, ChartSeriesId? id = null) {
         var series = id.HasValue ? ChartSeries.CreateTileMap(id.Value, name, definition, regions, color) : ChartSeries.CreateTileMap(name, definition, regions, color);
-        return AddSeries(series);
+        return SetSeries(series);
     }
 
     /// <summary>Adds a tile map with an optional chart-owned numeric color scale.</summary>
-    public Chart AddTileHeatmap(string name, ChartTileMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColorScale? scale = null, ChartSeriesId? id = null) {
-        AddTileMap(name, definition, regions, id: id);
+    public Chart TileHeatmap(string name, ChartTileMapDefinition definition, IEnumerable<ChartRegionMapItem> regions, ChartColorScale? scale = null, ChartSeriesId? id = null) {
+        TileMap(name, definition, regions, id: id);
         if (scale != null) Options.Map.ColorScale = scale;
         return this;
     }

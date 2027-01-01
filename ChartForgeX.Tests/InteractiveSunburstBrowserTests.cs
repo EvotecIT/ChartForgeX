@@ -29,7 +29,7 @@ public sealed class InteractiveSunburstBrowserTests {
             .Labels(labels => { labels.Color = "Kolor"; labels.NoData = "Brak danych"; labels.AuthoredValue = "Dostarczono <&>"; labels.Remainder = "Pozostało <&>"; });
         chart.Options.Sunburst.ColorDimension.Name = "Zmiana <&>";
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         chart.Options.Sunburst.ParentValuePolicy = inclusive ? ChartHierarchyValuePolicy.LeafAggregate : ChartHierarchyValuePolicy.AuthoredTotal;
         chart.Labels(labels => { labels.AuthoredValue = "Changed"; labels.Remainder = "Changed"; labels.NoData = "Changed"; });
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 510 : 610);

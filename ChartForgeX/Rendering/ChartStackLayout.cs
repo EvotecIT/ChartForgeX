@@ -37,6 +37,7 @@ internal sealed partial class ChartStackLayout {
         var seriesGroups = new StackGroup[chart.Series.Count];
         var coordinateIds = CoordinateIds(chart, coordinates, out var horizontalCategories);
         var buckets = new Dictionary<(int Group, int Coordinate, bool Positive), StackBucket>();
+        var positions = new PositionNames();
         for (var seriesIndex = 0; seriesIndex < chart.Series.Count; seriesIndex++) {
             var series = chart.Series[seriesIndex];
             if (!Supports(series.Kind)) { sourceValues[seriesIndex] = series.RenderPoints.Select(point => point.Y).ToArray(); continue; }
@@ -55,6 +56,7 @@ internal sealed partial class ChartStackLayout {
             for (var pointIndex = 0; pointIndex < series.RenderPoints.Count; pointIndex++) {
                 var point = series.RenderPoints[pointIndex];
                 if (!stacked) continue;
+                positions.Add(series.Kind, coordinateIds[seriesIndex][pointIndex], point.X);
                 var positive = sides == null ? point.Y >= 0 : !sides.Below(pointIndex, pointIndex);
                 var key = (group.Id, coordinateIds[seriesIndex][pointIndex], positive);
                 if (!buckets.TryGetValue(key, out var bucket)) {
@@ -71,6 +73,7 @@ internal sealed partial class ChartStackLayout {
             var target = bucket.Group.NormalizedTo;
             var total = target.HasValue && bucket.SourceTotal != 0 ? (bucket.Positive ? target.Value : -target.Value) : bucket.Total;
             var baseline = 0d;
+            var position = positions.Find(bucket.Group.Kind, coordinateIds[bucket.SeriesIndex][bucket.PointIndex]);
             var lastNonzero = bucket.Points.FindLastIndex(point => point.Value != 0);
             for (var index = 0; index < bucket.Points.Count; index++) {
                 var source = bucket.Points[index];
@@ -78,14 +81,14 @@ internal sealed partial class ChartStackLayout {
                 var end = target.HasValue && index == lastNonzero ? total : baseline + value;
                 if (!ChartMath.IsFinite(end)) throw new InvalidOperationException("Stack values exceed the finite rendering range.");
                 value = end - baseline;
-                points[source.Series][source.Point] = new ChartStackPoint(value, baseline, total, bucket.SourceTotal, bucket.Group.Key, target);
+                points[source.Series][source.Point] = new ChartStackPoint(value, baseline, total, bucket.SourceTotal, bucket.Group.Key, target, position);
                 baseline = end;
             }
             // A zero that only closes a negative area is no total of its own beside the positive stack.
             if (!bucket.Positive && bucket.SourceTotal == 0 && buckets.ContainsKey((bucket.Group.Id, bucket.CoordinateId, true))) continue;
             if (target.HasValue && bucket.SourceTotal == 0) zeroTotalCount++;
             totals.Add(new ChartStackTotal(bucket.SeriesIndex, bucket.PointIndex, bucket.Group.Kind, bucket.Group.Axis,
-                bucket.Group.Key, bucket.Coordinate, bucket.Positive, total, bucket.SourceTotal, target));
+                bucket.Group.Key, bucket.Coordinate, bucket.Positive, total, bucket.SourceTotal, target, position));
         }
         var layout = new ChartStackLayout(points, sourceValues, seriesGroups, totals.ToArray(), zeroTotalCount, horizontalCategories);
         layout.PrepareAreaAlignment(chart, coordinateIds);
@@ -165,9 +168,9 @@ internal sealed partial class ChartStackLayout {
 
 /// <summary>A source observation's compiled contribution and baseline in resolved stack units.</summary>
 internal readonly struct ChartStackPoint {
-    internal ChartStackPoint(double value) { Value = value; Base = 0; Total = value; SourceTotal = value; Group = null; NormalizedTo = null; IsStacked = false; }
-    internal ChartStackPoint(double value, double baseline, double total, double sourceTotal, string? group, double? normalizedTo) {
-        Value = value; Base = baseline; Total = total; SourceTotal = sourceTotal; Group = group; NormalizedTo = normalizedTo; IsStacked = true;
+    internal ChartStackPoint(double value) { Value = value; Base = 0; Total = value; SourceTotal = value; Group = null; NormalizedTo = null; Position = null; IsStacked = false; }
+    internal ChartStackPoint(double value, double baseline, double total, double sourceTotal, string? group, double? normalizedTo, int? position) {
+        Value = value; Base = baseline; Total = total; SourceTotal = sourceTotal; Group = group; NormalizedTo = normalizedTo; Position = position; IsStacked = true;
     }
     internal double Value { get; }
     internal double Base { get; }
@@ -176,15 +179,17 @@ internal readonly struct ChartStackPoint {
     internal double SourceTotal { get; }
     internal string? Group { get; }
     internal double? NormalizedTo { get; }
+    /// <summary>The stack position's own identity, present when the raw X alone does not tell it apart.</summary>
+    internal int? Position { get; }
     internal bool IsStacked { get; }
 }
 
 /// <summary>A signed total of one stack at a single coordinate, with its original source total.</summary>
 internal sealed class ChartStackTotal {
     internal ChartStackTotal(int seriesIndex, int pointIndex, ChartSeriesKind kind, ChartAxisSide axis, string? group,
-        double coordinate, bool positive, double value, double sourceValue, double? normalizedTo) {
+        double coordinate, bool positive, double value, double sourceValue, double? normalizedTo, int? position) {
         SeriesIndex = seriesIndex; PointIndex = pointIndex; Kind = kind; Axis = axis; Group = group;
-        Coordinate = coordinate; Positive = positive; Value = value; SourceValue = sourceValue; NormalizedTo = normalizedTo;
+        Coordinate = coordinate; Positive = positive; Value = value; SourceValue = sourceValue; NormalizedTo = normalizedTo; Position = position;
     }
     internal int SeriesIndex { get; }
     internal int PointIndex { get; }
@@ -196,4 +201,6 @@ internal sealed class ChartStackTotal {
     internal double Value { get; }
     internal double SourceValue { get; }
     internal double? NormalizedTo { get; }
+    /// <summary>The stack position's own identity, present when the raw X alone does not tell it apart.</summary>
+    internal int? Position { get; }
 }

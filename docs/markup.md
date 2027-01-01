@@ -615,7 +615,7 @@ Event Modeling fences use `eventmodeling` source and render through shared nativ
 ```mermaid {#cart-event-model title="Cart Event Model" width=960 height=560}
 eventmodeling
 tf 01 ui CartUI
-tf 02 cmd AddItem
+tf 02 cmd Item
 tf 03 evt ItemAdded
 tf 04 rmo CartView ->> 03
 ```

@@ -23,9 +23,9 @@ var services = new ChartSeries(new ChartSeriesId("services"), "Services", ChartS
     .ObservationIds(new[] { new ChartObservationId("subscriptions"), new ChartObservationId("consulting"), new ChartObservationId("support") })
     .PointSliceRadiusRatio(0, .35).PointSliceRadiusRatio(1, .7).PointSliceRadiusRatio(2, 1);
 services.DataLabelPlacement = ChartDataLabelPlacement.Outside;
-var chart = Chart.Create().XLabels("Subscriptions", "Consulting", "Support").DataLabels()
+var chart = new Chart().XLabels("Subscriptions", "Consulting", "Support").DataLabels()
     .Pie(p => p.SliceLabelContent(ChartPieSliceLabelContent.LabelAndPercent).ShowCenterLabel(false))
-    .AddSeries(services);
+    .Series(services);
 
 #region Output
 var context = new VisualRenderContext(
@@ -34,5 +34,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

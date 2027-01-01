@@ -32,7 +32,7 @@ public sealed class NativeOwnedValueFlashBeforeControls {
             chart=NativeCartesianValueTransitionTests.Styled(kind=="line"?"line-pattern-markers":kind,reading);
             if(kind=="line")chart.Lines(l => l.LuminousStyle());
             var comparison=new ChartSeries(new ChartSeriesId("comparison"),"Comparison",kind=="line"?ChartSeriesKind.Line:ChartSeriesKind.Bar,new[]{new ChartPoint(0,10),new ChartPoint(1,15),new ChartPoint(2,20)})
-                .ObservationIds(new[]{new ChartObservationId("earlier"),new ChartObservationId("current"),new ChartObservationId("later")});chart.AddSeries(comparison);
+                .ObservationIds(new[]{new ChartObservationId("earlier"),new ChartObservationId("current"),new ChartObservationId("later")});chart.Series(comparison);
         }
         return chart.Size(width,420).ThemeMode(dark?ChartForgeX.ThemeMode.Dark:ChartForgeX.ThemeMode.Light);
     }

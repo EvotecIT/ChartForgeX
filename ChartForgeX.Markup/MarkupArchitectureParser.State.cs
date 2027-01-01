@@ -65,7 +65,7 @@ public sealed partial class MarkupArchitectureParser {
         public ParseState(MarkupParseResult<TopologyChart> result, VisualMarkupBlock block) {
             _result = result;
             FenceLine = block.FenceLine;
-            Chart = TopologyChart.Create().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
+            Chart = new TopologyChart().LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(TopologyLayoutDirection.LeftToRight);
         }
 
         public TopologyChart Chart { get; }
@@ -114,7 +114,7 @@ public sealed partial class MarkupArchitectureParser {
                 }
 
                 try {
-                    Chart.AddEdge(id, connection.From, connection.To, connection.Label, connection.Kind, connection.Status, connection.Direction, color: ChartColorText.Parse(connection.Color));
+                    Chart.Edge(id, connection.From, connection.To, connection.Label, n => n.Kind(connection.Kind).Status(connection.Status).Direction(connection.Direction).Color(ChartColorText.Parse(connection.Color)));
                     Chart.Edges[Chart.Edges.Count - 1].LineStyle = connection.LineStyle;
                 } catch (ArgumentException ex) {
                     Error(connection.Line, connection.FromColumn, MarkupArchitectureDiagnosticCodes.InvalidValue, ex.Message);
@@ -143,7 +143,7 @@ public sealed partial class MarkupArchitectureParser {
                 }
 
                 if (step.To == null) {
-                    useCase.Scenario.AddNodeStep(step.From, step.Label, step.Description, configured => Configure(configured, step));
+                    useCase.Scenario.NodeStep(step.From, step.Label, step.Description, configured => Configure(configured, step));
                     continue;
                 }
 
@@ -162,7 +162,7 @@ public sealed partial class MarkupArchitectureParser {
                 if (edge == null) {
                     Warning(step.Line, step.FromColumn, MarkupArchitectureDiagnosticCodes.ImplicitConnection,
                         "No connection joins '" + step.From + "' and '" + step.To + "'. A dashed connection was added; declare '" + step.From + " -> " + step.To + "' to keep the architecture complete.");
-                    Chart.AddEdge(UniqueEdgeId(step.From + "-" + step.To, edgeIds), step.From, step.To, null, direction: VisualLinkDirection.Forward);
+                    Chart.Edge(UniqueEdgeId(step.From + "-" + step.To, edgeIds), step.From, step.To, n => n.Direction(VisualLinkDirection.Forward));
                     edge = Chart.Edges[Chart.Edges.Count - 1];
                     edge.LineStyle = TopologyEdgeLineStyle.Dashed;
                     edgeIds.Add(edge.Id);
@@ -176,7 +176,7 @@ public sealed partial class MarkupArchitectureParser {
                     open.Add((step.From, step.To));
                 }
 
-                useCase.Scenario.AddMessageStep(edge.Id, step.Interaction, step.Label, reverse, configured => {
+                useCase.Scenario.MessageStep(edge.Id, step.Interaction, step.Label, reverse, configured => {
                     configured.Description = step.Description;
                     Configure(configured, step);
                 });
@@ -198,7 +198,7 @@ public sealed partial class MarkupArchitectureParser {
             }
 
             Warning(line, column, MarkupArchitectureDiagnosticCodes.ImplicitNode, "Node '" + id + "' is not declared, so it was added as a generic node. Declare it with a type such as 'service " + id + " \"Name\"'.");
-            Chart.AddAutoNode(id, id);
+            Chart.Node(id, id);
             _ids.Add(id);
         }
 

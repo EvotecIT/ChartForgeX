@@ -58,9 +58,9 @@ public sealed class CalendarHeatmapOptionsTests {
 
     [Fact]
     public void Names_MustCoverEveryDayAndMonth() {
-        Assert.Throws<ArgumentException>(() => Chart.Create().Calendar(options => options.DayNames = new[] { "Mo" }));
-        Assert.Throws<ArgumentException>(() => Chart.Create().Calendar(options => options.MonthNames = GermanDays));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Chart.Create().Calendar(options => options.CellSize = 1));
+        Assert.Throws<ArgumentException>(() => new Chart().Calendar(options => options.DayNames = new[] { "Mo" }));
+        Assert.Throws<ArgumentException>(() => new Chart().Calendar(options => options.MonthNames = GermanDays));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Chart().Calendar(options => options.CellSize = 1));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class CalendarHeatmapOptionsTests {
     public void CountHeatmap_ZeroBucket_IsNeutralInSvgAndPng() {
         var monday = new DateTime(2026, 9, 7, 0, 0, 0, DateTimeKind.Utc);
         var events = new[] { new ChartTimedValue(monday.AddHours(9)), new ChartTimedValue(monday.AddHours(9)), new ChartTimedValue(monday.AddHours(10)) };
-        var chart = Chart.Create().Size(900, 360).AddHourWeekdayHeatmap(events, color: ChartColor.FromHex("#2a78d6"));
+        var chart = new Chart().Size(900, 360).HourWeekdayHeatmap(events, color: ChartColor.FromHex("#2a78d6"));
         var svg = XDocument.Parse(chart.ToSvg());
         var cells = ByRole(svg, "heatmap-cell");
         var empty = cells.First(cell => (string?)cell.Attribute("data-cfx-level") == "0");
@@ -130,7 +130,7 @@ public sealed class CalendarHeatmapOptionsTests {
     [Fact]
     public void WindowStartingAtTheEndOfAMonth_NamesTheNextMonthInstead() {
         var items = Enumerable.Range(0, 60).Select(day => new ChartCalendarHeatmapItem(new DateTime(2026, 1, 31).AddDays(day), day % 4)).ToArray();
-        var svg = XDocument.Parse(Chart.Create().Size(760, 300).Calendar(options => options.MaximumCellSize = 10).AddCalendarHeatmap("C", items).ToSvg());
+        var svg = XDocument.Parse(new Chart().Size(760, 300).Calendar(options => options.MaximumCellSize = 10).CalendarHeatmap("C", items).ToSvg());
         var months = ByRole(svg, "calendar-month").Select(label => label.Value).ToArray();
         Assert.Equal("Feb", months[0]);
         Assert.Contains("Mar", months);
@@ -143,7 +143,7 @@ public sealed class CalendarHeatmapOptionsTests {
     public void ShortCard_TakesThePaddingSoCellsStayReadable(bool header) {
         // A 230 px card with the default padding used to leave the calendar 1 px cells.
         var items = Enumerable.Range(0, 90).Select(day => new ChartCalendarHeatmapItem(new DateTime(2026, 6, 1).AddDays(day), day % 5)).ToArray();
-        var chart = Chart.Create().Size(760, 230).ShowHeader(header).Title("Changes").AddCalendarHeatmap("Changes", items);
+        var chart = new Chart().Size(760, 230).ShowHeader(header).Title("Changes").CalendarHeatmap("Changes", items);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var svg = XDocument.Parse(prepared.ToSvg());
         var cells = ByRole(svg, "calendar-cell");
@@ -184,9 +184,9 @@ public sealed class CalendarHeatmapOptionsTests {
     public void PaddingSetOnTheChart_IsHonouredByTheCalendar() {
         var items = Enumerable.Range(0, 90).Select(day => new ChartCalendarHeatmapItem(new DateTime(2026, 6, 1).AddDays(day), day % 5)).ToArray();
         double Top(Chart chart) => ByRole(XDocument.Parse(chart.ToSvg()), "calendar-cell").Min(cell => double.Parse((string)cell.RenderedAttribute("y")!, CultureInfo.InvariantCulture));
-        var padded = Chart.Create().Size(760, 360).ShowHeader(false).Padding(40, 120, 40, 20).AddCalendarHeatmap("Changes", items);
+        var padded = new Chart().Size(760, 360).ShowHeader(false).Padding(40, 120, 40, 20).CalendarHeatmap("Changes", items);
         Assert.True(Top(padded) >= 120 + 24, "The calendar starts below the padding and its month labels.");
-        var automatic = Chart.Create().Size(760, 360).ShowHeader(false).AddCalendarHeatmap("Changes", items);
+        var automatic = new Chart().Size(760, 360).ShowHeader(false).CalendarHeatmap("Changes", items);
         Assert.True(Top(automatic) < 78, "With the default padding the calendar uses the chart area.");
     }
 
@@ -207,7 +207,7 @@ public sealed class CalendarHeatmapOptionsTests {
 
     [Fact]
     public void ConfigureCalendar_InvalidValue_ChangesNothing() {
-        var chart = Chart.Create().Calendar(options => { options.CellSize = 12; options.MaximumCellSize = 30; options.Gap = 2; });
+        var chart = new Chart().Calendar(options => { options.CellSize = 12; options.MaximumCellSize = 30; options.Gap = 2; });
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.Calendar(options => { options.CellSize = 14; options.MaximumCellSize = 500; }));
         Assert.Equal(12, chart.Options.Calendar.CellSize);
         Assert.Equal(30, chart.Options.Calendar.MaximumCellSize);
@@ -216,9 +216,9 @@ public sealed class CalendarHeatmapOptionsTests {
 
     [Fact]
     public void YearCalendar_LargePreferredGap_KeepsCellsInsideViewport() {
-        var chart = Chart.Create().Size(760, 220).ShowHeader(false).ShowCard(false)
+        var chart = new Chart().Size(760, 220).ShowHeader(false).ShowCard(false)
             .Calendar(options => options.Gap = 24)
-            .AddCalendarHeatmap("Year", Enumerable.Range(0, 365).Select(i => new ChartCalendarHeatmapItem(new DateTime(2025, 1, 1).AddDays(i), i % 5)).ToArray());
+            .CalendarHeatmap("Year", Enumerable.Range(0, 365).Select(i => new ChartCalendarHeatmapItem(new DateTime(2025, 1, 1).AddDays(i), i % 5)).ToArray());
         var cells = ByRole(XDocument.Parse(chart.ToSvg()), "calendar-cell");
         Assert.Equal(371, cells.Length); // Whole weeks include six days outside the requested year.
         foreach (var cell in cells) {
@@ -230,8 +230,8 @@ public sealed class CalendarHeatmapOptionsTests {
     }
 
     private static Chart TwoWeeks(DayOfWeek firstDay, IReadOnlyList<string>? days = null, IReadOnlyList<string>? months = null) =>
-        Chart.Create().Size(560, 300).Calendar(options => { options.FirstDayOfWeek = firstDay; options.DayNames = days; options.MonthNames = months; })
-            .AddCalendarHeatmap("Changes", Items(), ChartColor.FromHex("#2a78d6"));
+        new Chart().Size(560, 300).Calendar(options => { options.FirstDayOfWeek = firstDay; options.DayNames = days; options.MonthNames = months; })
+            .CalendarHeatmap("Changes", Items(), ChartColor.FromHex("#2a78d6"));
 
     private static ChartCalendarHeatmapItem[] Items() {
         // Two weeks from Monday 2026-09-07; the Tuesday has an explicit zero and the weekend has no data.

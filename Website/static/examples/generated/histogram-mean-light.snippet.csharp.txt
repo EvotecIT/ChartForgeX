@@ -18,7 +18,7 @@ var mode = ThemeMode.Light;
 var theme = VisualTheme.Graphite();
 #endregion
 
-var chart = Chart.Create().DataLabels();
+var chart = new Chart().DataLabels();
 ChartSeries observations;
 var layout = ChartHistogramBinLayout.FromBoundaries(new[] { 0d, 1, 3, 6, 10 });
 chart.XAxis(x => x.Title("Measurement")).Options.XAxis.Bounds(0, 10);
@@ -27,7 +27,7 @@ observations = ChartSeries.CreateHistogram(new ChartSeriesId("quantity"), "Quant
         new ChartPoint(2.5, 12), new ChartPoint(6.1, -4), new ChartPoint(9, -8) }, layout,
     ChartHistogramAggregation.Mean);
 chart.YAxis(y => y.Title("Mean quantity"));
-chart.AddSeries(observations);
+chart.Series(observations);
 
 #region Output
 var context = new VisualRenderContext(
@@ -36,5 +36,5 @@ var context = new VisualRenderContext(
 var prepared = chart.Prepare(context);
 File.WriteAllText("visual.svg", prepared.ToSvg());
 File.WriteAllBytes("visual.png", prepared.ToPng());
-File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("visual.html", prepared.ToArtifact("example", VisualArtifactKind.Chart).ToHtml());
 #endregion

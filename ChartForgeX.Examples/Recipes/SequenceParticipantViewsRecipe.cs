@@ -3,13 +3,13 @@ public static class SequenceParticipantViewsRecipe {
     /// <summary>Creates compact or wide native source facts; natural exports retain measured minima and may scroll in a compact host.</summary>
     public static SequenceArtifact Create(string variant="wide",ThemeMode mode=ThemeMode.Light) {
         if(variant is not ("compact" or "wide"))throw new ArgumentOutOfRangeException(nameof(variant));
-        var model=SequenceArtifact.Create("sequence-participant-views").Width(variant=="compact"?390:1000).Height(820)
+        var model=new SequenceArtifact("sequence-participant-views").Width(variant=="compact"?390:1000).Height(820)
             .Title("Participant views").Subtitle("Unused records stay editable; footer occurrences share source identity")
-            .AddParticipant("A","Review",SequenceArtifactParticipantKind.Actor).AddParticipant("Unused","Retained unused participant")
-            .AddParticipant("B","Archive").AddParticipant("Empty","Retained empty-group participant").AddParticipant("N","Audit")
-            .AddMessage("A","B","Store").AddMessage("B","A","Saved",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return).AddMessage("A","B","Close")
-            .AddNote(SequenceArtifactNotePlacement.Over,new[]{"N"},"Retained note").AddActivation("B",true,1).AddActivation("B",false,2)
-            .AddParticipantGroup("handlers","Handlers",0,2).AddParticipantGroup("empty","Not participating",3,3);
+            .Participant("A","Review",SequenceArtifactParticipantKind.Actor).Participant("Unused","Retained unused participant")
+            .Participant("B","Archive").Participant("Empty","Retained empty-group participant").Participant("N","Audit")
+            .Message("A","B","Store").Message("B","A","Saved",SequenceArtifactMessageLineStyle.Dashed,SequenceArtifactMessageKind.Return).Message("A","B","Close")
+            .Note(SequenceArtifactNotePlacement.Over,new[]{"N"},"Retained note").Activation("B",true,1).Activation("B",false,2)
+            .ParticipantGroup("handlers","Handlers",0,2).ParticipantGroup("empty","Not participating",3,3);
         model.Notes[0].StepIndex=0;model.Participants[2].DestroyedAtMessageIndex=2;
         model.Layout=new SequenceLayoutPolicy(participantMinimumWidth:64,participantMinimumHeight:60,participantSpacing:8,fragmentMargin:10,mirrorParticipants:true,hideUnusedParticipants:true);
         model.Typography=new SequenceTypography(participant:new TextStyleOverride{FontSize=14},message:new TextStyleOverride{FontSize=12},note:new TextStyleOverride{FontSize=12});

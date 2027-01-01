@@ -15,15 +15,15 @@ public sealed class ReadmeSampleTests {
     [Fact]
     public void QuickStartLabelsLineUpWithTheirPoints() {
         // The NuGet README Quick Start, as published.
-        var chart = Chart.Create()
+        var chart = new Chart()
             .Title("Weekly orders")
             .Subtitle("Completed orders across the working week")
             .Size(800, 440)
             .XAxis(x => x.Title("Day"))
             .YAxis(y => y.Title("Orders"))
             .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-            .AddLine("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
-            .AddLine("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
+            .Line("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
+            .Line("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
 
         var labels = chart.Options.XAxis.Labels;
         foreach (var series in chart.Series) {

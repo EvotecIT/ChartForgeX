@@ -66,11 +66,11 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void NestedSizedGroupsStayInsideTheirParents(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddGroup("site", "Site", 0, 0, 260, 160).AddGroup("rack", "Rack", 0, 0, 260, 160)
-            .AddGroup("shelf", "Shelf", 0, 0, 300, 180).AddGroup("cloud", "Cloud", 0, 0, 260, 160)
-            .AddAutoNode("router", "Router", groupId: "site").AddAutoNode("switch", "Switch", groupId: "rack")
-            .AddAutoNode("disk", "Disk", groupId: "shelf").AddAutoNode("backup", "Backup", groupId: "cloud")
-            .AddEdge("a", "router", "switch").AddEdge("b", "switch", "disk").AddEdge("c", "disk", "backup");
+            .Group("site", "Site", 0, 0, 260, 160).Group("rack", "Rack", 0, 0, 260, 160)
+            .Group("shelf", "Shelf", 0, 0, 300, 180).Group("cloud", "Cloud", 0, 0, 260, 160)
+            .Node("router", "Router", n => n.GroupId("site")).Node("switch", "Switch", n => n.GroupId("rack"))
+            .Node("disk", "Disk", n => n.GroupId("shelf")).Node("backup", "Backup", n => n.GroupId("cloud"))
+            .Edge("a", "router", "switch").Edge("b", "switch", "disk").Edge("c", "disk", "backup");
         chart.Groups.Single(group => group.Id == "rack").ParentGroupId = "site";
         chart.Groups.Single(group => group.Id == "shelf").ParentGroupId = "rack";
 
@@ -86,12 +86,12 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void AuthoredPositionsHoldWhileAutomaticGroupsMoveAroundThem(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddGroup("pinned", "Pinned", 420, 200, 320, 220)
-            .AddGroup("first", "First", 0, 0, 260, 160).AddGroup("inner", "Inner", 0, 0, 200, 120).AddAutoGroup("last", "Last")
-            .AddAutoNode("inside", "Inside", groupId: "pinned")
-            .AddAutoNode("a", "A", groupId: "first").AddAutoNode("b", "B", groupId: "inner").AddAutoNode("c", "C", groupId: "last")
-            .AddNode("anchor", "Anchor", 60, 480)
-            .AddEdge("one", "a", "b").AddEdge("two", "b", "c").AddEdge("three", "a", "inside");
+            .Group("pinned", "Pinned", 420, 200, 320, 220)
+            .Group("first", "First", 0, 0, 260, 160).Group("inner", "Inner", 0, 0, 200, 120).Group("last", "Last")
+            .Node("inside", "Inside", n => n.GroupId("pinned"))
+            .Node("a", "A", n => n.GroupId("first")).Node("b", "B", n => n.GroupId("inner")).Node("c", "C", n => n.GroupId("last"))
+            .Node("anchor", "Anchor", 60, 480)
+            .Edge("one", "a", "b").Edge("two", "b", "c").Edge("three", "a", "inside");
         chart.Groups.Single(group => group.Id == "inner").ParentGroupId = "first";
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -111,10 +111,10 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void AutomaticNodesStayOnTheirSideOfAnAuthoredGroup(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddGroup("pinned", "Pinned", 0, 0, 190, 160).AddAutoGroup("next", "Next")
-            .AddAutoNode("source", "Source").AddAutoNode("member", "Member", groupId: "pinned")
-            .AddAutoNode("target", "Target", groupId: "next").AddAutoNode("last", "Last")
-            .AddEdge("in", "source", "member").AddEdge("out", "member", "target").AddEdge("on", "target", "last");
+            .Group("pinned", "Pinned", 0, 0, 190, 160).Group("next", "Next")
+            .Node("source", "Source").Node("member", "Member", n => n.GroupId("pinned"))
+            .Node("target", "Target", n => n.GroupId("next")).Node("last", "Last")
+            .Edge("in", "source", "member").Edge("out", "member", "target").Edge("on", "target", "last");
         chart.Groups[0].X = 0;
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -126,8 +126,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [Fact]
     public void ContentOfAnAuthoredGroupClearsAChildPinnedBesideItsTitle() {
         var chart = Create(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("parent", "Parent", 0, 100, 500, 200).AddGroup("child", "Child", 24, 124, 120, 24)
-            .AddNode("anchor", "Anchor", 340, 200, groupId: "parent").AddAutoNode("member", "Member", groupId: "parent");
+            .Group("parent", "Parent", 0, 100, 500, 200).Group("child", "Child", 24, 124, 120, 24)
+            .Node("anchor", "Anchor", 340, 200, n => n.GroupId("parent")).Node("member", "Member", n => n.GroupId("parent"));
         chart.Groups[1].ParentGroupId = "parent";
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -149,11 +149,11 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData(TopologyLayoutDirection.BottomToTop, false, 250, 300, 470, 206)]
     public void RanksMovedPastAnAuthoredGroupLeaveAuthoredNodesInPlace(
         TopologyLayoutDirection direction, bool behind, double x, double y, double fixedX, double fixedY) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddGroup("shell", "Shell", x, y, 500, 200).AddAutoNode("member", "Member", groupId: "shell")
-            .AddAutoNode("moved", "Moved").AddNode("fixed", "Fixed", fixedX, fixedY);
-        if (behind) chart.AddEdge("a", "member", "moved").AddEdge("b", "moved", "fixed");
-        else chart.AddEdge("a", "fixed", "moved").AddEdge("b", "moved", "member");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("shell", "Shell", x, y, 500, 200).Node("member", "Member", n => n.GroupId("shell"))
+            .Node("moved", "Moved").Node("fixed", "Fixed", fixedX, fixedY);
+        if (behind) chart.Edge("a", "member", "moved").Edge("b", "moved", "fixed");
+        else chart.Edge("a", "fixed", "moved").Edge("b", "moved", "member");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -172,11 +172,11 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void RanksSpreadForLargeGroupsKeepTheirSideOfAnAuthoredGroup(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddGroup("a", "A", 0, 0, 1000, 700).AddGroup("b", "B", 0, 0, 1000, 700).AddGroup("c", "C", 500, 200, 320, 220)
-            .AddGroup("d", "D", 0, 0, 1000, 700).AddGroup("e", "E", 0, 0, 1000, 700)
-            .AddAutoNode("first", "First", groupId: "a").AddAutoNode("second", "Second", groupId: "b").AddAutoNode("third", "Third", groupId: "c")
-            .AddAutoNode("fourth", "Fourth", groupId: "d").AddAutoNode("fifth", "Fifth", groupId: "e").AddNode("fixed", "Fixed", 900, 480)
-            .AddEdge("ab", "first", "second").AddEdge("bc", "second", "third").AddEdge("cd", "third", "fourth").AddEdge("de", "fourth", "fifth");
+            .Group("a", "A", 0, 0, 1000, 700).Group("b", "B", 0, 0, 1000, 700).Group("c", "C", 500, 200, 320, 220)
+            .Group("d", "D", 0, 0, 1000, 700).Group("e", "E", 0, 0, 1000, 700)
+            .Node("first", "First", n => n.GroupId("a")).Node("second", "Second", n => n.GroupId("b")).Node("third", "Third", n => n.GroupId("c"))
+            .Node("fourth", "Fourth", n => n.GroupId("d")).Node("fifth", "Fifth", n => n.GroupId("e")).Node("fixed", "Fixed", 900, 480)
+            .Edge("ab", "first", "second").Edge("bc", "second", "third").Edge("cd", "third", "fourth").Edge("de", "fourth", "fifth");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -194,11 +194,11 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData(TopologyLayoutDirection.TopToBottom, 450, 854)]
     [InlineData(TopologyLayoutDirection.BottomToTop, 450, 854)]
     public void RanksSpreadForLargeGroupsLeaveAuthoredNodesInPlace(TopologyLayoutDirection direction, double x, double y) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
-            .AddGroup("a", "A", 0, 0, 1000, 700).AddGroup("b", "B", 0, 0, 1000, 700)
-            .AddAutoNode("first", "First", groupId: "a").AddAutoNode("second", "Second", groupId: "b").AddAutoNode("moved", "Moved")
-            .AddNode("fixed", "Fixed", x, y).AddNode("reference", "Reference", 2000, 400)
-            .AddEdge("ab", "first", "second").AddEdge("on", "second", "moved");
+        var chart = new TopologyChart().Viewport(new TopologyViewport(1000, 448, 24)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction)
+            .Group("a", "A", 0, 0, 1000, 700).Group("b", "B", 0, 0, 1000, 700)
+            .Node("first", "First", n => n.GroupId("a")).Node("second", "Second", n => n.GroupId("b")).Node("moved", "Moved")
+            .Node("fixed", "Fixed", x, y).Node("reference", "Reference", 2000, 400)
+            .Edge("ab", "first", "second").Edge("on", "second", "moved");
         chart.Legend = null;
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -213,8 +213,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [Theory]
     [MemberData(nameof(Directions))]
     public void AnExplicitOriginHoldsAGroupWithoutASize(TopologyLayoutDirection direction) {
-        var chart = Create(direction).AddAutoGroup("shell", "Shell").AddAutoNode("member", "Member", groupId: "shell")
-            .AddNode("fixed", "Fixed", 700, 500);
+        var chart = Create(direction).Group("shell", "Shell").Node("member", "Member", n => n.GroupId("shell"))
+            .Node("fixed", "Fixed", 700, 500);
         chart.Groups[0].X = 0;
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -230,8 +230,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [Theory]
     [MemberData(nameof(Directions))]
     public void MembersPlacedInAnAuthoredGroupLeaveItsAuthoredNodesInPlace(TopologyLayoutDirection direction) {
-        var chart = Create(direction).AddGroup("shell", "Shell", 300, 200, 300, 300)
-            .AddNode("fixed", "Fixed", 400, 330, groupId: "shell").AddAutoNode("member", "Member", groupId: "shell");
+        var chart = Create(direction).Group("shell", "Shell", 300, 200, 300, 300)
+            .Node("fixed", "Fixed", 400, 330, n => n.GroupId("shell")).Node("member", "Member", n => n.GroupId("shell"));
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -246,10 +246,10 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void CyclesBetweenSizedGroupsKeepTheirShellsApart(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddGroup("left", "Left", 0, 0, 260, 160).AddGroup("right", "Right", 0, 0, 260, 160).AddGroup("empty", "Empty", 0, 0, 260, 160)
-            .AddAutoNode("a", "A", groupId: "left").AddAutoNode("b", "B", groupId: "right")
-            .AddAutoNode("c", "C", groupId: "left").AddAutoNode("d", "D", groupId: "right")
-            .AddEdge("ab", "a", "b").AddEdge("bc", "b", "c").AddEdge("ca", "c", "a").AddEdge("cd", "c", "d");
+            .Group("left", "Left", 0, 0, 260, 160).Group("right", "Right", 0, 0, 260, 160).Group("empty", "Empty", 0, 0, 260, 160)
+            .Node("a", "A", n => n.GroupId("left")).Node("b", "B", n => n.GroupId("right"))
+            .Node("c", "C", n => n.GroupId("left")).Node("d", "D", n => n.GroupId("right"))
+            .Edge("ab", "a", "b").Edge("bc", "b", "c").Edge("ca", "c", "a").Edge("cd", "c", "d");
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -262,10 +262,10 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void WaypointsDoNotLeaveAutomaticShellsAtTheOrigin(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("source", "Source", groupId: "a").AddAutoNode("target", "Target", groupId: "b")
-            .AddEdge("link", "source", "target");
-        chart.AddNode("reference", "Reference", 900, 500);
+            .Group("a", "A").Group("b", "B")
+            .Node("source", "Source", n => n.GroupId("a")).Node("target", "Target", n => n.GroupId("b"))
+            .Edge("link", "source", "target");
+        chart.Node("reference", "Reference", 900, 500);
         chart.Edges[0].Waypoints.Add(new ChartForgeX.Primitives.ChartPoint(300, 300));
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -286,8 +286,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData(TopologyLayoutDirection.RightToLeft, "Subtitle", 215)]
     [InlineData(TopologyLayoutDirection.TopToBottom, "Subtitle", 57)]
     public void MembersRankedJustBelowAnAuthoredTitleMoveClearOfIt(TopologyLayoutDirection direction, string? subtitle, double y) {
-        var chart = Create(direction).AddGroup("shell", "Shell", 10, y, 1400, 700).AddAutoNode("start", "Start")
-            .AddNode("reference", "Reference", 40, 40).AddAutoNode("member", "Member", groupId: "shell").AddEdge("on", "start", "member");
+        var chart = Create(direction).Group("shell", "Shell", 10, y, 1400, 700).Node("start", "Start")
+            .Node("reference", "Reference", 40, 40).Node("member", "Member", n => n.GroupId("shell")).Edge("on", "start", "member");
         chart.Groups[0].Subtitle = subtitle;
 
         AssertConsistent(TopologyLayoutEngine.Prepare(chart));
@@ -297,10 +297,10 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData(TopologyLayoutDirection.LeftToRight, 231)]
     [InlineData(TopologyLayoutDirection.TopToBottom, 218)]
     public void AutomaticGroupsMakeRoomForTheirTitleAboveNestedGroups(TopologyLayoutDirection direction, double y) {
-        var chart = Create(direction).AddAutoGroup("shell", "Shell").AddAutoGroup("inner", "Inner")
-            .AddAutoNode("start", "Start").AddNode("reference", "Reference", 40, 40).AddAutoNode("deep", "Deep", groupId: "inner")
-            .AddAutoNode("member", "Member", groupId: "shell").AddNode("held", "Held", 300, y, groupId: "shell")
-            .AddEdge("in", "start", "deep").AddEdge("on", "start", "member");
+        var chart = Create(direction).Group("shell", "Shell").Group("inner", "Inner")
+            .Node("start", "Start").Node("reference", "Reference", 40, 40).Node("deep", "Deep", n => n.GroupId("inner"))
+            .Node("member", "Member", n => n.GroupId("shell")).Node("held", "Held", 300, y, n => n.GroupId("shell"))
+            .Edge("in", "start", "deep").Edge("on", "start", "member");
         chart.Groups[0].Subtitle = "Subtitle";
         chart.Groups[1].ParentGroupId = "shell";
 
@@ -312,12 +312,12 @@ public sealed class LayeredSizedGroupLayoutTests {
     public void AnAutomaticParentMakesRoomForItsTitleAboveAnAuthoredChild(TopologyLayoutDirection direction) {
         foreach (var subtitle in new[] { null, "Subtitle" }) foreach (var sized in new[] { false, true }) foreach (var members in new[] { 0, 2 })
         foreach (var y in new[] { 10d, 40, 80, 120, 200, 320 }) {
-            var chart = Create(direction).AddGroup("parent", "Parent", 0, 0, sized ? 420 : 0, sized ? 260 : 0).AddGroup("child", "Child", 120, y, 200, 100)
-                .AddNode("reference", "Reference", 900, 500);
+            var chart = Create(direction).Group("parent", "Parent", 0, 0, sized ? 420 : 0, sized ? 260 : 0).Group("child", "Child", 120, y, 200, 100)
+                .Node("reference", "Reference", 900, 500);
             chart.Groups[0].Subtitle = subtitle;
             chart.Groups[1].ParentGroupId = "parent";
-            for (var i = 0; i < members; i++) chart.AddAutoNode("m" + i, "Member", groupId: "parent");
-            if (members == 2) chart.AddEdge("link", "m0", "m1");
+            for (var i = 0; i < members; i++) chart.Node("m" + i, "Member", n => n.GroupId("parent"));
+            if (members == 2) chart.Edge("link", "m0", "m1");
 
             var prepared = TopologyLayoutEngine.Prepare(chart);
 
@@ -329,9 +329,9 @@ public sealed class LayeredSizedGroupLayoutTests {
     [Theory]
     [MemberData(nameof(Directions))]
     public void AnAuthoredChildOnTheTitleOfAnAuthoredParentStaysWhereItWasPut(TopologyLayoutDirection direction) {
-        var chart = Create(direction).AddGroup("parent", "Parent", 100, 100, 400, 300)
-            .AddGroup("child", "Child", 140, direction == TopologyLayoutDirection.BottomToTop ? 280 : 120, 200, 100)
-            .AddNode("reference", "Reference", 900, 500);
+        var chart = Create(direction).Group("parent", "Parent", 100, 100, 400, 300)
+            .Group("child", "Child", 140, direction == TopologyLayoutDirection.BottomToTop ? 280 : 120, 200, 100)
+            .Node("reference", "Reference", 900, 500);
         chart.Groups[1].ParentGroupId = "parent";
 
         var prepared = TopologyLayoutEngine.Prepare(chart);
@@ -345,9 +345,9 @@ public sealed class LayeredSizedGroupLayoutTests {
     [MemberData(nameof(Directions))]
     public void ChartsWithoutGroupsFollowTheirEdges(TopologyLayoutDirection direction) {
         var chart = Create(direction)
-            .AddAutoNode("db", "Database", TopologyNodeKind.Namespace).AddAutoNode("api", "API", TopologyNodeKind.Service)
-            .AddAutoNode("portal", "Portal", TopologyNodeKind.Endpoint)
-            .AddEdge("a", "portal", "api").AddEdge("b", "api", "db");
+            .Node("db", "Database", n => n.Kind(TopologyNodeKind.Namespace)).Node("api", "API", n => n.Kind(TopologyNodeKind.Service))
+            .Node("portal", "Portal", n => n.Kind(TopologyNodeKind.Endpoint))
+            .Edge("a", "portal", "api").Edge("b", "api", "db");
 
         AssertFlow(TopologyLayoutEngine.Prepare(chart));
     }
@@ -357,8 +357,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData("a")]
     public async Task CyclicParentsBesideAnAuthoredGroupAreRejected(string parentOfA) {
         var chart = Create(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("pinned", "Pinned", 40, 40, 260, 160).AddAutoGroup("a", "A").AddAutoGroup("b", "B")
-            .AddAutoNode("member", "Member", groupId: "pinned").AddAutoNode("inner", "Inner", groupId: "a");
+            .Group("pinned", "Pinned", 40, 40, 260, 160).Group("a", "A").Group("b", "B")
+            .Node("member", "Member", n => n.GroupId("pinned")).Node("inner", "Inner", n => n.GroupId("a"));
         chart.Groups[1].ParentGroupId = parentOfA;
         chart.Groups[2].ParentGroupId = "a";
 
@@ -376,8 +376,8 @@ public sealed class LayeredSizedGroupLayoutTests {
     [InlineData("a", "duplicate-group-id", false, false)]
     public void AmbiguousGroupIdsAreRejectedBeforeTheirTreeIsWalked(string lastId, string expected, bool positioned, bool drawGroups) {
         var chart = Create(TopologyLayoutDirection.LeftToRight)
-            .AddGroup("pinned", "Pinned", positioned ? 40 : 0, positioned ? 40 : 0, 260, 160).AddAutoGroup("a", "A").AddAutoGroup("b", "B").AddAutoGroup("last", "Last")
-            .AddAutoNode("member", "Member", groupId: "pinned").AddAutoNode("inner", "Inner", groupId: "b");
+            .Group("pinned", "Pinned", positioned ? 40 : 0, positioned ? 40 : 0, 260, 160).Group("a", "A").Group("b", "B").Group("last", "Last")
+            .Node("member", "Member", n => n.GroupId("pinned")).Node("inner", "Inner", n => n.GroupId("b"));
         chart.Groups[2].ParentGroupId = "a";
         chart.Groups[3].ParentGroupId = lastId == "a" ? "b" : null;
         chart.Groups[3].Id = lastId;
@@ -389,7 +389,7 @@ public sealed class LayeredSizedGroupLayoutTests {
     }
 
     private static TopologyChart Create(TopologyLayoutDirection direction) =>
-        TopologyChart.Create().Viewport(new TopologyViewport(1100, 640)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
+        new TopologyChart().Viewport(new TopologyViewport(1100, 640)).LayoutMode(TopologyLayoutMode.Layered).LayoutDirection(direction);
 
     // The finished drawing may be translated or mirrored as a whole, so the authored distance is what holds.
     private static void AssertAuthoredDistance(TopologyChart chart, string groupId, double x, double y) {

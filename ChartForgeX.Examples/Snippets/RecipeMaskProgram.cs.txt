@@ -13,7 +13,7 @@ File.WriteAllText("mask-source.svg", layer.Source.ToSvg());
 File.WriteAllBytes("mask-source.png", layer.Source.ToPng());
 File.WriteAllText("mask.svg", layer.Visual.ToSvg());
 File.WriteAllBytes("mask.png", layer.Visual.ToPng());
-File.WriteAllText("mask.html", layer.Visual.ToArtifact("mask", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("mask.html", layer.Visual.ToArtifact("mask", VisualArtifactKind.Chart).ToHtml());
 foreach (var blend in new[] { "normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity" }) {
     var source = NativeMaskExample.FilterSource(blend);
     var imported = SvgRasterizer.Rasterize(source, strict: true, filters: new SvgRasterFilterOptions());

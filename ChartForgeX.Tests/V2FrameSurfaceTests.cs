@@ -48,7 +48,7 @@ public sealed class V2FrameSurfaceTests {
         var shared = Build(0, 12, out _, radius);
         var sharedCard = Assert.Single(shared.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "frame-card");
         var theme = VisualTheme.Graphite().Configure(builder => builder.CardRadius = radius);
-        var packet = PacketLayoutBlock.Create().Size(160, 120).Theme(theme).BitsPerRow(8).AddField(0, 7, "Payload");
+        var packet = new PacketLayoutBlock().Size(160, 120).Theme(theme).BitsPerRow(8).Field(0, 7, "Payload");
         foreach (var transparent in new[] { false, true }) {
             packet.TransparentBackground(transparent);
             var svg = XDocument.Parse(packet.ToSvg());

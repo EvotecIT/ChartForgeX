@@ -72,8 +72,8 @@ using ChartForgeX.VisualArtifacts;
 
 MermaidRenderResult result = MermaidRenderer.Render(source);
 if (!result.HasErrors && result.Artifact != null) {
-    result.Artifact.SaveSvg("diagram.svg");
-    result.Artifact.SavePng("diagram.png");
+    result.Artifact.Save("diagram.svg");
+    result.Artifact.Save("diagram.png");
 }
 ```
 
@@ -712,7 +712,7 @@ using ChartForgeX.VisualArtifacts;
 
 var envelope = VisualArtifactInterchangeEnvelope.FromJson(artifact.ToInterchangeJson());
 var imported = envelope.ToTreeViewBlock();
-imported.AddItem("notes", "Notes.md", imported.Items[0].Id, "Imported rows remain editable");
+imported.Item("notes", "Notes.md", imported.Items[0].Id, "Imported rows remain editable");
 imported.NaturalSize(720, 320);
 ```
 
@@ -797,7 +797,7 @@ var result = new MermaidParser().ParseKanban(source);
 var document = result.Document!;
 document.Columns[0].Tasks[0].Assigned = "Alex";
 var artifact = document.ToVisualArtifact();
-var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions {
+var html = artifact.ToHtml(new VisualArtifactRenderOptions {
     HtmlSizing = VisualArtifactHtmlSizing.PreserveSize
 });
 ```
@@ -999,7 +999,7 @@ Sequence HTML preserves its completed scene size so labels keep their logical fo
 A host can choose page-width scaling explicitly, or request preserved size for another artifact family:
 
 ```csharp
-var html = result.Artifact!.ToHtmlPage(new VisualArtifactRenderOptions {
+var html = result.Artifact!.ToHtml(new VisualArtifactRenderOptions {
     HtmlSizing = VisualArtifactHtmlSizing.FitToWidth
 });
 ```
@@ -1168,11 +1168,11 @@ var png = document.ToPng();
 
 The conversion target for Gantt diagrams is `Chart`. Task ids, tags, sections, dependencies, date format, axis format, tick interval, excludes/includes, weekend selection, today marker text, and source spans are retained in the AST or artifact metadata. Static rendering maps Mermaid tasks, milestones, dependencies, and optional caller-provided today markers onto ChartForgeX's dependency-free Gantt renderer. Duration-based and `until` scheduling ends advance over excluded dates, with includes overriding exclusions; explicit end dates remain authored dates. `End` supplies dependency scheduling, while `RenderEnd` preserves Mermaid's visible bar endpoint before trailing excluded days. Interior exclusions can extend both values. Repeated `excludes` and `includes` declarations merge their tokens, and the final diagram calendar/date format applies to all tasks regardless of declaration order. Missing ids, circular date dependencies and an end before its start produce source diagnostics. `UntilTaskIds` retains end references independently of `DependencyIds`, and the artifact records their count as `mermaid.untilReferences`.
 
-Native callers attach their Gantt series, then use `chart.AddGanttDependency(predecessor, successor)` with retained handles for forward or multiple links. Both handles must be distinct Gantt series attached to that chart, including vertical markers. `chart.GanttDependencies` returns a detached snapshot with stable `PredecessorId` and `SuccessorId` values; duplicate links render once. The fluent `dependsOn` argument accepts an attached predecessor handle and registers the same chart-owned relationship. Moving a series preserves its links. Removing an endpoint removes its links, while clearing observations temporarily hides connectors until data is restored on the same handle.
+Native callers attach their Gantt series, then use `chart.GanttDependency(predecessor, successor)` with retained handles for forward or multiple links. Both handles must be distinct Gantt series attached to that chart, including vertical markers. `chart.GanttDependencies` returns a detached snapshot with stable `PredecessorId` and `SuccessorId` values; duplicate links render once. The fluent `dependsOn` argument accepts an attached predecessor handle and registers the same chart-owned relationship. Moving a series preserves its links. Removing an endpoint removes its links, while clearing observations temporarily hides connectors until data is restored on the same handle.
 
 Links between task rows anchor the predecessor's displayed finish and successor's displayed start without changing task dates. References involving a vertical marker retain their dependency metadata without a row connector. Milestone links meet the diamond boundary, and connectors paint above task fills so arrowheads remain visible in SVG and PNG. Automatic axis windows reserve room for endpoint arrowheads; explicit axis bounds retain their clipping window. Source metadata uses the current series ordinals for the rendered scene and stable IDs for dependency endpoints.
 
-The `vert` tag paints a reference line at the entry's resolved start date without taking up a task row. Its full start/end range remains available to `after` and `until` scheduling and the automatic time window. Native callers use `chart.AddGanttMarker("Deadline", when, rangeEnd: optionalEnd)`; numeric schedules have the equivalent numeric overload. Accessible descriptions and interaction values identify the visible start position, while `data-cfx-end` retains the scheduling endpoint. Markers are hidden from the legend by default; opting one in with `chart.Series[index].ShowInLegend()` uses the marker's actual point, series, status or default ink for its swatch. Ordinary `AddVerticalLine` annotations also render on classic Gantt and timeline charts through the shared annotation owner. Marker-only Gantt charts render guides and a time axis without inventing task rows. Captions use measured placement around task bodies; explicit axis bounds hide markers outside the window. Mermaid 10 interprets the tested unnumbered `vert` form as an ordinary task id; the versioned fixture records that semantic difference, while ChartForgeX follows the current 11/12 marker interpretation.
+The `vert` tag paints a reference line at the entry's resolved start date without taking up a task row. Its full start/end range remains available to `after` and `until` scheduling and the automatic time window. Native callers use `chart.GanttMarker("Deadline", when, rangeEnd: optionalEnd)`; numeric schedules have the equivalent numeric overload. Accessible descriptions and interaction values identify the visible start position, while `data-cfx-end` retains the scheduling endpoint. Markers are hidden from the legend by default; opting one in with `chart.Series[index].ShowInLegend()` uses the marker's actual point, series, status or default ink for its swatch. Ordinary `VerticalLine` annotations also render on classic Gantt and timeline charts through the shared annotation owner. Marker-only Gantt charts render guides and a time axis without inventing task rows. Captions use measured placement around task bodies; explicit axis bounds hide markers outside the window. Mermaid 10 interprets the tested unnumbered `vert` form as an ordinary task id; the versioned fixture records that semantic difference, while ChartForgeX follows the current 11/12 marker interpretation.
 
 Today lines use only `MermaidGanttRenderOptions.Today`; rendering never reads the system clock. An authored `todayMarker off` suppresses that line even when the caller supplies a date; the control is case-insensitive. Native classic and packed Gantt today lines paint above task fills.
 
@@ -1246,7 +1246,7 @@ Quoted caption tokens, escapes, datum indices and spans remain in the AST. SVG a
 
 Native callers can set `chart.Options.Lines.Orientation = ChartOrientation.Horizontal` for line and step-line series. The selected primary or secondary physical X axis owns values, and the physical Y axis owns linear or time categories. Horizontal lines can share categories with horizontal bars, ranges and box plots. Each series chooses its primary or secondary physical X value axis; vertical companions require a separate chart. The [combination contract](v2/chart-combinations.md) records the supported mixtures. Interpolation, step placement, breaks and marker bounds use the same prepared geometry for SVG and PNG.
 
-For horizontal line charts, configure value formatting and explicit value labels on the selected `XAxis` or `SecondaryXAxis`, and category formatting and labels on `YAxis`. The mean, median and standard-deviation helpers follow the current value axis during preparation, including orientation changes made after adding them. Explicit `AddHorizontalLine` and `AddHorizontalBand` annotations retain their physical Y coordinates.
+For horizontal line charts, configure value formatting and explicit value labels on the selected `XAxis` or `SecondaryXAxis`, and category formatting and labels on `YAxis`. The mean, median and standard-deviation helpers follow the current value axis during preparation, including orientation changes made after adding them. Explicit `HorizontalLine` and `HorizontalBand` annotations retain their physical Y coordinates.
 
 ## Sankey Diagrams
 
@@ -1556,16 +1556,16 @@ The source configuration keys `gitGraph.mainBranchName`, `mainBranchOrder`, `sho
 using ChartForgeX;
 using ChartForgeX.VisualBlocks;
 
-var graph = GitGraphBlock.Create().Size(760, 460)
+var graph = new GitGraphBlock().Size(760, 460)
     .Direction(GitGraphDirection.BottomToTop).ParallelCommits()
-    .AddBranch("trunk", 1).AddBranch("feature", 0)
-    .AddCommit("base", "trunk", tag: "v1")
-    .AddCommit("work", "feature", new[] { "base" })
-    .AddCommit("next", "trunk", new[] { "base" })
-    .AddCommit("joined", "trunk", new[] { "next", "work" }, GitGraphCommitType.Merge);
-graph.SaveSvg("history.svg");
-graph.SavePng("history.png");
-graph.SaveHtml("history.html");
+    .Branch("trunk", 1).Branch("feature", 0)
+    .Commit("base", "trunk", tag: "v1")
+    .Commit("work", "feature", new[] { "base" })
+    .Commit("next", "trunk", new[] { "base" })
+    .Commit("joined", "trunk", new[] { "next", "work" }, GitGraphCommitType.Merge);
+graph.Save("history.svg");
+graph.Save("history.png");
+graph.Save("history.html");
 ```
 
 The compiled `GitGraphDepthRecipe` and its complete `.csharp.txt` programs use this ordinary Core-only block boundary. Default programs use the bundled Archivo face. The optional gallery-typography program requests `ChartFontStacks.ProductSans` explicitly; standalone SVG carries its browser font, and `ChartFontAssets.StyleSheet` supplies the same faces for additional host text. See [font delivery and coverage](v2/typography.md). The native design is a deterministic static graph, not an upstream pixel-identity promise. Dense captions use the existing measured fitting/collision owner; the complete source model remains available when a caption cannot be displayed.
@@ -1605,7 +1605,7 @@ var artifact = document!.ToVisualArtifact(new MermaidBlockRenderOptions {
 });
 ```
 
-The conversion target is `BlockLayoutBlock`. Its flat `Items` collection retains source order and optional `ParentId`; composite items declare local `Columns` or `AutoColumns`. `AddComposite`, parent-aware `AddItem` and `AddSpace` build the same native hierarchy directly. IDs are global, parents must identify composites, and cycles, depth overflow and spans wider than their containing grid are rejected before paint. A composite is a real source cell with retained children, not a replacement aggregate.
+The conversion target is `BlockLayoutBlock`. Its flat `Items` collection retains source order and optional `ParentId`; composite items declare local `Columns` or `AutoColumns`. `Composite`, parent-aware `Item` and `Space` build the same native hierarchy directly. IDs are global, parents must identify composites, and cycles, depth overflow and spans wider than their containing grid are rejected before paint. A composite is a real source cell with retained children, not a replacement aggregate.
 
 Nested cells, captions and connectors use the same native SVG mark owner that supplies PNG. Existing flat diagrams with omitted hierarchy/style options retain their previous layout. Explicit `columns auto` now means a single source-ordered row; omit the statement to use the caller's `MermaidBlockRenderOptions.Columns` default. `BlockLayoutItem.Clone()` detaches mutable typography and metadata; immutable outline values can be shared safely. Direct native caption overrides use measured font/color/case/language/variation/palette settings; decorated or scripted baselines are rejected rather than silently rendered as plain text.
 
@@ -1817,8 +1817,8 @@ if (!parsed.HasErrors && parsed.Document != null) {
         Width = 720,
         Height = 320
     });
-    artifact.SaveSvg("grammar.svg");
-    artifact.SavePng("grammar.png");
+    artifact.Save("grammar.svg");
+    artifact.Save("grammar.png");
 }
 ```
 

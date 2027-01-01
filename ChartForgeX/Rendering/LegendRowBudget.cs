@@ -46,36 +46,6 @@ internal static class LegendRowBudget {
 
     internal static double RowHeight(Chart chart, double measuredTextHeight) => Math.Max(20, Math.Max(0, measuredTextHeight) + 6);
 
-    internal static double HorizontalReserve(Chart chart, int rowCount, double? availableHeight = null) {
-        if (rowCount <= 0) return 0;
-        var maximumHeight = chart.Options.Size.Height * chart.Options.Legend.MaxHeightFraction;
-        if (availableHeight.HasValue) maximumHeight = Math.Min(maximumHeight, Math.Max(0, availableHeight.Value));
-        var rowHeight = RowHeight(chart);
-        var fixedSpacing = Math.Min(18 + ChartVisualPrimitives.LegendPlotGap, Math.Max(0, maximumHeight - rowHeight));
-        return Math.Min(maximumHeight, fixedSpacing + rowCount * rowHeight);
-    }
-
-    internal static double HorizontalAvailableHeight(Chart chart) {
-        var top = chart.Options.ShowHeader ? 98 : 44;
-        return Math.Max(0, chart.Options.Size.Height - top - 4);
-    }
-
-    internal static double HorizontalItemWidth(string text, double fontSize, double availableWidth, double overhead) {
-        var estimated = 0.0;
-        foreach (var character in text) {
-            if (char.IsWhiteSpace(character)) estimated += fontSize * 0.34;
-            else if (character == 'i' || character == 'l' || character == 'I') estimated += fontSize * (character == 'I' ? 0.75 : 0.3);
-            else if (character == 'W' || character == 'M' || character == 'w' || character == 'm') estimated += fontSize * 0.9;
-            else estimated += fontSize * 0.58;
-        }
-        return Math.Min(Math.Max(0, availableWidth), Math.Max(64, overhead + estimated));
-    }
-
-    internal static int VisibleVerticalEntryCount(Chart chart, int entryCount, double availableHeight) {
-        var maximumRows = MaximumRows(chart, availableHeight);
-        return entryCount <= maximumRows ? entryCount : Math.Max(0, maximumRows - 1);
-    }
-
     internal static string Summary(int omitted) => "+ " + omitted.ToString(CultureInfo.InvariantCulture) + " more entries";
 
     private static double MeasureLegendTextHeight(Chart chart) {

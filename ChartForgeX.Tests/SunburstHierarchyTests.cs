@@ -23,7 +23,7 @@ public sealed class SunburstHierarchyTests {
             new ChartHierarchyItem("leaf", "Support", "group", 3),
             new ChartHierarchyItem("other", "Support", "root", 2)
         };
-        var chart = Chart.Create().AddSunburst("Work", items);
+        var chart = new Chart().Sunburst("Work", items);
         Assert.Equal(ChartHierarchyValuePolicy.LeafAggregate, chart.Options.Sunburst.ParentValuePolicy);
         Assert.Equal(items, chart.Series[0].HierarchyItems);
         Assert.Empty(chart.Series[0].TreeLinks);
@@ -36,8 +36,8 @@ public sealed class SunburstHierarchyTests {
 
     [Fact]
     public void InclusiveTotalsLeaveActualRemainderAndNullGroupsDeriveResolvedChildren() {
-        var chart = Chart.Create().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
-            .AddSunburst("Budget", new[] {
+        var chart = new Chart().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
+            .Sunburst("Budget", new[] {
                 new ChartHierarchyItem("root", "All", value: 20),
                 new ChartHierarchyItem("provided", "Provided", "root", 10),
                 new ChartHierarchyItem("derived", "Derived", "root"),
@@ -69,8 +69,8 @@ public sealed class SunburstHierarchyTests {
     [InlineData(3e-300, 1e-300, 2e-300)]
     [InlineData(3e300, 1e300, 2e300)]
     public void RepresentationalOverrunClosesOnlyTheFinalPositiveChild(double parent, double first, double last) {
-        var chart = Chart.Create().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
-            .AddSunburst("Fractions", new[] {
+        var chart = new Chart().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
+            .Sunburst("Fractions", new[] {
                 new ChartHierarchyItem("root", "All", value: parent),
                 new ChartHierarchyItem("first", "First", "root", first),
                 new ChartHierarchyItem("last", "Last", "root", last),
@@ -86,8 +86,8 @@ public sealed class SunburstHierarchyTests {
     [Fact]
     public void APositiveRepresentableRemainderIsRetainedInsteadOfNormalizedAway() {
         var parent = Math.BitIncrement(1d);
-        var chart = Chart.Create().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
-            .AddSunburst("Remainder", new[] {
+        var chart = new Chart().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal)
+            .Sunburst("Remainder", new[] {
                 new ChartHierarchyItem("root", "All", value: parent), new ChartHierarchyItem("one", "One", "root", .5), new ChartHierarchyItem("two", "Two", "root", .5)
             });
         var nodes = Nodes(Prepare(chart));
@@ -97,16 +97,16 @@ public sealed class SunburstHierarchyTests {
 
     [Fact]
     public void SingletonZeroAndCollapsedPositiveSourcesDoNotInventPaintedSectors() {
-        var single = Prepare(Chart.Create().AddSunburst("Single", new[] { new ChartHierarchyItem("only", "Only", value: 7) }));
+        var single = Prepare(new Chart().Sunburst("Single", new[] { new ChartHierarchyItem("only", "Only", value: 7) }));
         var node = Assert.Single(Nodes(single)).Value;
         Assert.Equal(Math.PI * 2, Number(node, "sweep")); Assert.Single(node.Elements());
-        var zero = Prepare(Chart.Create().AddSunburst("Zero", new[] {
+        var zero = Prepare(new Chart().Sunburst("Zero", new[] {
             new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("child", "Child", "root", 0)
         }));
         Assert.All(Nodes(zero).Values, item => { Assert.Empty(item.Elements()); Assert.Equal(0, Number(item, "sweep")); });
         Assert.All(zero.Regions, region => Assert.Equal(0, region.Bounds.Width));
         Assert.Contains(zero.Diagnostics, diagnostic => diagnostic.Code == "hierarchy.no-data");
-        var collapsed = Prepare(Chart.Create().AddSunburst("Precision", new[] {
+        var collapsed = Prepare(new Chart().Sunburst("Precision", new[] {
             new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("large", "Large", "root", 1), new ChartHierarchyItem("tiny", "Tiny", "root", double.Epsilon)
         }));
         var tiny = Nodes(collapsed)["tiny"];
@@ -119,7 +119,7 @@ public sealed class SunburstHierarchyTests {
     public void DeepCompactRingsRemainAdjacentWithoutInventedMinimumThickness() {
         var items = Enumerable.Range(0, 64).Select(index => new ChartHierarchyItem("level-" + index, "Level " + index,
             index == 0 ? null : "level-" + (index - 1), index == 63 ? 1 : null));
-        var chart = Chart.Create().DataLabels(false).AddSunburst("Nested", items);
+        var chart = new Chart().DataLabels(false).Sunburst("Nested", items);
         var prepared = chart.Prepare(new VisualRenderContext(new VisualLayoutOptions(new VisualSize(160, 128)), frame: new VisualFrame(showLegend: false)));
         var nodes = Nodes(prepared);
         for (var index = 1; index < 64; index++)
@@ -130,7 +130,7 @@ public sealed class SunburstHierarchyTests {
     [Fact]
     public void SnapshotsDetachPolicyColorLabelsAndAuthoredCollectionsAndFailedPreparationIsAtomic() {
         var items = new List<ChartHierarchyItem> { new("root", "All", value: 1), new("first", "First", "root", 2), new("last", "Last", "root", 3) };
-        var chart = Chart.Create().AddSunburst("Work", items);
+        var chart = new Chart().Sunburst("Work", items);
         var prepared = Prepare(chart); var svg = prepared.ToSvg(); var png = prepared.ToPng(new VisualRenderOptions(supersampling: 1));
         items.Clear();
         Assert.Throws<NotSupportedException>(() => ((IList)chart.Series[0].HierarchyItems).Clear());
@@ -144,7 +144,7 @@ public sealed class SunburstHierarchyTests {
 
     [Fact]
     public void ItemOrderControlsSiblingsAndExplicitIdsSurviveRepeatedLabels() {
-        var chart = Chart.Create().AddSunburst("Order", new[] {
+        var chart = new Chart().Sunburst("Order", new[] {
             new ChartHierarchyItem("last", "Same", "root", 3), new ChartHierarchyItem("root", "Same"), new ChartHierarchyItem("first", "Same", "root", 2)
         });
         var nodes = Nodes(Prepare(chart));
@@ -169,11 +169,11 @@ public sealed class SunburstHierarchyTests {
             new[] { new ChartHierarchyItem("root", "All"), new ChartHierarchyItem("one", "One", "root", double.MaxValue), new ChartHierarchyItem("two", "Two", "root", double.MaxValue) }
         };
         foreach (var items in invalid) {
-            var chart = Chart.Create().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal);
-            Assert.Throws<ArgumentException>(() => chart.AddSunburst("Invalid", items)); Assert.Empty(chart.Series);
+            var chart = new Chart().Sunburst(options => options.ParentValuePolicy = ChartHierarchyValuePolicy.AuthoredTotal);
+            Assert.Throws<ArgumentException>(() => chart.Sunburst("Invalid", items)); Assert.Empty(chart.Series);
         }
         var treemap = new[] { new ChartHierarchyItem("group", "Group", value: 10), new ChartHierarchyItem("leaf", "Leaf", "group", 2) };
-        Assert.Throws<ArgumentException>(() => Chart.Create().AddTreemap("Still aggregated", treemap));
-        Assert.Null(Chart.Create().Options.Sunburst.ColorScale); Assert.True(Chart.Create().Options.Sunburst.ColorDimension.ShowLegend);
+        Assert.Throws<ArgumentException>(() => new Chart().Treemap("Still aggregated", treemap));
+        Assert.Null(new Chart().Options.Sunburst.ColorScale); Assert.True(new Chart().Options.Sunburst.ColorDimension.ShowLegend);
     }
 }

@@ -498,7 +498,7 @@ public sealed class GraphRepeatableLayoutBrowserTests {
         var scene = LongRun();
         scene.Options.Enable(GraphSceneFeatures.Clustering | GraphSceneFeatures.Manipulation);
         scene.Options.Manipulation.CanDragGroups = true;
-        scene.AddCluster("group", "Group", new[] { "n57", "n58", "n59" }, cluster => cluster.Collapsed = true);
+        scene.Cluster("group", "Group", new[] { "n57", "n58", "n59" }, cluster => cluster.Collapsed = true);
         await using var session = await OpenAsync(scene, HtmlGraphPhysicsThread.Main, persist: true, probe: HeldProbe);
         var page = session.Page;
         await page.WaitForFunctionAsync(Running, null, WhileHeld);

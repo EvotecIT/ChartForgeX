@@ -22,7 +22,7 @@ public sealed class InteractiveChordBrowserTests {
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("Directed transfers").Legend(true);
         chart.Raster(p => p.FontPath(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Fonts", "Carlito", "Carlito-Regular.ttf")));
         var name = "chord-styled-" + width + "-" + (dark ? "dark" : "light");
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 460 : 600);
         var page = session.Page;
         await CaptureAsync(chart, page, name, html);
@@ -133,9 +133,9 @@ public sealed class InteractiveChordBrowserTests {
     [InlineData(true)]
     public async Task AllZeroChordRetainsKeyboardFactsWithoutFilledGeometry(bool dark) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(360, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("No positive transfers")
-            .AddChord("Transfers", new[] { new ChartNode("first", "Support"), new ChartNode("second", "Support") }, new[] { new ChartFlowLink("none", "first", "second", 0) });
-        var html = chart.ToInteractiveHtmlPage().Replace("<main ", "<button id=\"before-chart\">Before chart</button><main ", StringComparison.Ordinal);
+        var chart = new Chart().Size(360, 320).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Title("No positive transfers")
+            .Chord("Transfers", new[] { new ChartNode("first", "Support"), new ChartNode("second", "Support") }, new[] { new ChartFlowLink("none", "first", "second", 0) });
+        var html = chart.ToInteractiveHtml().Replace("<main ", "<button id=\"before-chart\">Before chart</button><main ", StringComparison.Ordinal);
         await using var session = await OpenAsync(html, 384, 460);
         var page = session.Page;
         Assert.Equal(0, await page.Locator("[data-cfx-role=chord-ribbon], [data-cfx-role=chord-node-mark]").CountAsync());
@@ -162,7 +162,7 @@ public sealed class InteractiveChordBrowserTests {
     [InlineData(double.Epsilon, "precision-collapse")]
     public async Task SemanticOnlyChordFactsRespectHiddenLayoutAndMutedSeries(double value, string geometryStatus) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(360, 320).Legend(true).AddChord("Transfers", new[] {
+        var chart = new Chart().Size(360, 320).Legend(true).Chord("Transfers", new[] {
             new ChartNode("a", "A"), new ChartNode("b", "B"), new ChartNode("c", "C"), new ChartNode("d", "D")
         }, new[] { new ChartFlowLink("retained", "a", "b", value), new ChartFlowLink("visible", "c", "d", 1e308) });
         var html = "<!doctype html><html><body><button id=\"show-chart\" onclick=\"document.getElementById('chart-host').style.display=''\">Show chart</button>" +
@@ -228,7 +228,7 @@ public sealed class InteractiveChordBrowserTests {
         chart.Series[0].PointLabel(2, new string('W', 180));
         var baselineNode = PreparedChordTests.Role(baseline.Prepare(VisualExportRequest.ForChart(baseline).Context), "chord-node")
             .Single(node => (string?)node.Attribute("data-cfx-target-id") == "north");
-        var html = chart.ToInteractiveHtmlPage(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
+        var html = chart.ToInteractiveHtml(options => options.ResponsiveLayout = HtmlChartResponsiveLayout.Fit);
         await using var session = await OpenAsync(html, width + 24, width < 500 ? 460 : 600);
         var page = session.Page;
         var name = "chord-hidden-caption-" + width + "-" + (dark ? "dark" : "light");

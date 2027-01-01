@@ -15,8 +15,8 @@ public sealed class FinancialMarkOptionsTests {
 
     [Fact]
     public void AllEqualCandleRegionCoversItsMinimumBodyAndOutline() {
-        var chart = Chart.Create().Size(400, 280).ShowHeader(false).Legend(false)
-            .AddCandlestick("Flat price", new[] { new ChartCandlestick(1, 10, 10, 10, 10) });
+        var chart = new Chart().Size(400, 280).ShowHeader(false).Legend(false)
+            .Candlestick("Flat price", new[] { new ChartCandlestick(1, 10, 10, 10, 10) });
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var body = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneRectangle>(), node => node.Role == "candlestick-body");
         var region = Assert.Single(prepared.Regions, item => item.Id == "series-0-point-0");
@@ -45,7 +45,7 @@ public sealed class FinancialMarkOptionsTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => options.Rising.FillOpacity = 1.1);
         Assert.Throws<ArgumentOutOfRangeException>(() => options.Falling.StrokeOpacity = 1.1);
         Assert.Throws<ArgumentOutOfRangeException>(() => options.Rising.Wick.StrokeOpacity = 1.1);
-        var line = Chart.Create().AddLine("Line", new[] { new ChartPoint(1, 2) });
+        var line = new Chart().Line("Line", new[] { new ChartPoint(1, 2) });
         Assert.Throws<ArgumentNullException>(() => line.Series[0].Financial((Action<ChartFinancialOptions>)null!));
         line.Series[0].Financial(financial => financial.Rising.StrokeWidth = 0);
         Assert.Contains("does not support financial options", Assert.Throws<InvalidOperationException>(() => line.ToSvg()).Message);
@@ -235,9 +235,9 @@ public sealed class FinancialMarkOptionsTests {
     }
 
     internal static Chart Prices(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(400, 280).ShowHeader(false).Legend(false).DataLabels(false);
+        var chart = new Chart().Size(400, 280).ShowHeader(false).Legend(false).DataLabels(false);
         var source = new[] { new ChartCandlestick(1, 4, 9, 1, 7), new ChartCandlestick(2, 7, 9, 1, 4) };
-        return kind == ChartSeriesKind.Candlestick ? chart.AddCandlestick("Price", source) : chart.AddOhlc("Price", source);
+        return kind == ChartSeriesKind.Candlestick ? chart.Candlestick("Price", source) : chart.Ohlc("Price", source);
     }
 
     private static PreparedVisual Prepare(Chart chart) {

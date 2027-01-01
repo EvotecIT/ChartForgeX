@@ -22,7 +22,7 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [InlineData(500, true)]
     public async Task HoverSelectionAndKeyboardMatchOnBothBindingPaths(int pointsPerSeries, bool delegated) {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LineChart(pointsPerSeries).ToInteractiveHtmlPage(Configure), 1400, 900);
+        await using var session = await OpenAsync(LineChart(pointsPerSeries).ToInteractiveHtml(Configure), 1400, 900);
         var page = session.Page;
         await AssertInteractionsAsync(page, pointsPerSeries, delegated);
 
@@ -76,10 +76,10 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [BrowserFact]
     public async Task FirstSelectionOnDenseStackedAreaUsesTheZoomedMarkerPosition() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(1200, 600).Legend(false).YAxis(axis => axis.Bounds(0, 40))
-            .AddStackedArea("North", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 10)))
-            .AddStackedArea("South", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 20)));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        var chart = new Chart().Size(1200, 600).Legend(false).YAxis(axis => axis.Bounds(0, 40))
+            .StackedArea("North", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 10)))
+            .StackedArea("South", Enumerable.Range(0, 500).Select(index => new ChartPoint(index, 20)));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Configure(options);
             options.Motion.Enabled = false;
         }), 1400, 900);
@@ -109,7 +109,7 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [BrowserFact]
     public async Task ImmediateExportIncludesNewSelectionAndOmitsPreviouslyHoveredMarkers() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtml(options => {
             Configure(options);
             options.Interaction.Enable(ChartInteractionFeatures.Export);
         }), 1400, 900);
@@ -137,7 +137,7 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [BrowserFact]
     public async Task DisposeClearsObservationDimmingDuringTheCall() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(Configure), 1400, 900);
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtml(Configure), 1400, 900);
         var page = session.Page;
         // The graphite look fades no observation, so it never sets this flag.
         await page.EvaluateAsync("() => document.querySelector('.cfx-interactive-chart').removeAttribute('data-cfx-look')");
@@ -156,7 +156,7 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [BrowserFact]
     public async Task DenseTooltipReaderDelegatesAndReleasesPaintWhenDetached() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(LineChart(500).ToInteractiveHtml(options => {
             options.Runtime = HtmlChartRuntime.Standalone;
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.KeyboardNavigation;
             options.TextPresentation = HtmlChartTextPresentation.Browser;
@@ -190,9 +190,9 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     [BrowserFact]
     public async Task CrossingADenseScatterLeavesTheDimmingFlagsAlone() {
         if (!Enabled) return;
-        await using var session = await OpenAsync(Chart.Create().Size(1200, 600).Legend(false)
-            .AddScatter("Signal", DenseSeriesScaleFixtures.Signal(2_000))
-            .ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.ReportReview), 1400, 900);
+        await using var session = await OpenAsync(new Chart().Size(1200, 600).Legend(false)
+            .Scatter("Signal", DenseSeriesScaleFixtures.Signal(2_000))
+            .ToInteractiveHtml(options => options.Interaction.Features = ChartInteractionFeatures.ReportReview), 1400, 900);
         var page = session.Page;
         await page.EvaluateAsync("""
             () => {
@@ -223,9 +223,9 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
     public async Task LeavingAndReenteringADenseScatterRestylesOnlyTheObservationsItReads() {
         if (!Enabled || Engine != HtmlBrowserEngine.Chromium) return; // Restyle counts come from the Chromium trace.
         const int points = 2_000;
-        await using var session = await OpenAsync(Chart.Create().Size(1200, 600).Legend(false)
-            .AddScatter("Signal", DenseSeriesScaleFixtures.Signal(points))
-            .ToInteractiveHtmlPage(options => options.Interaction.Features = ChartInteractionFeatures.ReportReview), 1400, 900);
+        await using var session = await OpenAsync(new Chart().Size(1200, 600).Legend(false)
+            .Scatter("Signal", DenseSeriesScaleFixtures.Signal(points))
+            .ToInteractiveHtml(options => options.Interaction.Features = ChartInteractionFeatures.ReportReview), 1400, 900);
         var page = session.Page;
         var box = await BoxAsync(page, Point(0, 650));
         await page.Mouse.MoveAsync(5, 5);
@@ -265,9 +265,9 @@ public sealed class DenseSeriesDelegatedTargetBrowserTests {
         Assert.Equal(new[] { series.ToString(), point.ToString() }, actual);
     }
 
-    private static Chart LineChart(int points) => Chart.Create().Size(1200, 600).Legend(false)
-        .AddLine("North", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Sin(index * .02) * 30 + 60)))
-        .AddLine("South", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Cos(index * .02) * 30 + 20)));
+    private static Chart LineChart(int points) => new Chart().Size(1200, 600).Legend(false)
+        .Line("North", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Sin(index * .02) * 30 + 60)))
+        .Line("South", Enumerable.Range(0, points).Select(index => new ChartPoint(index, Math.Cos(index * .02) * 30 + 20)));
 
     private static void Configure(HtmlChartInteractionOptions options) => options.Interaction.Features =
         ChartInteractionFeatures.ReportReview | ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan;

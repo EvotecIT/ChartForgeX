@@ -19,11 +19,11 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         void Configure(HtmlChartInteractionOptions options, bool playback) {
             Fit(options);
             options.Interaction.Enable(ChartInteractionFeatures.StepPlayback);
-            options.Interaction.AddScenario("review", "Measurement review", scenario => scenario.PlaybackDelayMilliseconds(250).LoopPlayback().AutoPlay(false)
-                .AddSeriesStep("samples", "Measured samples").AddSeriesStep("reference", "Reference line"));
+            options.Interaction.Scenario("review", "Measurement review", scenario => scenario.PlaybackDelayMilliseconds(250).LoopPlayback().AutoPlay(false)
+                .SeriesStep("samples", "Measured samples").SeriesStep("reference", "Reference line"));
             if (!playback) options.Interaction.Disable(ChartInteractionFeatures.StepPlayback);
         }
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => Configure(options, true)), 820, 780);
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => Configure(options, true)), 820, 780);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.EvaluateAsync("""
@@ -56,11 +56,11 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         if (!Enabled) return;
         void Configure(HtmlChartInteractionOptions options, bool enabled) {
             Fit(options);
-            options.Interaction.AddScenario("review", "Measurement review", scenario => scenario.PlaybackDelayMilliseconds(30000).LoopPlayback().AutoPlay(false)
-                .AddSeriesStep("samples", "Measured samples").AddSeriesStep("reference", "Reference line"));
+            options.Interaction.Scenario("review", "Measurement review", scenario => scenario.PlaybackDelayMilliseconds(30000).LoopPlayback().AutoPlay(false)
+                .SeriesStep("samples", "Measured samples").SeriesStep("reference", "Reference line"));
             if (!enabled) options.Interaction.Disable(ChartInteractionFeatures.Scenarios | ChartInteractionFeatures.StepPlayback);
         }
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => Configure(options, true)), 820, 780);
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => Configure(options, true)), 820, 780);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.Locator(Root).EvaluateAsync("""
@@ -113,7 +113,7 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Pan);
             if (bookmarks) options.Interaction.Enable(ChartInteractionFeatures.StateBookmarks);
         }
-        await using var session = await OpenAsync(Readings().ToInteractiveHtmlPage(options => Configure(options, true)), 820, 680);
+        await using var session = await OpenAsync(Readings().ToInteractiveHtml(options => Configure(options, true)), 820, 680);
         var page = session.Page;
         await BindControllerAsync(page);
         await page.Locator(Root).EvaluateAsync("""
@@ -162,9 +162,9 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
     public async Task DeclinedWheelLeavesTheDrawingAndCanceledTouchBrushReleasesUncommittedPresentation() {
         if (!Enabled) return;
         // A saved page cannot re-project a difference-area series, so zoom declines and a committed brush stays a selection.
-        var chart = Readings(dark: true).AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("gap"), "Gap",
+        var chart = Readings(dark: true).Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("gap"), "Gap",
             new[] { new ChartDifferencePoint(0.4, 0, 1), new ChartDifferencePoint(0.6, 0, 1) }));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             Fit(options); options.Interaction.Enable(ChartInteractionFeatures.Zoom | ChartInteractionFeatures.Brush);
         }), 820, 680);
         var page = session.Page;

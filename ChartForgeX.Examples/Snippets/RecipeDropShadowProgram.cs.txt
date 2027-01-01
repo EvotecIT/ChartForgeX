@@ -13,7 +13,7 @@ File.WriteAllText("shadow-source.svg", layer.Source.ToSvg());
 File.WriteAllBytes("shadow-source.png", layer.Source.ToPng());
 File.WriteAllText("shadow.svg", layer.Visual.ToSvg());
 File.WriteAllBytes("shadow.png", layer.Visual.ToPng());
-File.WriteAllText("shadow.html", layer.Visual.ToArtifact("shadow", VisualArtifactKind.Chart).ToHtmlPage());
+File.WriteAllText("shadow.html", layer.Visual.ToArtifact("shadow", VisualArtifactKind.Chart).ToHtml());
 var filterSource = NativeDropShadowExample.FilterSource();
 var filtered = SvgRasterizer.Rasterize(filterSource, strict: true, filters: new SvgRasterFilterOptions());
 File.WriteAllText("shadow-filter.source.svg", filterSource);

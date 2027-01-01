@@ -14,8 +14,8 @@ public sealed class MermaidC4OrdinaryByteControls {
     public void ExistingC4AndOrdinaryNativeGroupGridExposeBeforeAfterBytes(bool nested) {
         var source = nested ? MermaidC4NativeSemanticsTests.Source : "C4Context\nPerson(user, \"User\")\nSystem(app, \"App\")\nRel(user,app,\"Uses\")";
         var parsed = new MermaidParser().ParseC4(source); Assert.False(parsed.HasErrors); var c4 = parsed.Document!.ToTopologyChart();
-        var grid = TopologyChart.Create().Title("").Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.GroupGrid)
-            .AddAutoGroup("scope","Scope").AddAutoNode("one","One",groupId:"scope").AddAutoNode("two","Two",groupId:"scope");
+        var grid = new TopologyChart().Title("").Viewport(new TopologyViewport(600, 400)).LayoutMode(TopologyLayoutMode.GroupGrid)
+            .Group("scope", "Scope").Node("one", "One", n => n.GroupId("scope")).Node("two", "Two", n => n.GroupId("scope"));
         var output = Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY");
         if (!string.IsNullOrWhiteSpace(output) && !Path.IsPathRooted(output)) throw new InvalidOperationException("A configured byte-control capture directory must be absolute.");
         if (!string.IsNullOrWhiteSpace(output)) Directory.CreateDirectory(output);

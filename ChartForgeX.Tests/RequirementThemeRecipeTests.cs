@@ -15,7 +15,7 @@ public sealed class RequirementThemeRecipeTests {
         var mode = dark ? ThemeMode.Dark : ThemeMode.Light;
         var artifact = RequirementThemeRecipe.Create(variant, mode, BrowserProofFonts.Family);
         var program = ExampleRecipeSource.EmitRequirementTheme(variant, mode);
-        var svg = artifact.ToSvg(); var png = artifact.ToPng(); var json = artifact.ToInterchangeJson(); var html = artifact.ToHtmlPage();
+        var svg = artifact.ToSvg(); var png = artifact.ToPng(); var json = artifact.ToInterchangeJson(); var html = artifact.ToHtml();
         if (Environment.GetEnvironmentVariable("CFX_BROWSER_CAPTURE_DIRECTORY") is { Length: > 0 } output) {
             Directory.CreateDirectory(output); var path = Path.Combine(output, "requirement-program-" + variant + "-" + dark);
             File.WriteAllText(path + ".Program.cs", program); File.WriteAllText(path + ".expected.svg", svg);

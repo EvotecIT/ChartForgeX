@@ -7,36 +7,36 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void GraphSceneClusterPolicyRejectsInvalidOptions() {
-        var unknownClusterMode = GraphScene.Create("bad-cluster-mode", "Bad cluster mode").AddNode("node", "Node");
+        var unknownClusterMode = new GraphScene("bad-cluster-mode", "Bad cluster mode").Node("node", "Node");
         unknownClusterMode.Options.Cluster.Mode = (GraphClusterMode)999;
         AssertThrows<InvalidOperationException>(() => unknownClusterMode.Validate(), "Graph scenes should reject unknown cluster policy values before adapters serialize inconsistent cluster behavior.");
 
-        var invalidClusterSizing = GraphScene.Create("bad-cluster-size", "Bad cluster size").AddNode("node", "Node");
+        var invalidClusterSizing = new GraphScene("bad-cluster-size", "Bad cluster size").Node("node", "Node");
         invalidClusterSizing.Options.Cluster.MinimumClusterSize = 5;
         invalidClusterSizing.Options.Cluster.TargetClusterSize = 4;
         AssertThrows<InvalidOperationException>(() => invalidClusterSizing.Validate(), "Graph scenes should reject cluster sizing policies where the target is smaller than the minimum.");
     }
 
     private static void GraphSceneClusterPolicyDerivesGroupClusters() {
-        var scene = GraphScene.Create("group-derived", "Group-derived clusters")
-            .AddNode("api", "API", node => {
+        var scene = new GraphScene("group-derived", "Group-derived clusters")
+            .Node("api", "API", node => {
                 node.GroupId = "core";
                 node.Kind = "service";
             })
-            .AddNode("db", "Database", node => {
+            .Node("db", "Database", node => {
                 node.GroupId = "core";
                 node.Kind = "database";
             })
-            .AddNode("cdn", "CDN", node => {
+            .Node("cdn", "CDN", node => {
                 node.GroupId = "edge";
                 node.Kind = "network";
             })
-            .AddNode("waf", "WAF", node => {
+            .Node("waf", "WAF", node => {
                 node.GroupId = "edge";
                 node.Kind = "network";
             })
-            .AddEdge("api-db", "api", "db", "queries")
-            .AddEdge("cdn-api", "cdn", "api", "routes");
+            .Edge("api-db", "api", "db", "queries")
+            .Edge("cdn-api", "cdn", "api", "routes");
         scene.Options.Cluster.Mode = GraphClusterMode.ByGroup;
         scene.Options.Cluster.CollapseOnLoad = true;
         scene.Options.Enable(GraphSceneFeatures.Export);
@@ -52,28 +52,28 @@ internal static partial class SmokeTests {
         Assert(html.Contains("data-node-id=\"api\"", StringComparison.Ordinal) && html.Contains("data-node-cluster=\"group-core\"", StringComparison.Ordinal), "Graph explorer output should map grouped nodes to their derived cluster id.");
         Assert(html.Contains("data-cfx-graph-action=\"clusters\"", StringComparison.Ordinal), "Group-derived clusters should enable the normal cluster control surface.");
 
-        var explicitCollapse = GraphScene.Create("explicit-collapse", "Explicit collapse")
-            .AddNode("root", "Root")
-            .AddNode("child", "Child")
-            .AddCluster("declared", "Declared", new[] { "root", "child" });
+        var explicitCollapse = new GraphScene("explicit-collapse", "Explicit collapse")
+            .Node("root", "Root")
+            .Node("child", "Child")
+            .Cluster("declared", "Declared", new[] { "root", "child" });
         explicitCollapse.Options.Cluster.CollapseOnLoad = true;
         explicitCollapse.Validate();
         var explicitCollapseHtml = explicitCollapse.ToGraphExplorerHtmlFragment();
         Assert(explicitCollapse.GetEffectiveClusters()[0].Collapsed && explicitCollapseHtml.Contains("data-cluster-id=\"declared\"", StringComparison.Ordinal) && explicitCollapseHtml.Contains("data-cluster-collapsed=\"true\"", StringComparison.Ordinal), "Cluster collapse defaults should apply to explicit clusters as well as derived group clusters.");
 
-        var collision = GraphScene.Create("cluster-collision", "Cluster collision")
-            .AddNode("explicit", "Explicit", node => node.ClusterId = "group-core")
-            .AddNode("api", "API", node => node.GroupId = "core")
-            .AddNode("db", "Database", node => node.GroupId = "core")
-            .AddCluster("group-core", "Declared core", new[] { "explicit" });
+        var collision = new GraphScene("cluster-collision", "Cluster collision")
+            .Node("explicit", "Explicit", node => node.ClusterId = "group-core")
+            .Node("api", "API", node => node.GroupId = "core")
+            .Node("db", "Database", node => node.GroupId = "core")
+            .Cluster("group-core", "Declared core", new[] { "explicit" });
         collision.Options.Cluster.Mode = GraphClusterMode.ByGroup;
         collision.Validate();
         var collisionClusters = collision.GetEffectiveClusters();
         Assert(collisionClusters.Count == 2 && collisionClusters.Any(cluster => cluster.Id == "group-core") && collisionClusters.Any(cluster => cluster.Id == "group-core-2"), "Derived group clusters should avoid colliding with declared cluster ids.");
 
-        var adaptiveOnly = GraphScene.Create("adaptive-only", "Adaptive-only clusters")
-            .AddNode("api", "API", node => node.GroupId = "core")
-            .AddNode("db", "Database", node => node.GroupId = "core");
+        var adaptiveOnly = new GraphScene("adaptive-only", "Adaptive-only clusters")
+            .Node("api", "API", node => node.GroupId = "core")
+            .Node("db", "Database", node => node.GroupId = "core");
         adaptiveOnly.Options.Cluster.Mode = GraphClusterMode.Adaptive;
         adaptiveOnly.Options.Cluster.Adaptive = true;
         adaptiveOnly.Validate();

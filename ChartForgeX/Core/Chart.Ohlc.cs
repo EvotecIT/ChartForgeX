@@ -12,7 +12,7 @@ public sealed partial class Chart {
     /// <param name="values">The open, high, low, and close values to render.</param>
     /// <param name="color">An optional series color.</param>
     /// <returns>The current chart.</returns>
-    public Chart AddOhlc(string name, IEnumerable<ChartCandlestick> values, ChartColor? color = null) {
+    public Chart Ohlc(string name, IEnumerable<ChartCandlestick> values, ChartColor? color = null) {
         var series = ChartSeries.CreateOhlc(name, values, color);
         AppendSeries(series);
         return this;

@@ -15,8 +15,8 @@ public sealed class GraphEndpointCaptionBrowserTests {
     [InlineData(true)]
     public async Task PreparedSvgKeepsRelationshipCaptionsClearOfBothEndpointDetails(bool reverse) {
         var graph = Scene(reverse);
-        var svg = graph.ToGraphSvg(configure: options => { options.Width = 960; options.Height = 560; });
-        var png = graph.ToGraphPng(configure: options => { options.Width = 960; options.Height = 560; });
+        var svg = graph.ToSvg(configure: options => { options.Width = 960; options.Height = 560; });
+        var png = graph.ToPng(configure: options => { options.Width = 960; options.Height = 560; });
         await using var session = await OpenAsync("<!doctype html><html><body style=\"margin:0\"><section id=\"caption-proof\">" + svg +
             "</section><img alt=\"Paired native PNG\" width=\"960\" height=\"560\" src=\"data:image/png;base64," + Convert.ToBase64String(png) + "\"></body></html>", 1000, 1200);
         await session.Page.EvaluateAsync("async()=>{await document.fonts.ready;await document.querySelector('img').decode();}");
@@ -36,7 +36,7 @@ public sealed class GraphEndpointCaptionBrowserTests {
             graph.Options.Features |= GraphSceneFeatures.LevelOfDetail;
             graph.Options.LevelOfDetail.CanvasPreferredNodeThreshold = 1;
         }
-        await using var session = await OpenAsync(graph.ToGraphExplorerHtmlPage(options => {
+        await using var session = await OpenAsync(graph.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend; options.ThemeMode = dark ? ThemeMode.Dark : ThemeMode.Light;
             options.PersistThemePreference = false; options.FillAvailableHeight = true;
         }), width, 800);
@@ -106,14 +106,14 @@ public sealed class GraphEndpointCaptionBrowserTests {
     }
 
     private static GraphScene Scene(bool reverse) {
-        var graph = GraphScene.Create("endpoint-captions", "Endpoint details")
-            .AddNode("europe", "Europe", node => { node.Fixed = true; node.X = 260; node.Y = 180; node.Size = 8; node.SecondaryLabel = "4 sites · 18 workloads"; })
-            .AddNode("apac", "Asia Pacific", node => { node.Fixed = true; node.X = 320; node.Y = 260; node.Size = 8; })
-            .AddNode("counter", "Counter", node => { node.Fixed = true; node.X = 600; node.Y = 180; node.Size = 8; node.BadgeText = "+12345678901234567890"; })
-            .AddNode("worker", "Worker", node => { node.Fixed = true; node.X = 720; node.Y = 180; node.Size = 8; })
-            .AddNode("global", "Global", node => { node.Fixed = true; node.X = 371.6; node.Y = 151.8; node.Size = 8; node.BadgeText = "42"; })
-            .AddEdge("secondary-edge", reverse ? "apac" : "europe", reverse ? "europe" : "apac", "replication")
-            .AddEdge("badge-edge", reverse ? "worker" : "counter", reverse ? "counter" : "worker", "badge route");
+        var graph = new GraphScene("endpoint-captions", "Endpoint details")
+            .Node("europe", "Europe", node => { node.Fixed = true; node.X = 260; node.Y = 180; node.Size = 8; node.SecondaryLabel = "4 sites · 18 workloads"; })
+            .Node("apac", "Asia Pacific", node => { node.Fixed = true; node.X = 320; node.Y = 260; node.Size = 8; })
+            .Node("counter", "Counter", node => { node.Fixed = true; node.X = 600; node.Y = 180; node.Size = 8; node.BadgeText = "+12345678901234567890"; })
+            .Node("worker", "Worker", node => { node.Fixed = true; node.X = 720; node.Y = 180; node.Size = 8; })
+            .Node("global", "Global", node => { node.Fixed = true; node.X = 371.6; node.Y = 151.8; node.Size = 8; node.BadgeText = "42"; })
+            .Edge("secondary-edge", reverse ? "apac" : "europe", reverse ? "europe" : "apac", "replication")
+            .Edge("badge-edge", reverse ? "worker" : "counter", reverse ? "counter" : "worker", "badge route");
         graph.Options.Features = GraphSceneFeatures.Viewport | GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates | GraphSceneFeatures.Search;
         return graph;
     }

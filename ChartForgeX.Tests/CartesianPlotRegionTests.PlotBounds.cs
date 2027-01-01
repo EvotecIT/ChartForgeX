@@ -10,12 +10,12 @@ public sealed partial class CartesianPlotRegionTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PlotRegionMatchesFinalAxesAfterSecondaryAxisOrHorizontalTotalLayout(bool horizontal) {
-        var chart = Chart.Create().Size(520, 340).Title("Mapping extent");
+        var chart = new Chart().Size(520, 340).Title("Mapping extent");
         var values = new[] { new ChartPoint(1, 3), new ChartPoint(2, 7) };
         if (horizontal) chart.Bars(b => b.Stacked().ShowTotals()).XAxis(xAxis => xAxis.Bounds(0, 10))
-            .AddHorizontalBar("First", values).AddHorizontalBar("Second", values.AsEnumerable().Reverse());
+            .HorizontalBar("First", values).HorizontalBar("Second", values.AsEnumerable().Reverse());
         else {
-            chart.AddLine("Primary", values).AddLine("Secondary", new[] { new ChartPoint(1, 30), new ChartPoint(2, 70) });
+            chart.Line("Primary", values).Line("Secondary", new[] { new ChartPoint(1, 30), new ChartPoint(2, 70) });
             chart.Series[1].SecondaryAxis();
             chart.SecondaryYAxis(s => s.Bounds(0, 100));
         }
@@ -45,8 +45,8 @@ public sealed partial class CartesianPlotRegionTests {
 
     [Fact]
     public void PlotMetadataDoesNotChangeStaticPaintOrItsIdentityAndTranslatesWithTheScene() {
-        var prepared = Prepare(Chart.Create().Size(360, 240).Title("Metadata is not paint")
-            .AddLine("Reading", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
+        var prepared = Prepare(new Chart().Size(360, 240).Title("Metadata is not paint")
+            .Line("Reading", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
         var plot = Assert.Single(prepared.Regions, item => item.Role == "cartesian-plot");
         var without = new VisualScene(prepared.Size, prepared.Scene.Nodes, prepared.Diagnostics,
             prepared.Regions.Where(item => item.Role != "cartesian-plot").ToArray());
@@ -64,12 +64,12 @@ public sealed partial class CartesianPlotRegionTests {
 
     [Fact]
     public void EmptyNonCartesianAndExhaustedLayoutsHaveNoCartesianPlotContract() {
-        var empty = Prepare(Chart.Create().AddLine("Empty", Array.Empty<ChartPoint>()));
-        var radial = Prepare(Chart.Create().AddDonut("Share", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
+        var empty = Prepare(new Chart().Line("Empty", Array.Empty<ChartPoint>()));
+        var radial = Prepare(new Chart().Donut("Share", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5) }));
         // A frame may exhaust the content rectangle before the Cartesian owner measures its axes.
         var context = new VisualRenderContext();
         var builder = new VisualSceneBuilder(context.Layout.Size, context.Font);
-        VisualCartesianCompiler.BuildInViewport(Chart.Create().AddLine("Reading", new[] { new ChartPoint(1, 3) }),
+        VisualCartesianCompiler.BuildInViewport(new Chart().Line("Reading", new[] { new ChartPoint(1, 3) }),
             context, builder, new ChartRect(0, 0, 0, 0));
         var tiny = new PreparedVisual(builder.Build());
         Assert.Contains(empty.Diagnostics, item => item.Code == "cartesian.no-data");

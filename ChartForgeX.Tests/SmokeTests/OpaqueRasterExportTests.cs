@@ -14,104 +14,95 @@ namespace ChartForgeX.Tests;
 
 internal static partial class SmokeTests {
     private static void OpaqueRasterExportsEmitValidFlattenedImages() {
-        var bmp = SampleChart().ToBmp();
+        var bmp = SampleChart().Render(OutputFormat.Bmp).ToBytes();
         AssertBmpHeader(bmp, 640, 360);
-        AssertPpmHeader(SampleChart().ToPpm(), 640, 360);
-        AssertTiffHeader(SampleChart().ToTiff(), 640, 360);
-        AssertBmpHeader(SampleChart().ToRasterImage(RasterImageFormat.Bmp), 640, 360);
-        AssertPpmHeader(SampleChart().ToRasterImage(RasterImageFormat.Ppm), 640, 360);
-        AssertTiffHeader(SampleChart().ToRasterImage(RasterImageFormat.Tiff), 640, 360);
-        AssertGifHeader(SampleChart().ToRgbaImage().ToGif());
-        var supportedFormats = RasterImageFormatExtensions.GetSupportedFormats();
-        Assert(supportedFormats.SequenceEqual(new[] { RasterImageFormat.Png, RasterImageFormat.Jpeg, RasterImageFormat.Bmp, RasterImageFormat.Ppm, RasterImageFormat.Tiff }), "Supported raster formats should be discoverable in stable order.");
-        var styledChart = Chart.Create()
+        AssertPpmHeader(SampleChart().Render(OutputFormat.Ppm).ToBytes(), 640, 360);
+        AssertTiffHeader(SampleChart().Render(OutputFormat.Tiff).ToBytes(), 640, 360);
+        AssertBmpHeader(SampleChart().Render(OutputFormat.Bmp).ToBytes(), 640, 360);
+        AssertPpmHeader(SampleChart().Render(OutputFormat.Ppm).ToBytes(), 640, 360);
+        AssertTiffHeader(SampleChart().Render(OutputFormat.Tiff).ToBytes(), 640, 360);
+        AssertGifHeader(SampleChart().ToRgbaImage().Render(OutputFormat.Gif).ToBytes());
+        var supportedFormats = new[] { OutputFormat.Png, OutputFormat.Jpeg, OutputFormat.Bmp, OutputFormat.Ppm, OutputFormat.Tiff };
+        var styledChart = new Chart()
             .Size(320, 200)
             .Title("styled raster family")
             .TitleStyle(style => style.Color(ChartColor.FromHex("#7c3aed")).FontWeight(700).Italic().UnderlineStyle(TextDecorationStyle.Wavy).StrikethroughStyle(TextDecorationStyle.Double).Baseline(TextBaseline.Superscript).TextCase(TextCaseTransform.Uppercase))
-            .AddBar("Values", Points(1, 3, 2));
+            .Bar("Values", Points(1, 3, 2));
         foreach (var format in supportedFormats) {
-            var decoded = RasterImageDecoder.Decode(styledChart.ToRasterImage(format));
+            var decoded = RasterImageDecoder.Decode(styledChart.Render(format).ToBytes());
             Assert(decoded.Width == 320 && decoded.Height == 200, "Every advertised raster encoder should receive the same fully styled chart surface: " + format + ".");
         }
-        Assert(RasterImageFormat.Bmp.IsSupported(), "BMP should be reported as a supported raster format.");
-        Assert(RasterImageFormat.Ppm.IsSupported(), "PPM should be reported as a supported raster format.");
-        Assert(RasterImageFormat.Tiff.IsSupported(), "TIFF should be reported as a supported raster format.");
-        Assert(!((RasterImageFormat)999).IsSupported(), "Unknown raster formats should not be reported as supported.");
-        Assert(RasterImageFormat.Bmp.GetFileExtension() == ".bmp", "BMP file extension metadata should be available.");
-        Assert(RasterImageFormat.Ppm.GetFileExtension() == ".ppm", "PPM file extension metadata should be available.");
-        Assert(RasterImageFormat.Tiff.GetFileExtension() == ".tiff", "TIFF file extension metadata should be available.");
-        Assert(RasterImageFormat.Bmp.GetFileExtensions().SequenceEqual(new[] { ".bmp" }), "BMP extension aliases should be discoverable.");
-        Assert(RasterImageFormat.Ppm.GetFileExtensions().SequenceEqual(new[] { ".ppm" }), "PPM extension aliases should be discoverable.");
-        Assert(RasterImageFormat.Tiff.GetFileExtensions().SequenceEqual(new[] { ".tiff", ".tif" }), "TIFF extension aliases should be discoverable with the conventional extension first.");
-        Assert(RasterImageFormat.Bmp.GetMimeType() == "image/bmp", "BMP MIME metadata should be available.");
-        Assert(RasterImageFormat.Ppm.GetMimeType() == "image/x-portable-pixmap", "PPM MIME metadata should be available.");
-        Assert(RasterImageFormat.Tiff.GetMimeType() == "image/tiff", "TIFF MIME metadata should be available.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("bmp") == RasterImageFormat.Bmp, "Bare BMP extension tokens should resolve to BMP format.");
-        Assert(RasterImageFormatExtensions.FromFileExtension(".bmp") == RasterImageFormat.Bmp, "BMP extensions should resolve to BMP format.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("PPM") == RasterImageFormat.Ppm, "Bare PPM extension tokens should resolve case-insensitively.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("report.PPM") == RasterImageFormat.Ppm, "PPM paths should resolve case-insensitively.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("tif") == RasterImageFormat.Tiff, "Bare TIF extension tokens should resolve to TIFF format.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("report.tif") == RasterImageFormat.Tiff, "TIF paths should resolve to TIFF format.");
-        Assert(RasterImageFormatExtensions.FromFileExtension("report.tiff") == RasterImageFormat.Tiff, "TIFF paths should resolve to TIFF format.");
-        Assert(RasterImageFormatExtensions.FromFileExtension(".report.bmp") == RasterImageFormat.Bmp, "Dot-prefixed BMP filenames should resolve from the final extension.");
-        Assert(RasterImageFormatExtensions.FromFileExtension(".report.tif") == RasterImageFormat.Tiff, "Dot-prefixed TIF filenames should resolve from the final extension.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension("report.bmp", out var inferredBmp) && inferredBmp == RasterImageFormat.Bmp, "BMP extensions should resolve through the non-throwing helper.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension("tiff", out var inferredBareTiff) && inferredBareTiff == RasterImageFormat.Tiff, "Bare TIFF extension tokens should resolve through the non-throwing helper.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension("report.TIFF", out var inferredTiff) && inferredTiff == RasterImageFormat.Tiff, "TIFF extensions should resolve through the non-throwing helper.");
-        Assert(RasterImageFormatExtensions.TryFromFileExtension(".report.PPM", out var inferredDotPrefixedPpm) && inferredDotPrefixedPpm == RasterImageFormat.Ppm, "Dot-prefixed filenames should resolve through the non-throwing helper.");
-        Assert(!RasterImageFormatExtensions.TryFromFileExtension("report.webp", out _), "Unsupported raster extensions should not resolve through the non-throwing helper.");
-        Assert(!RasterImageFormatExtensions.TryFromFileExtension(null, out _), "Null raster extensions should not resolve through the non-throwing helper.");
-        Assert(!RasterImageFormatExtensions.TryFromFileExtension(" ", out _), "Empty raster extensions should not resolve through the non-throwing helper.");
+        Assert(OutputFormat.Bmp.GetFileExtension() == ".bmp", "BMP file extension metadata should be available.");
+        Assert(OutputFormat.Ppm.GetFileExtension() == ".ppm", "PPM file extension metadata should be available.");
+        Assert(OutputFormat.Tiff.GetFileExtension() == ".tiff", "TIFF file extension metadata should be available.");
+        Assert(OutputFormat.Bmp.GetMediaType() == "image/bmp", "BMP MIME metadata should be available.");
+        Assert(OutputFormat.Ppm.GetMediaType() == "image/x-portable-pixmap", "PPM MIME metadata should be available.");
+        Assert(OutputFormat.Tiff.GetMediaType() == "image/tiff", "TIFF MIME metadata should be available.");
+        Assert(OutputFormatExtensions.FromFileExtension("bmp") == OutputFormat.Bmp, "Bare BMP extension tokens should resolve to BMP format.");
+        Assert(OutputFormatExtensions.FromFileExtension(".bmp") == OutputFormat.Bmp, "BMP extensions should resolve to BMP format.");
+        Assert(OutputFormatExtensions.FromFileExtension("PPM") == OutputFormat.Ppm, "Bare PPM extension tokens should resolve case-insensitively.");
+        Assert(OutputFormatExtensions.FromFileExtension("report.PPM") == OutputFormat.Ppm, "PPM paths should resolve case-insensitively.");
+        Assert(OutputFormatExtensions.FromFileExtension("tif") == OutputFormat.Tiff, "Bare TIF extension tokens should resolve to TIFF format.");
+        Assert(OutputFormatExtensions.FromFileExtension("report.tif") == OutputFormat.Tiff, "TIF paths should resolve to TIFF format.");
+        Assert(OutputFormatExtensions.FromFileExtension("report.tiff") == OutputFormat.Tiff, "TIFF paths should resolve to TIFF format.");
+        Assert(OutputFormatExtensions.FromFileExtension(".report.bmp") == OutputFormat.Bmp, "Dot-prefixed BMP filenames should resolve from the final extension.");
+        Assert(OutputFormatExtensions.FromFileExtension(".report.tif") == OutputFormat.Tiff, "Dot-prefixed TIF filenames should resolve from the final extension.");
+        Assert(OutputFormatExtensions.TryFromFileExtension("report.bmp", out var inferredBmp) && inferredBmp == OutputFormat.Bmp, "BMP extensions should resolve through the non-throwing helper.");
+        Assert(OutputFormatExtensions.TryFromFileExtension("tiff", out var inferredBareTiff) && inferredBareTiff == OutputFormat.Tiff, "Bare TIFF extension tokens should resolve through the non-throwing helper.");
+        Assert(OutputFormatExtensions.TryFromFileExtension("report.TIFF", out var inferredTiff) && inferredTiff == OutputFormat.Tiff, "TIFF extensions should resolve through the non-throwing helper.");
+        Assert(OutputFormatExtensions.TryFromFileExtension(".report.PPM", out var inferredDotPrefixedPpm) && inferredDotPrefixedPpm == OutputFormat.Ppm, "Dot-prefixed filenames should resolve through the non-throwing helper.");
+        Assert(!OutputFormatExtensions.TryFromFileExtension("report.webp", out _), "Unsupported raster extensions should not resolve through the non-throwing helper.");
+        Assert(!OutputFormatExtensions.TryFromFileExtension(null, out _), "Null raster extensions should not resolve through the non-throwing helper.");
+        Assert(!OutputFormatExtensions.TryFromFileExtension(" ", out _), "Empty raster extensions should not resolve through the non-throwing helper.");
         AssertThrows<ArgumentOutOfRangeException>(() => new RasterImageOptions { PngCompressionLevel = -1 }, "PNG compression options should reject negative levels.");
         AssertThrows<ArgumentOutOfRangeException>(() => new RasterImageOptions { PngCompressionLevel = 10 }, "PNG compression options should reject levels above 9.");
-        var pngFast = SampleChart().ToRasterImage(RasterImageFormat.Png, new RasterImageOptions { PngCompressionLevel = 0 });
-        var pngCompact = SampleChart().ToRasterImage(RasterImageFormat.Png, new RasterImageOptions { PngCompressionLevel = 9 });
+        var pngFast = SampleChart().Render(OutputFormat.Png, new RasterImageOptions { PngCompressionLevel = 0 }).ToBytes();
+        var pngCompact = SampleChart().Render(OutputFormat.Png, new RasterImageOptions { PngCompressionLevel = 9 }).ToBytes();
         AssertPngHeader(pngFast);
         AssertPngHeader(pngCompact);
         Assert(pngFast.Length >= pngCompact.Length, "PNG compression options should allow callers to trade speed for smaller output.");
         using var chartStream = new MemoryStream();
-        SampleChart().WriteRasterImage(chartStream, RasterImageFormat.Bmp);
-        Assert(chartStream.ToArray().SequenceEqual(SampleChart().ToRasterImage(RasterImageFormat.Bmp)), "Chart stream raster export should match byte-array export.");
+        SampleChart().Save(chartStream, OutputFormat.Bmp);
+        Assert(chartStream.ToArray().SequenceEqual(SampleChart().Render(OutputFormat.Bmp).ToBytes()), "Chart stream raster export should match byte-array export.");
         using var chartBmpStream = new MemoryStream();
-        SampleChart().WriteBmp(chartBmpStream);
-        Assert(chartBmpStream.ToArray().SequenceEqual(SampleChart().ToBmp()), "Chart BMP stream export should match byte-array export.");
+        SampleChart().Save(chartBmpStream, OutputFormat.Bmp);
+        Assert(chartBmpStream.ToArray().SequenceEqual(SampleChart().Render(OutputFormat.Bmp).ToBytes()), "Chart BMP stream export should match byte-array export.");
         using var chartPpmStream = new MemoryStream();
-        SampleChart().WritePpm(chartPpmStream);
-        Assert(chartPpmStream.ToArray().SequenceEqual(SampleChart().ToPpm()), "Chart PPM stream export should match byte-array export.");
+        SampleChart().Save(chartPpmStream, OutputFormat.Ppm);
+        Assert(chartPpmStream.ToArray().SequenceEqual(SampleChart().Render(OutputFormat.Ppm).ToBytes()), "Chart PPM stream export should match byte-array export.");
         using var chartTiffStream = new MemoryStream();
-        SampleChart().WriteTiff(chartTiffStream);
-        Assert(chartTiffStream.ToArray().SequenceEqual(SampleChart().ToTiff()), "Chart TIFF stream export should match byte-array export.");
-        AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().ToRasterImage((RasterImageFormat)999), "Generic raster export should reject unknown formats.");
+        SampleChart().Save(chartTiffStream, OutputFormat.Tiff);
+        Assert(chartTiffStream.ToArray().SequenceEqual(SampleChart().Render(OutputFormat.Tiff).ToBytes()), "Chart TIFF stream export should match byte-array export.");
+        AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().Render((OutputFormat)999).ToBytes(), "Generic raster export should reject unknown formats.");
         using var invalidFormatStream = new MemoryStream();
-        AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().WriteRasterImage(invalidFormatStream, (RasterImageFormat)999), "Generic raster stream export should reject unknown formats before writing.");
+        AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().Save(invalidFormatStream, (OutputFormat)999), "Generic raster stream export should reject unknown formats before writing.");
         Assert(invalidFormatStream.Length == 0, "Generic raster stream export should not write bytes for unknown formats.");
-        AssertThrows<ArgumentOutOfRangeException>(() => ((RasterImageFormat)999).GetFileExtension(), "Raster format file extension metadata should reject unknown formats.");
-        AssertThrows<ArgumentOutOfRangeException>(() => ((RasterImageFormat)999).GetFileExtensions(), "Raster format file extension alias metadata should reject unknown formats.");
-        AssertThrows<ArgumentOutOfRangeException>(() => ((RasterImageFormat)999).GetMimeType(), "Raster format MIME metadata should reject unknown formats.");
-        AssertThrows<ArgumentException>(() => RasterImageFormatExtensions.FromFileExtension("chart.webp"), "Raster format extension inference should reject unsupported extensions.");
-        AssertThrows<ArgumentException>(() => RasterImageFormatExtensions.FromFileExtension(" "), "Raster format extension inference should reject empty extensions.");
-        AssertThrows<ArgumentNullException>(() => SampleChart().WriteRasterImage(null!, RasterImageFormat.Bmp), "Generic raster stream export should reject null streams.");
-        AssertThrows<ArgumentNullException>(() => SampleChart().WriteBmp(null!), "Format-specific raster stream export should reject null streams.");
+        AssertThrows<ArgumentOutOfRangeException>(() => ((OutputFormat)999).GetFileExtension(), "Raster format file extension metadata should reject unknown formats.");
+        AssertThrows<ArgumentOutOfRangeException>(() => ((OutputFormat)999).GetMediaType(), "Raster format MIME metadata should reject unknown formats.");
+        AssertThrows<ArgumentException>(() => OutputFormatExtensions.FromFileExtension("chart.webp"), "Raster format extension inference should reject unsupported extensions.");
+        AssertThrows<ArgumentException>(() => OutputFormatExtensions.FromFileExtension(" "), "Raster format extension inference should reject empty extensions.");
+        AssertThrows<ArgumentNullException>(() => SampleChart().Save((Stream)null!, OutputFormat.Bmp), "Generic raster stream export should reject null streams.");
+        AssertThrows<ArgumentNullException>(() => SampleChart().Save((Stream)null!, OutputFormat.Bmp), "Format-specific raster stream export should reject null streams.");
         var invalidFormatPath = Path.Combine(Path.GetTempPath(), "chartforgex-invalid-raster-" + Guid.NewGuid().ToString("N") + ".bmp");
         try {
-            AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().SaveRasterImage(invalidFormatPath, (RasterImageFormat)999), "Generic raster file export should reject unknown formats before opening the destination.");
+            AssertThrows<ArgumentOutOfRangeException>(() => SampleChart().Save(invalidFormatPath, (OutputFormat)999), "Generic raster file export should reject unknown formats before opening the destination.");
             Assert(!File.Exists(invalidFormatPath), "Generic raster file export should not create a destination file for unknown formats.");
         } finally {
             if (File.Exists(invalidFormatPath)) File.Delete(invalidFormatPath);
         }
 
         Chart nullChart = null!;
-        AssertFailedSavePreservesExistingFile(path => nullChart.SaveRasterImage(path, RasterImageFormat.Bmp), "Chart raster file export should render before opening the destination.");
+        AssertFailedSavePreservesExistingFile(path => nullChart.Save(path, OutputFormat.Bmp), "Chart raster file export should render before opening the destination.");
         ChartGrid nullGrid = null!;
-        AssertFailedSavePreservesExistingFile(path => nullGrid.SaveRasterImage(path, RasterImageFormat.Bmp), "Chart grid raster file export should render before opening the destination.");
+        AssertFailedSavePreservesExistingFile(path => nullGrid.Save(path, OutputFormat.Bmp), "Chart grid raster file export should render before opening the destination.");
         IVisualBlock nullBlock = null!;
-        AssertFailedSavePreservesExistingFile(path => nullBlock.SaveRasterImage(path, RasterImageFormat.Bmp), "Visual block raster file export should render before opening the destination.");
+        AssertFailedSavePreservesExistingFile(path => nullBlock.Save(path, OutputFormat.Bmp), "Visual block raster file export should render before opening the destination.");
         VisualGrid nullVisualGrid = null!;
-        AssertFailedSavePreservesExistingFile(path => nullVisualGrid.SaveRasterImage(path, RasterImageFormat.Bmp), "Visual grid raster file export should render before opening the destination.");
+        AssertFailedSavePreservesExistingFile(path => nullVisualGrid.Save(path, OutputFormat.Bmp), "Visual grid raster file export should render before opening the destination.");
 
         var inferredPath = Path.Combine(Path.GetTempPath(), "chartforgex-raster-" + Guid.NewGuid().ToString("N") + ".tif");
         try {
-            SampleChart().SaveRasterImage(inferredPath);
+            SampleChart().Save(inferredPath);
             AssertTiffHeader(File.ReadAllBytes(inferredPath), 640, 360);
         } finally {
             if (File.Exists(inferredPath)) File.Delete(inferredPath);
@@ -124,92 +115,92 @@ internal static partial class SmokeTests {
         AssertExtensionInferredSave("chart", ".tif", path => SampleChart().Save(path), bytes => AssertTiffHeader(bytes, 640, 360));
         AssertDotPrefixedExtensionInferredSave(path => SampleChart().Save(path), bytes => AssertBmpHeader(bytes, 640, 360));
         AssertExtensionInferredSave("grid", ".ppm", path => GridForInferredSave().Save(path), bytes => AssertPpmHeader(bytes, null, null));
-        AssertExtensionInferredSave("block", ".png", path => MetricCard.Create().Size(180, 100).Metric("CPU", "42%").Save(path), bytes => AssertPngHeader(bytes));
-        AssertExtensionInferredSave("visual-grid", ".html", path => VisualGrid.CreateMetricStrip("Endpoint", new[] { MetricCard.Create().Metric("CPU", "42%") }).Save(path), bytes => Assert(System.Text.Encoding.UTF8.GetString(bytes).Contains("<!DOCTYPE html>", StringComparison.OrdinalIgnoreCase), "Visual grid Save should infer HTML from the output extension."));
+        AssertExtensionInferredSave("block", ".png", path => new MetricCard().Size(180, 100).Metric("CPU", "42%").Save(path), bytes => AssertPngHeader(bytes));
+        AssertExtensionInferredSave("visual-grid", ".html", path => Visual.MetricStrip("Endpoint", new[] { new MetricCard().Metric("CPU", "42%") }).Save(path), bytes => Assert(System.Text.Encoding.UTF8.GetString(bytes).Contains("<!DOCTYPE html>", StringComparison.OrdinalIgnoreCase), "Visual grid Save should infer HTML from the output extension."));
         AssertThrows<ArgumentException>(() => SampleChart().Save("chart.webp"), "Save should reject unsupported image extensions.");
 
-        var transparent = Chart.Create()
+        var transparent = new Chart()
             .Size(32, 24)
             .Theme(VisualTheme.TransparentOverlay()).ThemeMode(ThemeMode.Dark)
             .TransparentBackground()
             .ShowHeader(false)
             .ShowCard(false)
             .ShowPlotBackground(false)
-            .AddLine("Signal", Points(1, 2, 3), ChartColor.FromRgb(96, 165, 250));
+            .Line("Signal", Points(1, 2, 3), ChartColor.FromRgb(96, 165, 250));
         transparent.Options.ShowAxes = false;
         transparent.Options.Legend.Visible = false;
-        var flattened = transparent.ToBmp(new RasterImageOptions { Background = ChartColors.Magenta });
+        var flattened = transparent.Render(OutputFormat.Bmp, new RasterImageOptions { Background = ChartColors.Magenta }).ToBytes();
         AssertBmpHeader(flattened, 32, 24);
         var topLeft = ReadBmpPixel(flattened, 0, 0);
         Assert(topLeft.R == ChartColors.Magenta.R && topLeft.G == ChartColors.Magenta.G && topLeft.B == ChartColors.Magenta.B, "BMP export should flatten transparent pixels against the requested background.");
-        var flattenedPpm = transparent.ToPpm(new RasterImageOptions { Background = ChartColors.Magenta });
+        var flattenedPpm = transparent.Render(OutputFormat.Ppm, new RasterImageOptions { Background = ChartColors.Magenta }).ToBytes();
         AssertPpmHeader(flattenedPpm, 32, 24);
         var ppmTopLeft = ReadPpmPixel(flattenedPpm, 0, 0);
         Assert(ppmTopLeft.R == ChartColors.Magenta.R && ppmTopLeft.G == ChartColors.Magenta.G && ppmTopLeft.B == ChartColors.Magenta.B, "PPM export should flatten transparent pixels against the requested background.");
-        var flattenedTiff = transparent.ToTiff(new RasterImageOptions { Background = ChartColors.Magenta });
+        var flattenedTiff = transparent.Render(OutputFormat.Tiff, new RasterImageOptions { Background = ChartColors.Magenta }).ToBytes();
         AssertTiffHeader(flattenedTiff, 32, 24);
         var tiffTopLeft = ReadTiffPixel(flattenedTiff, 0, 0);
         Assert(tiffTopLeft.R == ChartColors.Magenta.R && tiffTopLeft.G == ChartColors.Magenta.G && tiffTopLeft.B == ChartColors.Magenta.B, "TIFF export should flatten transparent pixels against the requested background.");
 
-        var grid = ChartGrid.Create().PanelSize(180, 120).Add(Chart.Create().Size(180, 120).AddLine("Values", Points(1, 2, 3)));
-        AssertBmpHeader(grid.ToBmp(), null, null);
-        AssertPpmHeader(grid.ToPpm(), null, null);
-        AssertTiffHeader(grid.ToTiff(), null, null);
-        AssertTiffHeader(grid.ToRasterImage(RasterImageFormat.Tiff), null, null);
+        var grid = new ChartGrid().PanelSize(180, 120).Add(new Chart().Size(180, 120).Line("Values", Points(1, 2, 3)));
+        AssertBmpHeader(grid.Render(OutputFormat.Bmp).ToBytes(), null, null);
+        AssertPpmHeader(grid.Render(OutputFormat.Ppm).ToBytes(), null, null);
+        AssertTiffHeader(grid.Render(OutputFormat.Tiff).ToBytes(), null, null);
+        AssertTiffHeader(grid.Render(OutputFormat.Tiff).ToBytes(), null, null);
         using var gridStream = new MemoryStream();
-        grid.WriteRasterImage(gridStream, RasterImageFormat.Tiff);
-        Assert(gridStream.ToArray().SequenceEqual(grid.ToRasterImage(RasterImageFormat.Tiff)), "Grid stream raster export should match byte-array export.");
+        grid.Save(gridStream, OutputFormat.Tiff);
+        Assert(gridStream.ToArray().SequenceEqual(grid.Render(OutputFormat.Tiff).ToBytes()), "Grid stream raster export should match byte-array export.");
         using var gridTiffStream = new MemoryStream();
-        grid.WriteTiff(gridTiffStream);
-        Assert(gridTiffStream.ToArray().SequenceEqual(grid.ToTiff()), "Grid TIFF stream export should match byte-array export.");
-        AssertBmpHeader(MetricCard.Create().Size(180, 100).Metric("CPU", "42%").ToBmp(), 180, 100);
-        AssertPpmHeader(MetricCard.Create().Size(180, 100).Metric("CPU", "42%").ToPpm(), 180, 100);
-        AssertTiffHeader(MetricCard.Create().Size(180, 100).Metric("CPU", "42%").ToTiff(), 180, 100);
-        var card = MetricCard.Create().Size(180, 100).Metric("CPU", "42%");
-        AssertPpmHeader(card.ToRasterImage(RasterImageFormat.Ppm), 180, 100);
+        grid.Save(gridTiffStream, OutputFormat.Tiff);
+        Assert(gridTiffStream.ToArray().SequenceEqual(grid.Render(OutputFormat.Tiff).ToBytes()), "Grid TIFF stream export should match byte-array export.");
+        AssertBmpHeader(new MetricCard().Size(180, 100).Metric("CPU", "42%").Render(OutputFormat.Bmp).ToBytes(), 180, 100);
+        AssertPpmHeader(new MetricCard().Size(180, 100).Metric("CPU", "42%").Render(OutputFormat.Ppm).ToBytes(), 180, 100);
+        AssertTiffHeader(new MetricCard().Size(180, 100).Metric("CPU", "42%").Render(OutputFormat.Tiff).ToBytes(), 180, 100);
+        var card = new MetricCard().Size(180, 100).Metric("CPU", "42%");
+        AssertPpmHeader(card.Render(OutputFormat.Ppm).ToBytes(), 180, 100);
         using var cardStream = new MemoryStream();
-        card.WriteRasterImage(cardStream, RasterImageFormat.Ppm);
-        Assert(cardStream.ToArray().SequenceEqual(card.ToRasterImage(RasterImageFormat.Ppm)), "Visual block stream raster export should match byte-array export.");
+        card.Save(cardStream, OutputFormat.Ppm);
+        Assert(cardStream.ToArray().SequenceEqual(card.Render(OutputFormat.Ppm).ToBytes()), "Visual block stream raster export should match byte-array export.");
         using var cardPpmStream = new MemoryStream();
-        card.WritePpm(cardPpmStream);
-        Assert(cardPpmStream.ToArray().SequenceEqual(card.ToPpm()), "Visual block PPM stream export should match byte-array export.");
-        var visualGrid = VisualGrid.CreateMetricStrip("Endpoint", new[] { MetricCard.Create().Metric("CPU", "42%") });
-        AssertBmpHeader(visualGrid.ToBmp(), null, null);
-        AssertPpmHeader(visualGrid.ToPpm(), null, null);
-        AssertTiffHeader(visualGrid.ToTiff(), null, null);
-        AssertBmpHeader(visualGrid.ToRasterImage(RasterImageFormat.Bmp), null, null);
+        card.Save(cardPpmStream, OutputFormat.Ppm);
+        Assert(cardPpmStream.ToArray().SequenceEqual(card.Render(OutputFormat.Ppm).ToBytes()), "Visual block PPM stream export should match byte-array export.");
+        var visualGrid = Visual.MetricStrip("Endpoint", new[] { new MetricCard().Metric("CPU", "42%") });
+        AssertBmpHeader(visualGrid.Render(OutputFormat.Bmp).ToBytes(), null, null);
+        AssertPpmHeader(visualGrid.Render(OutputFormat.Ppm).ToBytes(), null, null);
+        AssertTiffHeader(visualGrid.Render(OutputFormat.Tiff).ToBytes(), null, null);
+        AssertBmpHeader(visualGrid.Render(OutputFormat.Bmp).ToBytes(), null, null);
         using var visualGridStream = new MemoryStream();
-        visualGrid.WriteRasterImage(visualGridStream, RasterImageFormat.Bmp);
-        Assert(visualGridStream.ToArray().SequenceEqual(visualGrid.ToRasterImage(RasterImageFormat.Bmp)), "Visual grid stream raster export should match byte-array export.");
+        visualGrid.Save(visualGridStream, OutputFormat.Bmp);
+        Assert(visualGridStream.ToArray().SequenceEqual(visualGrid.Render(OutputFormat.Bmp).ToBytes()), "Visual grid stream raster export should match byte-array export.");
         using var visualGridBmpStream = new MemoryStream();
-        visualGrid.WriteBmp(visualGridBmpStream);
-        Assert(visualGridBmpStream.ToArray().SequenceEqual(visualGrid.ToBmp()), "Visual grid BMP stream export should match byte-array export.");
+        visualGrid.Save(visualGridBmpStream, OutputFormat.Bmp);
+        Assert(visualGridBmpStream.ToArray().SequenceEqual(visualGrid.Render(OutputFormat.Bmp).ToBytes()), "Visual grid BMP stream export should match byte-array export.");
         var topology = CreateSampleTopologyChart();
         var topologyOptions = new TopologyRenderOptions { IncludeLegend = false };
-        AssertBmpHeader(topology.ToBmp(topologyOptions), null, null);
-        AssertPpmHeader(topology.ToPpm(topologyOptions), null, null);
-        AssertTiffHeader(topology.ToTiff(topologyOptions), null, null);
-        AssertBmpHeader(topology.ToRasterImage(RasterImageFormat.Bmp, topologyOptions), null, null);
+        AssertBmpHeader(topology.Render(OutputFormat.Bmp, topologyOptions).ToBytes(), null, null);
+        AssertPpmHeader(topology.Render(OutputFormat.Ppm, topologyOptions).ToBytes(), null, null);
+        AssertTiffHeader(topology.Render(OutputFormat.Tiff, topologyOptions).ToBytes(), null, null);
+        AssertBmpHeader(topology.Render(OutputFormat.Bmp, topologyOptions).ToBytes(), null, null);
         using var topologyStream = new MemoryStream();
-        topology.WriteRasterImage(topologyStream, RasterImageFormat.Bmp, topologyOptions);
-        Assert(topologyStream.ToArray().SequenceEqual(topology.ToRasterImage(RasterImageFormat.Bmp, topologyOptions)), "Topology stream raster export should match byte-array export.");
+        topology.Save(topologyStream, OutputFormat.Bmp, topologyOptions);
+        Assert(topologyStream.ToArray().SequenceEqual(topology.Render(OutputFormat.Bmp, topologyOptions).ToBytes()), "Topology stream raster export should match byte-array export.");
         using var topologyBmpStream = new MemoryStream();
-        topology.WriteBmp(topologyBmpStream, topologyOptions);
-        Assert(topologyBmpStream.ToArray().SequenceEqual(topology.ToBmp(topologyOptions)), "Topology BMP stream export should match byte-array export.");
+        topology.Save(topologyBmpStream, OutputFormat.Bmp, topologyOptions);
+        Assert(topologyBmpStream.ToArray().SequenceEqual(topology.Render(OutputFormat.Bmp, topologyOptions).ToBytes()), "Topology BMP stream export should match byte-array export.");
         var invalidTopologyPath = Path.Combine(Path.GetTempPath(), "chartforgex-invalid-topology-raster-" + Guid.NewGuid().ToString("N") + ".bmp");
         try {
-            AssertThrows<ArgumentOutOfRangeException>(() => topology.SaveRasterImage(invalidTopologyPath, (RasterImageFormat)999, topologyOptions), "Topology raster file export should reject unknown formats before opening the destination.");
+            AssertThrows<ArgumentOutOfRangeException>(() => topology.Save(invalidTopologyPath, (OutputFormat)999, topologyOptions), "Topology raster file export should reject unknown formats before opening the destination.");
             Assert(!File.Exists(invalidTopologyPath), "Topology raster file export should not create a destination file for unknown formats.");
         } finally {
             if (File.Exists(invalidTopologyPath)) File.Delete(invalidTopologyPath);
         }
 
         TopologyChart nullTopology = null!;
-        AssertFailedSavePreservesExistingFile(path => nullTopology.SaveRasterImage(path, RasterImageFormat.Bmp), "Topology raster file export should render before opening the destination.");
+        AssertFailedSavePreservesExistingFile(path => nullTopology.Save(path, OutputFormat.Bmp), "Topology raster file export should render before opening the destination.");
 
         var topologyPath = Path.Combine(Path.GetTempPath(), "chartforgex-topology-raster-" + Guid.NewGuid().ToString("N") + ".ppm");
         try {
-            topology.SaveRasterImage(topologyPath, topologyOptions);
+            topology.Save(topologyPath, topologyOptions);
             AssertPpmHeader(File.ReadAllBytes(topologyPath), null, null);
         } finally {
             if (File.Exists(topologyPath)) File.Delete(topologyPath);
@@ -219,12 +210,12 @@ internal static partial class SmokeTests {
         AssertExtensionInferredSave("topology", ".png", path => topology.Save(path, topologyOptions), bytes => AssertPngHeader(bytes));
         var topologyMotion = TopologyMotionOptions.RoutePulseForEdges("amer-emea");
         var topologyMotionOptions = new TopologyRenderOptions { IncludeLegend = false };
-        AssertExtensionInferredSave("topology", ".gif", path => topology.SaveGif(path, topologyMotionOptions, topologyMotion), bytes => Assert(bytes.Length > 128 && bytes[0] == (byte)'G' && bytes[1] == (byte)'I' && bytes[2] == (byte)'F', "Topology motion presentations should export animated GIF bytes."));
-        AssertExtensionInferredSave("topology", ".apng", path => topology.SaveApng(path, topologyMotionOptions, topologyMotion), bytes => Assert(bytes.Length > 128 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71 && System.Text.Encoding.ASCII.GetString(bytes).Contains("acTL", StringComparison.Ordinal), "Topology motion presentations should export animated PNG bytes."));
+        AssertExtensionInferredSave("topology", ".gif", path => topology.Motion(topologyMotion, topologyMotionOptions).Save(path, OutputFormat.Gif), bytes => Assert(bytes.Length > 128 && bytes[0] == (byte)'G' && bytes[1] == (byte)'I' && bytes[2] == (byte)'F', "Topology motion presentations should export animated GIF bytes."));
+        AssertExtensionInferredSave("topology", ".apng", path => topology.Motion(topologyMotion, topologyMotionOptions).Save(path, OutputFormat.Apng), bytes => Assert(bytes.Length > 128 && bytes[0] == 137 && bytes[1] == 80 && bytes[2] == 78 && bytes[3] == 71 && System.Text.Encoding.ASCII.GetString(bytes).Contains("acTL", StringComparison.Ordinal), "Topology motion presentations should export animated PNG bytes."));
         AssertExtensionInferredSave("topology", ".tiff", path => topology.Save(path, topologyOptions), bytes => AssertTiffHeader(bytes, null, null));
     }
 
-    private static ChartGrid GridForInferredSave() => ChartGrid.Create().PanelSize(180, 120).Add(Chart.Create().Size(180, 120).AddLine("Values", Points(1, 2, 3)));
+    private static ChartGrid GridForInferredSave() => new ChartGrid().PanelSize(180, 120).Add(new Chart().Size(180, 120).Line("Values", Points(1, 2, 3)));
 
     private static void AssertExtensionInferredSave(string prefix, string extension, Action<string> saveAction, Action<byte[]> assertOutput) {
         var path = Path.Combine(Path.GetTempPath(), "chartforgex-save-image-" + prefix + "-" + Guid.NewGuid().ToString("N") + extension);

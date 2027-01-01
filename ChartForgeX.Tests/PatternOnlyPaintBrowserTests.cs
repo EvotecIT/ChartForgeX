@@ -30,7 +30,7 @@ public sealed class PatternOnlyPaintBrowserTests {
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         var name = "pattern-only-" + kind.ToString().ToLowerInvariant() + "-" + (dark ? "compact-dark" : "wide-light");
         await NativeAsync(prepared, name);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), dark ? 390 : 800, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), dark ? 390 : 800, 560);
         var page = session.Page;
         if (kind == ChartSeriesKind.Radar)
             await page.AddStyleTagAsync(new PageAddStyleTagOptions { Content = "[data-cfx-role='radar-point']{fill:none;stroke:none}" });
@@ -97,7 +97,7 @@ public sealed class PatternOnlyPaintBrowserTests {
     public async Task PatternInkStillObeysNativeOpacityAndClipping(bool clip, bool ancestor) {
         if (!Enabled) return;
         var chart = Create(ChartSeriesKind.Bar, false);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 800, 560);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 800, 560);
         var page = session.Page; var target = page.Locator(Point(0, 0));
         await page.EvaluateAsync("()=>{window.cfxPatternEvents=[];const root=document.querySelector('.cfx-interactive-chart');for(const type of ['cfxhover','cfxselect','cfxtooltip'])root.addEventListener(type,event=>window.cfxPatternEvents.push({type,detail:event.detail}));}");
         var id = await target.GetAttributeAsync("data-cfx-target-id");
@@ -128,7 +128,7 @@ public sealed class PatternOnlyPaintBrowserTests {
         chart.Series[0].FillPattern(ChartFillPattern.Crosshatch);
         var name = "pattern-retained-" + (bars ? "bar" : "column") + "-" + (collapse ? "collapse" : "zero");
         await NativeAsync(chart.Prepare(VisualExportRequest.ForChart(chart).Context), name);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page; var point = page.Locator(Point(0, 0));
         await page.EvaluateAsync("()=>{window.cfxPatternEvents=[];const root=document.querySelector('.cfx-interactive-chart');for(const type of ['cfxhover','cfxselect','cfxtooltip'])root.addEventListener(type,event=>window.cfxPatternEvents.push({type,detail:event.detail}));}");
         var id = await point.GetAttributeAsync("data-cfx-target-id");
@@ -161,7 +161,7 @@ public sealed class PatternOnlyPaintBrowserTests {
         foreach (var replacement in new[] { new ChartPoint(1, 100000000), new ChartPoint(2, 1), new ChartPoint(3, 70000000) }) chart.Series[0].Points.Add(replacement);
         var name = "pattern-collapsed-" + (donut ? "donut" : "pie");
         await NativeAsync(chart.Prepare(VisualExportRequest.ForChart(chart).Context), name);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page; var point = page.Locator("[data-cfx-target-kind='point'][data-cfx-point='1']");
         var path = point.Locator("path").First;
         Assert.Equal("false", await path.GetAttributeAsync("data-cfx-fill-area"));
@@ -179,15 +179,15 @@ public sealed class PatternOnlyPaintBrowserTests {
     [BrowserFact]
     public async Task EncodedCollapsedSunburstPatternCannotReplaceAnAbsentSeparator() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(600, 440).ShowHeader(false).Legend(false).DataLabels(false)
-            .AddSunburst("Observed", new[] { new ChartHierarchyItem("Root", "Root"),
+        var chart = new Chart().Size(600, 440).ShowHeader(false).Legend(false).DataLabels(false)
+            .Sunburst("Observed", new[] { new ChartHierarchyItem("Root", "Root"),
                 new ChartHierarchyItem("Large A", "Large A", "Root", 100000000),
                 new ChartHierarchyItem("Tiny", "Tiny", "Root", 1),
                 new ChartHierarchyItem("Large B", "Large B", "Root", 70000000) });
         chart.Series[0].FillPattern(ChartFillPattern.Crosshatch).ShowDataLabels(false);
         const string name = "pattern-collapsed-sunburst";
         await NativeAsync(chart.Prepare(VisualExportRequest.ForChart(chart).Context), name);
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(), 700, 520);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 700, 520);
         var page = session.Page; var point = page.Locator("[data-cfx-role='sunburst-segment'][data-cfx-label='Tiny']");
         var path = point.Locator("path").First;
         Assert.Equal("false", await path.GetAttributeAsync("data-cfx-fill-area"));
@@ -201,17 +201,17 @@ public sealed class PatternOnlyPaintBrowserTests {
     }
 
     internal static Chart Create(ChartSeriesKind kind, bool dark) {
-        var chart = Chart.Create().Size(dark ? 360 : 760, dark ? 360 : 440).ShowHeader(false).Legend().Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(dark ? 360 : 760, dark ? 360 : 440).ShowHeader(false).Legend().Axes(false).ShowGrid(false)
             .DataLabels(false).Bars(b => b.Style(ChartBarStyle.Flat)).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         var points = new[] { new ChartPoint(1, 30), new ChartPoint(2, 70), new ChartPoint(3, 50) };
         switch (kind) {
-            case ChartSeriesKind.Bar: chart.AddBar("Hatched observations", points); break;
-            case ChartSeriesKind.Scatter: chart.AddScatter("Hatched observations", points); break;
-            case ChartSeriesKind.Area: chart.AddArea("Hatched observations", points); break;
-            case ChartSeriesKind.Radar: chart.AddRadar("Hatched observations", points); break;
-            case ChartSeriesKind.PolarArea: chart.AddPolarArea("Hatched observations", points); break;
-            case ChartSeriesKind.RadialBar: chart.AddRadialBar("Hatched observations", points); break;
-            case ChartSeriesKind.RadialColumn: chart.AddRadialColumn("Hatched observations", points); break;
+            case ChartSeriesKind.Bar: chart.Bar("Hatched observations", points); break;
+            case ChartSeriesKind.Scatter: chart.Scatter("Hatched observations", points); break;
+            case ChartSeriesKind.Area: chart.Area("Hatched observations", points); break;
+            case ChartSeriesKind.Radar: chart.Radar("Hatched observations", points); break;
+            case ChartSeriesKind.PolarArea: chart.PolarArea("Hatched observations", points); break;
+            case ChartSeriesKind.RadialBar: chart.RadialBar("Hatched observations", points); break;
+            case ChartSeriesKind.RadialColumn: chart.RadialColumn("Hatched observations", points); break;
         }
         chart.YAxis(y => y.Bounds(0, 100));
         chart.Series[0].Color((dark ? ChartColor.FromRgb(0, 0, 0) : ChartColor.FromRgb(255, 255, 255)).WithAlpha(0)).FillPattern(ChartFillPattern.Crosshatch);

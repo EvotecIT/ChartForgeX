@@ -90,7 +90,7 @@ public sealed class GanttTickIntervalTests {
 
     [Fact]
     public void EmptyFixedWindowDoesNotInventAutomaticTicksAndExplicitLabelsTakePrecedence() {
-        var chart = Chart.Create().Legend(false).AddGanttTask("Window", new DateTime(2026, 1, 7), new DateTime(2026, 1, 8))
+        var chart = new Chart().Legend(false).GanttTask("Window", new DateTime(2026, 1, 7), new DateTime(2026, 1, 8))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Week, 2, DayOfWeek.Tuesday)));
         Assert.DoesNotContain("schedule-tick-label", chart.ToSvg());
         Assert.NotEmpty(chart.ToPng());
@@ -98,7 +98,7 @@ public sealed class GanttTickIntervalTests {
         Assert.Contains("Authored", chart.ToSvg());
         chart.Gantt(g => g.TickInterval((ChartTimeTickInterval?)null));
         Assert.Null(chart.Options.Gantt.TickInterval);
-        var numeric = Chart.Create().AddGanttTask("Numeric", 1, 9).Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
+        var numeric = new Chart().GanttTask("Numeric", 1, 9).Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Month)));
         Assert.Contains("schedule-tick-label", numeric.ToSvg());
     }
 
@@ -122,7 +122,7 @@ public sealed class GanttTickIntervalTests {
         Assert.Null(ChartTimeScale.GenerateFixed(new ChartAxis(), start, start + 1, interval));
         Assert.Null(ChartTimeScale.GenerateFixed(new ChartAxis(), -1, 1, interval));
         Assert.Empty(ChartTimeScale.GenerateFixed(new ChartAxis(), start, start + 1, new ChartTimeTickInterval(ChartTimeTickUnit.Week, int.MaxValue))!);
-        Assert.Contains("schedule-tick-label", Chart.Create().AddGanttTask("Window", new DateTime(2026, 1, 1), new DateTime(2026, 1, 2))
+        Assert.Contains("schedule-tick-label", new Chart().GanttTask("Window", new DateTime(2026, 1, 1), new DateTime(2026, 1, 2))
             .Gantt(g => g.TickInterval(interval)).ToSvg());
     }
 
@@ -147,7 +147,7 @@ public sealed class GanttTickIntervalTests {
     [Fact]
     public async Task NativeMillisecondLabelsPreservePrecisionAndExplicitFormattingWins() {
         var start = new DateTime(2026, 1, 1);
-        var chart = Chart.Create().Legend(false).AddGanttTask("Window", start, start.AddMilliseconds(300))
+        var chart = new Chart().Legend(false).GanttTask("Window", start, start.AddMilliseconds(300))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond, 100)));
         var svg = chart.ToSvg();
         foreach (var label in new[] { "00:00:00.000", "00:00:00.100", "00:00:00.200", "00:00:00.300" }) Assert.Contains(">2026-01-01 " + label + "</text>", svg);
@@ -175,7 +175,7 @@ public sealed class GanttTickIntervalTests {
     [InlineData(86400000, true)]
     public void DenseFallbackAndLargeMillisecondIntervalsKeepDateIdentity(int count, bool fixedInterval) {
         var start = new DateTime(2026, 1, 1);
-        var chart = Chart.Create().Legend(false).Size(960, 360).AddGanttTask("Window", start, start.AddDays(7))
+        var chart = new Chart().Legend(false).Size(960, 360).GanttTask("Window", start, start.AddDays(7))
             .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond, count)));
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         ScatterBubbleColorRenderingTests.Capture(prepared, $"gantt-date-identity-{count}-{fixedInterval}");
@@ -207,7 +207,7 @@ public sealed class GanttTickIntervalTests {
         var start = new DateTime(2026, 1, 1);
         var chart = mermaid ? new MermaidParser().ParseGantt("gantt\ntickInterval 100millisecond\naxisFormat %H:%M\nTask :2026-01-01, 7d")
             .Document!.ToChart(new MermaidGanttRenderOptions { Width = 960, Height = 360 }).Legend(false)
-            : Chart.Create().Legend(false).Size(960, 360).AddGanttTask("Window", start, start.AddDays(7))
+            : new Chart().Legend(false).Size(960, 360).GanttTask("Window", start, start.AddDays(7))
                 .Gantt(g => g.TickInterval(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond, 100)))
                 .XAxis(x => x.LabelBy(value => DateTime.FromOADate(value).ToString("HH:mm", CultureInfo.InvariantCulture)));
         chart.GridLineStyle(style => style.ShowVerticalLines = true);

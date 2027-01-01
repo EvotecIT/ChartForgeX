@@ -109,7 +109,7 @@ public sealed class NativeRadialVisibilityReflowTests {
     public void UnprovenRadialLegendIdentitiesRejectWithoutReclassifyingEveryEntryAsAWholeSeries() {
         var series = new ChartSeries(new ChartSeriesId("parts"), "Parts", ChartSeriesKind.Pie, new[] { new ChartPoint(1, 60), new ChartPoint(2, 25), new ChartPoint(3, 10) })
             .ObservationId(0, new ChartObservationId("primary"));
-        var chart = Chart.Create().Size(760, 420).FontFamily(BrowserProofFonts.Family).Legend(true).AddSeries(series);
+        var chart = new Chart().Size(760, 420).FontFamily(BrowserProofFonts.Family).Legend(true).Series(series);
         var renderer = new HtmlInteractiveChartRenderer(); var ordinary = renderer.PrepareSection(chart); Exception? failure = null;
         try { _ = renderer.PrepareVisibilitySection(chart, View()); } catch (Exception exception) { failure = exception; }
         NativeRadialMotionBeforeControls.Capture(ordinary, "radial-unproven-identities"); NativeRadialMotionBeforeControls.Save("radial-unproven-identities.facts.json", JsonSerializer.Serialize(new { error = failure?.Message }));

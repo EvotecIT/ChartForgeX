@@ -13,8 +13,8 @@ internal static class NativeCompositeExamples {
                 var image = composition.ToRgbaImage();
                 var stem = Path.Combine(output, "native-composite-" + operation + "-" + variant + "-" + mode);
                 File.WriteAllBytes(stem + ".png", composition.ToPng());
-                var canvas = VisualCanvas.Create(image.Width, image.Height).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
-                    .AddImage(image, 0, 0, image.Width, image.Height);
+                var canvas = new VisualCanvas(image.Width, image.Height).BackdropStyle(VisualCanvasBackdropStyle.Transparent)
+                    .Image(image, 0, 0, image.Width, image.Height);
                 File.WriteAllText(stem + ".svg", canvas.ToSvg());
                 File.WriteAllText(stem + ".csharp.txt", ExampleRecipeSource.EmitNativeCompositeComposition(variant, mode));
                 File.WriteAllText(stem + ".source.json", NativeRetainedMaskExample.PrepareSource(variant, mode).ToArtifact().ToInterchangeJson());

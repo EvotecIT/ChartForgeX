@@ -4,14 +4,14 @@ using ChartForgeX.Interactivity.Html;
 internal static class GraphExplorerPremiumTopologyExample {
     public static void Write(string output) {
         var graph = Build();
-        graph.ToGraphExplorerHtmlPage(options => {
+        graph.ToGraphExplorerHtml(options => {
             options.PageTitle = "Global Estate Premium Topology";
             options.RenderBackend = HtmlGraphRenderBackend.Svg;
         }).SaveText(Path.Combine(output, "global-estate-premium-topology.html"));
     }
 
     private static GraphScene Build() {
-        var graph = GraphScene.Create("global-estate-premium-topology", "Global Estate Topology");
+        var graph = new GraphScene("global-estate-premium-topology", "Global Estate Topology");
         graph.Subtitle = "Drill from the global estate into regions, platforms, and workloads. Double-click a node to enter it; use the breadcrumb or Up control to return.";
         graph.Options.SuperTopologyDefaults();
         graph.Options.Physics.Solver = GraphPhysicsSolver.StaticPrepared;
@@ -106,7 +106,7 @@ internal static class GraphExplorerPremiumTopologyExample {
         AddNode(graph, id, label, parent, 3, kind, status, null, secondary, icon, "#111827", status == "critical" ? "#FB7185" : status == "warning" ? "#FBBF24" : "#34D399", GraphNodeShape.Circle);
 
     private static void AddNode(GraphScene graph, string id, string label, string? parent, int level, string kind, string status, string? badge, string secondary, string icon, string fill, string border, GraphNodeShape shape) {
-        graph.AddNode(id, label, node => {
+        graph.Node(id, label, node => {
             node.ParentId = parent;
             node.Level = level;
             node.Kind = kind;
@@ -128,7 +128,7 @@ internal static class GraphExplorerPremiumTopologyExample {
     }
 
     private static void AddCluster(GraphScene graph, string id, string label, string? parentClusterId, params string[] nodeIds) {
-        graph.AddCluster(id, label, nodeIds, cluster => {
+        graph.Cluster(id, label, nodeIds, cluster => {
             cluster.Kind = "navigation";
             cluster.ParentClusterId = parentClusterId;
             cluster.Collapsed = false;
@@ -140,7 +140,7 @@ internal static class GraphExplorerPremiumTopologyExample {
     }
 
     private static void Connect(GraphScene graph, string source, string target, string label, string status) {
-        graph.AddEdge(source + "-" + target, source, target, label, edge => {
+        graph.Edge(source + "-" + target, source, target, label, edge => {
             edge.Kind = label is "contains" or "governs" ? "hierarchy" : "dependency";
             edge.Status = status;
             edge.Directed = true;

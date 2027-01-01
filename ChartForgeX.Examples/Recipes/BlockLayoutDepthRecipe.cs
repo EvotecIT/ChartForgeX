@@ -3,16 +3,16 @@ public static class BlockLayoutDepthRecipe {
     /// <summary>Creates a deterministic organization of source blocks; no browser layout or Mermaid runtime is required.</summary>
     public static BlockLayoutBlock Create(string variant = "wide", ThemeMode mode = ThemeMode.Light) {
         if (variant != "wide" && variant != "compact") throw new ArgumentOutOfRangeException(nameof(variant));
-        var block = BlockLayoutBlock.Create().Title("Request processing").Subtitle("Nested source grids and cross-boundary connectors")
+        var block = new BlockLayoutBlock().Title("Request processing").Subtitle("Nested source grids and cross-boundary connectors")
             .Theme(VisualTheme.Graphite()).ThemeMode(mode).Size(variant == "compact" ? 390 : 1000, 620).Columns(3)
-            .AddComposite("services", "Services", columnSpan: 2, columns: 2)
-            .AddItem("api", "API", "services", shape: BlockLayoutShape.Hexagon)
-            .AddItem("worker", "Worker", "services", shape: BlockLayoutShape.Rounded)
-            .AddComposite("storage", "Storage", columnSpan: 2, columns: 2, parentId: "services")
-            .AddItem("queue", "Queue", "storage", shape: BlockLayoutShape.Subroutine)
-            .AddItem("data", "Data", "storage", shape: BlockLayoutShape.Database)
-            .AddItem("client", "Client", shape: BlockLayoutShape.Diamond)
-            .AddEdge("client", "api", "Submit").AddEdge("worker", "data", "Store");
+            .Composite("services", "Services", columnSpan: 2, columns: 2)
+            .Item("api", "API", "services", shape: BlockLayoutShape.Hexagon)
+            .Item("worker", "Worker", "services", shape: BlockLayoutShape.Rounded)
+            .Composite("storage", "Storage", columnSpan: 2, columns: 2, parentId: "services")
+            .Item("queue", "Queue", "storage", shape: BlockLayoutShape.Subroutine)
+            .Item("data", "Data", "storage", shape: BlockLayoutShape.Database)
+            .Item("client", "Client", shape: BlockLayoutShape.Diamond)
+            .Edge("client", "api", "Submit").Edge("worker", "data", "Store");
         block.Items[1].Fill = ChartForgeX.Primitives.ChartColor.FromHex("#dbeafe");
         block.Items[1].Stroke = new ChartForgeX.Core.ChartStrokeStyle(ChartForgeX.Primitives.ChartColor.FromHex("#1e3a8a"), 2);
         block.Items[1].TextStyle.Color(ChartColor.FromHex("#172554")).FontWeight(700);

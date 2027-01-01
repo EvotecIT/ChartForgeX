@@ -14,7 +14,7 @@ public sealed class InteractiveRadialObservationIdentityBrowserTests {
     [InlineData(ChartSeriesKind.Donut)]
     public async Task AuthoredSliceIdsPreserveSelectionAndLegendSyncAcrossReorderedPeers(ChartSeriesKind kind) {
         if (!Enabled) return;
-        var html = new[] { Radial(kind, false), Radial(kind, true) }.ToInteractiveHtmlDashboardPage(options => {
+        var html = new[] { Radial(kind, false), Radial(kind, true) }.ToInteractiveHtmlDashboard(options => {
             options.Columns = 2;
             options.Interaction.GroupName = "radial-observation-ids";
             options.Interaction.Features = ChartInteractionFeatures.Tooltips | ChartInteractionFeatures.Selection
@@ -67,8 +67,8 @@ public sealed class InteractiveRadialObservationIdentityBrowserTests {
         var ids = new[] { "north", "south", "east", "west" };
         for (var index = 0; index < ordered.Length; index++)
             series.ObservationId(index, new ChartObservationId(ids[(int)ordered[index].X - 1]));
-        return Chart.Create().Size(480, 360).Title(reversed ? "Reordered peer" : "Source")
-            .XLabels("North", "South", "East", "West").Legend().AddSeries(series);
+        return new Chart().Size(480, 360).Title(reversed ? "Reordered peer" : "Source")
+            .XLabels("North", "South", "East", "West").Legend().Series(series);
     }
 
     private static string Slice(int point) => "[data-cfx-role='radial-point'][data-cfx-point='" + point + "']";

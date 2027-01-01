@@ -22,8 +22,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Linear, 0, 5e307)]
     [InlineData(ChartGaugeForm.Linear, 0, 1e308)]
     public void CloseBoundsKeepDistinctScaleCaptionsInPreparedSvgAndNativePng(ChartGaugeForm form, double minimum, double maximum) {
-        var chart = Chart.Create().Size(640, 400).Legend(false)
-            .AddGauge("Range", (minimum + maximum) / 2, minimum, maximum)
+        var chart = new Chart().Size(640, 400).Legend(false)
+            .Gauge("Range", (minimum + maximum) / 2, minimum, maximum)
             .Gauge(options => options.Form = form);
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Capture(prepared, "gauge-" + form.ToString().ToLowerInvariant() + "-" + minimum.ToString("R", CultureInfo.InvariantCulture) + "-" + maximum.ToString("R", CultureInfo.InvariantCulture));
@@ -48,8 +48,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Linear, false)]
     public void AuthoredCallbacksResolveEachDisplayedScaleValueOnceAndDoNotRunDuringDetachedExport(ChartGaugeForm form, bool axes) {
         var calls = new List<double>();
-        var chart = Chart.Create().Size(640, 400).Legend(false).Axes(axes)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("range"), "Range", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
+        var chart = new Chart().Size(640, 400).Legend(false).Axes(axes)
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("range"), "Range", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
             .Gauge(options => options.Form = form)
             .FormatValuesBy(value => { calls.Add(value); return "Value " + value.ToString("0.0000", CultureInfo.InvariantCulture); });
         chart.Series[0].PointLabel(0, "Authored measurement");
@@ -73,8 +73,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Needle)]
     [InlineData(ChartGaugeForm.Linear)]
     public void AuthoredNumericPoliciesKeepTheirDeclaredPrecision(ChartGaugeForm form) {
-        var chart = Chart.Create().Size(640, 400).Legend(false)
-            .AddGauge("Range", 1.003, 1.001, 1.005).Gauge(options => options.Form = form)
+        var chart = new Chart().Size(640, 400).Legend(false)
+            .Gauge("Range", 1.003, 1.001, 1.005).Gauge(options => options.Form = form)
             .ValueFormat(ChartValueFormat.Number("0.00", CultureInfo.InvariantCulture));
         var captions = ScaleCaptions(chart.Prepare(VisualExportRequest.ForChart(chart).Context));
         Assert.Equal(form == ChartGaugeForm.Linear ? 5 : 2, captions.Length);
@@ -90,8 +90,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Linear, false)]
     public void SharedMeasurementAndTargetResolveOnceWhileHiddenMeasurementsKeepRawSemanticFacts(ChartGaugeForm form, bool labels) {
         var calls = new List<double>(); var target = labels ? 1.003 : 1.0025;
-        var chart = Chart.Create().Size(640, 400).Legend(false).Axes(false)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(target) })))
+        var chart = new Chart().Size(640, 400).Legend(false).Axes(false)
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(target) })))
             .Gauge(options => options.Form = form)
             .FormatValuesBy(number => { calls.Add(number); return "Value " + number.ToString("0.0000", CultureInfo.InvariantCulture); });
         chart.Series[0].ShowDataLabels = labels;
@@ -119,8 +119,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Needle, true, 800, 440)]
     [InlineData(ChartGaugeForm.Linear, true, 800, 440)]
     public void DefaultGaugeCaptionsRemainReadableAndSeparateFromTheirMeasurements(ChartGaugeForm form, bool dark, int width, int height) {
-        var chart = Chart.Create().Size(width, height).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
+        var chart = new Chart().Size(width, height).Legend(false).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
             .Gauge(options => options.Form = form);
         var context = VisualExportRequest.ForChart(chart).Context; var prepared = chart.Prepare(context);
         var caption = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role == "gauge-title");
@@ -139,8 +139,8 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(ChartGaugeForm.Needle)]
     [InlineData(ChartGaugeForm.Linear)]
     public void AuthoredGaugeFontSizesRemainAuthoritativeInCompactViews(ChartGaugeForm form) {
-        var chart = Chart.Create().Size(360, 360).Legend(false)
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
+        var chart = new Chart().Size(360, 360).Legend(false)
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("tolerance"), "Tolerance", new ChartGaugeValue(1.003, 1.001, 1.005, new[] { new ChartGaugeTarget(1.0025) })))
             .Gauge(options => options.Form = form);
         chart.Series[0].DataLabelStyle.FontSize = 10;
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
@@ -154,9 +154,9 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(false, true)]
     [InlineData(true, true)]
     public void PublishedBandedNeedleKeepsReadableMeasurementAndCaption(bool dark, bool fixtureFont) {
-        var chart = Chart.Create().Size(396, 294).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
+        var chart = new Chart().Size(396, 294).Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
             .Title("Readiness needle").Subtitle("Explicit target and bands")
-            .AddSeries(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness", new ChartGaugeValue(74, targets: new[] { new ChartGaugeTarget(90) })))
+            .Series(ChartSeries.CreateGauge(new ChartSeriesId("readiness"), "Readiness", new ChartGaugeValue(74, targets: new[] { new ChartGaugeTarget(90) })))
             .Gauge(options => {
                 options.Form = ChartGaugeForm.Needle;
                 options.Bands.Add(new ChartGaugeBand(0, 60, ChartSeriesState.Danger));
@@ -208,9 +208,9 @@ public sealed class V2GaugeScaleFormattingTests {
     [InlineData(.9, true, 800, 440)]
     [InlineData(1d, true, 800, 440)]
     public void NeedleEndpointsKeepMeasuredValueAndCaptionClearOfTheirStroke(double ratio, bool dark, int width, int height) {
-        var chart = Chart.Create().Size(width, height).Legend(false).Title("Range")
+        var chart = new Chart().Size(width, height).Legend(false).Title("Range")
             .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light)
-            .AddGauge("Tolerance", 1_000_001 + ratio * 4, 1_000_001, 1_000_005).Gauge(options => options.Form = ChartGaugeForm.Needle);
+            .Gauge("Tolerance", 1_000_001 + ratio * 4, 1_000_001, 1_000_005).Gauge(options => options.Form = ChartGaugeForm.Needle);
         var context = VisualExportRequest.ForChart(chart).Context; var prepared = chart.Prepare(context);
         var line = Assert.Single(prepared.Scene.Nodes.OfType<VisualSceneLine>(), node => node.Role == "gauge-needle");
         var obstacle = new LabelMarkShape(new[] { new List<ChartForgeX.Primitives.ChartPoint> { line.Start, line.End } }, false, line.StrokeWidth);
@@ -232,8 +232,8 @@ public sealed class V2GaugeScaleFormattingTests {
 
     [Fact]
     public void NeedleEndpointPreservesUnfittableAuthoredSummaryInSemanticRegions() {
-        var chart = Chart.Create().Size(360, 360).Legend(false).Title("Range")
-            .AddGauge("Tolerance", 1_000_005, 1_000_001, 1_000_005).Gauge(options => options.Form = ChartGaugeForm.Needle);
+        var chart = new Chart().Size(360, 360).Legend(false).Title("Range")
+            .Gauge("Tolerance", 1_000_005, 1_000_001, 1_000_005).Gauge(options => options.Form = ChartGaugeForm.Needle);
         chart.Series[0].DataLabelStyle.FontSize = 40;
         var prepared = chart.Prepare(VisualExportRequest.ForChart(chart).Context);
         Assert.DoesNotContain(prepared.Scene.Nodes.OfType<VisualSceneText>(), node => node.Role is "gauge-label" or "gauge-title");

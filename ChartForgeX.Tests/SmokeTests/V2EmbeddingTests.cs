@@ -23,7 +23,7 @@ public sealed class V2EmbeddingTests {
         var expectedChart = ImageComposition.Create(340, 230, ChartColor.White)
             .DrawImage(chartPixels, 11, 13, 300, 180, VisualCanvasImageFit.Contain, .65).ToRgbaImage();
         Assert.Equal(expectedChart.Pixels, actualChart.Pixels);
-        var grid = ChartGrid.Create().Columns(2).PanelSize(180, 130).Padding(8)
+        var grid = new ChartGrid().Columns(2).PanelSize(180, 130).Padding(8)
             .RasterScale(2).Add(chart).Add(Sample());
         var gridRequest = VisualExportRequest.ForGrid(grid);
         var gridPixels = grid.Prepare(gridRequest.Context).ToRgbaImage(gridRequest.RasterOptions);
@@ -48,7 +48,7 @@ public sealed class V2EmbeddingTests {
         Assert.Equal(chartPrepared.Size.Width.ToString(System.Globalization.CultureInfo.InvariantCulture), chartSvg.Attribute("width")?.Value);
         Assert.Null(XDocument.Parse(chartPrepared.ToSvg()).Root!.Attribute("style"));
         Assert.DoesNotContain("<script", new HtmlChartRenderer().RenderPage(chart), StringComparison.OrdinalIgnoreCase);
-        var grid = ChartGrid.Create().Title("Shared comparison").ThemeMode(ThemeMode.Light).Columns(2).Add(chart).Add(chart);
+        var grid = new ChartGrid().Title("Shared comparison").ThemeMode(ThemeMode.Light).Columns(2).Add(chart).Add(chart);
         grid.Accessibility.Language = "pl";
         var prepared = grid.Prepare(VisualExportRequest.ForGrid(grid).Context);
         var renderer = new HtmlChartGridRenderer();
@@ -70,7 +70,7 @@ public sealed class V2EmbeddingTests {
     public void VisualGridHostsSharePreparedChartSourcesWithoutMutatingTransparency(bool dark) {
         var chart = Sample().Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light);
         chart.TransparentBackground(false).Raster(p => p.OutputScale(2));
-        var grid = VisualGrid.Create().Padding(0).Gap(0).PanelSize(240, 160).Add(chart);
+        var grid = new VisualGrid().Padding(0).Gap(0).PanelSize(240, 160).Add(chart);
         var svg = new SvgVisualGridRenderer().Render(grid);
         var html = new HtmlVisualGridRenderer().RenderFragment(grid, "host scope");
         var pixels = grid.ToRgbaImage();
@@ -85,7 +85,7 @@ public sealed class V2EmbeddingTests {
         Assert.Equal("Source", chart.Title);
     }
 
-    private static Chart Sample() => Chart.Create().Title("Source").Size(240, 160).Padding(8, 8, 8, 8).Legend(false)
-        .AddLine("Samples", new[] { new ChartPoint(0, 1), new ChartPoint(1, 4), new ChartPoint(2, 2) });
+    private static Chart Sample() => new Chart().Title("Source").Size(240, 160).Padding(8, 8, 8, 8).Legend(false)
+        .Line("Samples", new[] { new ChartPoint(0, 1), new ChartPoint(1, 4), new ChartPoint(2, 2) });
     private static XElement EmbeddedSvg(string html) => XDocument.Parse(html).Descendants().Single(element => element.Name.LocalName == "svg");
 }

@@ -1,15 +1,38 @@
 ---
 title: What's new in ChartForgeX
-description: Changes in ChartForgeX 5.0.0 and 4.0.3, with before and after renders of the same input where the output changed.
+description: Changes in ChartForgeX 5.8 and earlier releases back to 4.0.3, with before and after renders of the same input where the output changed.
 slug: whats-new
 layout: page
 ---
 
 <!-- RELEASE-TODO(release-date): on release day, add the release date to the "ChartForgeX 5.0.0" heading and link its GitHub release. -->
 
-ChartForgeX 5.0.0 ships together in all nine ChartForgeX packages. It is a breaking release: before you move a project from 4.x, read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), which puts the common changes first and shows 4.x and 5.0 code side by side. The libraries now target .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, without the separate .NET 8 build ([#522](https://github.com/EvotecIT/ChartForgeX/pull/522)). Code on this page uses the 5.0 API. Earlier versions are listed on [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+ChartForgeX packages ship together, so move them all to one version. 5.8 and 5.0 are breaking releases with their own upgrade notes: [5.7 to 5.8](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md#upgrading-from-57-to-58) and [4.x to 5.0](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md).
+
+## ChartForgeX 5.8
+
+**5.8 has breaking changes.** NuGet treats it as an ordinary minor update, so read the [upgrade notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md#upgrading-from-57-to-58) first.
+
+- Children are named by their noun: `chart.Line(...)`, `table.Row(...)`, `sequence.Message(...)`, without `Add`. Titled models start from `Chart`, `Diagram`, `Visual`, `Story` and `Graph`, as in `Chart.Line("CPU", c => c.Series("web-01", points))`.
+- One `Save` writes every format by its extension, and `Render(OutputFormat)` returns the bytes and media type.
+- Points made from `DateTime` put dates on the axis without further settings. See [common charts and diagrams](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/recipes.md).
+- A theme can set the bar style, a pattern, marker and dash per series, the title alignment, the legend position and the size of a donut's hole. See [one theme for a set of charts](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/chart-styling.md).
+- SVG and HTML follow forced colours, such as Windows High Contrast, in every chart, diagram and visual block.
+- Charts with 100,000 bars or thousands of slices render several times faster and need less memory.
+
+## ChartForgeX 5.1 to 5.7
+
+- **5.7** lays out large Mermaid diagrams the way Mermaid does and sends less data for interactive charts ([#584](https://github.com/EvotecIT/ChartForgeX/pull/584)).
+- **5.6** updates dense charts in place and adds linked date ranges and point timelines ([#571](https://github.com/EvotecIT/ChartForgeX/pull/571)), edits classic Gantt tasks and state segments and collapses Gantt sections ([#576](https://github.com/EvotecIT/ChartForgeX/pull/576)), exports charts with several measures to Excel ([#574](https://github.com/EvotecIT/ChartForgeX/pull/574)), adds shared legends and calendar ranges ([#572](https://github.com/EvotecIT/ChartForgeX/pull/572)), and applies Mermaid themes in every diagram family ([#575](https://github.com/EvotecIT/ChartForgeX/pull/575)).
+- **5.5** makes layered topologies readable on narrow screens and dense maps ([#570](https://github.com/EvotecIT/ChartForgeX/pull/570)) and reduces allocations in large reports ([#566](https://github.com/EvotecIT/ChartForgeX/pull/566)).
+- **5.4** draws step lines, step areas and stacked areas from chart data in the browser ([#560](https://github.com/EvotecIT/ChartForgeX/pull/560)).
+- **5.3** shows values on hover for line and area charts drawn from data ([#558](https://github.com/EvotecIT/ChartForgeX/pull/558)).
+- **5.2** draws data charts on the native value ticks and in other documents of the page ([#555](https://github.com/EvotecIT/ChartForgeX/pull/555)), and writes shorter static SVG ([#554](https://github.com/EvotecIT/ChartForgeX/pull/554)).
+- **5.1** adds a wheel option for scrolling pages, a data block for standalone pages and default state colours, and writes large values in data tables in full.
 
 ## ChartForgeX 5.0.0
+
+ChartForgeX 5.0.0 ships together in all nine ChartForgeX packages. It is a breaking release: before you move a project from 4.x, read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md), which puts the common changes first and shows 4.x and 5.0 code side by side. The libraries now target .NET Framework 4.7.2, .NET Standard 2.0 and .NET 10, without the separate .NET 8 build ([#522](https://github.com/EvotecIT/ChartForgeX/pull/522)). Code on this page uses the 5.0 API. Earlier versions are listed on [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ### One way to write each thing
 
@@ -37,7 +60,7 @@ Set `Nonce` on any HTML renderer and the output has no inline `style` attributes
 
 - [Category drill-down](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#category-drill-down): a bar, column, line or area category opens a child chart, with breadcrumbs back. Configure it on `HtmlChartInteractionOptions.Drilldown`.
 - The [X navigator](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#saved-navigator), range presets and the Full range button work in saved reports with no connected host.
-- [Nested lane groups](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#nested-schedule-lanes): `AddLaneGroup(id, label, parentId, collapsed)` groups state timeline and Gantt lanes into collapsible groups that can nest. The browser keeps each group's state across updates, and exports and print include every row.
+- [Nested lane groups](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#nested-schedule-lanes): `LaneGroup(id, label, parentId, collapsed)` groups state timeline and Gantt lanes into collapsible groups that can nest. The browser keeps each group's state across updates, and exports and print include every row.
 - Readers can [listen to a chart](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#listening-to-a-chart): `ChartInteractionFeatures.Sonification` plays the visible values of line, area, scatter and bar charts as tones, with keyboard control and a screen-reader summary. It is off by default.
 - Gantt lane editing is opt-in through `HtmlChartInteractionOptions.ScheduleEditing`. Readers add, move, resize, regroup and delete lane items with the pointer or the keyboard. Every edit goes to the host first, through the cancelable `cfxscheduleedit` event and an optional validator, and `HtmlScheduleEditState` applies the accepted state back to the chart for SVG, PNG and HTML.
 - With the OfficeIMO ChartForgeX adapter on the page, the chart menu offers [Excel and PDF downloads](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/interactivity.md#excel-and-pdf-through-officeimo). `ChartForgeX.Interactivity.Html` ships the adapter as an opt-in asset. PDF text uses embedded Archivo by default, a page can supply its own font, and an export stops instead of changing text the font cannot show.
@@ -80,11 +103,11 @@ Sibling grouping is an opt-in layout policy for wide fan-outs. Three or more lea
 
 ### Striped links
 
-`AddEdgeStripe(edgeId, color, label)` adds a colour band to a link. With two or more stripes, the link is drawn as repeating bands, one per colour, so a site link can show its transports or a trunk its VLANs. Labelled stripe colours appear in the legend.
+`EdgeStripe(edgeId, color, label)` adds a colour band to a link. With two or more stripes, the link is drawn as repeating bands, one per colour, so a site link can show its transports or a trunk its VLANs. Labelled stripe colours appear in the legend.
 
 ### Link evidence and chips
 
-A link can be marked as assumed or confirmed. An assumed link is drawn with a short even dash, so it reads apart from the longer warning and critical dash, and the evidence and its text are added to the tooltip and the selection panel. `AddEdgeChip(edgeId, text, tone, iconId)` adds small value pills along a route, such as replication cost, lag or PoE watts. Chips keep clear of nodes, labels and other chips; when there is no room, they are left out and the prepared scene reports it. The legend gains entries for assumed links. See [link evidence, stripes and value chips](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md#link-evidence-stripes-and-value-chips).
+A link can be marked as assumed or confirmed. An assumed link is drawn with a short even dash, so it reads apart from the longer warning and critical dash, and the evidence and its text are added to the tooltip and the selection panel. `EdgeChip(edgeId, text, tone, iconId)` adds small value pills along a route, such as replication cost, lag or PoE watts. Chips keep clear of nodes, labels and other chips; when there is no room, they are left out and the prepared scene reports it. The legend gains entries for assumed links. See [link evidence, stripes and value chips](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md#link-evidence-stripes-and-value-chips).
 
 ### Heatmap keys
 

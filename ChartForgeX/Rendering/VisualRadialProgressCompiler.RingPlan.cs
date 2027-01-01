@@ -14,6 +14,7 @@ internal static partial class VisualRadialProgressCompiler {
     private sealed class RingPlan : IVisualValuePlan {
         private readonly VisualRenderContext _context;
         private readonly VisualThemeColors _colors;
+        private readonly VisualTrackPaint _track;
         private readonly VisualValueTextPolicy _text;
         private readonly string _seriesKey, _caption, _ordinaryAverage;
         private readonly string[] _labels, _displays;
@@ -30,7 +31,7 @@ internal static partial class VisualRadialProgressCompiler {
         private readonly (string Notation, string Format, string Culture)? _formatKey;
         private readonly IReadOnlyList<VisualValueReading> _readings;
         internal RingPlan(Chart chart, VisualRenderContext context, double cx, double cy, double outer, VisualThemeColors colors) {
-            var series = chart.Series[0]; _context = context; _colors = colors; _cx = cx; _cy = cy; _outer = outer;
+            var series = chart.Series[0]; _context = context; _colors = colors; _track = VisualTrackPaint.Of(chart, context, colors, colors.Neutral2); _cx = cx; _cy = cy; _outer = outer;
             _seriesKey = series.Id.Value; _local = series.Id.IsAutomatic; _caption = series.Name; _state = series.StateRole;
             _pin = chart.Options.StateTimeline.PinColorsInForcedColors && _state != ChartSeriesState.None;
             _showCenter = series.ResolveDataLabels(chart.Options, defaultVisible: true) && chart.Options.Progress.ShowRingCenterLabel;
@@ -97,8 +98,8 @@ internal static partial class VisualRadialProgressCompiler {
                     if (_authored[index] != null) metadata["data-cfx-authored-label"] = _authored[index]!;
                 }
                 using (builder.PushGroup(Id(index), "progress-ring-point", metadata)) {
-                    VisualRadialPrimitives.Arc(builder, _cx, _cy, radius, layout.StrokeWidth, -Math.PI / 2, Math.PI * 2, _colors.Neutral2,
-                        "progress-ring-track", paint: SvgPaint.Of(_colors.Neutral2, SvgColorRole.Surface));
+                    VisualRadialPrimitives.Arc(builder, _cx, _cy, radius, layout.StrokeWidth, -Math.PI / 2, Math.PI * 2, _track.Color,
+                        "progress-ring-track", paint: _track.Paint);
                     VisualRadialPrimitives.Arc(builder, _cx, _cy, radius, layout.StrokeWidth, -Math.PI / 2, Math.PI * 2 * raw / 100,
                         color, "progress-ring-ring", round: true, paint: _bindings[index]);
                 }

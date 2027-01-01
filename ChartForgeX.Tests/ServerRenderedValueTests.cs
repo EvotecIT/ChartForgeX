@@ -26,8 +26,8 @@ public sealed class ServerRenderedValueTests {
                 new ChartPoint(1, 10), new ChartPoint(2, value).WithMarkOptions(options), new ChartPoint(3, 30)
             }).ObservationIds(new[] { new ChartObservationId("first"), new ChartObservationId("current"), new ChartObservationId("last") })
                 .MarkOptions(new ChartMarkOptions(cssClass: "host-series"));
-            return Chart.Create().Size(600, 320).FontFamily(BrowserProofFonts.Family).Legend(false)
-                .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 100)).DataLabels(labels).AddSeries(series);
+            return new Chart().Size(600, 320).FontFamily(BrowserProofFonts.Family).Legend(false)
+                .XAxis(x => x.Bounds(0, 4)).YAxis(y => y.Bounds(0, 100)).DataLabels(labels).Series(series);
         }
         var renderer = new HtmlInteractiveChartRenderer();
         var from = renderer.PrepareSection(Model(20)); var to = renderer.PrepareSection(Model(80));

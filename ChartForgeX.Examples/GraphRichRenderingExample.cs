@@ -3,7 +3,7 @@ using ChartForgeX.Interactivity.Html;
 
 internal static class GraphRichRenderingExample {
     public static void Write(string output) {
-        var graph = GraphScene.Create("rich-rendering", "Rich graph rendering");
+        var graph = new GraphScene("rich-rendering", "Rich graph rendering");
         graph.Subtitle = "The same shapes, images, labels, status badges and styled routes in SVG, Canvas and WebGL. Select a mark or route, zoom, switch theme, and export the current view.";
         graph.Options.Enable(GraphSceneFeatures.Export | GraphSceneFeatures.IncrementalUpdates);
         graph.Options.Cluster.CollapseOnLoad = false;
@@ -11,7 +11,7 @@ internal static class GraphRichRenderingExample {
         var shapes = Enum.GetValues<GraphNodeShape>();
         for (var index = 0; index < shapes.Length; index++) {
             var shape = shapes[index];
-            graph.AddNode("n-" + index, shape.ToString(), node => {
+            graph.Node("n-" + index, shape.ToString(), node => {
                 node.X = 150 + index % 4 * 215;
                 node.Y = 125 + index / 4 * 170;
                 node.Fixed = true;
@@ -36,23 +36,23 @@ internal static class GraphRichRenderingExample {
                 }
             });
         }
-        graph.AddEdge("thin", "n-0", "n-1", "0.8 width", edge => edge.Style.Width = .8);
-        graph.AddEdge("wide", "n-1", "n-2", "5 width", edge => { edge.Style.Width = 5; edge.Directed = true; edge.Style.Color = "#0f766e"; });
-        graph.AddEdge("curve", "n-2", "n-3", "Curved, dashed", edge => {
+        graph.Edge("thin", "n-0", "n-1", "0.8 width", edge => edge.Style.Width = .8);
+        graph.Edge("wide", "n-1", "n-2", "5 width", edge => { edge.Style.Width = 5; edge.Directed = true; edge.Style.Color = "#0f766e"; });
+        graph.Edge("curve", "n-2", "n-3", "Curved, dashed", edge => {
             edge.Shape = GraphEdgeShape.Curve; edge.Curvature = -75; edge.Dashed = true;
             edge.Style.DashPattern = "9 5"; edge.Style.Width = 3; edge.SourceArrow = true; edge.TargetArrow = true;
         });
-        graph.AddEdge("route", "n-4", "n-7", "Prepared route", edge => {
+        graph.Edge("route", "n-4", "n-7", "Prepared route", edge => {
             edge.Shape = GraphEdgeShape.Polyline; edge.Style.Width = 4; edge.Directed = true;
             edge.RoutePoints.Add(new GraphScenePoint(180, 295));
             edge.RoutePoints.Add(new GraphScenePoint(180, 360));
             edge.RoutePoints.Add(new GraphScenePoint(765, 360));
             edge.RoutePoints.Add(new GraphScenePoint(765, 295));
         });
-        graph.AddEdge("loop", "n-8", "n-8", "Self loop", edge => { edge.Shape = GraphEdgeShape.SelfReference; edge.Directed = true; edge.Style.Width = 2; });
-        graph.AddCluster("data", "Data group", new[] { "n-8", "n-9" });
+        graph.Edge("loop", "n-8", "n-8", "Self loop", edge => { edge.Shape = GraphEdgeShape.SelfReference; edge.Directed = true; edge.Style.Width = 2; });
+        graph.Cluster("data", "Data group", new[] { "n-8", "n-9" });
         foreach (var backend in new[] { HtmlGraphRenderBackend.Svg, HtmlGraphRenderBackend.Canvas, HtmlGraphRenderBackend.WebGl }) {
-            var html = graph.ToGraphExplorerHtmlPage(options => {
+            var html = graph.ToGraphExplorerHtml(options => {
                 options.PageTitle = "Rich graph rendering — " + backend;
                 options.RenderBackend = backend;
             });

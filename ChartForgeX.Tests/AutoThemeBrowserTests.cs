@@ -13,11 +13,11 @@ using static ChartForgeX.Tests.InteractiveChartBrowser;
 namespace ChartForgeX.Tests;
 
 public sealed class AutoThemeBrowserTests {
-    private static Chart Line(ThemeMode mode) => Chart.Create().Size(480, 300).ThemeMode(mode).Title("Orders")
-        .AddLine("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
+    private static Chart Line(ThemeMode mode) => new Chart().Size(480, 300).ThemeMode(mode).Title("Orders")
+        .Line("Orders", new[] { new ChartPoint(1, 3), new ChartPoint(2, 5), new ChartPoint(3, 4) });
 
-    private static TopologyChart Topology(ThemeMode mode) => TopologyChart.Create().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
-        .AddNode("a", "API", 80, 100).AddNode("b", "Worker", 340, 100).AddEdge("ab", "a", "b", "calls");
+    private static TopologyChart Topology(ThemeMode mode) => new TopologyChart().Theme(VisualTheme.Graphite()).ThemeMode(mode).Viewport(new TopologyViewport(640, 240, 20))
+        .Node("a", "API", 80, 100).Node("b", "Worker", 340, 100).Edge("ab", "a", "b", "calls");
 
     private static string Page(ThemeMode mode, string head = "") =>
         "<!doctype html><html><head><style>body{margin:0}" + head + "</style></head><body>"
@@ -73,8 +73,8 @@ public sealed class AutoThemeBrowserTests {
     [InlineData(true, "rgb(255, 255, 255)")]
     public async Task MarkTextFollowsTheModeTheHostPageShows(bool dark, string expected) {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(480, 300).ThemeMode(ThemeMode.Auto).DataLabels()
-            .AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5) });
+        var chart = new Chart().Size(480, 300).ThemeMode(ThemeMode.Auto).DataLabels()
+            .TileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5) });
         chart.Options.Map.ShowLabels = true;
         var host = dark ? "#0B0D10" : "#FFFFFF";
         await using var session = await OpenAsync("<!doctype html><html><head><style>:root{--hfx-color-surface-page:" + host + "}</style></head><body>"
@@ -100,7 +100,7 @@ public sealed class AutoThemeBrowserTests {
             builder.Light.Background = ChartColor.FromHex(lightPage); builder.Dark.Background = ChartColor.FromHex(darkPage);
             builder.Light.Palette = new[] { ChartColor.Black }; builder.Dark.Palette = new[] { ChartColor.White };
         });
-        var chart = Chart.Create().Size(480, 300).Theme(theme).ThemeMode(ThemeMode.Auto).DataLabels().AddPie("Load", new[] { new ChartPoint(0, 10) });
+        var chart = new Chart().Size(480, 300).Theme(theme).ThemeMode(ThemeMode.Auto).DataLabels().Pie("Load", new[] { new ChartPoint(0, 10) });
         await using var session = await OpenAsync("<!doctype html><html><body>" + new HtmlChartRenderer().RenderFragment(chart) + "</body></html>", 760, 600);
         await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = scheme });
         Assert.Equal(expected, await session.Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('[data-cfx-role=data-label] text')).fill"));
@@ -115,7 +115,7 @@ public sealed class AutoThemeBrowserTests {
         if (!Enabled) return;
         var colour = ChartColor.FromRgba(red, green, blue, 128);
         var theme = VisualTheme.Graphite().WithPalette(ThemeMode.Light, colour).WithPalette(ThemeMode.Dark, colour);
-        var chart = Chart.Create().Size(960, 640).Theme(theme).ThemeMode(ThemeMode.Auto).DataLabels().AddPolarArea("Load", Enumerable.Range(0, 8).Select(index => new ChartPoint(index, 10)));
+        var chart = new Chart().Size(960, 640).Theme(theme).ThemeMode(ThemeMode.Auto).DataLabels().PolarArea("Load", Enumerable.Range(0, 8).Select(index => new ChartPoint(index, 10)));
         await using var session = await OpenAsync("<!doctype html><html><body>" + new HtmlChartRenderer().RenderFragment(chart) + "</body></html>", 1100, 800);
         await session.Page.EmulateMediaAsync(new PageEmulateMediaOptions { ColorScheme = mode == ThemeMode.Dark ? ColorScheme.Dark : ColorScheme.Light });
         var pairs = await session.Page.EvaluateAsync<int[][]>(@"surface => {
@@ -142,8 +142,8 @@ public sealed class AutoThemeBrowserTests {
     public async Task MarkTextOnATransparentSurfaceFollowsTheViewer(ThemeMode mode) {
         if (!Enabled) return;
         string Overlay(ThemeMode chosen) {
-            var chart = Chart.Create().Size(480, 300).Theme(VisualTheme.TransparentOverlay()).ThemeMode(chosen).DataLabels()
-                .AddTileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5), new ChartRegionMapItem("NY", 90) });
+            var chart = new Chart().Size(480, 300).Theme(VisualTheme.TransparentOverlay()).ThemeMode(chosen).DataLabels()
+                .TileMap("Users", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 5), new ChartRegionMapItem("NY", 90) });
             chart.Options.Map.ShowLabels = true;
             return new HtmlChartRenderer().RenderFragment(chart);
         }

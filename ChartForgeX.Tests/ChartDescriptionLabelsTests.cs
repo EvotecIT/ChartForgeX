@@ -10,27 +10,27 @@ namespace ChartForgeX.Tests;
 public sealed class ChartDescriptionLabelsTests {
     [Fact]
     public void Defaults_KeepTheEnglishText() {
-        var lines = Chart.Create().Title("Traffic").AddLine("Inbound", Points(1, 2)).AddLine("Outbound", Points(2, 1));
+        var lines = new Chart().Title("Traffic").Line("Inbound", Points(1, 2)).Line("Outbound", Points(2, 1));
         Assert.Equal("Traffic with 2 data series: Inbound, Outbound.", Desc(lines));
-        var untitled = Chart.Create();
+        var untitled = new Chart();
         Assert.Equal("Chart with no data series.", Desc(untitled));
         Assert.Equal("ChartForgeX chart", Element(untitled, "title").Value);
-        Assert.Equal("Chart with no data points.", Desc(Chart.Create().AddLine("Empty", Array.Empty<ChartPoint>())));
+        Assert.Equal("Chart with no data points.", Desc(new Chart().Line("Empty", Array.Empty<ChartPoint>())));
         Assert.Equal("Changes calendar heatmap for Days from 2026-09-07 to 2026-09-08 with 2 days with a value.", Desc(Calendar()));
         Assert.Equal("Days calendar heatmap from 2026-09-06 to 2026-09-12 with 2 days with a value and 5 days without data", AriaLabel(Calendar(), "calendar-heatmap"));
         Assert.Equal("Coverage region map for Sites on United States states with 2 filled regions and 49 missing regions.", Desc(RegionMap()));
         Assert.Equal("Sites region map with 2 filled regions and 49 missing regions", AriaLabel(RegionMap(), "region-map"));
-        Assert.Contains("<html lang=\"en\">", Html(Chart.Create()), StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"en\">", Html(new Chart()), StringComparison.Ordinal);
     }
 
     [Fact]
     public void CalendarFacts_CountDaysAtZeroApartFromDaysWithAValue() {
         // A day at zero is drawn neutral: a day in the data without changes, not a day with a value.
         var facts = new List<ChartDescriptionFacts>();
-        _ = Chart.Create().Labels(labels => labels.AccessibleTextFormatter = item => {
+        _ = new Chart().Labels(labels => labels.AccessibleTextFormatter = item => {
             facts.Add(item);
             return null;
-        }).AddCalendarHeatmap("Changes", new[] {
+        }).CalendarHeatmap("Changes", new[] {
             new ChartCalendarHeatmapItem(new DateTime(2026, 9, 7), 1),
             new ChartCalendarHeatmapItem(new DateTime(2026, 9, 8), 0),
             new ChartCalendarHeatmapItem(new DateTime(2026, 9, 10), 4)
@@ -45,7 +45,7 @@ public sealed class ChartDescriptionLabelsTests {
     [Fact]
     public void AccessibleTextFormatter_ReceivesTheFactsAndWritesTheDescription() {
         ChartDescriptionFacts? seen = null;
-        var chart = Chart.Create().Title("Verkehr").AddLine("Eingang", Points(1, 2)).AddLine("Ausgang", Points(2, 1))
+        var chart = new Chart().Title("Verkehr").Line("Eingang", Points(1, 2)).Line("Ausgang", Points(2, 1))
             .Labels(labels => labels.AccessibleTextFormatter = facts => {
                 seen = facts;
                 return facts.Kind == ChartDescriptionKind.Series ? facts.Title + " mit " + facts.Count + " Datenreihen: " + string.Join(", ", facts.SeriesNames) + "." : null;
@@ -85,7 +85,7 @@ public sealed class ChartDescriptionLabelsTests {
         }
 
         facts.Clear();
-        _ = Chart.Create().Labels(labels => labels.AccessibleTextFormatter = Collect).ToSvg();
+        _ = new Chart().Labels(labels => labels.AccessibleTextFormatter = Collect).ToSvg();
         Assert.Null(facts.Single().Title);
         Assert.Equal(ChartDescriptionKind.NoSeries, facts.Single().Kind);
     }
@@ -101,22 +101,22 @@ public sealed class ChartDescriptionLabelsTests {
             };
         }
 
-        var dotted = Chart.Create().Labels(labels => labels.AccessibleTextFormatter = Polish)
-            .AddDottedMap("Biura", new[] { new ChartMapPoint("Warszawa", 21, 52), new ChartMapPoint("Kraków", 19.9, 50), new ChartMapPoint("Wrocław", 17, 51.1) });
+        var dotted = new Chart().Labels(labels => labels.AccessibleTextFormatter = Polish)
+            .DottedMap("Biura", new[] { new ChartMapPoint("Warszawa", 21, 52), new ChartMapPoint("Kraków", 19.9, 50), new ChartMapPoint("Wrocław", 17, 51.1) });
         Assert.Equal("Biura: 3 punkty", AriaLabel(dotted, "dotted-map"));
         Assert.Contains("dotted world map for Biura with 3 highlighted points.", Desc(dotted), StringComparison.Ordinal);
 
-        var tiles = Chart.Create().Labels(labels => labels.AccessibleTextFormatter = Polish)
-            .AddTileMap("Biura", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 1) });
+        var tiles = new Chart().Labels(labels => labels.AccessibleTextFormatter = Polish)
+            .TileMap("Biura", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 1) });
         Assert.StartsWith("Biura: 1/", AriaLabel(tiles, "tile-map"), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Formatter_WhiteSpaceFallsBackAndAnExplicitDescriptionIsNotFormatted() {
-        Assert.Equal("Chart with 1 data series: A.", Desc(Chart.Create().AddLine("A", Points(1, 2)).Labels(labels => labels.AccessibleTextFormatter = _ => "  ")));
+        Assert.Equal("Chart with 1 data series: A.", Desc(new Chart().Line("A", Points(1, 2)).Labels(labels => labels.AccessibleTextFormatter = _ => "  ")));
 
         var calls = 0;
-        var chart = Chart.Create().AddLine("A", Points(1, 2))
+        var chart = new Chart().Line("A", Points(1, 2))
             .Labels(labels => labels.AccessibleTextFormatter = _ => {
                 calls++;
                 return "formatted";
@@ -135,7 +135,7 @@ public sealed class ChartDescriptionLabelsTests {
         var html = Html(chart);
         Assert.Contains("<title>Diagramm</title>", html, StringComparison.Ordinal);
         Assert.Contains("<html lang=\"de\">", html, StringComparison.Ordinal);
-        Assert.Throws<ArgumentException>(() => Chart.Create().Labels(labels => labels.UntitledChart = " "));
+        Assert.Throws<ArgumentException>(() => new Chart().Labels(labels => labels.UntitledChart = " "));
     }
 
     [Fact]
@@ -151,13 +151,13 @@ public sealed class ChartDescriptionLabelsTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartDescriptionFacts(ChartDescriptionKind.RegionMap, null, names, 0, -1));
     }
 
-    private static Chart Calendar() => Chart.Create().Title("Changes").AddCalendarHeatmap("Days", new[] {
+    private static Chart Calendar() => new Chart().Title("Changes").CalendarHeatmap("Days", new[] {
         new ChartCalendarHeatmapItem(new DateTime(2026, 9, 7), 1),
         new ChartCalendarHeatmapItem(new DateTime(2026, 9, 8), 3)
     });
 
-    private static Chart RegionMap() => Chart.Create().Title("Coverage").Map(m => m.ShowLabels(false))
-        .AddRegionMap("Sites", ChartMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 1), new ChartRegionMapItem("NY", 2) });
+    private static Chart RegionMap() => new Chart().Title("Coverage").Map(m => m.ShowLabels(false))
+        .RegionMap("Sites", ChartMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 1), new ChartRegionMapItem("NY", 2) });
 
     private static ChartPoint[] Points(double first, double second) => new[] { new ChartPoint(0, first), new ChartPoint(1, second) };
 

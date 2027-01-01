@@ -29,8 +29,8 @@ public sealed class NativeEffectWireBudgetBeforeControls {
 
 internal static class NativeEffectWireFixture {
     internal static PreparedVisual Source(bool largeFacts = false, string? factText = null, int factCount = 45) {
-        var model = SequenceArtifact.Create("native-wire").Width(720).Height(640)
-            .AddParticipant("A","Review").AddParticipant("B","Archive").AddMessage("A","B","Save");
+        var model = new SequenceArtifact("native-wire").Width(720).Height(640)
+            .Participant("A","Review").Participant("B","Archive").Message("A","B","Save");
         if (largeFacts) {
             var text = factText ?? new string('x',65536);
             for (var index=0;index<factCount;index++) model.Metadata.Add("fact-"+index,text);

@@ -12,4 +12,10 @@ public static partial class TopologyIconDefinitionFluent {
     /// </summary>
     public static global::ChartForgeX.Topology.TopologyIconDefinition Metadata(this global::ChartForgeX.Topology.TopologyIconDefinition topologyIconDefinition, string key, string value)
         => (topologyIconDefinition ?? throw new System.ArgumentNullException(nameof(topologyIconDefinition))).SetMetadata(key, value);
+
+    /// <summary>
+    /// Adds icon-level search tags and returns the current icon definition.
+    /// </summary>
+    public static global::ChartForgeX.Topology.TopologyIconDefinition Tags(this global::ChartForgeX.Topology.TopologyIconDefinition topologyIconDefinition, params string[] tags)
+        => (topologyIconDefinition ?? throw new System.ArgumentNullException(nameof(topologyIconDefinition))).SetTags(tags);
 }

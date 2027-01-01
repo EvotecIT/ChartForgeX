@@ -32,13 +32,13 @@ internal static partial class SmokeTests {
     }
 
     private static void TopologyCurvedEndpointLabelsFollowRenderedRouteTangents() {
-        var chart = TopologyChart.Create()
+        var chart = new TopologyChart()
             .Id("curved-endpoint-tangents")
             .Viewport(new TopologyViewport(420, 220, 20))
             .Legend((TopologyLegend?)null)
-            .AddNode("source", "Source", 40, 90, width: 60, height: 40)
-            .AddNode("target", "Target", 320, 90, width: 60, height: 40)
-            .AddEdge("curve", "source", "target", routing: TopologyEdgeRouting.Curved)
+            .Node("source", "Source", 40, 90, n => n.Width(60).Height(40))
+            .Node("target", "Target", 320, 90, n => n.Width(60).Height(40))
+            .Edge("curve", "source", "target", n => n.Routing(TopologyEdgeRouting.Curved))
             .UpdateEdge("curve", e => e.SourceLabel("out").TargetLabel("in"));
         var options = new TopologyRenderOptions { IncludeLegend = false, IncludeNodeLabels = false };
         var prepared = chart.Prepare(options);

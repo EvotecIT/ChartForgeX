@@ -11,7 +11,7 @@ public static partial class TopologyChartExtensions {
     /// <param name="label">The scenario label.</param>
     /// <param name="configure">Optional scenario configuration.</param>
     /// <returns>The current topology chart.</returns>
-    public static TopologyChart AddScenario(this TopologyChart chart, string id, string label, Action<TopologyScenario>? configure = null) {
+    public static TopologyChart Scenario(this TopologyChart chart, string id, string label, Action<TopologyScenario>? configure = null) {
         if (chart == null) throw new ArgumentNullException(nameof(chart));
         var scenario = new TopologyScenario {
             Id = RequiredText(id, nameof(id), "Topology scenario ids"),
@@ -57,7 +57,7 @@ public static partial class TopologyChartExtensions {
     /// <param name="description">The optional hop description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static TopologyScenario AddNodeStep(this TopologyScenario scenario, string nodeId, string? label = null, string? description = null, Action<TopologyScenarioStep>? configure = null) {
+    public static TopologyScenario NodeStep(this TopologyScenario scenario, string nodeId, string? label = null, string? description = null, Action<TopologyScenarioStep>? configure = null) {
         return AddStep(scenario, TopologyScenarioStepKind.Node, nodeId, label, description, configure);
     }
 
@@ -70,7 +70,7 @@ public static partial class TopologyChartExtensions {
     /// <param name="description">The optional segment description.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static TopologyScenario AddEdgeStep(this TopologyScenario scenario, string edgeId, string? label = null, string? description = null, Action<TopologyScenarioStep>? configure = null) {
+    public static TopologyScenario EdgeStep(this TopologyScenario scenario, string edgeId, string? label = null, string? description = null, Action<TopologyScenarioStep>? configure = null) {
         return AddStep(scenario, TopologyScenarioStepKind.Edge, edgeId, label, description, configure);
     }
 
@@ -84,7 +84,7 @@ public static partial class TopologyChartExtensions {
     /// <param name="reverse">Whether the step travels from the edge target to the edge source.</param>
     /// <param name="configure">Optional step configuration.</param>
     /// <returns>The current scenario.</returns>
-    public static TopologyScenario AddMessageStep(this TopologyScenario scenario, string edgeId, TopologyScenarioInteraction interaction, string? label = null, bool reverse = false, Action<TopologyScenarioStep>? configure = null) {
+    public static TopologyScenario MessageStep(this TopologyScenario scenario, string edgeId, TopologyScenarioInteraction interaction, string? label = null, bool reverse = false, Action<TopologyScenarioStep>? configure = null) {
         ValidateEnum(typeof(TopologyScenarioInteraction), interaction, nameof(interaction), "Topology scenario interactions");
         return AddStep(scenario, TopologyScenarioStepKind.Edge, edgeId, label, null, step => {
             step.Interaction = interaction;

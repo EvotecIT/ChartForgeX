@@ -14,9 +14,9 @@ public sealed class ChartDiscontinuityTests {
     [InlineData(ChartSeriesKind.Area, true)]
     [InlineData(ChartSeriesKind.StepArea, false)]
     public void IsolatedSegmentsRemainVisibleWithoutMarkers(ChartSeriesKind kind, bool smooth) {
-        var chart = Chart.Create().Size(600, 300).Padding(20, 20, 20, 20)
+        var chart = new Chart().Size(600, 300).Padding(20, 20, 20, 20)
             .ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("fixture-series"), "Observed", kind, new[] { new ChartPoint(0, 5), new ChartPoint(5, 5, true), new ChartPoint(10, 5, true) }) { Color = ChartColor.FromRgb(255, 0, 0) });
+        chart.Series(new ChartSeries(new ChartSeriesId("fixture-series"), "Observed", kind, new[] { new ChartPoint(0, 5), new ChartPoint(5, 5, true), new ChartPoint(10, 5, true) }) { Color = ChartColor.FromRgb(255, 0, 0) });
         chart.Series[0].Smooth(smooth).Markers(markers => markers.Radius = 0);
         var svg = XDocument.Parse(chart.ToSvg());
         var role = "line";
@@ -46,8 +46,8 @@ public sealed class ChartDiscontinuityTests {
     [InlineData(ChartSeriesKind.StepArea, false)]
     public void SvgAndPngLeaveDisconnectedIntervalsEmpty(ChartSeriesKind kind, bool smooth) {
         Chart Create(bool disconnected) {
-            var chart = Chart.Create().Size(600, 300).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
-            chart.AddSeries(new ChartSeries(new ChartSeriesId("fixture-series"), "Observed", kind, new[] { new ChartPoint(0, 5), new ChartPoint(1, 7), new ChartPoint(2, 5), new ChartPoint(8, 5, disconnected), new ChartPoint(9, 7), new ChartPoint(10, 5) }) { Color = ChartColor.FromRgb(255, 0, 0) });
+            var chart = new Chart().Size(600, 300).ShowHeader(false).Legend(false).Axes(false).ShowGrid(false).DataLabels(false);
+            chart.Series(new ChartSeries(new ChartSeriesId("fixture-series"), "Observed", kind, new[] { new ChartPoint(0, 5), new ChartPoint(1, 7), new ChartPoint(2, 5), new ChartPoint(8, 5, disconnected), new ChartPoint(9, 7), new ChartPoint(10, 5) }) { Color = ChartColor.FromRgb(255, 0, 0) });
             chart.Series[0].Smooth(smooth).Markers(markers => markers.Radius = 0);
             return chart;
         }
@@ -100,8 +100,8 @@ public sealed class ChartDiscontinuityTests {
         Assert.Contains(1, result.SourceIndices);
         Assert.Contains(2, result.SourceIndices);
         Assert.Contains(101, result.SourceIndices);
-        var chart = Chart.Create();
-        chart.AddSeries(new ChartSeries(new ChartSeriesId("fixture-series"), "Bars", ChartSeriesKind.Bar, points));
+        var chart = new Chart();
+        chart.Series(new ChartSeries(new ChartSeriesId("fixture-series"), "Bars", ChartSeriesKind.Bar, points));
         Assert.Throws<InvalidOperationException>(() => chart.ToSvg());
         Assert.Throws<InvalidOperationException>(() => chart.ToPng());
     }

@@ -28,7 +28,7 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
             backdrop[at] = color.R; backdrop[at + 1] = color.G; backdrop[at + 2] = color.B; backdrop[at + 3] = 255;
         }
         var canvas = Glass(new VisualGlass(1, 0, ChartColor.FromHex(tint)))
-            .AddImage(new RgbaImage(width, height, backdrop), 0, 0, width, height).AddInfoTile(40, 40, 320, 120, "PC", "A", "B", "C");
+            .Image(new RgbaImage(width, height, backdrop), 0, 0, width, height).InfoTile(40, 40, 320, 120, "PC", "A", "B", "C");
         canvas.Style.TileValueColor = canvas.Style.TileLabelColor = canvas.Style.TileDetailColor = ink;
         var image = canvas.ToRgbaImage();
         var density = image.Width / width;
@@ -44,41 +44,41 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [Fact]
     public void AnSvgWithABackdropItCannotReadGetsASolidTile() {
         var theme = new VisualGlass(12, .3);
-        var linked = Glass(theme).AddLayer(new VisualCanvasImageLayer(0, 0, 400, 200) { Href = "https://example.com/wallpaper.png" }).AddInfoTile(40, 40, 200, 100, "PC", "A", "B").ToSvg();
+        var linked = Glass(theme).Layer(new VisualCanvasImageLayer(0, 0, 400, 200) { Href = "https://example.com/wallpaper.png" }).InfoTile(40, 40, 200, 100, "PC", "A", "B").ToSvg();
         Assert.DoesNotContain("data-cfx-effect=\"glass\"", linked);
         Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", linked);
         // A picture that the blur doesn't reach changes nothing.
-        var apart = Glass(theme).AddLayer(new VisualCanvasImageLayer(340, 150, 40, 40) { Href = "https://example.com/logo.png" }).AddInfoTile(20, 20, 200, 80, "PC", "A", "B").ToSvg();
+        var apart = Glass(theme).Layer(new VisualCanvasImageLayer(340, 150, 40, 40) { Href = "https://example.com/logo.png" }).InfoTile(20, 20, 200, 80, "PC", "A", "B").ToSvg();
         Assert.Contains("data-cfx-effect=\"glass\"", apart);
     }
 
     [Fact]
     public void ACanvasTooLargeToRasterizeStillExportsAsSvg() {
-        var canvas = VisualCanvas.Create(20000, 20000).Theme(GlassTheme(new VisualGlass(12, .3))).ThemeMode(ThemeMode.Dark).AddInfoTile(40, 40, 200, 100, "PC", "A", "B");
+        var canvas = new VisualCanvas(20000, 20000).Theme(GlassTheme(new VisualGlass(12, .3))).ThemeMode(ThemeMode.Dark).InfoTile(40, 40, 200, 100, "PC", "A", "B");
         Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", canvas.ToSvg());
         Assert.Throws<ArgumentOutOfRangeException>(() => canvas.RasterScale(1).ToRgbaImage());
     }
 
     [Fact]
     public void ABlurBeyondTheRasterLimitsLeavesASolidTile() {
-        VisualCanvas Large(double sigma) => VisualCanvas.Create(3840, 2160).RasterScale(1).Theme(GlassTheme(new VisualGlass(sigma, .3, ChartColor.FromHex("#204060"))))
-            .ThemeMode(ThemeMode.Dark).AddInfoTile(20, 20, 3800, 2120, "PC", "A", "B");
+        VisualCanvas Large(double sigma) => new VisualCanvas(3840, 2160).RasterScale(1).Theme(GlassTheme(new VisualGlass(sigma, .3, ChartColor.FromHex("#204060"))))
+            .ThemeMode(ThemeMode.Dark).InfoTile(20, 20, 3800, 2120, "PC", "A", "B");
         var solid = Large(2);
         Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", solid.ToSvg());
         var image = solid.ToRgbaImage();
         Assert.Equal(new byte[] { 0x20, 0x40, 0x60, 255 }, image.Pixels.Skip((image.Width * 1500 + 1900) * 4).Take(4));
         Assert.Contains("data-cfx-effect=\"glass\"", Large(12).ToSvg());
         // A tile far larger than its canvas has no representable backdrop at all.
-        Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", Glass(new VisualGlass(1, .3)).AddInfoTile(0, 0, 1e12, 1e12, "PC", "A", "B").ToSvg());
+        Assert.Matches("effect-glass-tint\"[^>]* fill-opacity=\"1\"", Glass(new VisualGlass(1, .3)).InfoTile(0, 0, 1e12, 1e12, "PC", "A", "B").ToSvg());
     }
 
     [Fact]
     public void ALaterTileBlursTheSolidTileThatTheSvgShows() {
         VisualCanvas Tiles(double secondLeft) {
-            var canvas = VisualCanvas.Create(600, 300).Theme(GlassTheme(new VisualGlass(1, .6, ChartColor.White))).ThemeMode(ThemeMode.Dark)
+            var canvas = new VisualCanvas(600, 300).Theme(GlassTheme(new VisualGlass(1, .6, ChartColor.White))).ThemeMode(ThemeMode.Dark)
                 .BackdropStyle(VisualCanvasBackdropStyle.Plain)
-                .AddLayer(new VisualCanvasImageLayer(0, 0, 100, 300) { Href = "https://example.com/wallpaper.png" })
-                .AddInfoTile(80, 40, 220, 160, "PC", "", "").AddInfoTile(secondLeft, 40, 220, 160, "PC", "", "");
+                .Layer(new VisualCanvasImageLayer(0, 0, 100, 300) { Href = "https://example.com/wallpaper.png" })
+                .InfoTile(80, 40, 220, 160, "PC", "", "").InfoTile(secondLeft, 40, 220, 160, "PC", "", "");
             canvas.BackgroundTop = canvas.BackgroundBottom = ChartColor.Black;
             canvas.Style.TileValueColor = canvas.Style.TileLabelColor = canvas.Style.TileDetailColor = ChartColor.Black;
             return canvas;
@@ -96,8 +96,8 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [Fact]
     public void ALinkedBadgePictureCountsAsUnreadable() {
         string Svg(double left, byte[]? rgba) => Glass(new VisualGlass(12, .3))
-            .AddHeroBadge(left, 60, 60, 60, "PS", null, "https://example.com/logo.png", rgba, rgba == null ? 0 : 1, rgba == null ? 0 : 1)
-            .AddInfoTile(40, 40, 200, 100, "PC", "A", "B").ToSvg();
+            .HeroBadge(left, 60, 60, 60, "PS", null, "https://example.com/logo.png", rgba, rgba == null ? 0 : 1, rgba == null ? 0 : 1)
+            .InfoTile(40, 40, 200, 100, "PC", "A", "B").ToSvg();
         Assert.DoesNotContain("data-cfx-effect=\"glass\"", Svg(100, null));
         Assert.Contains("data-cfx-effect=\"glass\"", Svg(100, new byte[] { 1, 2, 3, 255 }));
         Assert.Contains("data-cfx-effect=\"glass\"", Svg(330, null));
@@ -108,8 +108,8 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
         string Backdrop(bool linked) {
             var canvas = Glass(new VisualGlass(12, .3));
             canvas.Style.ImagePlaceholderFill = ChartColor.FromHex("#FF0000");
-            if (linked) canvas.AddLayer(new VisualCanvasImageLayer(60, 60, 200, 60) { Href = "https://example.com/logo.png", Opacity = 0 });
-            return Regex.Match(canvas.AddInfoTile(40, 40, 300, 100, "PC", "A", "B").ToSvg(), "base64,([^\"]+)\"[^>]*data-cfx-effect=\"glass\"").Groups[1].Value;
+            if (linked) canvas.Layer(new VisualCanvasImageLayer(60, 60, 200, 60) { Href = "https://example.com/logo.png", Opacity = 0 });
+            return Regex.Match(canvas.InfoTile(40, 40, 300, 100, "PC", "A", "B").ToSvg(), "base64,([^\"]+)\"[^>]*data-cfx-effect=\"glass\"").Groups[1].Value;
         }
         Assert.NotEmpty(Backdrop(false));
         Assert.Equal(Backdrop(false), Backdrop(true));
@@ -117,8 +117,8 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
 
     [Fact]
     public void GlassTilesOfOneCanvasShareTheBlurLimit() {
-        var canvas = VisualCanvas.Create(1200, 700).Theme(GlassTheme(new VisualGlass(2, .3))).ThemeMode(ThemeMode.Dark);
-        for (var index = 0; index < 12; index++) canvas.AddInfoTile(10, 10, 1180, 680, "PC", "A", "B");
+        var canvas = new VisualCanvas(1200, 700).Theme(GlassTheme(new VisualGlass(2, .3))).ThemeMode(ThemeMode.Dark);
+        for (var index = 0; index < 12; index++) canvas.InfoTile(10, 10, 1180, 680, "PC", "A", "B");
         var svg = canvas.ToSvg();
         Assert.InRange(Regex.Matches(svg, "data-cfx-effect=\"glass\"").Count, 4, 11);
         Assert.EndsWith("1", Regex.Matches(svg, "effect-glass-tint\"[^>]* fill-opacity=\"([^\"]+)\"").Cast<Match>().Last().Groups[1].Value);
@@ -161,9 +161,9 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [InlineData(2500, 1250, true)]
     [InlineData(2500, 2300, true)]
     public void APolarLineReservesGlowWhenAnyOfItsRunsGlows(int count, int split, bool glows) {
-        Chart Polar(VisualGlow? glow) => Chart.Create().Size(420, 420).ThemeMode(ThemeMode.Dark)
+        Chart Polar(VisualGlow? glow) => new Chart().Size(420, 420).ThemeMode(ThemeMode.Dark)
             .Theme(VisualTheme.Graphite().WithEffects(VisualThemeEffects.None, new VisualThemeEffects(glow: glow)))
-            .AddPolar("Line", Enumerable.Range(0, count).Select(index => new ChartPoint(index * 360d / count, 10, split > 0 && index == split)));
+            .Polar("Line", Enumerable.Range(0, count).Select(index => new ChartPoint(index * 360d / count, 10, split > 0 && index == split)));
         var svg = Polar(new VisualGlow(24, .4)).ToSvg();
         Assert.Equal(glows, svg.Contains("polar-line-effect-glow"));
         Assert.Equal(glows, VisualSeriesStroke.LayoutGlow(Polar(new VisualGlow(24, .4)), Polar(null).Series[0]) != null);
@@ -175,10 +175,10 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     public void RoundChartsLeaveRoomForTheGlow(bool radar) {
         const double radius = 24;
         double Reach(VisualGlow? glow, bool dashed = false) {
-            var chart = Chart.Create().Size(420, 420).ThemeMode(ThemeMode.Dark)
+            var chart = new Chart().Size(420, 420).ThemeMode(ThemeMode.Dark)
                 .Theme(VisualTheme.Graphite().WithEffects(VisualThemeEffects.None, new VisualThemeEffects(glow: glow)));
             var points = Enumerable.Range(0, 6).Select(index => new ChartPoint(radar ? index : index * 60, 10)).ToArray();
-            if (radar) chart.AddRadarLine("Line", points); else chart.AddPolar("Line", points);
+            if (radar) chart.RadarLine("Line", points); else chart.Polar("Line", points);
             if (dashed) chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: new[] { 4d, 4d });
             var path = Regex.Match(chart.ToSvg(), "<path[^>]*data-cfx-role=\"" + (radar ? "radar-outline" : "polar-line") + "\"[^>]*>").Value;
             var numbers = Regex.Matches(Regex.Match(path, " d=\"([^\"]+)\"").Groups[1].Value, "-?\\d+(\\.\\d+)?").Cast<Match>()
@@ -213,7 +213,7 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [Fact]
     public void AMiddleWidthPeaksHalfwayWhereverThePointsAre() {
         foreach (var points in new[] { new[] { 20d, 280 }, new[] { 20d, 30, 280 }, new[] { 20d, 150, 280 } }) {
-            var image = Overlay().AddLayer(new VisualCanvasStrokeLayer(points.Select(x => new ChartPoint(x, 50)), 0, 0, ChartColor.Black, ChartColor.Black) { MiddleWidth = 40 }).ToRgbaImage();
+            var image = Overlay().Layer(new VisualCanvasStrokeLayer(points.Select(x => new ChartPoint(x, 50)), 0, 0, ChartColor.Black, ChartColor.Black) { MiddleWidth = 40 }).ToRgbaImage();
             Assert.InRange(Covered(image, 150), 39, 41);
             Assert.InRange(Covered(image, 85), 19, 22);
         }
@@ -222,7 +222,7 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [Fact]
     public void AClosedStrokeTakesItsEndColorInBothFormats() {
         var points = new[] { new ChartPoint(20, 20), new ChartPoint(100, 20), new ChartPoint(100, 80), new ChartPoint(20, 20) };
-        var canvas = Overlay().AddTaperedStroke(points, 6, 6, ChartColor.FromHex("#FF0000"), ChartColor.FromHex("#0000FF"));
+        var canvas = Overlay().TaperedStroke(points, 6, 6, ChartColor.FromHex("#FF0000"), ChartColor.FromHex("#0000FF"));
         var image = canvas.ToRgbaImage();
         var at = (20 * image.Width + 60) * 4;
         Assert.Equal(new byte[] { 0, 0, 255, 255 }, image.Pixels.Skip(at).Take(4));
@@ -232,16 +232,16 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
     [Fact]
     public void GlowKeepsToVisibleSolidLines() {
         var glowing = VisualTheme.Graphite().WithEffects(VisualThemeEffects.None, new VisualThemeEffects(glow: new VisualGlow(6, .4, ChartColor.White)));
-        string Svg(Action<Chart> add) { var chart = Chart.Create().Size(420, 260).Theme(glowing).ThemeMode(ThemeMode.Dark); add(chart); return chart.ToSvg(); }
+        string Svg(Action<Chart> add) { var chart = new Chart().Size(420, 260).Theme(glowing).ThemeMode(ThemeMode.Dark); add(chart); return chart.ToSvg(); }
         var points = new[] { new ChartPoint(1, 4), new ChartPoint(2, 7), new ChartPoint(3, 5) };
-        Assert.Contains("effect-glow", Svg(chart => chart.AddLine("Line", points)));
-        Assert.DoesNotContain("effect-glow", Svg(chart => chart.AddArea("Area", points)));
-        Assert.DoesNotContain("effect-glow", Svg(chart => chart.AddStepArea("Steps", points)));
-        Assert.DoesNotContain("effect-glow", Svg(chart => { chart.AddLine("Hidden", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(ChartColor.Transparent); }));
-        Assert.DoesNotContain("effect-glow", Svg(chart => { chart.AddLine("Dashed", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: new[] { 4d, 4d }); }));
+        Assert.Contains("effect-glow", Svg(chart => chart.Line("Line", points)));
+        Assert.DoesNotContain("effect-glow", Svg(chart => chart.Area("Area", points)));
+        Assert.DoesNotContain("effect-glow", Svg(chart => chart.StepArea("Steps", points)));
+        Assert.DoesNotContain("effect-glow", Svg(chart => { chart.Line("Hidden", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(ChartColor.Transparent); }));
+        Assert.DoesNotContain("effect-glow", Svg(chart => { chart.Line("Dashed", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: new[] { 4d, 4d }); }));
         // A trend line is dashed until its style makes it solid.
-        Assert.DoesNotContain("trend-line-effect-glow", Svg(chart => chart.AddTrendLine("Trend", points)));
-        Assert.Contains("trend-line-effect-glow", Svg(chart => { chart.AddTrendLine("Trend", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: Array.Empty<double>()); }));
+        Assert.DoesNotContain("trend-line-effect-glow", Svg(chart => chart.TrendLine("Trend", points)));
+        Assert.Contains("trend-line-effect-glow", Svg(chart => { chart.TrendLine("Trend", points); chart.Series[0].StrokeStyle = new ChartStrokeStyle(dash: Array.Empty<double>()); }));
     }
 
     [Fact]
@@ -271,8 +271,8 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
         var hard = new VisualThemeEffects(tileElevation: new VisualDropShadow(ChartColor.Black, 0, 0, 0, opacity: 1));
         foreach (var shape in new TopologyNodeShape?[] { null, TopologyNodeShape.Rounded, TopologyNodeShape.Rectangle, TopologyNodeShape.Stadium }) {
             string Svg(VisualThemeEffects effects) {
-                var map = TopologyChart.Create().Id("map").Theme(VisualTheme.Graphite().WithEffects(effects, VisualThemeEffects.None)).ThemeMode(ThemeMode.Light)
-                    .Viewport(new TopologyViewport(220, 160, 20)).AddNode("a", "First", 50, 50, width: 120, height: 60);
+                var map = new TopologyChart().Id("map").Theme(VisualTheme.Graphite().WithEffects(effects, VisualThemeEffects.None)).ThemeMode(ThemeMode.Light)
+                    .Viewport(new TopologyViewport(220, 160, 20)).Node("a", "First", 50, 50, n => n.Width(120).Height(60));
                 map.Nodes[0].Shape = shape;
                 return Convert.ToBase64String(map.ToPng());
             }
@@ -285,9 +285,9 @@ public sealed class VisualThemeEffectsEdgeCaseTests {
 
     private static VisualTheme GlassTheme(VisualGlass glass) => VisualTheme.Graphite().WithEffects(new VisualThemeEffects(glass: glass), new VisualThemeEffects(glass: glass));
 
-    private static VisualCanvas Glass(VisualGlass glass) => VisualCanvas.Create(400, 200).Theme(GlassTheme(glass)).ThemeMode(ThemeMode.Dark).BackdropStyle(VisualCanvasBackdropStyle.Plain);
+    private static VisualCanvas Glass(VisualGlass glass) => new VisualCanvas(400, 200).Theme(GlassTheme(glass)).ThemeMode(ThemeMode.Dark).BackdropStyle(VisualCanvasBackdropStyle.Plain);
 
-    private static VisualCanvas Overlay() => VisualCanvas.Create(300, 100).RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
+    private static VisualCanvas Overlay() => new VisualCanvas(300, 100).RasterScale(1).BackdropStyle(VisualCanvasBackdropStyle.Transparent);
 
     private static int Covered(RgbaImage image, int x) => Enumerable.Range(0, image.Height).Count(y => image.Pixels[(y * image.Width + x) * 4 + 3] > 127);
 }

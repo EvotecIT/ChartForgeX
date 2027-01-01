@@ -68,7 +68,7 @@ public sealed partial class TopologyNode {
         }
     }
     /// <summary>Adds a named badge, preserving every meaning in static and interactive exports.</summary>
-    public TopologyNode AddBadge(TopologyNodeBadge badge) {
+    internal TopologyNode SetBadge(TopologyNodeBadge badge) {
         if (badge == null) throw new ArgumentNullException(nameof(badge));
         var prefix = RegionKey + "badge." + Badges.Count.ToString(CultureInfo.InvariantCulture);
         Metadata[prefix + ".glyph"] = badge.Glyph; Metadata[prefix + ".meaning"] = badge.Meaning;

@@ -19,7 +19,7 @@ internal static class StoryAppearanceExamples {
                 File.WriteAllBytes(Path.Combine(output, name + "-writing.png"), prepared.ToPng(TimeSpan.FromSeconds(2)));
                 File.WriteAllBytes(Path.Combine(output, name + ".png"), prepared.ToPng());
                 using var gif = File.Create(Path.Combine(output, name + ".gif"));
-                prepared.WriteAnimation(gif, RasterAnimationFormat.Gif, new VisualStoryFrameOptions(4));
+                prepared.Save(gif, OutputFormat.Gif, new VisualStoryFrameOptions(4));
             }
         }
     }
@@ -27,13 +27,13 @@ internal static class StoryAppearanceExamples {
     private static VisualStory Create(VisualTheme theme, ThemeMode mode, VisualStoryStyleOptions style) {
         const string text = "$name = 'Stories'\nWrite-Output \"Hello, $name!\"";
         var source = StorySourceText.Create(text, "powershell")
-            .AddSpan(0, 5, StorySyntaxKind.Variable).AddSpan(6, 1, StorySyntaxKind.Operator)
-            .AddSpan(8, 9, StorySyntaxKind.String).AddSpan(18, 12, StorySyntaxKind.Command)
-            .AddSpan(31, 8, StorySyntaxKind.String).AddSpan(39, 5, StorySyntaxKind.Variable).AddSpan(44, 2, StorySyntaxKind.String);
+            .Span(0, 5, StorySyntaxKind.Variable).Span(6, 1, StorySyntaxKind.Operator)
+            .Span(8, 9, StorySyntaxKind.String).Span(18, 12, StorySyntaxKind.Command)
+            .Span(31, 8, StorySyntaxKind.String).Span(39, 5, StorySyntaxKind.Variable).Span(44, 2, StorySyntaxKind.String);
         var editor = StorySourceTimeline.Create(StorySourceText.Create("", "powershell")).Type(source, TimeSpan.FromSeconds(3));
         var replay = StoryReplay.Create(TimeSpan.FromSeconds(3), title: "PowerShell · captured output")
             .Command(TimeSpan.FromSeconds(.3), "./hello.ps1").Output(TimeSpan.FromSeconds(1), "Hello, Stories!");
-        var story = VisualStory.Create("Make your code a story").Theme(theme).ThemeMode(mode).Style(style).Format(VisualStoryFormat.Square, 720)
+        var story = new VisualStory("Make your code a story").Theme(theme).ThemeMode(mode).Style(style).Format(VisualStoryFormat.Square, 720)
             .Description("Resolved source and authored example output. Displayed commands are not executed.");
         story.Scene("write", "01  Write with syntax colors", 3)
             .Panel("code", new VisualStorySourceSurface(editor, options: new VisualStorySourceOptions("hello.ps1", 22)));

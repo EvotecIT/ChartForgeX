@@ -34,16 +34,15 @@ public sealed class TopologyRoundedContourAttachmentTests {
     }
 
     private static void AssertAttachment(TopologyNodeShape shape, double width, double height, bool reversed, bool fit) {
-        var chart = TopologyChart.Create().Viewport(new TopologyViewport(500, 360, 0))
+        var chart = new TopologyChart().Viewport(new TopologyViewport(500, 360, 0))
             .LayoutMode(TopologyLayoutMode.Manual).Legend((TopologyLegend?)null);
         chart.Nodes.Add(new TopologyNode { Id = "source", Label = "Source", X = 100, Y = 100,
             Width = width, Height = height, Shape = shape, PreserveDisplayModeSize = true,
             FitLabelToContent = false, ShowLabel = false, ShowStatusBadge = false,
             BackgroundColor = ChartColor.FromHex("#E53935"), Color = ChartColor.FromHex("#E53935") });
-        chart.AddNode("target", "Target", 150, 0, width: 40, height: 40);
+        chart.Node("target", "Target", 150, 0, n => n.Width(40).Height(40));
         chart.Nodes[1].ShowLabel = false; chart.Nodes[1].ShowStatusBadge = false;
-        chart.AddEdge("route", reversed ? "target" : "source", reversed ? "source" : "target",
-            routing: TopologyEdgeRouting.Straight);
+        chart.Edge("route", reversed ? "target" : "source", reversed ? "source" : "target", n => n.Routing(TopologyEdgeRouting.Straight));
         var prepared = chart.Prepare(new TopologyRenderOptions {
             IncludeTitle = false, IncludeLegend = false, IncludeNodeLabels = false,
             IncludeIconLabels = false, IncludeStatusBadges = false, IncludeEdgeLabels = false,

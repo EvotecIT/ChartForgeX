@@ -52,7 +52,7 @@ public static class StoryArtifactExtensions {
 
     private static VisualArtifact Create(object model, IStaticVisualSource source, string? id, string defaultId,
         string title, string subtitle, double width, double height, VisualArtifactSourceLanguage language) {
-        var artifact = VisualArtifact.Create(string.IsNullOrWhiteSpace(id) ? defaultId : id!.Trim(), VisualArtifactKind.Story, model);
+        var artifact = new VisualArtifact(string.IsNullOrWhiteSpace(id) ? defaultId : id!.Trim(), VisualArtifactKind.Story, model);
         artifact.RenderSource = source; artifact.SourceLanguage = language;
         artifact.Title = title; artifact.Subtitle = subtitle;
         artifact.NaturalSize = new VisualSize(width, height);

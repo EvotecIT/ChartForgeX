@@ -16,14 +16,14 @@ public static class MermaidVennRendering {
     public static VennDiagramBlock ToVennDiagramBlock(this MermaidVennDocument document, MermaidVennRenderOptions? options = null) {
         if (document == null) throw new ArgumentNullException(nameof(document));
         options ??= new MermaidVennRenderOptions();
-        var block = VennDiagramBlock.Create()
+        var block = new VennDiagramBlock()
             .Title(ResolveTitle(document, options))
             .Subtitle(MermaidHeading.Subtitle(options.Subtitle))
             .Size(options.Width, options.Height)
             .Padding(options.Padding);
 
         foreach (var item in document.Sets) {
-            block.AddSet(item.Id, item.Label, item.Size);
+            block.Set(item.Id, item.Label, item.Size);
             var set = (VennSet)block.Sets[block.Sets.Count - 1];
             set.Fill = item.Fill;
             set.Stroke = item.Stroke;
@@ -32,7 +32,7 @@ public static class MermaidVennRendering {
         }
 
         foreach (var item in document.Intersections) {
-            block.AddIntersection(item.SetIds, item.Label, item.Size);
+            block.Intersection(item.SetIds, item.Label, item.Size);
             var intersection = (VennIntersection)block.Intersections[block.Intersections.Count - 1];
             intersection.Fill = item.Fill;
             intersection.Stroke = item.Stroke;
@@ -41,7 +41,7 @@ public static class MermaidVennRendering {
         }
 
         foreach (var textNode in document.TextNodes) {
-            block.AddText(textNode.SetIds, textNode.Id, textNode.Label);
+            block.Text(textNode.SetIds, textNode.Id, textNode.Label);
             var target = (VennTextNode)block.TextNodes[block.TextNodes.Count - 1];
             target.TextColor = textNode.TextColor;
         }
@@ -56,7 +56,7 @@ public static class MermaidVennRendering {
         options ??= new MermaidVennRenderOptions();
         var id = string.IsNullOrWhiteSpace(options.Id) ? "mermaid-venn" : options.Id!.Trim();
         var block = document.ToVennDiagramBlock(options);
-        var artifact = VisualArtifact.Create(id, VisualArtifactKind.Mermaid, block);
+        var artifact = new VisualArtifact(id, VisualArtifactKind.Mermaid, block);
         artifact.SourceLanguage = VisualArtifactSourceLanguage.Mermaid;
         artifact.Title = block.Title;
         artifact.Subtitle = block.Subtitle;

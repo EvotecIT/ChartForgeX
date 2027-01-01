@@ -57,10 +57,10 @@ public sealed class TopologySwimlaneLayoutDepthCausalTests {
     }
 
     internal static TopologyChart Chart(TopologyLayoutDirection direction,bool nested) {
-        var chart=TopologyChart.Create().Title("").Viewport(new TopologyViewport(1600, 1200, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction).AddAutoGroup("work","Work");
-        if(nested){chart.AddAutoGroup("parent","Delivery");chart.Groups[0].ParentGroupId="parent";}
-        chart.AddAutoNode("a","Accept",groupId:"work",width:120,height:56).AddAutoNode("b","Browse",groupId:"work",width:120,height:56)
-            .AddAutoNode("c","Complete",groupId:"work",width:120,height:56);
+        var chart=new TopologyChart().Title("").Viewport(new TopologyViewport(1600, 1200, 24)).LayoutMode(TopologyLayoutMode.Swimlane).LayoutDirection(direction).Group("work", "Work");
+        if(nested){chart.Group("parent", "Delivery");chart.Groups[0].ParentGroupId="parent";}
+        chart.Node("a", "Accept", n => n.GroupId("work").Width(120).Height(56)).Node("b", "Browse", n => n.GroupId("work").Width(120).Height(56))
+            .Node("c", "Complete", n => n.GroupId("work").Width(120).Height(56));
         foreach(var node in chart.Nodes){node.DisplayMode=TopologyNodeDisplayMode.Card;node.PreserveDisplayModeSize=true;node.Metadata["layer"]=node.Id=="c"?"1":"0";}
         return chart;
     }

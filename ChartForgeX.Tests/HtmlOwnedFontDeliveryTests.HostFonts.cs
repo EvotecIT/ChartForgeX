@@ -25,9 +25,9 @@ public sealed partial class HtmlOwnedFontDeliveryTests {
         var dashboard = new HtmlInteractiveDashboardRenderer().RenderPage(new[] { chart }, options => options.HostFontHashes = host);
         var inline = new[] {
             new HtmlInteractiveTopologyRenderer { HostFontHashes = host }.RenderPage(PageTopology()),
-            PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtmlPage(_ => { }, host),
-            PageGraph().ToGraphExplorerHtmlPage(options => options.HostFontHashes = host),
-            PageSequence().ToInteractiveHtmlPage(configure: options => options.HostFontHashes = host)
+            PageTopology().PrepareReport(new TopologyReportOptions { MaximumNodesPerPage = 1 }).ToInteractiveHtml(_ => { }, host),
+            PageGraph().ToGraphExplorerHtml(options => options.HostFontHashes = host),
+            PageSequence().ToInteractiveHtml(configure: options => options.HostFontHashes = host)
         };
         foreach (var html in inline) Assert.False(html.Contains(sans) || html.Contains(mono));
         foreach (var html in new[] { hosted, dashboard }) {

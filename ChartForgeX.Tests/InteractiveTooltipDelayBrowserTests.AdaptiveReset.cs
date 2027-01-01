@@ -11,11 +11,11 @@ public sealed partial class InteractiveTooltipDelayBrowserTests {
     [BrowserFact]
     public async Task AdaptiveRedrawPreservesResetDismissalUntilFreshPointerOrKeyboardInput() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(800, 440).ShowHeader(false).Axes(false).ShowGrid(false)
+        var chart = new Chart().Size(800, 440).ShowHeader(false).Axes(false).ShowGrid(false)
             .Legend(false).DataLabels(false).XAxis(x => x.Bounds(0, 10))
-            .AddHorizontalBar("Reading", new[] { new ChartPoint(1, 5) });
+            .HorizontalBar("Reading", new[] { new ChartPoint(1, 5) });
         chart.Series[0].ObservationId(0, new ChartObservationId("reading"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             ConfigureDelay(options, "exact");
             options.Tooltip.Mode = HtmlChartTooltipMode.Single;
             options.ResponsiveLayout = HtmlChartResponsiveLayout.Adaptive;

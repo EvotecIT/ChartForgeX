@@ -13,15 +13,15 @@ public static class DifferenceAreaRecipe {
                 .ObservationId(3, new ChartObservationId("resumed-comparison"))
                 .DifferenceArea(options => { options.FirstName = "Actual"; options.SecondName = "Forecast"; })
                 .Markers(markers => markers.Radius = 3);
-            return Chart.Create().Title("Smooth actual and held forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
-                .AddSeries(smoothComparison);
+            return new Chart().Title("Smooth actual and held forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
+                .Series(smoothComparison);
         }
-        if (variant is "singleton" or "compact-singleton") return Chart.Create().Title("One observed comparison")
-            .AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast", new[] { new ChartDifferencePoint(0, 0, 7) })
+        if (variant is "singleton" or "compact-singleton") return new Chart().Title("One observed comparison")
+            .Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast", new[] { new ChartDifferencePoint(0, 0, 7) })
                 .ObservationId(0, new ChartObservationId("only-comparison"))
                 .DifferenceArea(options => { options.FirstName = "Actual"; options.SecondName = "Forecast"; }));
-        if (variant is "dense" or "compact-dense") return Chart.Create().Title("Observed and forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
-            .AddSeries(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast",
+        if (variant is "dense" or "compact-dense") return new Chart().Title("Observed and forecast").XAxis(x => x.Title("Observation")).YAxis(y => y.Title("Completed requests"))
+            .Series(ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast",
                 Enumerable.Range(0, 32).Select(index => new ChartDifferencePoint(index,
                     index % 7 == 0 ? 0 : Math.Sin(index * .6) * 9,
                     index % 7 == 0 ? 0 : Math.Cos(index * .6) * 7, index == 16)))
@@ -36,13 +36,13 @@ public static class DifferenceAreaRecipe {
         for (var item = 0; item < pairs.Length; item++) pairs[item] = dated
             ? new ChartDifferencePoint(day.AddDays(item + (item >= 4 ? 2 : 0)), actual[item], forecast[item], item == 4)
             : new ChartDifferencePoint(item + 1, actual[item], forecast[item], stepped && item == 5);
-        var chart = Chart.Create().XAxis(x => x.Title(dated ? "Observation date (UTC)" : "Observation"))
+        var chart = new Chart().XAxis(x => x.Title(dated ? "Observation date (UTC)" : "Observation"))
             .YAxis(y => y.Title(dated ? "Primary reference" : "Completed requests"));
         if (dated) {
             chart.XAxis(axis => axis.TimeScale());
             var reference = ChartSeries.CreateLine(new ChartSeriesId("primary-reference"), "Primary reference",
                 new[] { new ChartPoint(day, 1), new ChartPoint(day.AddDays(8), 2) });
-            chart.AddSeries(reference);
+            chart.Series(reference);
         }
         var comparison = ChartSeries.CreateDifferenceArea(new ChartSeriesId("comparison"), "Actual and forecast", pairs);
         comparison.DifferenceArea(options => {
@@ -59,6 +59,6 @@ public static class DifferenceAreaRecipe {
             comparison.SecondaryAxis().FillPattern(ChartFillPattern.DiagonalForward);
             chart.SecondaryYAxis(s => s.Title("Completed requests"));
         }
-        return chart.AddSeries(comparison);
+        return chart.Series(comparison);
     }
 }

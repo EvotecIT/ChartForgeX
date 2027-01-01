@@ -142,7 +142,7 @@ public sealed class TopologyHierarchyViewTests {
 
     [Fact]
     public void SourceBeginsAtExistingLevelFilterBoundaryWithoutInventingRemovedAncestors() {
-        var chart = TopologyChart.Create().AddHierarchy(new[] { new TopologyHierarchyItem("outside", "Outside"),
+        var chart = new TopologyChart().Hierarchy(new[] { new TopologyHierarchyItem("outside", "Outside"),
             new TopologyHierarchyItem("retained", "Retained", "outside"), new TopologyHierarchyItem("child", "Child", "retained") },
             new TopologyHierarchyOptions { MinLevel = 1, IncludeAncestorContext = false });
         var prepared = chart.Prepare(Options(new TopologyHierarchyView(new[] { "retained" })));
@@ -193,7 +193,7 @@ public sealed class TopologyHierarchyViewTests {
     }
     private static TopologyRenderOptions Options(TopologyHierarchyView? view) => new() { IncludeLegend = false, HierarchyView = view };
     private static TopologyChart Source() {
-        var chart = TopologyChart.Create().Id("organization-source").Viewport(new TopologyViewport(920, 620, 19)).Legend((TopologyLegend?)null).AddHierarchy(new[] {
+        var chart = new TopologyChart().Id("organization-source").Viewport(new TopologyViewport(920, 620, 19)).Legend((TopologyLegend?)null).Hierarchy(new[] {
             new TopologyHierarchyItem("company", "Organization"), new TopologyHierarchyItem("engineering", "Engineering", "company"),
             new TopologyHierarchyItem("sales", "Sales", "company"), new TopologyHierarchyItem("platform", "Platform", "engineering"),
             new TopologyHierarchyItem("research", "Research", "engineering"), new TopologyHierarchyItem("field", "Field", "sales")

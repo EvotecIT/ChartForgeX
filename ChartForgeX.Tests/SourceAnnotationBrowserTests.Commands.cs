@@ -171,16 +171,16 @@ public sealed partial class SourceAnnotationBrowserTests {
         internal string Window() => new HtmlInteractiveChartRenderer().PrepareSection(Create(), new ChartCartesianViewport(x: new ChartAxisWindow(2, 8)), CommandOptions).Html;
         private Chart Create() {
             var chart = Model(_width, _mode, false);
-            if (_references) chart.AddHorizontalLine(new ChartAnnotationId("reference-line"), 60, "Reference line")
-                .AddHorizontalBand(new ChartAnnotationId("reference-band"), 70, 80, "Reference band");
-            if (_secondary) chart.SecondaryYAxis(s => s.Bounds(1000, 2000)).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("secondary"), "Secondary",
+            if (_references) chart.HorizontalLine(new ChartAnnotationId("reference-line"), 60, "Reference line")
+                .HorizontalBand(new ChartAnnotationId("reference-band"), 70, 80, "Reference band");
+            if (_secondary) chart.SecondaryYAxis(s => s.Bounds(1000, 2000)).Series(ChartSeries.CreateLine(new ChartSeriesId("secondary"), "Secondary",
                 new[] { new ChartPoint(0, 1000), new ChartPoint(10, 2000) }).SecondaryAxis());
             return chart;
         }
         internal object Prepare(JsonElement request) {
             lock (_scenes) {
                 var chart = Create().ClearAnnotations();
-                foreach (var annotation in _scenes[request.GetProperty("basis").GetString()!]) chart.AddAnnotation(annotation);
+                foreach (var annotation in _scenes[request.GetProperty("basis").GetString()!]) chart.Annotation(annotation);
                 var id = new ChartAnnotationId(request.GetProperty("annotationId").GetString()!);
                 var operation = request.GetProperty("kind").GetString();
                 if (operation == "remove") chart.RemoveAnnotation(id);
@@ -194,7 +194,7 @@ public sealed partial class SourceAnnotationBrowserTests {
                         "LineSegment" => ChartAnnotation.LineSegment(start, Point(source.GetProperty("end")), label, color, id, axis),
                         _ => ChartAnnotation.ParallelChannel(start, Point(source.GetProperty("end")), source.GetProperty("yOffset").GetDouble(), label, color, id, axis)
                     };
-                    if (operation == "add") chart.AddAnnotation(replacement);
+                    if (operation == "add") chart.Annotation(replacement);
                     else if (operation == "replace") chart.ReplaceAnnotation(replacement);
                     else throw new ArgumentException("Unknown annotation operation.", nameof(request));
                 }

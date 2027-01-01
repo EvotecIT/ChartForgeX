@@ -10,7 +10,7 @@ public sealed class NumericRadialPrecisionTests {
     [InlineData(true)]
     [InlineData(false)]
     public void SmallSignedValueAxesKeepDistinctCaptionsAndOriginalPointFacts(bool bars) {
-        var chart = NumericRadialSeriesTests.Add(Chart.Create(), bars, "Observed",
+        var chart = NumericRadialSeriesTests.Add(new Chart(), bars, "Observed",
             new ChartPoint(1, -.0001), new ChartPoint(2, -.0004)).YAxis(y => y.Bounds(-.0005, 0));
         var scene = NumericRadialSeriesTests.Compile(chart);
         var captions = scene.Regions.Where(region => region.Role == "radial-value-label")

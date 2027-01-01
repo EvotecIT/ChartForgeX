@@ -41,9 +41,9 @@ public sealed class TopologyOrdinaryPreparedRouteTests {
     }
     [Fact]
     public void OrdinaryManualUnitAndAuthoredWaypointsDoNotAcquireANumericCapture() {
-        var chart=TopologyChart.Create().Title("").Viewport(new TopologyViewport(760, 520, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("from","From",80,120,width:100,height:60).AddNode("to","To",400,120,width:100,height:60)
-            .AddEdge("route","from","to",routing:TopologyEdgeRouting.Orthogonal);
+        var chart=new TopologyChart().Title("").Viewport(new TopologyViewport(760, 520, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("from", "From", 80, 120, n => n.Width(100).Height(60)).Node("to", "To", 400, 120, n => n.Width(100).Height(60))
+            .Edge("route", "from", "to", n => n.Routing(TopologyEdgeRouting.Orthogonal));
         foreach(var node in chart.Nodes){node.Shape=TopologyNodeShape.Rectangle;node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;}
         chart.DefaultRenderOptions(new TopologyRenderOptions{IncludeTitle=false,IncludeLegend=false,FitContentToViewport=false});
         var ordinary=chart.Prepare();Capture("raw-unit-control",ordinary);Assert.Null(ordinary.ToInterchangeEnvelope().Edges[0].Topology!.PreparedEdgePlan);Assert.Equal(1,ordinary.ToInterchangeEnvelope().Version);
@@ -65,11 +65,11 @@ public sealed class TopologyOrdinaryPreparedRouteTests {
         Assert.ThrowsAny<ArgumentException>(()=>VisualArtifactInterchangeEnvelope.FromJson(malformed));
     }
     private static TopologyChart Source() {
-        var chart=TopologyChart.Create().Id("ordinary-captured-routes").Title("").Viewport(new TopologyViewport(960, 640, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Layered)
+        var chart=new TopologyChart().Id("ordinary-captured-routes").Title("").Viewport(new TopologyViewport(960, 640, 24)).Legend((TopologyLegend?)null).LayoutMode(TopologyLayoutMode.Layered)
             .Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family));
-        for(var index=0;index<3;index++)chart.AddAutoNode("source_"+index,"Source "+index,width:160,height:70);
-        chart.AddAutoNode("target","Target",width:160,height:70);foreach(var node in chart.Nodes){node.Shape=TopologyNodeShape.Rectangle;node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;}
-        for(var index=0;index<3;index++)chart.AddEdge("route_"+index,"source_"+index,"target","Relationship "+index,routing:TopologyEdgeRouting.ObstacleAvoidingOrthogonal);
+        for(var index=0;index<3;index++)chart.Node("source_"+index, "Source "+index, n => n.Width(160).Height(70));
+        chart.Node("target", "Target", n => n.Width(160).Height(70));foreach(var node in chart.Nodes){node.Shape=TopologyNodeShape.Rectangle;node.PreserveDisplayModeSize=true;node.ShowStatusBadge=false;}
+        for(var index=0;index<3;index++)chart.Edge("route_"+index, "source_"+index, "target", "Relationship "+index, n => n.Routing(TopologyEdgeRouting.ObstacleAvoidingOrthogonal));
         chart.DefaultRenderOptions(new TopologyRenderOptions{IncludeTitle=false,IncludeLegend=false,FitContentToViewport=true,ShareIncomingTrunks=true,EdgeCornerRadius=11});return chart;
     }
     private static (double X1,double Y1,double X2,double Y2) Endpoints(VisualArtifactInterchangeEdge edge){var a=edge.ResolvedRoute[0];var b=edge.ResolvedRoute[edge.ResolvedRoute.Count-1];return(a.X,a.Y,b.X,b.Y);}

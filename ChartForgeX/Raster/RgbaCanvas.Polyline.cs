@@ -62,27 +62,6 @@ internal sealed partial class RgbaCanvas {
         StrokePolylines(new[] { ring }, color, thickness, RasterLineCap.Butt, RasterLineJoin.Miter);
     }
 
-    /// <summary>Strokes polygon outlines as one shape, joined at every vertex including the first, as an SVG <c>polygon</c> or a path ending in <c>Z</c>.</summary>
-    internal void StrokeClosedPolylines(IEnumerable<IReadOnlyList<ChartPoint>> rings, ChartColor color, double thickness, RasterLineJoin lineJoin) {
-        if (rings == null) throw new ArgumentNullException(nameof(rings));
-        var closed = new List<IReadOnlyList<ChartPoint>>();
-        foreach (var ring in rings) {
-            if (ring == null || ring.Count < 2) continue;
-            var points = new List<ChartPoint>(ring.Count + 1);
-            points.AddRange(ring);
-            var first = ring[0];
-            var last = ring[ring.Count - 1];
-            if (first.X != last.X || first.Y != last.Y) points.Add(first);
-            closed.Add(points);
-        }
-
-        StrokePolylines(closed, color, thickness, RasterLineCap.Butt, lineJoin);
-    }
-
-    /// <summary>Strokes one polygon outline; see <see cref="StrokeClosedPolylines"/>.</summary>
-    internal void StrokeClosedPolyline(IReadOnlyList<ChartPoint> ring, ChartColor color, double thickness, RasterLineJoin lineJoin) =>
-        StrokeClosedPolylines(new[] { ring }, color, thickness, lineJoin);
-
     /// <summary>A dash array for one dash and one gap, or none when either is not a positive length.</summary>
     internal static double[]? DashPattern(double dash, double gap) => dash > 0 && gap > 0 ? new[] { dash, gap } : null;
 

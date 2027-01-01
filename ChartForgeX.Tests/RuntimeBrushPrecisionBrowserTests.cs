@@ -21,7 +21,7 @@ public sealed class RuntimeBrushPrecisionBrowserTests {
         var instants = new[] { origin.AddTicks(1_000), origin.AddSeconds(5).AddTicks(3_000), origin.AddSeconds(10).AddTicks(5_000) };
         var native = instants.Select(instant => new ChartPoint(instant, 0).X).ToArray();
         var points = instants.Select((instant, index) => new ChartPoint(instant, horizontal ? 2 + index * 3 : native[index])).ToArray();
-        var chart = Frame(horizontal).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("precise"), "Precise readings", points)
+        var chart = Frame(horizontal).Series(ChartSeries.CreateLine(new ChartSeriesId("precise"), "Precise readings", points)
             .ObservationIds(new[] { new ChartObservationId("start"), new ChartObservationId("middle"), new ChartObservationId("last") }));
         if (horizontal) {
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
@@ -30,7 +30,7 @@ public sealed class RuntimeBrushPrecisionBrowserTests {
             chart.XAxis(x => x.TimeScale().Bounds(native[0], native[^1])).YAxis(y => y.Bounds(native[0], native[^1]));
         }
         chart.Options.YAxis.Scale = ChartScaleKind.Time;
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureBrush), horizontal ? 390 : 940, 620);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureBrush), horizontal ? 390 : 940, 620);
         var errors = new List<string>();
         session.Page.PageError += (_, error) => errors.Add(error);
         // Cross the plot edges by one percent; the public gesture clamps to the native plot bounds.
@@ -71,7 +71,7 @@ public sealed class RuntimeBrushPrecisionBrowserTests {
         if (!Enabled) return;
         var values = new[] { 20d, 40, 60, 80 };
         var labels = new[] { new ChartAxisLabel(0, "Low"), new ChartAxisLabel(100, "High") };
-        var chart = Frame(horizontal).AddSeries(ChartSeries.CreateLine(new ChartSeriesId("numeric"), "Measurements", values.Select(value => new ChartPoint(value, 5)))
+        var chart = Frame(horizontal).Series(ChartSeries.CreateLine(new ChartSeriesId("numeric"), "Measurements", values.Select(value => new ChartPoint(value, 5)))
             .ObservationIds(values.Select(value => new ChartObservationId("reading-" + value)).ToArray()));
         if (horizontal) {
             chart.Options.Lines.Orientation = ChartOrientation.Horizontal;
@@ -80,7 +80,7 @@ public sealed class RuntimeBrushPrecisionBrowserTests {
         } else {
             chart.XAxis(x => x.Bounds(0, 100)).YAxis(y => y.Bounds(0, 10)).XLabels((IEnumerable<ChartAxisLabel>)labels);
         }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(ConfigureBrush), horizontal ? 390 : 940, 620);
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(ConfigureBrush), horizontal ? 390 : 940, 620);
         var errors = new List<string>();
         session.Page.PageError += (_, error) => errors.Add(error);
         await BrushAsync(session.Page, horizontal ? new[] { .05, .32, .95, .78 } : new[] { .22, .05, .68, .95 });
@@ -107,7 +107,7 @@ public sealed class RuntimeBrushPrecisionBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
-    private static Chart Frame(bool horizontal) => Chart.Create().Size(horizontal ? 340 : 760, 390)
+    private static Chart Frame(bool horizontal) => new Chart().Size(horizontal ? 340 : 760, 390)
         .ShowHeader(false).Legend(false).DataLabels(false)
         .Theme(VisualTheme.Graphite()).ThemeMode(horizontal ? ThemeMode.Dark : ThemeMode.Light);
 

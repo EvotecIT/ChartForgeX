@@ -27,10 +27,10 @@ public static class CpuBySiteWebsiteRecipe {
         var report = ChartGrid.FromFacets(
             samples,
             sample => sample.Site,
-            (site, rows) => Chart.Create()
+            (site, rows) => new Chart()
                 .Title(site)
                 .YAxis(y => y.Title("CPU (%)"))
-                .AddLine("CPU", rows,
+                .Line("CPU", rows,
                     sample => sample.Minute, sample => sample.Cpu),
             columns: 2).ThemeMode(mode);
 #endregion
@@ -40,8 +40,8 @@ public static class CpuBySiteWebsiteRecipe {
     /// <summary>Writes the ordinary standalone example outputs.</summary>
     public static void Save(ChartGrid report) {
 #region save
-        report.SavePng("cpu-by-site.png");
-        report.SaveSvg("cpu-by-site.svg");
+        report.Save("cpu-by-site.png");
+        report.Save("cpu-by-site.svg");
 #endregion
     }
 

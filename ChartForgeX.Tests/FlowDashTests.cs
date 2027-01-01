@@ -50,10 +50,10 @@ public sealed class FlowDashTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new ChartFlowStyle(strokeDashOffset: invalid));
 
     private static Chart Bare(ChartSeriesKind kind) {
-        var chart = Chart.Create().Size(600, 400).ShowHeader(false).Legend(false).DataLabels(false);
+        var chart = new Chart().Size(600, 400).ShowHeader(false).Legend(false).DataLabels(false);
         var nodes = new[] { new ChartNode("r", "Received"), new ChartNode("a", "Accepted") };
         var flows = new[] { new ChartFlowLink("large", "r", "a", 6), new ChartFlowLink("small", "r", "a", 4) };
-        if (kind == ChartSeriesKind.Sankey) chart.AddSankey("Requests", nodes, flows); else chart.AddChord("Requests", nodes, flows);
+        if (kind == ChartSeriesKind.Sankey) chart.Sankey("Requests", nodes, flows); else chart.Chord("Requests", nodes, flows);
         chart.Series[0].Color = ChartColor.Transparent;
         chart.Options.ShowCard = false; chart.Options.ShowPlotBackground = false; chart.Options.TransparentBackground = true;
         return chart;

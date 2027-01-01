@@ -17,9 +17,6 @@ public sealed class ChartRadialLayers : IReadOnlyList<ChartRadialLayer> {
     /// <summary>Gets the number of layers.</summary>
     public int Count => _layers.Count;
 
-    /// <summary>Creates an empty radial layer collection.</summary>
-    public static ChartRadialLayers Create() => new();
-
     /// <summary>Adds one existing layer.</summary>
     public ChartRadialLayers Add(ChartRadialLayer layer) {
         _layers.Add(layer ?? throw new ArgumentNullException(nameof(layer)));

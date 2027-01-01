@@ -21,7 +21,7 @@ public sealed class ProgressEditingBrowserTests {
         var pointer = ChartFor(width, dark, .75, true);
         var stale = ChartFor(width, dark, .875, false);
         var renderer = new HtmlInteractiveChartRenderer();
-        await using var session = await OpenAsync(initial.ToInteractiveHtmlPage(Options), width, 560);
+        await using var session = await OpenAsync(initial.ToInteractiveHtml(Options), width, 560);
         var page = session.Page;
         await page.EvaluateAsync("""
             replies => {
@@ -82,7 +82,7 @@ public sealed class ProgressEditingBrowserTests {
         if (!Enabled) return;
         var chart = ChartFor(640, false, .5, false);
         void Configure(HtmlChartInteractionOptions options) { Options(options); options.ProgressEditing.Enabled = enabled; }
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(Configure)); var page = session.Page;
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(Configure)); var page = session.Page;
         await page.EvaluateAsync("""
             html=>{window.progress=ChartForgeXCharts.mount(document.querySelector('.cfx-interactive-chart'));window.errors=[];
               progress.root.addEventListener('cfxprogresserror',event=>errors.push(event.detail));
@@ -104,8 +104,8 @@ public sealed class ProgressEditingBrowserTests {
         var series = ChartSeries.CreateProgressBars(new ChartSeriesId("delivery"), "Delivery", reorder ? new[] { second, first } : new[] { first, second })
             .ObservationId(reorder ? 1 : 0, new ChartObservationId("fraction"))
             .ObservationId(reorder ? 0 : 1, new ChartObservationId("jobs"));
-        return Chart.Create().Size(width, 340).Title("Edit independent progress rows").Legend(false)
-            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).AddSeries(series);
+        return new Chart().Size(width, 340).Title("Edit independent progress rows").Legend(false)
+            .Theme(VisualTheme.Graphite()).ThemeMode(dark ? ThemeMode.Dark : ThemeMode.Light).Series(series);
     }
     private static void Options(HtmlChartInteractionOptions options) {
         options.ProgressEditing.Enabled = true; options.ProgressEditing.StepRatio = .125;

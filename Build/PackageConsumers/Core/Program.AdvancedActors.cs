@@ -6,9 +6,9 @@ using ChartForgeX.VisualArtifacts;
 
 internal static partial class Program {
     private static void NativeAdvancedActorContracts() {
-        var chart = TopologyChart.Create().Theme(VisualTheme.Graphite().WithFontFamily(PackageAssertions.OutlineFontFamily)).Id("packed-native-actors").Viewport(new TopologyViewport(600, 420, 0)).LayoutMode(TopologyLayoutMode.Manual)
-            .AddNode("business", "Business participant", 40, 50, width: 190, height: 130)
-            .AddNode("router", "Native router", 350, 50, width: 190, height: 130).AddEdge("request", "business", "router");
+        var chart = new TopologyChart().Theme(VisualTheme.Graphite().WithFontFamily(PackageAssertions.OutlineFontFamily)).Id("packed-native-actors").Viewport(new TopologyViewport(600, 420, 0)).LayoutMode(TopologyLayoutMode.Manual)
+            .Node("business", "Business participant", 40, 50, n => n.Width(190).Height(130))
+            .Node("router", "Native router", 350, 50, n => n.Width(190).Height(130)).Edge("request", "business", "router");
         chart.Nodes[0].Shape = TopologyNodeShape.ActorBusinessHollow; chart.Nodes[1].Shape = TopologyNodeShape.ActorIcon;
         chart.Nodes[1].IconShape = TopologyIconShape.Router;
         foreach (var node in chart.Nodes) { node.Kind = TopologyNodeKind.Generic; node.ShowStatusBadge = false; node.Subtitle = "«external»"; node.PreserveDisplayModeSize = true; }

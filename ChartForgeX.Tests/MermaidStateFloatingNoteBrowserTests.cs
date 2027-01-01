@@ -17,7 +17,7 @@ public sealed class MermaidStateFloatingNoteBrowserTests {
         var rendered = MermaidRenderer.Render(MermaidStateFloatingNoteTests.Source, MermaidStateFloatingNoteTests.Options(dark, width));
         Assert.Empty(rendered.Diagnostics); var artifact = rendered.Artifact!;
         var svg = artifact.ToSvg(); var png = artifact.ToPng();
-        var html = artifact.ToHtmlPage(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
+        var html = artifact.ToHtml(new VisualArtifactRenderOptions { HtmlSizing = VisualArtifactHtmlSizing.PreserveSize });
         await using var session = await BrowserProofFonts.OpenAsync(html, width, 720);
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role=topology-annotation]").CountAsync());
         Assert.Equal(3, await session.Page.Locator("[data-cfx-role=topology-annotation][data-target-id='']").CountAsync());

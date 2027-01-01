@@ -59,14 +59,14 @@ public sealed class GraphLayoutScaleBrowserTests {
     /// <summary>A seeded random tree: every node after the first joins an earlier one, plus half as many extra links.</summary>
     internal static GraphScene RandomTree(int count, int seed = 484) {
         var random = new Random(seed);
-        var scene = GraphScene.Create("layout-scale", "Layout scale");
-        for (var index = 0; index < count; index++) scene.AddNode("n" + index, "Node " + index);
-        for (var index = 1; index < count; index++) scene.AddEdge("t" + index, "n" + random.Next(index), "n" + index);
+        var scene = new GraphScene("layout-scale", "Layout scale");
+        for (var index = 0; index < count; index++) scene.Node("n" + index, "Node " + index);
+        for (var index = 1; index < count; index++) scene.Edge("t" + index, "n" + random.Next(index), "n" + index);
         var links = new HashSet<(int, int)>();
         while (links.Count < count / 2) {
             int source = random.Next(count), target = random.Next(count);
             if (source != target && links.Add((Math.Min(source, target), Math.Max(source, target))))
-                scene.AddEdge("x" + links.Count, "n" + source, "n" + target);
+                scene.Edge("x" + links.Count, "n" + source, "n" + target);
         }
         scene.Options.Enable(GraphSceneFeatures.RuntimePhysics | GraphSceneFeatures.Stabilization);
         scene.Options.Physics.Solver = GraphPhysicsSolver.BarnesHut;
@@ -76,7 +76,7 @@ public sealed class GraphLayoutScaleBrowserTests {
     /// <summary>Opens the scene split into asset files on one origin, so physics runs in the shipped worker file.</summary>
     internal static async Task<HtmlBrowserSession> OpenWorkerPageAsync(GraphScene scene, HtmlGraphRenderBackend backend, string? initScript = null, bool headless = true, Func<IPage, Task>? beforeNavigation = null,
         HtmlGraphPhysicsThread thread = HtmlGraphPhysicsThread.Automatic, Action<HtmlGraphExplorerOptions>? configure = null) {
-        var html = scene.ToGraphExplorerHtmlPage(options => {
+        var html = scene.ToGraphExplorerHtml(options => {
             options.RenderBackend = backend;
             options.PhysicsThread = thread;
             options.AllowCanvasFallback = backend != HtmlGraphRenderBackend.Svg;

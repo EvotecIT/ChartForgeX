@@ -90,7 +90,7 @@ public sealed class CompactSvgSizeTests {
     // Rounding the ends of an almost full slice together would leave an arc from a point to itself, which draws nothing.
     [Fact]
     public void ArcsKeepTheirDigits() {
-        var svg = Chart.Create().Size(300, 300).AddPie("Share", new[] { new ChartPoint(0, 200000), new ChartPoint(1, 1) }).ToCompactSvg("pie");
+        var svg = new Chart().Size(300, 300).Pie("Share", new[] { new ChartPoint(0, 200000), new ChartPoint(1, 1) }).ToCompactSvg("pie");
         Assert.Contains("A90 90 0 1 1 149.997 84Z", svg);
     }
 
@@ -150,17 +150,17 @@ public sealed class CompactSvgSizeTests {
 
     private static Chart TwoLines(bool time) {
         var start = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
-        var chart = Chart.Create().Size(1100, 320);
+        var chart = new Chart().Size(1100, 320);
         if (time) chart.Options.XAxis.TimeScale(TimeZoneInfo.Utc, showTimeZone: true, label: "UTC");
         else chart.XLabels(Enumerable.Range(1, 24).Select(hour => hour.ToString("00", CultureInfo.InvariantCulture)).ToArray());
         for (var series = 0; series < 2; series++)
-            chart.AddLine("Target " + series, Enumerable.Range(0, 24).Select(index => new ChartPoint(time ? start.AddHours(index).ToOADate() : index + 1,
+            chart.Line("Target " + series, Enumerable.Range(0, 24).Select(index => new ChartPoint(time ? start.AddHours(index).ToOADate() : index + 1,
                 20 + 10 * series + 8 * Math.Sin(index / 5d + series))).ToArray());
         return chart;
     }
 
     private static IReadOnlyList<XElement> Drawings(string html) =>
-        Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
+        Regex.Matches(html, "<svg xmlns.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
 
     private static string F(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 

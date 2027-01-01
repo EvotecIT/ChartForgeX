@@ -23,8 +23,8 @@ public sealed class NativeScatterValueBeforeControls {
             .ObservationIds(new[]{new ChartObservationId("earlier"),new ChartObservationId("current"),new ChartObservationId("later")});
         if(policy is "square" or "customrole"){series.FillPattern=ChartFillPattern.DiagonalForward;series.Markers(markers=>{markers.Shape=ChartMarkerShape.Square;markers.Radius=7;markers.Stroke=ChartColor.Black;markers.StrokeWidth=2;});}
         if(policy=="customrole")series.SemanticRole="inspection-mark";
-        var chart=Chart.Create().Size(width,420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark?ThemeMode.Dark:ThemeMode.Light).ShowHeader(false).Legend(false).DataLabels(false).AddSeries(series);
-        if(policy=="secondary"){series.ValueAxis=ChartAxisSide.Secondary;chart.AddSeries(ChartSeries.CreateLine(new ChartSeriesId("context"),"Context",new[]{new ChartPoint(x,10),new ChartPoint(x+1,15),new ChartPoint(x+2,20)}).ObservationIds(new[]{new ChartObservationId("earlier"),new ChartObservationId("current"),new ChartObservationId("later")}));}
+        var chart=new Chart().Size(width,420).Theme(VisualTheme.Graphite().WithFontFamily(BrowserProofFonts.Family)).ThemeMode(dark?ThemeMode.Dark:ThemeMode.Light).ShowHeader(false).Legend(false).DataLabels(false).Series(series);
+        if(policy=="secondary"){series.ValueAxis=ChartAxisSide.Secondary;chart.Series(ChartSeries.CreateLine(new ChartSeriesId("context"),"Context",new[]{new ChartPoint(x,10),new ChartPoint(x+1,15),new ChartPoint(x+2,20)}).ObservationIds(new[]{new ChartObservationId("earlier"),new ChartObservationId("current"),new ChartObservationId("later")}));}
         chart.XAxis(axis=>{axis.Min=x-.5;axis.Max=x+2.5;if(policy=="time")axis.Scale=ChartScaleKind.Time;});chart.YAxis(axis=>{axis.Min=policy=="log"?1:0;axis.Max=100;if(policy=="log")axis.Scale=ChartScaleKind.Logarithmic;});chart.SecondaryYAxis(axis=>{axis.Min=0;axis.Max=100;});return chart;
     }
 }

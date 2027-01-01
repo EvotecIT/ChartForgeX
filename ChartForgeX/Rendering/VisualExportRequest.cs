@@ -54,7 +54,7 @@ internal sealed partial class VisualExportRequest {
         var colors = theme.Resolve(grid.ThemeMode);
         TextStyle Heading(TextStyleOverride model, double size, ChartColor color, int weight) {
             var headingFont = font.Clone(); headingFont.Weight = weight;
-            return model.Resolve(new TextStyle { Font = headingFont, FontSize = size, Color = color, LineHeight = 1 });
+            return model.Resolve(new TextStyle { Font = headingFont, FontSize = size, Color = color, LineHeight = 1, Alignment = grid.TitleAlignment ?? theme.TitleAlignment });
         }
         var title = Heading(grid.TitleStyle, theme.Typography.TitleSize, colors.Foreground, 700);
         var subtitle = Heading(grid.SubtitleStyle, theme.Typography.SubtitleSize, colors.MutedForeground, 400);

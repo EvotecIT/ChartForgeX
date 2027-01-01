@@ -56,9 +56,6 @@ public sealed class HeatmapInsightCard : FactualVisualBlock<HeatmapInsightCard> 
     /// <summary>Gets or sets the high-value heatmap color.</summary>
     public ChartColor HighColor { get => _highColor; set => _highColor = value; }
 
-    /// <summary>Creates a new heatmap insight card.</summary>
-    public static HeatmapInsightCard Create() => new();
-
 
     /// <summary>Sets heatmap column labels.</summary>
     internal HeatmapInsightCard SetColumns(params string[] columns) {
@@ -69,14 +66,14 @@ public sealed class HeatmapInsightCard : FactualVisualBlock<HeatmapInsightCard> 
     }
 
     /// <summary>Adds one heatmap row.</summary>
-    public HeatmapInsightCard AddRow(string label, params double[] values) {
+    public HeatmapInsightCard Row(string label, params double[] values) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         _rows.Add(new HeatmapInsightRow(label, values));
         return this;
     }
 
     /// <summary>Adds one side-rail insight.</summary>
-    public HeatmapInsightCard AddInsight(string label, string detail) {
+    public HeatmapInsightCard Insight(string label, string detail) {
         _insights.Add(new HeatmapInsightItem(label, detail));
         return this;
     }

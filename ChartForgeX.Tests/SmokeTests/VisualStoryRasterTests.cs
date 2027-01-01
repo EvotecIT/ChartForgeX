@@ -14,7 +14,7 @@ internal static partial class SmokeTests {
     internal static void VisualStoryRasterLayoutStaysBoundedAtEveryDensity() {
         var theme = VisualStoryThemes.Premium();
         theme = theme.Configure(builder => builder.Dark.MutedForeground = ChartColor.FromRgb(255, 0, 128));
-        var split = VisualStory.Create("Bounded panel titles")
+        var split = new VisualStory("Bounded panel titles")
             .Size(480, 320)
             .Theme(theme);
         var splitScene = split.Scene("result", "Completed", 0.25, VisualStorySceneLayout.Split);
@@ -38,7 +38,7 @@ internal static partial class SmokeTests {
             16);
         Assert(titleGapInk == 0, "Raster visual-story panel titles should not bleed into the adjacent panel gap.");
 
-        var stacked = VisualStory.Create("Bounded wrapped text")
+        var stacked = new VisualStory("Bounded wrapped text")
             .Size(480, 320)
             .Theme(theme);
         var stackedScene = stacked.Scene("result", "Completed", 0.25, VisualStorySceneLayout.Stacked);
@@ -62,13 +62,13 @@ internal static partial class SmokeTests {
             16);
         Assert(textGapInk == 0, "Wrapped raster story text should remain inside the available panel height.");
 
-        var normalOptions = VisualStoryAnimationOptions.Create()
+        var normalOptions = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .TransitionSeconds(0)
             .EndHoldSeconds(0)
             .Loop(false)
             .MaximumFrames(2);
-        var highDensityOptions = VisualStoryAnimationOptions.Create()
+        var highDensityOptions = new VisualStoryAnimationOptions()
             .FramesPerSecond(4)
             .TransitionSeconds(0)
             .EndHoldSeconds(0)
@@ -85,7 +85,7 @@ internal static partial class SmokeTests {
         Assert(!highDensity.Pixels.SequenceEqual(stretched.Pixels),
             "Animated visual-story output scale should render at the requested density instead of stretching one-times frames.");
 
-        var terminal = TerminalStory.Create()
+        var terminal = new TerminalStory()
             .Width(480)
             .RasterScale(1)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
@@ -110,7 +110,7 @@ internal static partial class SmokeTests {
         Assert(!terminalHighDensity.Pixels.SequenceEqual(stretchedTerminal.Pixels),
             "Terminal panels should support native story output density instead of stretched terminal text.");
 
-        var terminalStory = VisualStory.Create("Terminal density")
+        var terminalStory = new VisualStory("Terminal density")
             .Size(480, 320);
         terminalStory.Scene("result", "Completed", 0.25)
             .Panel("terminal", new VisualStoryTerminalSurface(terminal, "A completed terminal command"));
@@ -120,19 +120,19 @@ internal static partial class SmokeTests {
                terminalStoryFrame.Height == terminalStory.Height * 4,
             "Animated visual stories should propagate their requested density through terminal panels.");
 
-        var longTerminal = TerminalStory.Create()
+        var longTerminal = new TerminalStory()
             .Width(960)
             .RasterScale(4)
             .InitialDelaySeconds(0).CharactersPerSecond(200).LineDelaySeconds(0)
             .ShowFinalPrompt(false)
             .Output(string.Join(Environment.NewLine, Enumerable.Repeat("completed line", 105)));
-        var fittedTerminalStory = VisualStory.Create("Fitted terminal density")
+        var fittedTerminalStory = new VisualStory("Fitted terminal density")
             .Size(480, 320);
         fittedTerminalStory.Scene("result", "Completed", 0.25)
             .Panel("terminal", new VisualStoryTerminalSurface(longTerminal, "A long completed transcript"));
         fittedTerminalStory.Outcome("visible", "The terminal is visible", "terminal");
         var fittedTerminalGif = fittedTerminalStory.ToGif(
-            VisualStoryAnimationOptions.Create()
+            new VisualStoryAnimationOptions()
                 .FramesPerSecond(4)
                 .TransitionSeconds(0)
                 .EndHoldSeconds(0)

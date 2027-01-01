@@ -22,7 +22,7 @@ public sealed class BoxPlotBrowserTests {
         chart.Labels(labels => { labels.Category = "Kategoria"; labels.Minimum = "Minimum lokalne"; labels.Q1 = "Dolny kwartyl"; labels.Median = "Mediana"; labels.Q3 = "Górny kwartyl"; labels.Maximum = "Maksimum"; });
         chart.Series[0].PointLabel(1, "Promised distribution"); chart.Options.YAxis.Labels.AddRange(chart.Options.XAxis.Labels.Select(label => new ChartAxisLabel(label.Value,
             label.Value == 2 ? "Express delivery" : label.Text)));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => {
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => {
             options.Tooltip.Mode = HtmlChartTooltipMode.SharedX;
             options.Interaction.Disable(ChartInteractionFeatures.Crosshair);
         }), 384, 600);
@@ -83,10 +83,10 @@ public sealed class BoxPlotBrowserTests {
     [BrowserFact]
     public async Task RawSampleSummaryKeepsInterpolatedFactsAndDerivedSelectionIdentity() {
         if (!Enabled) return;
-        var chart = Chart.Create().Size(640, 400).XLabels("Raw input").Legend(l => l.ShowPoints()).Legend()
-            .AddSeries(ChartSeries.CreateBoxPlot(new ChartSeriesId("raw-distribution"), "Distribution", 1, new[] { 30d, 0, 20, 10 }));
+        var chart = new Chart().Size(640, 400).XLabels("Raw input").Legend(l => l.ShowPoints()).Legend()
+            .Series(ChartSeries.CreateBoxPlot(new ChartSeriesId("raw-distribution"), "Distribution", 1, new[] { 30d, 0, 20, 10 }));
         chart.Series[0].ObservationId(0, new ChartObservationId("authored-source"));
-        await using var session = await OpenAsync(chart.ToInteractiveHtmlPage(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(options => options.Tooltip.Mode = HtmlChartTooltipMode.SharedX));
         var page = session.Page;
         await page.EvaluateAsync("() => { window.rawSelections=[]; document.querySelector('.cfx-interactive-chart').addEventListener('cfxselect', event => window.rawSelections.push(event.detail.target)); }");
         var distributionRows = new[] { "Category", "Raw input", "Minimum", "0", "Q1", "7.5", "Median", "15", "Q3", "22.5", "Maximum", "30",

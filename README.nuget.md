@@ -32,7 +32,7 @@ Charts use a shared Graphite appearance with light and dark themes, measured lab
 dotnet add package ChartForgeX
 ```
 
-The current release is ChartForgeX 5.0.0. It renames most of the fluent API, so projects coming from 4.x should read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md) first.
+This README describes ChartForgeX 5.8. It drops `Add` from child methods, adds titled factories such as `Chart.Line("CPU", c => ...)` and saves every format through one `Save`. 5.8 has breaking changes, so move every ChartForgeX package together and rebuild what uses them. Projects coming from 5.7 can follow [upgrading from 5.7 to 5.8](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md#upgrading-from-57-to-58); from 4.x, read the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md) first.
 
 Supported targets are .NET Framework 4.7.2, .NET Standard 2.0, and .NET 10. The .NET 10 target enables trimming and Native AOT analysis; the repository includes an executable AOT smoke check.
 
@@ -68,19 +68,18 @@ core and Stories packages together when using authored scenes.
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var chart = Chart.Create()
-    .Title("Weekly orders")
+var chart = Chart.Line("Weekly orders", c => c
     .Subtitle("Completed orders across the working week")
     .Size(800, 440)
     .XAxis(x => x.Title("Day"))
     .YAxis(y => y.Title("Orders"))
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
-    .AddLine("Target", ChartPoints.FromValues(30, 35, 40, 45, 50));
+    .Series("Completed", ChartPoints.FromValues(28, 34, 41, 48, 32))
+    .Series("Target", ChartPoints.FromValues(30, 35, 40, 45, 50)));
 
-chart.SaveSvg("orders.svg");
-chart.SavePng("orders.png");
-chart.SaveHtml("orders.html");
+chart.Save("orders.svg");
+chart.Save("orders.png");
+chart.Save("orders.html");
 ```
 
 `ChartPoints.FromValues` places observations at X = 1 through N, matching `XLabels`. For numeric or time coordinates, use typed observations or map your own records with selectors.
@@ -174,13 +173,12 @@ var readings = new[] {
     new { Minute = 10d, Cpu = 61d }
 };
 
-var chart = Chart.Create()
-    .Title("CPU usage")
+var chart = Chart.Create("CPU usage", c => c
     .XAxis(x => x.Title("Minutes"))
     .YAxis(y => y.Title("CPU (%)").Bounds(0, 100))
-    .AddLine("CPU", readings, row => row.Minute, row => row.Cpu);
+    .Line("CPU", readings, row => row.Minute, row => row.Cpu));
 
-chart.SavePng("cpu.png");
+chart.Save("cpu.png");
 ```
 
 The [API guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/api-conventions.md) covers category and time axes, missing observations, series options, color scales, statistical helpers, and small multiples. Stable hierarchy, flow, and interaction IDs keep selection tied to the data when labels or presentation change.
@@ -198,13 +196,12 @@ var orders = ChartSeries.CreateLine(new ChartSeriesId("completed-orders"), "Comp
     ChartPoints.FromValues(28, 34, 41, 48, 32));
 orders.Markers(markers => markers.Radius(4));
 
-var chart = Chart.Create()
-    .Title("Weekly orders")
+var chart = Chart.Create("Weekly orders", c => c
     .Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)
-    .AddSeries(orders);
+    .Series(orders));
 
 orders.Name("Completed orders");
-chart.SavePng("orders-dark.png");
+chart.Save("orders-dark.png");
 ```
 
 Charts, diagrams, grids, canvases, and stories use the same paired `VisualTheme` with an explicit light/dark mode. Customize it with `VisualTheme.Graphite().Configure(builder => ...)`; the returned theme is an independent snapshot.
@@ -221,9 +218,9 @@ using ChartForgeX.Core;
 using ChartForgeX.Rendering;
 using ChartForgeX.Themes;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .XLabels("North", "South", "East", "West")
-    .AddBar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
+    .Bar("Orders", ChartPoints.FromValues(28, 34, 41, 48));
 
 var context = new VisualRenderContext(
     new VisualLayoutOptions(new VisualSize(800, 440)),
@@ -239,13 +236,13 @@ The prepared scene captures geometry, text, colors, and semantic regions. SVG an
 
 | Output | Return content | Save a file |
 | --- | --- | --- |
-| SVG | `chart.ToSvg()` | `chart.SaveSvg("chart.svg")` |
-| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtmlPage()` | `chart.SaveHtml("chart.html")` |
-| PNG | `chart.ToPng()` | `chart.SavePng("chart.png")` |
-| Other still images | `chart.ToRasterImage(...)` | `chart.Save("chart.jpg")`, `.bmp`, `.ppm`, or `.tiff` |
+| SVG | `chart.ToSvg()` | `chart.Save("chart.svg")` |
+| Static HTML | `chart.ToHtmlFragment()` or `chart.ToHtml()` | `chart.Save("chart.html")` |
+| PNG | `chart.ToPng()` | `chart.Save("chart.png")` |
+| Other still images | `chart.Render(OutputFormat.Jpeg)` | `chart.Save("chart.jpg")`, `.bmp`, `.ppm`, or `.tiff` |
 | Reusable semantic handoff | `chart.ToVisualArtifact()` | Export or pass the artifact to a host adapter |
 
-`To*` returns content, `Save*` writes files, and `Write*` streams output where supported. See the [artifact guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-artifacts.md) for Office/document integration and the [rendering architecture](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md) for scene and export contracts.
+`Save` picks the format from the extension; `Save(path, format)` and `Save(stream, format)` name it. Text files are UTF-8 without a byte order mark, and a missing folder is created. `Render(format)` returns the bytes and media type, and works from PowerShell too: `$chart.Render('Png').Save('chart.png')`. See the [artifact guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/visual-artifacts.md) for Office/document integration and the [rendering architecture](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/architecture.md) for scene and export contracts.
 
 ## Reports, dashboards, and composed images
 
@@ -255,21 +252,20 @@ Use `ChartGrid` to arrange charts without turning page layout into chart data:
 using ChartForgeX;
 using ChartForgeX.Core;
 
-var trend = Chart.Create().Title("Orders over time")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
-var regions = Chart.Create().Title("Orders by region")
+var trend = Chart.Line("Orders over time", c => c
+    .Series("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32)));
+var regions = Chart.Bar("Orders by region", c => c
     .XLabels("North", "South", "East")
-    .AddBar("Orders", ChartPoints.FromValues(52, 38, 46));
+    .Series("Orders", ChartPoints.FromValues(52, 38, 46)));
 
-var report = ChartGrid.Create()
-    .Title("Order summary")
+var report = Chart.Grid("Order summary", g => g
     .Columns(2)
     .PanelSize(520, 320)
     .Add(trend)
-    .Add(regions);
+    .Add(regions));
 
-report.SaveHtml("summary.html");
-report.SavePng("summary.png");
+report.Save("summary.html");
+report.Save("summary.png");
 ```
 
 Add `ChartForgeX.Visuals` for factual tables, lists, metric cards, mixed visual grids, and fixed-size canvases such as wallpapers or social images. Add `ChartForgeX.Stories` for ordered scenes, code and terminal presentations, transcripts, and story animation exports. GIF/APNG encoding of existing pixels is in core. These packages use core visuals and remain independent of each other.
@@ -323,10 +319,10 @@ using ChartForgeX.Core;
 using ChartForgeX.Interactivity;
 using ChartForgeX.Interactivity.Html;
 
-var chart = Chart.Create()
+var chart = new Chart()
     .Title("Weekly orders")
     .XLabels("Mon", "Tue", "Wed", "Thu", "Fri")
-    .AddLine("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
+    .Line("Orders", ChartPoints.FromValues(28, 34, 41, 48, 32));
 
 chart.SaveInteractiveHtml("explore.html", options => {
     options.Interaction.Enable(
@@ -353,7 +349,7 @@ The adapter also offers legend controls, crosshairs, brushing, synchronized char
 | `ChartForgeX.Interactivity` | Host-neutral interaction contracts |
 | `ChartForgeX.Interactivity.Html` | Self-contained browser adapters for charts, stories, and topology exploration |
 
-Keep the ChartForgeX packages on the same coordinated version. Projects upgrading from 4.x can follow the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md); the [consumer migration notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) cover earlier upgrades in more detail. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
+Keep the ChartForgeX packages on the same coordinated version. The [migration notes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) cover [5.7 to 5.8](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md#upgrading-from-57-to-58) and earlier upgrades, and the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md) covers 4.x. Releases and downloadable artifacts are listed in [GitHub Releases](https://github.com/EvotecIT/ChartForgeX/releases).
 
 ## Development and quality checks
 
@@ -384,6 +380,7 @@ Inspect the generated gallery before intentionally changing visual baselines. [C
 ## Reference and support
 
 - [chartforgex.com](https://chartforgex.com): [gallery](https://chartforgex.com/gallery/), [documentation](https://chartforgex.com/docs/), [playground](https://chartforgex.com/playground/) and [API reference](https://chartforgex.com/api/)
+- [Common charts and diagrams](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/recipes.md): dates on an axis, stacked bars, trend lines, Gantt, gauges and `Diagram.*`
 - [API conventions and chart options](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/api-conventions.md)
 - [Chart combinations, orientation and axes](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/chart-combinations.md)
 - [Topology](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology.md) and [icon packs](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/topology-icon-packs.md)

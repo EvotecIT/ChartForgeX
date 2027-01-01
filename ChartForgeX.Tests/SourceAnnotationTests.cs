@@ -18,9 +18,9 @@ public sealed class SourceAnnotationTests {
         var chart = Fixture(); chart.Options.XAxis.Reversed = reversed;
         var context = Context(width, mode);
         var before = chart.Prepare(context);
-        chart.AddNote(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"))
-            .AddLineSegment(new ChartPoint(3, 40), new ChartPoint(8, 70), "Plan", id: new ChartAnnotationId("plan"))
-            .AddParallelChannel(new ChartPoint(1, 60), new ChartPoint(8, 80), 12, "Target", id: new ChartAnnotationId("target"));
+        chart.Note(new ChartPoint(3, 40), "Review", id: new ChartAnnotationId("review"))
+            .LineSegment(new ChartPoint(3, 40), new ChartPoint(8, 70), "Plan", id: new ChartAnnotationId("plan"))
+            .ParallelChannel(new ChartPoint(1, 60), new ChartPoint(8, 80), 12, "Target", id: new ChartAnnotationId("target"));
         var prepared = chart.Prepare(context);
         Assert.Equal(before.XProjection!.FullMinimum, prepared.XProjection!.FullMinimum);
         Assert.Equal(before.XProjection.FullMaximum, prepared.XProjection.FullMaximum);
@@ -45,13 +45,13 @@ public sealed class SourceAnnotationTests {
 
     [Fact]
     public void SourceDrawingsClipToNativeWindowsWithoutClampingAuthoredEndpointsAndUseTheDeclaredValueAxis() {
-        var chart = Fixture().AddLine("Ratio", new[] { new ChartPoint(0, .2), new ChartPoint(3, .5), new ChartPoint(10, .8) });
+        var chart = Fixture().Line("Ratio", new[] { new ChartPoint(0, .2), new ChartPoint(3, .5), new ChartPoint(10, .8) });
         chart.Series[1].SecondaryAxis();
         chart.Series[1].Markers(options => options.Enabled = true);
         chart.Options.SecondaryYAxis.Bounds(0, 1);
-        chart.AddNote(new ChartPoint(3, .5), "Ratio review", id: new ChartAnnotationId("ratio"), yAxis: ChartAxisSide.Secondary)
-            .AddLineSegment(new ChartPoint(-10, 50), new ChartPoint(20, 50), id: new ChartAnnotationId("crossing"))
-            .AddParallelChannel(new ChartPoint(-10, 0), new ChartPoint(20, 600), 10, id: new ChartAnnotationId("outside"));
+        chart.Note(new ChartPoint(3, .5), "Ratio review", id: new ChartAnnotationId("ratio"), yAxis: ChartAxisSide.Secondary)
+            .LineSegment(new ChartPoint(-10, 50), new ChartPoint(20, 50), id: new ChartAnnotationId("crossing"))
+            .ParallelChannel(new ChartPoint(-10, 0), new ChartPoint(20, 600), 10, id: new ChartAnnotationId("outside"));
         var full = chart.Prepare(Context(900, ThemeMode.Light));
         var anchor = Assert.Single(full.Scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "annotation-anchor");
         Assert.Contains(full.Scene.Nodes.OfType<VisualSceneEllipse>(), node => node.Role == "marker" && Math.Abs(node.Cx - anchor.Cx) < 1e-7 && Math.Abs(node.Cy - anchor.Cy) < 1e-7);
@@ -74,20 +74,20 @@ public sealed class SourceAnnotationTests {
         Assert.Throws<ArgumentException>(() => ChartAnnotation.LineSegment(new ChartPoint(1, 2), new ChartPoint(1, 2), "", ink));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartAnnotation.ParallelChannel(new ChartPoint(1, 2), new ChartPoint(2, 3), 0, "", ink));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChartAnnotation.Note(new ChartPoint(double.NaN, 1), "", ink));
-        var duplicate = Fixture().AddNote(new ChartPoint(1, 2), "One", id: new ChartAnnotationId("same"));
-        Assert.Throws<InvalidOperationException>(() => duplicate.AddLineSegment(new ChartPoint(1, 2), new ChartPoint(2, 3), id: new ChartAnnotationId("same")));
-        var noSecondary = Fixture().AddNote(new ChartPoint(1, 2), "", yAxis: ChartAxisSide.Secondary);
+        var duplicate = Fixture().Note(new ChartPoint(1, 2), "One", id: new ChartAnnotationId("same"));
+        Assert.Throws<InvalidOperationException>(() => duplicate.LineSegment(new ChartPoint(1, 2), new ChartPoint(2, 3), id: new ChartAnnotationId("same")));
+        var noSecondary = Fixture().Note(new ChartPoint(1, 2), "", yAxis: ChartAxisSide.Secondary);
         Assert.Throws<InvalidOperationException>(() => noSecondary.Prepare(Context(390, ThemeMode.Light)));
-        var logarithmic = Fixture().AddParallelChannel(new ChartPoint(1, 2), new ChartPoint(2, 3), -3);
+        var logarithmic = Fixture().ParallelChannel(new ChartPoint(1, 2), new ChartPoint(2, 3), -3);
         logarithmic.Options.YAxis.Bounds(1, 100);
         logarithmic.Options.YAxis.Scale = ChartScaleKind.Logarithmic;
         Assert.Throws<InvalidOperationException>(() => logarithmic.Prepare(Context(390, ThemeMode.Light)));
-        var horizontal = Chart.Create().AddHorizontalBar("Values", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) }).AddNote(new ChartPoint(1, 2), "");
+        var horizontal = new Chart().HorizontalBar("Values", new[] { new ChartPoint(1, 1), new ChartPoint(2, 2), new ChartPoint(3, 3) }).Note(new ChartPoint(1, 2), "");
         Assert.Throws<NotSupportedException>(() => horizontal.Prepare(Context(390, ThemeMode.Light)));
     }
 
     private static Chart Fixture() {
-        var chart = Chart.Create().AddLine("Values", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(10, 70) });
+        var chart = new Chart().Line("Values", new[] { new ChartPoint(0, 10), new ChartPoint(3, 40), new ChartPoint(10, 70) });
         chart.Series[0].Markers(options => options.Enabled = true);
         chart.Options.XAxis.Bounds(0, 10); chart.Options.YAxis.Bounds(0, 100); return chart;
     }

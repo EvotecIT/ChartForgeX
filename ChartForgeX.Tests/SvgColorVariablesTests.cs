@@ -21,8 +21,8 @@ public sealed class SvgColorVariablesTests {
             .WithCaptions(new[] { new ChartColorScaleCaption(0, "Midpoint") });
         var themed = Configure(ramp.ToColorScale(0));
         var authored = Configure(ChartColorScale.Diverging(ramp.Negative.Reverse(), ramp.Neutral, ramp.Positive, 0));
-        Chart Cells(ChartColorScale scale) => Chart.Create().Size(600, 200).Theme(theme).DataLabels()
-            .Heatmap(h => h.ColorScale(scale)).AddHeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
+        Chart Cells(ChartColorScale scale) => new Chart().Size(600, 200).Theme(theme).DataLabels()
+            .Heatmap(h => h.ColorScale(scale)).HeatmapRow("Change", new double?[] { -3, -2, -1, 0, 1, 2, 3 });
         string Fill(ChartColorScale scale, SvgColorVariables variables, string value = "2", bool ink = false) {
             var svg = Cells(scale).ToSvg(new ChartForgeX.Rendering.VisualSvgOptions(colorVariables: variables), "ramp-compat");
             var cell = System.Xml.Linq.XDocument.Parse(svg).Descendants().Single(element =>
@@ -55,10 +55,10 @@ public sealed class SvgColorVariablesTests {
         Assert.StartsWith("var(--cfx-derived-ink-v1-", Fill(themed, variables, "3", ink: true), StringComparison.Ordinal);
         var customInk = ChartColor.FromHex("#DDBB11");
         var manualInk = new SvgColorVariables().Add("--legacy-stop", ramp.Positive[2], SvgColorRole.Ramp)
-            .AddInk("--legacy-ink", ramp.Positive[2], customInk, SvgColorRole.Ramp);
+            .Ink("--legacy-ink", ramp.Positive[2], customInk, SvgColorRole.Ramp);
         Assert.Equal("var(--legacy-ink, #DDBB11)", Fill(authored, manualInk, "3", ink: true));
         Assert.Equal("var(--legacy-ink, #DDBB11)", Fill(themed, manualInk, "3", ink: true));
-        variables.AddInk("--host-ink", ramp.Positive[2], customInk, SvgColorRole.Ramp);
+        variables.Ink("--host-ink", ramp.Positive[2], customInk, SvgColorRole.Ramp);
         Assert.Equal("var(--host-ink, #DDBB11)", Fill(authored, variables, "3", ink: true));
         Assert.Equal("var(--host-ink, #DDBB11)", Fill(themed, variables, "3", ink: true));
         Assert.Single(variables.Variables, variable => variable.Name == "--host-ink");
@@ -154,8 +154,8 @@ public sealed class SvgColorVariablesTests {
         Assert.Equal("<rect fill=\"var(--card, #FFFFFF)\"/><text fill=\"#FFFFFF\" stroke=\"var(--card, #FFFFFF)\">a</text><tspan style=\"fill:#FFFFFF;stroke:var(--card, #FFFFFF)\"/><text fill=\"var(--ink, #112233)\">b</text>", result);
 
         // A caller's white text and the white card share RGB values but have different paint roles.
-        var bars = Chart.Create().Size(640, 360).Theme(new VisualTheme(Graphite, Graphite))
-            .AddTileMap("Sites", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 10), new ChartRegionMapItem("NY", 0) })
+        var bars = new Chart().Size(640, 360).Theme(new VisualTheme(Graphite, Graphite))
+            .TileMap("Sites", ChartTileMapCatalog.Get("us-states"), new[] { new ChartRegionMapItem("CA", 10), new ChartRegionMapItem("NY", 0) })
             .Map(m => m.ColorScale(ChartColorScale.Sequential(ChartColor.FromHex("#EEF2F8"), ChartColor.FromHex("#1D4F9E"))))
             .TickLabelStyle(style => style.Color(ChartColor.FromHex("#FFFFFF")));
         var svg = bars.SvgColorVariables(Graphite.ToSvgColorVariables()).ToSvg();
@@ -184,7 +184,7 @@ public sealed class SvgColorVariablesTests {
         Assert.All(highlights, element => Assert.StartsWith("rgba(255,255,255,", (string)element.Attribute("stroke")!));
         Assert.DoesNotContain("\uFDD0", svg, StringComparison.Ordinal);
 
-        var chart = TopologyChart.Create().Id("sites").AddAutoNode("dc1", "DC1");
+        var chart = new TopologyChart().Id("sites").Node("dc1", "DC1");
         chart.Theme = new VisualTheme(Graphite, Graphite);
         var prepared = chart.Prepare(new TopologyRenderOptions { SvgColorVariables = Graphite.ToSvgColorVariables() }).ToSvg();
         Assert.Contains("var(--cfx-surface-card-alt, #F8F9FA)", prepared, StringComparison.Ordinal);
@@ -204,7 +204,7 @@ public sealed class SvgColorVariablesTests {
     [Fact]
     public void Topology_WritesTokenColoursAsVariablesAndKeepsPngLiteral() {
         TopologyChart Map() {
-            var chart = TopologyChart.Create().Id("sites").AddAutoNode("dc1", "DC1").AddAutoNode("dc2", "DC2").AddEdge("a", "dc1", "dc2");
+            var chart = new TopologyChart().Id("sites").Node("dc1", "DC1").Node("dc2", "DC2").Edge("a", "dc1", "dc2");
             chart.Theme = new VisualTheme(Graphite, Graphite);
             return chart;
         }
@@ -217,9 +217,9 @@ public sealed class SvgColorVariablesTests {
         Assert.Equal(Map().ToPng(), Map().ToPng(options));
     }
 
-    private static Chart Lines() => Chart.Create().Title("Traffic").Size(640, 320).Theme(new VisualTheme(Graphite, Graphite))
-        .AddLine("Inbound", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3), new ChartPoint(2, 2) })
-        .AddLine("Outbound", new[] { new ChartPoint(0, 2), new ChartPoint(1, 1), new ChartPoint(2, 3) });
+    private static Chart Lines() => new Chart().Title("Traffic").Size(640, 320).Theme(new VisualTheme(Graphite, Graphite))
+        .Line("Inbound", new[] { new ChartPoint(0, 1), new ChartPoint(1, 3), new ChartPoint(2, 2) })
+        .Line("Outbound", new[] { new ChartPoint(0, 2), new ChartPoint(1, 1), new ChartPoint(2, 3) });
 
     // Paint policy participates in definition identity. Normalize only that generated prefix
     // when comparing resolved visual content; source identities and reference suffixes remain.

@@ -1,0 +1,1102 @@
+# Public API of ChartForgeX.Visuals, checked by the API tests. Regenerate with CHARTFORGEX_API_UPDATE=1 after an intended change.
+ChartForgeX.Composition.ImageComposition : sealed class (ChartForgeX.IOutputSource)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition Bloom(ChartForgeX.Effects.VisualBloom effect, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition Blur(System.Double sigmaX, System.Nullable<System.Double> sigmaY = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition BlurRegion(ChartForgeX.Effects.VisualMask coverage, ChartForgeX.Effects.VisualLayerBlur blur, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition Clear(ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawArc(System.Double centerX, System.Double centerY, System.Double radius, System.Double startAngle, System.Double sweepAngle, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1, ChartForgeX.Composition.ImageLineCap lineCap = Round)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawCallout(System.Double anchorX, System.Double anchorY, System.Double boxX, System.Double boxY, System.Double boxWidth, System.Double boxHeight, System.String text, System.Double fontSize, ChartForgeX.Primitives.ChartColor lineColor, ChartForgeX.Primitives.ChartColor fillColor, ChartForgeX.Primitives.ChartColor textColor, System.Double radius = 4, System.Double thickness = 1, System.Double padding = 4)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawChart(ChartForgeX.Core.Chart chart, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawChart(ChartForgeX.Core.Chart chart, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawChartGrid(ChartForgeX.Core.ChartGrid grid, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawChartGrid(ChartForgeX.Core.ChartGrid grid, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawDashedLine(System.Double x0, System.Double y0, System.Double x1, System.Double y1, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1, System.Double dash = 6, System.Double gap = 5)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImage(ChartForgeX.Raster.RgbaImage image, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImage(ChartForgeX.Raster.RgbaImage image, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImageBytes(System.Byte[] data, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImageBytes(System.Byte[] data, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImageFile(System.String path, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawImageFile(System.String path, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawLayer(ChartForgeX.Rendering.CapturedVisualLayer layer, System.Double x, System.Double y)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawLayer(ChartForgeX.Rendering.CapturedVisualLayer layer, System.Double x, System.Double y, ChartForgeX.Effects.VisualBlendMode blendMode, System.Boolean orderedDither = True, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawLayer(ChartForgeX.Rendering.CapturedVisualLayer source, System.Double x, System.Double y, ChartForgeX.Effects.VisualCompositeOperator operation, System.Boolean orderedDither = True, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawLine(System.Double x0, System.Double y0, System.Double x1, System.Double y1, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawProgressRing(System.Double centerX, System.Double centerY, System.Double radius, System.Double thickness, System.Double fraction, ChartForgeX.Primitives.ChartColor trackColor, ChartForgeX.Primitives.ChartColor color, System.Double startAngle = -90)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawShadow(ChartForgeX.Primitives.ChartColor color, System.Int32 offsetX, System.Int32 offsetY, System.Double sigmaX, System.Nullable<System.Double> sigmaY = null, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawText(System.Double x, System.Double y, System.Double width, System.String text, ChartForgeX.Typography.TextStyle style, ChartForgeX.Typography.TextWrapMode wrapMode = Word, System.Nullable<System.Int32> maximumLines = null, ChartForgeX.Typography.TextTrimming trimming = Ellipsis)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawText(System.Double x, System.Double y, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Primitives.ChartColor color, ChartForgeX.Typography.TextAlignment alignment = Left, System.Boolean emphasized = False)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawTextLayout(System.Double x, System.Double y, System.Double width, ChartForgeX.Typography.TextLayout layout, ChartForgeX.Typography.TextStyle style)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawTopology(ChartForgeX.Topology.TopologyChart topology, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Topology.TopologyRenderOptions? options = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawTopology(ChartForgeX.Topology.TopologyChart topology, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Topology.TopologyRenderOptions? options = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualBlock(ChartForgeX.VisualBlocks.IVisualBlock block, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualBlock(ChartForgeX.VisualBlocks.IVisualBlock block, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualCanvas(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualCanvas(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualGrid(ChartForgeX.VisualBlocks.VisualGrid grid, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition DrawVisualGrid(ChartForgeX.VisualBlocks.VisualGrid grid, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillCircle(System.Double centerX, System.Double centerY, System.Double radius, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillDotPattern(ChartForgeX.Primitives.ChartColor color, System.Int32 spacing = 48, System.Double radius = 1, System.Nullable<System.Double> offset = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillEllipse(System.Double centerX, System.Double centerY, System.Double radiusX, System.Double radiusY, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillGridPattern(ChartForgeX.Primitives.ChartColor color, System.Int32 spacing = 48, System.Double thickness = 1, System.Nullable<System.Int32> offset = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillRectangle(System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillRectangleLinearGradient(System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Primitives.ChartColor startColor, ChartForgeX.Primitives.ChartColor endColor, System.Double angle = 90, System.Double radius = 0)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillRectangleRadialGradient(System.Double x, System.Double y, System.Double width, System.Double height, System.Double gradientCenterX, System.Double gradientCenterY, System.Double gradientRadius, ChartForgeX.Primitives.ChartColor innerColor, ChartForgeX.Primitives.ChartColor outerColor, System.Double radius = 0)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition FillRoundedRectangle(System.Double x, System.Double y, System.Double width, System.Double height, System.Double radius, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition Outline(ChartForgeX.Effects.VisualOutline effect, System.Threading.CancellationToken cancellationToken = null)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition StrokeCircle(System.Double centerX, System.Double centerY, System.Double radius, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition StrokeEllipse(System.Double centerX, System.Double centerY, System.Double radiusX, System.Double radiusY, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition StrokeRectangle(System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Composition.ImageComposition StrokeRoundedRectangle(System.Double x, System.Double y, System.Double width, System.Double height, System.Double radius, ChartForgeX.Primitives.ChartColor color, System.Double thickness = 1)
+ChartForgeX.Composition.ImageComposition.ChartForgeX.Raster.RgbaImage ToRgbaImage()
+ChartForgeX.Composition.ImageComposition.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Composition.ImageComposition.System.Byte[] ToPng()
+ChartForgeX.Composition.ImageComposition.System.Byte[] ToPng(ChartForgeX.Core.RasterImageOptions? options)
+ChartForgeX.Composition.ImageComposition.System.Double DrawTextHeader(System.Double x, System.Double y, System.Double width, System.String? title, System.String? note, ChartForgeX.Typography.TextStyle titleStyle, ChartForgeX.Typography.TextStyle? noteStyle = null, System.Double gap = 12)
+ChartForgeX.Composition.ImageComposition.System.Int32 Height { get; }
+ChartForgeX.Composition.ImageComposition.System.Int32 Width { get; }
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition Create(System.Int32 width, System.Int32 height, ChartForgeX.Primitives.ChartColor background)
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition CreatePanel(System.Int32 width, System.Int32 height, ChartForgeX.Primitives.ChartColor background, System.Nullable<ChartForgeX.Primitives.ChartColor> border = null, System.Double cornerRadius = 0, System.Double borderThickness = 1)
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition CreateTransparent(System.Int32 width, System.Int32 height)
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition FromBytes(System.Byte[] data, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition FromFile(System.String path, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.static ChartForgeX.Composition.ImageComposition FromImage(ChartForgeX.Raster.RgbaImage image)
+ChartForgeX.Composition.ImageComposition.static System.Boolean TryFromBytes(System.Byte[]? data, out ChartForgeX.Composition.ImageComposition? composition, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageComposition.static System.Boolean TryFromFile(System.String? path, out ChartForgeX.Composition.ImageComposition? composition, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.Composition.ImageLineCap : enum System.Int32
+ChartForgeX.Composition.ImageLineCap.const ChartForgeX.Composition.ImageLineCap Butt = 0
+ChartForgeX.Composition.ImageLineCap.const ChartForgeX.Composition.ImageLineCap Round = 1
+ChartForgeX.Composition.ImageLineCap.const ChartForgeX.Composition.ImageLineCap Square = 2
+ChartForgeX.Composition.VisualCanvas : sealed class (ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource)
+ChartForgeX.Composition.VisualCanvas..ctor(System.Int32 width, System.Int32 height)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Accessibility.VisualAccessibility Accessibility { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas FeatureStrip(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasFeatureItem> items)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas FeatureStrip(System.Double x, System.Double y, System.Double width, System.Double height, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasFeatureItem> items)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas FixedLayout()
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String symbol, System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String symbol, System.Nullable<ChartForgeX.Primitives.ChartColor> accent, System.String? imageHref, System.Byte[]? imageRgba = null, System.Int32 imageSourceWidth = 0, System.Int32 imageSourceHeight = 0, ChartForgeX.Composition.VisualCanvasImageFit imageFit = Contain, System.Double imagePadding = 10, System.Double imageOpacity = 1)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(ChartForgeX.Raster.RgbaImage image, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String symbol = "", System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Contain, System.Double padding = 10, System.Double opacity = 1)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(ChartForgeX.Raster.RgbaImage image, System.Double x, System.Double y, System.Double width, System.Double height, System.String symbol = "", System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Contain, System.Double padding = 10, System.Double opacity = 1)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(System.Double x, System.Double y, System.Double width, System.Double height, System.String symbol, System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroBadge(System.Double x, System.Double y, System.Double width, System.Double height, System.String symbol, System.Nullable<ChartForgeX.Primitives.ChartColor> accent, System.String? imageHref, System.Byte[]? imageRgba = null, System.Int32 imageSourceWidth = 0, System.Int32 imageSourceHeight = 0, ChartForgeX.Composition.VisualCanvasImageFit imageFit = Contain, System.Double imagePadding = 10, System.Double imageOpacity = 1)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroTitle(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double fontSize, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasTextRun> runs, ChartForgeX.Typography.TextAlignment alignment = Center)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas HeroTitle(System.Double x, System.Double y, System.Double width, System.Double fontSize, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasTextRun> runs, ChartForgeX.Typography.TextAlignment alignment = Center)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Image(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String? href = null, System.Byte[]? rgba = null, System.Int32 sourceWidth = 0, System.Int32 sourceHeight = 0, System.Double opacity = 1, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Image(ChartForgeX.Raster.RgbaImage image, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.Double opacity = 1, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Image(ChartForgeX.Raster.RgbaImage image, System.Double x, System.Double y, System.Double width, System.Double height, System.Double opacity = 1, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Image(System.Double x, System.Double y, System.Double width, System.Double height, System.String? href = null, System.Byte[]? rgba = null, System.Int32 sourceWidth = 0, System.Int32 sourceHeight = 0, System.Double opacity = 1, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas InfoTile(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String iconText, System.String label, System.String value, System.String? detail = null, System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, System.Nullable<System.Double> progress = null, ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle surfaceStyle = Glass, System.Nullable<ChartForgeX.Icon> icon = null, ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind miniChartKind = None, System.Collections.Generic.IEnumerable<System.Double>? miniChartValues = null, System.Nullable<System.Double> miniChartMaximum = null, ChartForgeX.Composition.VisualCanvasTextFitPolicy textFitPolicy = Auto, System.Nullable<ChartForgeX.Composition.VisualCanvasInfoTileTextOptions> textOptions = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas InfoTile(System.Double x, System.Double y, System.Double width, System.Double height, System.String iconText, System.String label, System.String value, System.String? detail = null, System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, System.Nullable<System.Double> progress = null, ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle surfaceStyle = Glass, System.Nullable<ChartForgeX.Icon> icon = null, ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind miniChartKind = None, System.Collections.Generic.IEnumerable<System.Double>? miniChartValues = null, System.Nullable<System.Double> miniChartMaximum = null, ChartForgeX.Composition.VisualCanvasTextFitPolicy textFitPolicy = Auto, System.Nullable<ChartForgeX.Composition.VisualCanvasInfoTileTextOptions> textOptions = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas KeyValueBlock(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasKeyValueItem> items, System.Double labelFontSize = 16, System.Double valueFontSize = 16, System.Double columnGap = 24, System.Double rowGap = 4, System.Nullable<System.Double> labelWidth = null, System.Nullable<System.Double> valueWrapWidth = null, System.Nullable<ChartForgeX.Primitives.ChartColor> labelColor = null, System.Nullable<ChartForgeX.Primitives.ChartColor> valueColor = null, System.String? fontFamilyName = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas KeyValueBlock(System.Double x, System.Double y, System.Double width, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasKeyValueItem> items, System.Double labelFontSize = 16, System.Double valueFontSize = 16, System.Double columnGap = 24, System.Double rowGap = 4, System.Nullable<System.Double> labelWidth = null, System.Nullable<System.Double> valueWrapWidth = null, System.Nullable<ChartForgeX.Primitives.ChartColor> labelColor = null, System.Nullable<ChartForgeX.Primitives.ChartColor> valueColor = null, System.String? fontFamilyName = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Layer(ChartForgeX.Composition.VisualCanvasLayer layer)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas LightStreak(System.Double x1, System.Double y1, System.Double x2, System.Double y2, System.Double width, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas ResponsiveLayout(System.Int32 designWidth, System.Int32 designHeight, ChartForgeX.Composition.VisualCanvasImageFit fit = Contain)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas TaperedStroke(System.Collections.Generic.IEnumerable<ChartForgeX.Primitives.ChartPoint> points, System.Double startWidth, System.Double endWidth, ChartForgeX.Primitives.ChartColor startColor, ChartForgeX.Primitives.ChartColor endColor, System.Boolean smooth = False)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Text(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Primitives.ChartColor color, ChartForgeX.Typography.TextAlignment alignment = Left, System.Boolean emphasized = False)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Text(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Typography.TextAlignment alignment = Left, System.Boolean emphasized = False)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Text(System.Double x, System.Double y, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Primitives.ChartColor color, ChartForgeX.Typography.TextAlignment alignment = Left, System.Boolean emphasized = False)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvas Text(System.Double x, System.Double y, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Typography.TextAlignment alignment = Left, System.Boolean emphasized = False)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvasBackdropStyle BackdropStyle { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvasImageFit ResponsiveFit { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvasLayoutReport AnalyzeLayout()
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Composition.VisualCanvasStyleOptions Style { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Primitives.ChartColor BackgroundBottom { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Primitives.ChartColor BackgroundTop { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Primitives.ChartRect ResolvePlacement(ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Raster.RgbaImage RenderRgba()
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.Composition.VisualCanvas.ChartForgeX.Themes.VisualTheme Theme { get; set; }
+ChartForgeX.Composition.VisualCanvas.System.Boolean IsResponsive { get; }
+ChartForgeX.Composition.VisualCanvas.System.Collections.Generic.IReadOnlyList<ChartForgeX.Composition.VisualCanvasLayer> Layers { get; }
+ChartForgeX.Composition.VisualCanvas.System.Int32 DesignHeight { get; }
+ChartForgeX.Composition.VisualCanvas.System.Int32 DesignWidth { get; }
+ChartForgeX.Composition.VisualCanvas.System.Int32 Height { get; set; }
+ChartForgeX.Composition.VisualCanvas.System.Int32 RasterScale { get; set; }
+ChartForgeX.Composition.VisualCanvas.System.Int32 Width { get; set; }
+ChartForgeX.Composition.VisualCanvas.System.String RenderSvg(System.String idScope)
+ChartForgeX.Composition.VisualCanvas.System.String Title { get; set; }
+ChartForgeX.Composition.VisualCanvasAnchor : enum System.Int32
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor BottomCenter = 7
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor BottomLeft = 6
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor BottomRight = 8
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor Center = 4
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor MiddleLeft = 3
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor MiddleRight = 5
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor TopCenter = 1
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor TopLeft = 0
+ChartForgeX.Composition.VisualCanvasAnchor.const ChartForgeX.Composition.VisualCanvasAnchor TopRight = 2
+ChartForgeX.Composition.VisualCanvasBackdropStyle : enum System.Int32
+ChartForgeX.Composition.VisualCanvasBackdropStyle.const ChartForgeX.Composition.VisualCanvasBackdropStyle Plain = 1
+ChartForgeX.Composition.VisualCanvasBackdropStyle.const ChartForgeX.Composition.VisualCanvasBackdropStyle TechHorizon = 2
+ChartForgeX.Composition.VisualCanvasBackdropStyle.const ChartForgeX.Composition.VisualCanvasBackdropStyle Transparent = 0
+ChartForgeX.Composition.VisualCanvasFeatureItem : sealed class
+ChartForgeX.Composition.VisualCanvasFeatureItem..ctor(System.String icon, System.String label)
+ChartForgeX.Composition.VisualCanvasFeatureItem.System.String Icon { get; set; }
+ChartForgeX.Composition.VisualCanvasFeatureItem.System.String Label { get; set; }
+ChartForgeX.Composition.VisualCanvasFeatureStripLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasFeatureStripLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double height, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasFeatureItem> items)
+ChartForgeX.Composition.VisualCanvasFeatureStripLayer.ChartForgeX.Primitives.ChartColor Accent { get; set; }
+ChartForgeX.Composition.VisualCanvasFeatureStripLayer.System.Collections.Generic.IReadOnlyList<ChartForgeX.Composition.VisualCanvasFeatureItem> Items { get; }
+ChartForgeX.Composition.VisualCanvasFluent : static class
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Accessibility(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Accessibility.VisualAccessibility value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Accessibility(ChartForgeX.Composition.VisualCanvas visualCanvas, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas BackdropStyle(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Composition.VisualCanvasBackdropStyle value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas BackgroundBottom(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas BackgroundTop(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Height(ChartForgeX.Composition.VisualCanvas visualCanvas, System.Int32 value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas RasterScale(ChartForgeX.Composition.VisualCanvas visualCanvas, System.Int32 value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas ResponsiveFit(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Composition.VisualCanvasImageFit value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Style(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Composition.VisualCanvasStyleOptions value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Style(ChartForgeX.Composition.VisualCanvas visualCanvas, System.Action<ChartForgeX.Composition.VisualCanvasStyleOptions> configure)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Theme(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas ThemeMode(ChartForgeX.Composition.VisualCanvas visualCanvas, ChartForgeX.ThemeMode value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Title(ChartForgeX.Composition.VisualCanvas visualCanvas, System.String value)
+ChartForgeX.Composition.VisualCanvasFluent.static ChartForgeX.Composition.VisualCanvas Width(ChartForgeX.Composition.VisualCanvas visualCanvas, System.Int32 value)
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double height, System.String symbol)
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.ChartForgeX.Composition.VisualCanvasImageFit ImageFit { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Boolean HasImage { get; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Byte[]? ImageRgba { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Double ImageOpacity { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Double ImagePadding { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Int32 ImageSourceHeight { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Int32 ImageSourceWidth { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.Nullable<ChartForgeX.Primitives.ChartColor> Accent { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.String ImageHref { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroBadgeLayer.System.String Symbol { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double fontSize, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasTextRun> runs)
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer.ChartForgeX.Typography.TextAlignment Alignment { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer.ChartForgeX.Typography.TextStyleOverride? TextStyle { get; set; }
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer.System.Collections.Generic.IReadOnlyList<ChartForgeX.Composition.VisualCanvasTextRun> Runs { get; }
+ChartForgeX.Composition.VisualCanvasHeroTitleLayer.System.Double FontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasIcons : static class
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Computer { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Cpu { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Domain { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Memory { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Network { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon OperatingSystem { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Shield { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Storage { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon Terminal { get; }
+ChartForgeX.Composition.VisualCanvasIcons.static ChartForgeX.Icon User { get; }
+ChartForgeX.Composition.VisualCanvasImageFit : enum System.Int32
+ChartForgeX.Composition.VisualCanvasImageFit.const ChartForgeX.Composition.VisualCanvasImageFit Center = 3
+ChartForgeX.Composition.VisualCanvasImageFit.const ChartForgeX.Composition.VisualCanvasImageFit Contain = 1
+ChartForgeX.Composition.VisualCanvasImageFit.const ChartForgeX.Composition.VisualCanvasImageFit Cover = 2
+ChartForgeX.Composition.VisualCanvasImageFit.const ChartForgeX.Composition.VisualCanvasImageFit Stretch = 0
+ChartForgeX.Composition.VisualCanvasImageFit.const ChartForgeX.Composition.VisualCanvasImageFit Tile = 4
+ChartForgeX.Composition.VisualCanvasImageLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasImageLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double height)
+ChartForgeX.Composition.VisualCanvasImageLayer.ChartForgeX.Composition.VisualCanvasImageFit Fit { get; set; }
+ChartForgeX.Composition.VisualCanvasImageLayer.System.Byte[]? Rgba { get; set; }
+ChartForgeX.Composition.VisualCanvasImageLayer.System.Double Opacity { get; set; }
+ChartForgeX.Composition.VisualCanvasImageLayer.System.Int32 SourceHeight { get; set; }
+ChartForgeX.Composition.VisualCanvasImageLayer.System.Int32 SourceWidth { get; set; }
+ChartForgeX.Composition.VisualCanvasImageLayer.System.String Href { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasInfoTileLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double height, System.String iconText, System.String label, System.String value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Composition.VisualCanvasInfoTileLayer MiniChart(ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind kind, System.Collections.Generic.IEnumerable<System.Double>? values, System.Nullable<System.Double> maximum = null)
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Composition.VisualCanvasInfoTileLayer Sparkline(ChartForgeX.Core.SparklineData data, ChartForgeX.Core.SparklineStyle style = Line)
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind MiniChartKind { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle SurfaceStyle { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Composition.VisualCanvasTextFitPolicy TextFitPolicy { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Core.SparklineData? SparklineData { get; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.ChartForgeX.Icon Icon { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Collections.Generic.IReadOnlyList<System.Double> MiniChartValues { get; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<ChartForgeX.Primitives.ChartColor> Accent { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> DetailFontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> LabelFontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> MiniChartMaximum { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> Progress { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> TextScale { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.Nullable<System.Double> ValueFontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.String Detail { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.String IconText { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.String Label { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayer.System.String Value { get; set; }
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent : static class
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Accent(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Detail(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.String value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer DetailFontSize(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Height(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Double value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Icon(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, ChartForgeX.Icon value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer IconText(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.String value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Label(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.String value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer LabelFontSize(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer MiniChartKind(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer MiniChartMaximum(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Progress(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer SurfaceStyle(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer TextFitPolicy(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, ChartForgeX.Composition.VisualCanvasTextFitPolicy value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer TextScale(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Value(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.String value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer ValueFontSize(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Nullable<System.Double> value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Width(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Double value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer X(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Double value)
+ChartForgeX.Composition.VisualCanvasInfoTileLayerFluent.static ChartForgeX.Composition.VisualCanvasInfoTileLayer Y(ChartForgeX.Composition.VisualCanvasInfoTileLayer visualCanvasInfoTileLayer, System.Double value)
+ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind : enum System.Int32
+ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind.const ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind Area = 2
+ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind.const ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind Bars = 3
+ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind.const ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind None = 0
+ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind.const ChartForgeX.Composition.VisualCanvasInfoTileMiniChartKind Sparkline = 1
+ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle : enum System.Int32
+ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle.const ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle Glass = 0
+ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle.const ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle Outline = 1
+ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle.const ChartForgeX.Composition.VisualCanvasInfoTileSurfaceStyle Raised = 2
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions : struct
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions..ctor(System.Nullable<System.Double> textScale = null, System.Nullable<System.Double> labelFontSize = null, System.Nullable<System.Double> valueFontSize = null, System.Nullable<System.Double> detailFontSize = null)
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions.System.Nullable<System.Double> DetailFontSize { get; }
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions.System.Nullable<System.Double> LabelFontSize { get; }
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions.System.Nullable<System.Double> TextScale { get; }
+ChartForgeX.Composition.VisualCanvasInfoTileTextOptions.System.Nullable<System.Double> ValueFontSize { get; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer..ctor(System.Double x, System.Double y, System.Double width, System.Double height, System.Collections.Generic.IEnumerable<ChartForgeX.Composition.VisualCanvasKeyValueItem> items)
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Boolean LabelEmphasized { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Boolean ValueEmphasized { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Collections.Generic.IReadOnlyList<ChartForgeX.Composition.VisualCanvasKeyValueItem> Items { get; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double ColumnGap { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double LabelFontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double MeasureHeight()
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double MeasureHeight(ChartForgeX.Composition.VisualCanvas canvas)
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double MeasureHeight(ChartForgeX.Themes.VisualTheme theme, ChartForgeX.ThemeMode mode = Light, ChartForgeX.Composition.VisualCanvasStyleOptions? style = null)
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double RowGap { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Double ValueFontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Nullable<ChartForgeX.Primitives.ChartColor> LabelColorOverride { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Nullable<ChartForgeX.Primitives.ChartColor> ValueColorOverride { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Nullable<System.Double> LabelWidth { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.Nullable<System.Double> ValueWrapWidth { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueBlockLayer.System.String FontFamilyName { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem : sealed class
+ChartForgeX.Composition.VisualCanvasKeyValueItem..ctor(System.String label)
+ChartForgeX.Composition.VisualCanvasKeyValueItem..ctor(System.String label, System.String? value)
+ChartForgeX.Composition.VisualCanvasKeyValueItem.System.Boolean LabelOnly { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem.System.Nullable<ChartForgeX.Primitives.ChartColor> LabelColor { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem.System.Nullable<ChartForgeX.Primitives.ChartColor> ValueColor { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem.System.String Label { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem.System.String Value { get; set; }
+ChartForgeX.Composition.VisualCanvasKeyValueItem.static ChartForgeX.Composition.VisualCanvasKeyValueItem LabelRow(System.String label)
+ChartForgeX.Composition.VisualCanvasKeyValueItem.static ChartForgeX.Composition.VisualCanvasKeyValueItem Pair(System.String label, System.String? value)
+ChartForgeX.Composition.VisualCanvasLayer : abstract class
+ChartForgeX.Composition.VisualCanvasLayer.ChartForgeX.Primitives.ChartRect Bounds { get; }
+ChartForgeX.Composition.VisualCanvasLayer.System.Double Height { get; set; }
+ChartForgeX.Composition.VisualCanvasLayer.System.Double Width { get; set; }
+ChartForgeX.Composition.VisualCanvasLayer.System.Double X { get; set; }
+ChartForgeX.Composition.VisualCanvasLayer.System.Double Y { get; set; }
+ChartForgeX.Composition.VisualCanvasLayer.protected .ctor(System.Double x, System.Double y, System.Double width, System.Double height)
+ChartForgeX.Composition.VisualCanvasLayer.protected static System.Void ValidateFinite(System.Double value, System.String parameterName)
+ChartForgeX.Composition.VisualCanvasLayer.protected static System.Void ValidateNonNegative(System.Double value, System.String parameterName)
+ChartForgeX.Composition.VisualCanvasLayer.protected static System.Void ValidatePositive(System.Double value, System.String parameterName)
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic : sealed class
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.ChartForgeX.Diagnostics.VisualDiagnosticSeverity Severity { get; }
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.ChartForgeX.Primitives.ChartRect Bounds { get; }
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.System.Int32 LayerIndex { get; }
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.System.String Code { get; }
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.System.String LayerType { get; }
+ChartForgeX.Composition.VisualCanvasLayoutDiagnostic.System.String Message { get; }
+ChartForgeX.Composition.VisualCanvasLayoutReport : sealed class
+ChartForgeX.Composition.VisualCanvasLayoutReport.System.Boolean HasErrors { get; }
+ChartForgeX.Composition.VisualCanvasLayoutReport.System.Boolean HasWarnings { get; }
+ChartForgeX.Composition.VisualCanvasLayoutReport.System.Boolean IsClean { get; }
+ChartForgeX.Composition.VisualCanvasLayoutReport.System.Collections.Generic.IReadOnlyList<ChartForgeX.Composition.VisualCanvasLayoutDiagnostic> Diagnostics { get; }
+ChartForgeX.Composition.VisualCanvasPlacement : struct
+ChartForgeX.Composition.VisualCanvasPlacement..ctor(ChartForgeX.Composition.VisualCanvasAnchor anchor, System.Double offsetX = 0, System.Double offsetY = 0)
+ChartForgeX.Composition.VisualCanvasPlacement.ChartForgeX.Composition.VisualCanvasAnchor Anchor { get; }
+ChartForgeX.Composition.VisualCanvasPlacement.ChartForgeX.Primitives.ChartRect Resolve(ChartForgeX.Primitives.ChartRect container, System.Double width, System.Double height)
+ChartForgeX.Composition.VisualCanvasPlacement.ChartForgeX.Primitives.ChartRect Resolve(System.Double containerWidth, System.Double containerHeight, System.Double width, System.Double height)
+ChartForgeX.Composition.VisualCanvasPlacement.System.Double OffsetX { get; }
+ChartForgeX.Composition.VisualCanvasPlacement.System.Double OffsetY { get; }
+ChartForgeX.Composition.VisualCanvasPlacement.static ChartForgeX.Composition.VisualCanvasPlacement At(ChartForgeX.Composition.VisualCanvasAnchor anchor, System.Double offsetX = 0, System.Double offsetY = 0)
+ChartForgeX.Composition.VisualCanvasStrokeLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasStrokeLayer..ctor(System.Collections.Generic.IEnumerable<ChartForgeX.Primitives.ChartPoint> points, System.Double startWidth, System.Double endWidth, ChartForgeX.Primitives.ChartColor startColor, ChartForgeX.Primitives.ChartColor endColor)
+ChartForgeX.Composition.VisualCanvasStrokeLayer.ChartForgeX.Primitives.ChartColor EndColor { get; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.ChartForgeX.Primitives.ChartColor StartColor { get; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.System.Boolean Smooth { get; set; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.System.Double EndWidth { get; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.System.Double StartWidth { get; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.System.Nullable<ChartForgeX.Primitives.ChartColor> MiddleColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStrokeLayer.System.Nullable<System.Double> MiddleWidth { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions : sealed class
+ChartForgeX.Composition.VisualCanvasStyleOptions..ctor()
+ChartForgeX.Composition.VisualCanvasStyleOptions.ChartForgeX.Composition.VisualCanvasStyleOptions Clone()
+ChartForgeX.Composition.VisualCanvasStyleOptions.ChartForgeX.Typography.TextMeasurementMode TextMeasurementMode { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Double TileTextScale { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> FeatureDividerColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> HeroBadgeBottom { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> HeroBadgeGlowColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> HeroBadgeTextColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> HeroBadgeTop { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> ImagePlaceholderFill { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> ImagePlaceholderStroke { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TechHorizonFill { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileDetailColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileGlassBottom { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileGlassTop { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileInnerStroke { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileLabelColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileMiniChartFillColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileMiniChartTrackColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileProgressTrackColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptions.System.Nullable<ChartForgeX.Primitives.ChartColor> TileValueColor { get; set; }
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent : static class
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions FeatureDividerColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions HeroBadgeBottom(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions HeroBadgeGlowColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions HeroBadgeTextColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions HeroBadgeTop(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions ImagePlaceholderFill(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions ImagePlaceholderStroke(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TechHorizonFill(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TextMeasurementMode(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, ChartForgeX.Typography.TextMeasurementMode value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileDetailColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileGlassBottom(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileGlassTop(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileInnerStroke(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileLabelColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileMiniChartFillColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileMiniChartTrackColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileProgressTrackColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileTextScale(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Double value)
+ChartForgeX.Composition.VisualCanvasStyleOptionsFluent.static ChartForgeX.Composition.VisualCanvasStyleOptions TileValueColor(ChartForgeX.Composition.VisualCanvasStyleOptions visualCanvasStyleOptions, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.Composition.VisualCanvasTextFitPolicy : enum System.Int32
+ChartForgeX.Composition.VisualCanvasTextFitPolicy.const ChartForgeX.Composition.VisualCanvasTextFitPolicy Auto = 0
+ChartForgeX.Composition.VisualCanvasTextFitPolicy.const ChartForgeX.Composition.VisualCanvasTextFitPolicy ShrinkToFit = 3
+ChartForgeX.Composition.VisualCanvasTextFitPolicy.const ChartForgeX.Composition.VisualCanvasTextFitPolicy SingleLineEllipsis = 1
+ChartForgeX.Composition.VisualCanvasTextFitPolicy.const ChartForgeX.Composition.VisualCanvasTextFitPolicy Wrap = 2
+ChartForgeX.Composition.VisualCanvasTextFitPolicy.const ChartForgeX.Composition.VisualCanvasTextFitPolicy WrapThenShrink = 4
+ChartForgeX.Composition.VisualCanvasTextLayer : sealed class (ChartForgeX.Composition.VisualCanvasLayer)
+ChartForgeX.Composition.VisualCanvasTextLayer..ctor(System.Double x, System.Double y, System.Double width, System.String text, System.Double fontSize)
+ChartForgeX.Composition.VisualCanvasTextLayer..ctor(System.Double x, System.Double y, System.Double width, System.String text, System.Double fontSize, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.VisualCanvasTextLayer.ChartForgeX.Primitives.ChartColor Color { get; set; }
+ChartForgeX.Composition.VisualCanvasTextLayer.ChartForgeX.Typography.TextAlignment Alignment { get; set; }
+ChartForgeX.Composition.VisualCanvasTextLayer.ChartForgeX.Typography.TextStyleOverride? TextStyle { get; set; }
+ChartForgeX.Composition.VisualCanvasTextLayer.System.Boolean Emphasized { get; set; }
+ChartForgeX.Composition.VisualCanvasTextLayer.System.Double FontSize { get; set; }
+ChartForgeX.Composition.VisualCanvasTextLayer.System.String Text { get; set; }
+ChartForgeX.Composition.VisualCanvasTextRun : sealed class
+ChartForgeX.Composition.VisualCanvasTextRun..ctor(System.String text, ChartForgeX.Primitives.ChartColor color)
+ChartForgeX.Composition.VisualCanvasTextRun.ChartForgeX.Primitives.ChartColor Color { get; set; }
+ChartForgeX.Composition.VisualCanvasTextRun.System.String Text { get; set; }
+ChartForgeX.Visual : static class
+ChartForgeX.Visual.static ChartForgeX.Composition.VisualCanvas Canvas(System.String title, System.Int32 width, System.Int32 height, System.Action<ChartForgeX.Composition.VisualCanvas>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.Composition.VisualCanvas DesktopWallpaper(System.String title, System.Action<ChartForgeX.Composition.VisualCanvas>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.Composition.VisualCanvas SocialPreview(System.String title, System.Action<ChartForgeX.Composition.VisualCanvas>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.ActivityTimelineBlock ActivityTimeline(System.String title, System.Action<ChartForgeX.VisualBlocks.ActivityTimelineBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.ChartList List(System.String title, System.Action<ChartForgeX.VisualBlocks.ChartList>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.ChartTable Table(System.String title, System.Action<ChartForgeX.VisualBlocks.ChartTable>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.DateStripBlock DateStrip(System.String title, System.Action<ChartForgeX.VisualBlocks.DateStripBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.EntityStripBlock EntityStrip(System.String title, System.Action<ChartForgeX.VisualBlocks.EntityStripBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.HeatmapInsightCard HeatmapInsight(System.String title, System.Action<ChartForgeX.VisualBlocks.HeatmapInsightCard>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.MetricCard Metric(System.String title, System.Action<ChartForgeX.VisualBlocks.MetricCard>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.RadialMetricCard RadialMetric(System.String title, System.Action<ChartForgeX.VisualBlocks.RadialMetricCard>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock ScheduleTimeline(System.String title, System.Action<ChartForgeX.VisualBlocks.ScheduleTimelineBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.SectionHeaderBlock SectionHeader(System.String title, System.Action<ChartForgeX.VisualBlocks.SectionHeaderBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.SegmentedMetricBlock SegmentedMetric(System.String title, System.Action<ChartForgeX.VisualBlocks.SegmentedMetricBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.VisualGrid Grid(System.String title, System.Action<ChartForgeX.VisualBlocks.VisualGrid>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.VisualGrid MetricStrip(System.String title, System.Collections.Generic.IEnumerable<ChartForgeX.VisualBlocks.MetricCard> cards, System.Action<ChartForgeX.VisualBlocks.VisualGrid>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.WeekCalendarBlock WeekCalendar(System.String title, System.DateTime firstDay, System.Action<ChartForgeX.VisualBlocks.WeekCalendarBlock>? configure = null)
+ChartForgeX.Visual.static ChartForgeX.VisualBlocks.WorkloadListBlock Workload(System.String title, System.Action<ChartForgeX.VisualBlocks.WorkloadListBlock>? configure = null)
+ChartForgeX.VisualArtifacts.TableArtifactRendering : static class
+ChartForgeX.VisualArtifacts.TableArtifactRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.VisualArtifacts.TableArtifact table)
+ChartForgeX.VisualArtifacts.TableArtifactRendering.static ChartForgeX.VisualBlocks.ChartTable ToPreviewBlock(ChartForgeX.VisualArtifacts.TableArtifact table)
+ChartForgeX.VisualArtifacts.TableArtifactRendering.static System.Byte[] ToPng(ChartForgeX.VisualArtifacts.TableArtifact table)
+ChartForgeX.VisualArtifacts.TableArtifactRendering.static System.String ToHtml(ChartForgeX.VisualArtifacts.TableArtifact table)
+ChartForgeX.VisualArtifacts.TableArtifactRendering.static System.String ToSvg(ChartForgeX.VisualArtifacts.TableArtifact table)
+ChartForgeX.VisualArtifacts.VisualCanvasArtifactRendering : static class
+ChartForgeX.VisualArtifacts.VisualCanvasArtifactRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.Composition.VisualCanvas canvas, System.String? id = null, ChartForgeX.VisualArtifacts.VisualArtifactSourceLanguage sourceLanguage = Native)
+ChartForgeX.VisualArtifacts.VisualGridArtifactRendering : static class
+ChartForgeX.VisualArtifacts.VisualGridArtifactRendering.static ChartForgeX.VisualArtifacts.VisualArtifact ToVisualArtifact(ChartForgeX.VisualBlocks.VisualGrid grid, System.String? id = null, ChartForgeX.VisualArtifacts.VisualArtifactSourceLanguage sourceLanguage = Native)
+ChartForgeX.VisualArtifacts.VisualWatermark : sealed class
+ChartForgeX.VisualArtifacts.VisualWatermark.ChartForgeX.Composition.VisualCanvasAnchor Anchor { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.ChartForgeX.Primitives.ChartColor Color { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.ChartForgeX.VisualArtifacts.VisualWatermarkKind Kind { get; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Boolean Emphasized { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Boolean Repeat { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Byte[]? ImageBytes { get; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double FontSize { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double OffsetX { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double OffsetY { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double Opacity { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double Padding { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double RepeatSpacingX { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double RepeatSpacingY { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double RotationDegrees { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Double Scale { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Nullable<System.Double> Height { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.Nullable<System.Double> Width { get; set; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.String? ImageMimeType { get; }
+ChartForgeX.VisualArtifacts.VisualWatermark.System.String? Text { get; }
+ChartForgeX.VisualArtifacts.VisualWatermark.static ChartForgeX.VisualArtifacts.VisualWatermark FromImage(System.Byte[] imageBytes, System.String imageMimeType)
+ChartForgeX.VisualArtifacts.VisualWatermark.static ChartForgeX.VisualArtifacts.VisualWatermark FromText(System.String text)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration : static class
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static ChartForgeX.VisualArtifacts.VisualArtifact ToWatermarkedArtifact(ChartForgeX.VisualArtifacts.VisualArtifact artifact, ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions? renderOptions, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static ChartForgeX.VisualArtifacts.VisualArtifact ToWatermarkedArtifact(ChartForgeX.VisualArtifacts.VisualArtifact artifact, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static ChartForgeX.VisualArtifacts.VisualArtifact Watermarks(ChartForgeX.VisualArtifacts.VisualArtifact artifact, ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions? renderOptions, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static ChartForgeX.VisualArtifacts.VisualArtifact Watermarks(ChartForgeX.VisualArtifacts.VisualArtifact artifact, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static System.String ApplyToSvg(System.String svg, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static System.String ToWatermarkedHtmlPage(ChartForgeX.VisualArtifacts.VisualArtifact artifact, ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions? renderOptions, System.String renderedSvg, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static System.String ToWatermarkedHtmlPage(ChartForgeX.VisualArtifacts.VisualArtifact artifact, System.String renderedSvg, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkDecoration.static System.String ToWatermarkedSvg(ChartForgeX.VisualArtifacts.VisualArtifact artifact, System.String renderedSvg, params ChartForgeX.VisualArtifacts.VisualWatermark[] watermarks)
+ChartForgeX.VisualArtifacts.VisualWatermarkKind : enum System.Int32
+ChartForgeX.VisualArtifacts.VisualWatermarkKind.const ChartForgeX.VisualArtifacts.VisualWatermarkKind Image = 1
+ChartForgeX.VisualArtifacts.VisualWatermarkKind.const ChartForgeX.VisualArtifacts.VisualWatermarkKind Text = 0
+ChartForgeX.VisualBlocks.ActivityTimelineBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.ActivityTimelineBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.ActivityTimelineBlock..ctor()
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.ChartForgeX.VisualBlocks.ActivityTimelineBlock ChecklistItem(System.String text, System.Boolean completed, System.Boolean muted = False)
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.ChartForgeX.VisualBlocks.ActivityTimelineBlock Event(System.String title, System.String? timestamp = null, System.Nullable<ChartForgeX.Tone> tone = null, System.String? badge = null, System.String? detail = null, System.String? symbol = null)
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.ChartForgeX.VisualBlocks.ActivityTimelineBlock HiddenSummary(System.Int32 count, System.String label)
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.ChartForgeX.VisualBlocks.ActivityTimelineBlock Section(System.String label)
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.System.Boolean ShowEventSurfaces { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.ActivityTimelineItem> Items { get; }
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent : static class
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Accessibility(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock HostOwnsFrame(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Options(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Padding(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock RasterScale(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock ShowCard(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock ShowEventSurfaces(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Size(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Subtitle(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.String value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock SvgColorVariables(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Theme(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock ThemeMode(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock Title(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.String value)
+ChartForgeX.VisualBlocks.ActivityTimelineBlockFluent.static ChartForgeX.VisualBlocks.ActivityTimelineBlock TransparentBackground(ChartForgeX.VisualBlocks.ActivityTimelineBlock activityTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ActivityTimelineItem : sealed class
+ChartForgeX.VisualBlocks.ActivityTimelineItem.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.ChartForgeX.VisualBlocks.ActivityTimelineItemKind Kind { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.Boolean Completed { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.Boolean Muted { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.Int32 HiddenCount { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.String Badge { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.String Detail { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.String Symbol { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.String Timestamp { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.System.String Title { get; set; }
+ChartForgeX.VisualBlocks.ActivityTimelineItem.static ChartForgeX.VisualBlocks.ActivityTimelineItem Checklist(System.String text, System.Boolean completed, System.Boolean muted)
+ChartForgeX.VisualBlocks.ActivityTimelineItem.static ChartForgeX.VisualBlocks.ActivityTimelineItem Event(System.String title, System.String? timestamp, ChartForgeX.Tone tone, System.String? badge, System.String? detail, System.String? symbol = null)
+ChartForgeX.VisualBlocks.ActivityTimelineItem.static ChartForgeX.VisualBlocks.ActivityTimelineItem Hidden(System.Int32 count, System.String label)
+ChartForgeX.VisualBlocks.ActivityTimelineItem.static ChartForgeX.VisualBlocks.ActivityTimelineItem Section(System.String label)
+ChartForgeX.VisualBlocks.ActivityTimelineItemKind : enum System.Int32
+ChartForgeX.VisualBlocks.ActivityTimelineItemKind.const ChartForgeX.VisualBlocks.ActivityTimelineItemKind ChecklistItem = 2
+ChartForgeX.VisualBlocks.ActivityTimelineItemKind.const ChartForgeX.VisualBlocks.ActivityTimelineItemKind Event = 1
+ChartForgeX.VisualBlocks.ActivityTimelineItemKind.const ChartForgeX.VisualBlocks.ActivityTimelineItemKind HiddenSummary = 3
+ChartForgeX.VisualBlocks.ActivityTimelineItemKind.const ChartForgeX.VisualBlocks.ActivityTimelineItemKind Section = 0
+ChartForgeX.VisualBlocks.ChartList : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.ChartList>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.ChartList..ctor()
+ChartForgeX.VisualBlocks.ChartList.ChartForgeX.VisualBlocks.ChartList CheckItem(System.String text, System.Boolean isChecked, System.String? value = null)
+ChartForgeX.VisualBlocks.ChartList.ChartForgeX.VisualBlocks.ChartList Item(System.String text, System.String? value = null)
+ChartForgeX.VisualBlocks.ChartList.ChartForgeX.VisualBlocks.ChartList StatusItem(System.String text, ChartForgeX.Tone tone, System.String? value = null)
+ChartForgeX.VisualBlocks.ChartList.ChartForgeX.VisualBlocks.VisualListMarker Marker { get; set; }
+ChartForgeX.VisualBlocks.ChartList.System.Boolean Dense { get; set; }
+ChartForgeX.VisualBlocks.ChartList.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.ChartListItem> Items { get; }
+ChartForgeX.VisualBlocks.ChartListFluent : static class
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Accessibility(ChartForgeX.VisualBlocks.ChartList chartList, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Dense(ChartForgeX.VisualBlocks.ChartList chartList, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList HostOwnsFrame(ChartForgeX.VisualBlocks.ChartList chartList, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Marker(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.VisualBlocks.VisualListMarker value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Options(ChartForgeX.VisualBlocks.ChartList chartList, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Padding(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList RasterScale(ChartForgeX.VisualBlocks.ChartList chartList, System.Int32 value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList ShowCard(ChartForgeX.VisualBlocks.ChartList chartList, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Size(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Subtitle(ChartForgeX.VisualBlocks.ChartList chartList, System.String value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList SvgColorVariables(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Theme(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList ThemeMode(ChartForgeX.VisualBlocks.ChartList chartList, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList Title(ChartForgeX.VisualBlocks.ChartList chartList, System.String value)
+ChartForgeX.VisualBlocks.ChartListFluent.static ChartForgeX.VisualBlocks.ChartList TransparentBackground(ChartForgeX.VisualBlocks.ChartList chartList, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartListItem : sealed class
+ChartForgeX.VisualBlocks.ChartListItem..ctor(System.String text, System.String? value = null)
+ChartForgeX.VisualBlocks.ChartListItem.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.ChartListItem.System.Nullable<System.Boolean> IsChecked { get; set; }
+ChartForgeX.VisualBlocks.ChartListItem.System.String Text { get; set; }
+ChartForgeX.VisualBlocks.ChartListItem.System.String? Value { get; set; }
+ChartForgeX.VisualBlocks.ChartTable : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.ChartTable>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.ChartTable..ctor()
+ChartForgeX.VisualBlocks.ChartTable.ChartForgeX.VisualBlocks.ChartTable Column(System.String header, ChartForgeX.Typography.TextAlignment alignment = Left, System.Nullable<System.Double> width = null, System.String? format = null)
+ChartForgeX.VisualBlocks.ChartTable.ChartForgeX.VisualBlocks.ChartTable Row(params System.Object?[] values)
+ChartForgeX.VisualBlocks.ChartTable.ChartForgeX.VisualBlocks.ChartTable StatusColumn(System.Int32 columnIndex)
+ChartForgeX.VisualBlocks.ChartTable.ChartForgeX.VisualBlocks.ChartTable StatusColumn(System.String header)
+ChartForgeX.VisualBlocks.ChartTable.ChartForgeX.VisualBlocks.ChartTable UpdateRow(System.Int32 rowIndex, System.Action<ChartForgeX.VisualBlocks.ChartTableRow> configure)
+ChartForgeX.VisualBlocks.ChartTable.System.Boolean Dense { get; set; }
+ChartForgeX.VisualBlocks.ChartTable.System.Boolean RowStriping { get; set; }
+ChartForgeX.VisualBlocks.ChartTable.System.Boolean ShowHeader { get; set; }
+ChartForgeX.VisualBlocks.ChartTable.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.ChartTableColumn> Columns { get; }
+ChartForgeX.VisualBlocks.ChartTable.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.ChartTableRow> Rows { get; }
+ChartForgeX.VisualBlocks.ChartTable.System.Nullable<System.Int32> StatusColumnIndex { get; }
+ChartForgeX.VisualBlocks.ChartTableCell : sealed class
+ChartForgeX.VisualBlocks.ChartTableCell..ctor(System.String text)
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.Core.SparklineData? SparklineData { get; }
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.Tone BadgeTone { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.ChartTableCell Badge(System.String text, System.Nullable<ChartForgeX.Tone> tone = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, ChartForgeX.VisualBlocks.VisualBadgeStyle style = Soft)
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.ChartTableCell MiniBars(System.Collections.Generic.IEnumerable<System.Double> values, System.Nullable<System.Double> minimum = null, System.Nullable<System.Double> maximum = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.ChartTableCell Sparkline(ChartForgeX.Core.SparklineData data, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.ChartTableCell Sparkline(System.Collections.Generic.IEnumerable<System.Double> values, System.Nullable<System.Double> minimum = null, System.Nullable<System.Double> maximum = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind MicroVisualKind { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.ChartForgeX.VisualBlocks.VisualBadgeStyle BadgeStyle { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Collections.Generic.IReadOnlyList<System.Double> MicroVisualValues { get; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<ChartForgeX.Primitives.ChartColor> Background { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<ChartForgeX.Primitives.ChartColor> BadgeColor { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<ChartForgeX.Primitives.ChartColor> Foreground { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<ChartForgeX.Primitives.ChartColor> MicroVisualColor { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<ChartForgeX.Typography.TextAlignment> Alignment { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<System.Double> MicroVisualMaximum { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.Nullable<System.Double> MicroVisualMinimum { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.String BadgeText { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.System.String Text { get; set; }
+ChartForgeX.VisualBlocks.ChartTableCell.static ChartForgeX.VisualBlocks.ChartTableCell FromValue(System.Double value, ChartForgeX.Core.ChartValueFormat format)
+ChartForgeX.VisualBlocks.ChartTableCell.static ChartForgeX.VisualBlocks.ChartTableCell FromValue(System.Object? value, System.String? format = null)
+ChartForgeX.VisualBlocks.ChartTableCellFluent : static class
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell Alignment(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<ChartForgeX.Typography.TextAlignment> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell Background(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell BadgeColor(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell BadgeStyle(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, ChartForgeX.VisualBlocks.VisualBadgeStyle value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell BadgeText(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.String value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell BadgeTone(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, ChartForgeX.Tone value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell Foreground(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell MicroVisualColor(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell MicroVisualKind(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell MicroVisualMaximum(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell MicroVisualMinimum(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell Text(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, System.String value)
+ChartForgeX.VisualBlocks.ChartTableCellFluent.static ChartForgeX.VisualBlocks.ChartTableCell Tone(ChartForgeX.VisualBlocks.ChartTableCell chartTableCell, ChartForgeX.Tone value)
+ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind : enum System.Int32
+ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind.const ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind MiniBars = 1
+ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind.const ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind None = 0
+ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind.const ChartForgeX.VisualBlocks.ChartTableCellMicroVisualKind Sparkline = 2
+ChartForgeX.VisualBlocks.ChartTableColumn : sealed class
+ChartForgeX.VisualBlocks.ChartTableColumn..ctor(System.String header, ChartForgeX.Typography.TextAlignment alignment = Left, System.Nullable<System.Double> width = null, System.String? format = null)
+ChartForgeX.VisualBlocks.ChartTableColumn.ChartForgeX.Typography.TextAlignment Alignment { get; }
+ChartForgeX.VisualBlocks.ChartTableColumn.System.Nullable<System.Double> Width { get; }
+ChartForgeX.VisualBlocks.ChartTableColumn.System.String Header { get; }
+ChartForgeX.VisualBlocks.ChartTableColumn.System.String? Format { get; }
+ChartForgeX.VisualBlocks.ChartTableFluent : static class
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Accessibility(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Columns(ChartForgeX.VisualBlocks.ChartTable chartTable, params System.String[] headers)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Dense(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable HostOwnsFrame(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Options(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Padding(ChartForgeX.VisualBlocks.ChartTable chartTable, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable RasterScale(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Int32 value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable RowStriping(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable ShowCard(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable ShowHeader(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Size(ChartForgeX.VisualBlocks.ChartTable chartTable, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Subtitle(ChartForgeX.VisualBlocks.ChartTable chartTable, System.String value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable SvgColorVariables(ChartForgeX.VisualBlocks.ChartTable chartTable, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Theme(ChartForgeX.VisualBlocks.ChartTable chartTable, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable ThemeMode(ChartForgeX.VisualBlocks.ChartTable chartTable, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable Title(ChartForgeX.VisualBlocks.ChartTable chartTable, System.String value)
+ChartForgeX.VisualBlocks.ChartTableFluent.static ChartForgeX.VisualBlocks.ChartTable TransparentBackground(ChartForgeX.VisualBlocks.ChartTable chartTable, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ChartTableRow : sealed class
+ChartForgeX.VisualBlocks.ChartTableRow..ctor()
+ChartForgeX.VisualBlocks.ChartTableRow.System.Collections.Generic.List<ChartForgeX.VisualBlocks.ChartTableCell> Cells { get; }
+ChartForgeX.VisualBlocks.ChartTableRow.System.Nullable<ChartForgeX.Primitives.ChartColor> Background { get; set; }
+ChartForgeX.VisualBlocks.ChartTableRow.System.Nullable<ChartForgeX.Primitives.ChartColor> Foreground { get; set; }
+ChartForgeX.VisualBlocks.DateStripBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.DateStripBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.DateStripBlock..ctor()
+ChartForgeX.VisualBlocks.DateStripBlock.ChartForgeX.VisualBlocks.DateStripBlock Item(System.String label, System.String value, System.Boolean selected = False, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.DateStripBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.DateStripItem> Items { get; }
+ChartForgeX.VisualBlocks.DateStripBlock.System.String Header { get; set; }
+ChartForgeX.VisualBlocks.DateStripBlockFluent : static class
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Accessibility(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Header(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.String value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock HostOwnsFrame(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Options(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Padding(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock RasterScale(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock ShowCard(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Size(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Subtitle(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.String value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock SvgColorVariables(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Theme(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock ThemeMode(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock Title(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.String value)
+ChartForgeX.VisualBlocks.DateStripBlockFluent.static ChartForgeX.VisualBlocks.DateStripBlock TransparentBackground(ChartForgeX.VisualBlocks.DateStripBlock dateStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.DateStripItem : sealed class
+ChartForgeX.VisualBlocks.DateStripItem..ctor(System.String label, System.String value)
+ChartForgeX.VisualBlocks.DateStripItem.System.Boolean Selected { get; set; }
+ChartForgeX.VisualBlocks.DateStripItem.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; set; }
+ChartForgeX.VisualBlocks.DateStripItem.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.DateStripItem.System.String Value { get; set; }
+ChartForgeX.VisualBlocks.EntityStripBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.EntityStripBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.EntityStripBlock..ctor()
+ChartForgeX.VisualBlocks.EntityStripBlock.ChartForgeX.VisualBlocks.EntityStripBlock Item(System.String label, System.String? avatarText = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, ChartForgeX.Tone tone = null)
+ChartForgeX.VisualBlocks.EntityStripBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.EntityStripItem> Items { get; }
+ChartForgeX.VisualBlocks.EntityStripBlockFluent : static class
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Accessibility(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock HostOwnsFrame(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Options(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Padding(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock RasterScale(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock ShowCard(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Size(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Subtitle(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.String value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock SvgColorVariables(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Theme(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock ThemeMode(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock Title(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.String value)
+ChartForgeX.VisualBlocks.EntityStripBlockFluent.static ChartForgeX.VisualBlocks.EntityStripBlock TransparentBackground(ChartForgeX.VisualBlocks.EntityStripBlock entityStripBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.EntityStripItem : sealed class
+ChartForgeX.VisualBlocks.EntityStripItem..ctor(System.String label, System.String? avatarText = null)
+ChartForgeX.VisualBlocks.EntityStripItem.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.EntityStripItem.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; set; }
+ChartForgeX.VisualBlocks.EntityStripItem.System.String AvatarText { get; set; }
+ChartForgeX.VisualBlocks.EntityStripItem.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.FactualVisualBlock<TSelf> : abstract class (ChartForgeX.VisualBlocks.VisualBlock<TSelf>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock) where TSelf : ChartForgeX.VisualBlocks.FactualVisualBlock<TSelf>
+ChartForgeX.VisualBlocks.FactualVisualBlock<TSelf>.protected .ctor()
+ChartForgeX.VisualBlocks.FactualVisualBlock<TSelf>.virtual ChartForgeX.Raster.RgbaImage RenderRgba()
+ChartForgeX.VisualBlocks.FactualVisualBlock<TSelf>.virtual System.String RenderSvg(System.String idScope)
+ChartForgeX.VisualBlocks.HeatmapInsightCard : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.HeatmapInsightCard>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.HeatmapInsightCard..ctor()
+ChartForgeX.VisualBlocks.HeatmapInsightCard.ChartForgeX.Primitives.ChartColor HighColor { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.ChartForgeX.Primitives.ChartColor LowColor { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.ChartForgeX.VisualBlocks.HeatmapInsightCard Insight(System.String label, System.String detail)
+ChartForgeX.VisualBlocks.HeatmapInsightCard.ChartForgeX.VisualBlocks.HeatmapInsightCard Row(System.String label, params System.Double[] values)
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.HeatmapInsightItem> Insights { get; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.HeatmapInsightRow> Rows { get; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.Collections.Generic.IReadOnlyList<System.String> Columns { get; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.Double Maximum { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.Double Minimum { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.String ColorKeyLabel { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.String InsightTitle { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCard.System.String PeriodLabel { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent : static class
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Accessibility(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard ColorKeyLabel(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.String value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Columns(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, params System.String[] columns)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard HighColor(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard HostOwnsFrame(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard InsightTitle(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.String value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard LowColor(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Primitives.ChartColor value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Maximum(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Double value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Minimum(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Double value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Options(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Padding(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard PeriodLabel(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.String value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard RasterScale(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Int32 value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard ShowCard(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Size(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Subtitle(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.String value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard SvgColorVariables(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Theme(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard ThemeMode(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard Title(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.String value)
+ChartForgeX.VisualBlocks.HeatmapInsightCardFluent.static ChartForgeX.VisualBlocks.HeatmapInsightCard TransparentBackground(ChartForgeX.VisualBlocks.HeatmapInsightCard heatmapInsightCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.HeatmapInsightItem : sealed class
+ChartForgeX.VisualBlocks.HeatmapInsightItem..ctor(System.String label, System.String detail)
+ChartForgeX.VisualBlocks.HeatmapInsightItem.System.String Detail { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightItem.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.HeatmapInsightRow : sealed class
+ChartForgeX.VisualBlocks.HeatmapInsightRow..ctor(System.String label, System.Collections.Generic.IEnumerable<System.Double> values)
+ChartForgeX.VisualBlocks.HeatmapInsightRow.System.Collections.Generic.IReadOnlyList<System.Double> Values { get; }
+ChartForgeX.VisualBlocks.HeatmapInsightRow.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.MetricCard : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.MetricCard>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.MetricCard..ctor()
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.Core.ChartLineAreaForm MiniSparklineStyle { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.Core.SparklineData? SecondarySparklineData { get; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.Core.SparklineData? SparklineData { get; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.Icon Icon { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard ClearMiniBars()
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard ClearMiniSparkline()
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard Detail(System.String label, System.Object? value, System.Nullable<ChartForgeX.Tone> tone = null, System.String? format = null)
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard Metric(System.String label, System.Double value, ChartForgeX.Core.ChartValueFormat format, System.String? unit = null)
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard Metric(System.String label, System.Object? value, System.String? format = null, System.String? unit = null)
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard SecondarySparkline(ChartForgeX.Core.SparklineData data, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCard Sparkline(ChartForgeX.Core.SparklineData data, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Nullable<ChartForgeX.Primitives.ChartColor> fillColor = null)
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCardBadgePlacement BadgePlacement { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement MicroVisualPlacement { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface MicroVisualSurface { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.MetricCardDetail> Details { get; }
+ChartForgeX.VisualBlocks.MetricCard.System.Collections.Generic.IReadOnlyList<System.Double> MiniBars { get; }
+ChartForgeX.VisualBlocks.MetricCard.System.Collections.Generic.IReadOnlyList<System.Double> MiniSparkline { get; }
+ChartForgeX.VisualBlocks.MetricCard.System.Collections.Generic.IReadOnlyList<System.Double> SecondaryMiniSparkline { get; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<ChartForgeX.Primitives.ChartColor> MiniBarColor { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<ChartForgeX.Primitives.ChartColor> MiniBarMutedColor { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<ChartForgeX.Primitives.ChartColor> MiniSparklineColor { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<ChartForgeX.Primitives.ChartColor> MiniSparklineFillColor { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<ChartForgeX.Primitives.ChartColor> SecondaryMiniSparklineColor { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<System.Double> MiniBarMaximum { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<System.Double> MiniBarMinimum { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<System.Double> MiniSparklineMaximum { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<System.Double> MiniSparklineMinimum { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.Nullable<System.Int32> MiniBarHighlightIndex { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String AccessibleName { get; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Caption { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Symbol { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Trend { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Unit { get; set; }
+ChartForgeX.VisualBlocks.MetricCard.System.String Value { get; set; }
+ChartForgeX.VisualBlocks.MetricCardBadgePlacement : enum System.Int32
+ChartForgeX.VisualBlocks.MetricCardBadgePlacement.const ChartForgeX.VisualBlocks.MetricCardBadgePlacement TopLeft = 1
+ChartForgeX.VisualBlocks.MetricCardBadgePlacement.const ChartForgeX.VisualBlocks.MetricCardBadgePlacement TopRight = 0
+ChartForgeX.VisualBlocks.MetricCardDetail : sealed class
+ChartForgeX.VisualBlocks.MetricCardDetail..ctor(System.String label, System.String value, System.Nullable<ChartForgeX.Tone> tone = null)
+ChartForgeX.VisualBlocks.MetricCardDetail.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.MetricCardDetail.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.MetricCardDetail.System.String Value { get; set; }
+ChartForgeX.VisualBlocks.MetricCardFluent : static class
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Accessibility(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard BadgePlacement(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.VisualBlocks.MetricCardBadgePlacement value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Caption(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard HostOwnsFrame(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Icon(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Icon value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Label(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MicroVisualPlacement(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MicroVisualSurface(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBarColor(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBarHighlightIndex(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<System.Int32> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBarMaximum(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBarMinimum(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBarMutedColor(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniBars(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Collections.Generic.IEnumerable<System.Double> values, System.Nullable<System.Double> minimum = null, System.Nullable<System.Double> maximum = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Nullable<ChartForgeX.Primitives.ChartColor> mutedColor = null, System.Nullable<System.Int32> highlightIndex = null)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparkline(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Collections.Generic.IEnumerable<System.Double> values, System.Nullable<System.Double> minimum = null, System.Nullable<System.Double> maximum = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Nullable<ChartForgeX.Primitives.ChartColor> fillColor = null)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparklineColor(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparklineFillColor(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparklineMaximum(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparklineMinimum(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard MiniSparklineStyle(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Core.ChartLineAreaForm value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Options(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Padding(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard RasterScale(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Int32 value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard SecondaryMiniSparkline(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Collections.Generic.IEnumerable<System.Double> values, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard SecondaryMiniSparklineColor(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard ShowCard(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Size(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Subtitle(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard SvgColorVariables(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Symbol(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Theme(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard ThemeMode(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Title(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Tone(ChartForgeX.VisualBlocks.MetricCard metricCard, ChartForgeX.Tone value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard TransparentBackground(ChartForgeX.VisualBlocks.MetricCard metricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Trend(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Unit(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardFluent.static ChartForgeX.VisualBlocks.MetricCard Value(ChartForgeX.VisualBlocks.MetricCard metricCard, System.String value)
+ChartForgeX.VisualBlocks.MetricCardIcons : static class
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Bicycle { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Droplet { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Flame { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon ForkKnife { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Lightning { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Person { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static ChartForgeX.Icon Runner { get; }
+ChartForgeX.VisualBlocks.MetricCardIcons.static System.Collections.Generic.IReadOnlyList<ChartForgeX.Icon> All { get; }
+ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement : enum System.Int32
+ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement.const ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement Hero = 1
+ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement.const ChartForgeX.VisualBlocks.MetricCardMicroVisualPlacement Inline = 0
+ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface : enum System.Int32
+ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface.const ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface Inset = 1
+ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface.const ChartForgeX.VisualBlocks.MetricCardMicroVisualSurface None = 0
+ChartForgeX.VisualBlocks.RadialMetricCard : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.RadialMetricCard>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.RadialMetricCard..ctor()
+ChartForgeX.VisualBlocks.RadialMetricCard.ChartForgeX.Icon Icon { get; set; }
+ChartForgeX.VisualBlocks.RadialMetricCard.ChartForgeX.VisualBlocks.RadialMetricCard Layer(ChartForgeX.Core.ChartRadialLayer layer)
+ChartForgeX.VisualBlocks.RadialMetricCard.ChartForgeX.VisualBlocks.RadialMetricCard Layer(System.String name, System.Double value, System.Double minimum = 0, System.Double maximum = 100, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Func<ChartForgeX.Core.ChartRadialLayer, ChartForgeX.Core.ChartRadialLayer>? configure = null)
+ChartForgeX.VisualBlocks.RadialMetricCard.ChartForgeX.VisualBlocks.RadialMetricCard Metric(System.String label, System.Object? value, System.String? format = null)
+ChartForgeX.VisualBlocks.RadialMetricCard.System.Collections.Generic.IReadOnlyList<ChartForgeX.Core.ChartRadialLayer> Layers { get; }
+ChartForgeX.VisualBlocks.RadialMetricCard.System.String AccessibleName { get; }
+ChartForgeX.VisualBlocks.RadialMetricCard.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.RadialMetricCard.System.String Value { get; set; }
+ChartForgeX.VisualBlocks.RadialMetricCardFluent : static class
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Accessibility(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard HostOwnsFrame(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Icon(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.Icon value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Label(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.String value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Layers(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Collections.Generic.IEnumerable<ChartForgeX.Core.ChartRadialLayer> layers)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Layers(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Func<ChartForgeX.Core.ChartRadialLayers, ChartForgeX.Core.ChartRadialLayers> configure)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Options(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Padding(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard RasterScale(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Int32 value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard ShowCard(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Size(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Subtitle(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.String value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard SvgColorVariables(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Theme(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard ThemeMode(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Title(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.String value)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard TransparentBackground(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.Boolean value = True)
+ChartForgeX.VisualBlocks.RadialMetricCardFluent.static ChartForgeX.VisualBlocks.RadialMetricCard Value(ChartForgeX.VisualBlocks.RadialMetricCard radialMetricCard, System.String value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.ScheduleTimelineBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock..ctor()
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.ChartForgeX.VisualBlocks.ScheduleTimelineBlock Event(System.String title, System.Double start, System.Double end, System.Int32 lane = 0, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Nullable<ChartForgeX.Tone> tone = null, System.String? badge = null, System.String[]? avatars = null)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Boolean ShowGrid { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.ScheduleTimelineEvent> Events { get; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Double End { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Double Start { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Double TickInterval { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlock.System.Nullable<System.Double> CurrentTime { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent : static class
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Accessibility(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock CurrentTime(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Nullable<System.Double> value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock End(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Double value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock HostOwnsFrame(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Options(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Padding(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock RasterScale(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock ShowCard(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock ShowGrid(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Size(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Start(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Double value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Subtitle(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.String value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock SvgColorVariables(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Theme(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock ThemeMode(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock TickInterval(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Double value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock Title(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.String value)
+ChartForgeX.VisualBlocks.ScheduleTimelineBlockFluent.static ChartForgeX.VisualBlocks.ScheduleTimelineBlock TransparentBackground(ChartForgeX.VisualBlocks.ScheduleTimelineBlock scheduleTimelineBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent : sealed class
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent..ctor(System.String title, System.Double start, System.Double end, System.Int32 lane = 0, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Nullable<ChartForgeX.Tone> tone = null, System.String? badge = null, System.String[]? avatars = null)
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.ChartForgeX.VisualBlocks.ScheduleTimelineEvent Avatar(System.String label)
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.Collections.Generic.IReadOnlyList<System.String> Avatars { get; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.Double End { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.Double Start { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.Int32 Lane { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.String Badge { get; set; }
+ChartForgeX.VisualBlocks.ScheduleTimelineEvent.System.String Title { get; set; }
+ChartForgeX.VisualBlocks.SectionHeaderBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.SectionHeaderBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.SectionHeaderBlock..ctor()
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent : static class
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Accessibility(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock HostOwnsFrame(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Options(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Padding(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock RasterScale(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock ShowCard(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Size(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Subtitle(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.String value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock SvgColorVariables(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Theme(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock ThemeMode(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock Title(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.String value)
+ChartForgeX.VisualBlocks.SectionHeaderBlockFluent.static ChartForgeX.VisualBlocks.SectionHeaderBlock TransparentBackground(ChartForgeX.VisualBlocks.SectionHeaderBlock sectionHeaderBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.SegmentedMetricBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock..ctor(ChartForgeX.VisualBlocks.SegmentedMetricStyle style = ProgressRows)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.ChartForgeX.VisualBlocks.SegmentedMetricBlock Item(ChartForgeX.VisualBlocks.SegmentedMetricItem item)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.ChartForgeX.VisualBlocks.SegmentedMetricBlock Item(System.String label, System.Double value, System.Action<ChartForgeX.VisualBlocks.SegmentedMetricItem> configure)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.ChartForgeX.VisualBlocks.SegmentedMetricBlock Item(System.String label, System.Double value, System.Double maximum = 100, System.Int32 segments = 40, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, ChartForgeX.Tone tone = null, ChartForgeX.Core.ChartFillPattern pattern = None, System.String? delta = null, System.String? symbol = null, System.Object? displayValue = null, System.String? displayFormat = null)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.ChartForgeX.VisualBlocks.SegmentedMetricBlock Metric(System.String label, System.Object? value, System.String? unit = null, System.String? caption = null, System.String? format = null)
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.ChartForgeX.VisualBlocks.SegmentedMetricStyle Style { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.SegmentedMetricItem> Items { get; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.String Caption { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.String HeaderSymbol { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.String Unit { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlock.System.String Value { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent : static class
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Accessibility(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Caption(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock HeaderSymbol(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock HostOwnsFrame(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Label(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Options(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Padding(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock RasterScale(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock ShowCard(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Size(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Style(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.VisualBlocks.SegmentedMetricStyle value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Subtitle(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock SvgColorVariables(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Theme(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock ThemeMode(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Title(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock TransparentBackground(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Unit(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricBlockFluent.static ChartForgeX.VisualBlocks.SegmentedMetricBlock Value(ChartForgeX.VisualBlocks.SegmentedMetricBlock segmentedMetricBlock, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricItem : sealed class
+ChartForgeX.VisualBlocks.SegmentedMetricItem..ctor(System.String label, System.Double value)
+ChartForgeX.VisualBlocks.SegmentedMetricItem.ChartForgeX.Core.ChartFillPattern Pattern { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.Double Maximum { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.Double Value { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.Int32 Segments { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.String Delta { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.String DisplayValue { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItem.System.String Symbol { get; set; }
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent : static class
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Color(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.Nullable<ChartForgeX.Primitives.ChartColor> value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Delta(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem DisplayValue(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.Object? displayValue, System.String? format = null)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem DisplayValue(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Label(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Maximum(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.Double value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Pattern(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, ChartForgeX.Core.ChartFillPattern value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Segments(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.Int32 value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Symbol(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.String value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Tone(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, ChartForgeX.Tone value)
+ChartForgeX.VisualBlocks.SegmentedMetricItemFluent.static ChartForgeX.VisualBlocks.SegmentedMetricItem Value(ChartForgeX.VisualBlocks.SegmentedMetricItem segmentedMetricItem, System.Double value)
+ChartForgeX.VisualBlocks.SegmentedMetricStyle : enum System.Int32
+ChartForgeX.VisualBlocks.SegmentedMetricStyle.const ChartForgeX.VisualBlocks.SegmentedMetricStyle CapsuleLoop = 1
+ChartForgeX.VisualBlocks.SegmentedMetricStyle.const ChartForgeX.VisualBlocks.SegmentedMetricStyle CompositionStrip = 3
+ChartForgeX.VisualBlocks.SegmentedMetricStyle.const ChartForgeX.VisualBlocks.SegmentedMetricStyle DistributionRows = 4
+ChartForgeX.VisualBlocks.SegmentedMetricStyle.const ChartForgeX.VisualBlocks.SegmentedMetricStyle FunnelColumns = 2
+ChartForgeX.VisualBlocks.SegmentedMetricStyle.const ChartForgeX.VisualBlocks.SegmentedMetricStyle ProgressRows = 0
+ChartForgeX.VisualBlocks.VisualBadgeStyle : enum System.Int32
+ChartForgeX.VisualBlocks.VisualBadgeStyle.const ChartForgeX.VisualBlocks.VisualBadgeStyle Outline = 2
+ChartForgeX.VisualBlocks.VisualBadgeStyle.const ChartForgeX.VisualBlocks.VisualBadgeStyle Soft = 0
+ChartForgeX.VisualBlocks.VisualBadgeStyle.const ChartForgeX.VisualBlocks.VisualBadgeStyle Solid = 1
+ChartForgeX.VisualBlocks.VisualGrid : sealed class (ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource)
+ChartForgeX.VisualBlocks.VisualGrid..ctor()
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.Primitives.VisualPanelFit PanelFit { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.Raster.RgbaImage RenderRgba()
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.RenderedOutput Render(ChartForgeX.OutputFormat format, ChartForgeX.Core.RasterImageOptions? options = null)
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.ThemeMode ThemeMode { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.Themes.VisualTheme Theme { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.VisualBlocks.VisualGrid Add(ChartForgeX.Core.Chart chart, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.VisualBlocks.VisualGrid Add(ChartForgeX.VisualBlocks.IVisualBlock block, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.VisualBlocks.VisualGrid Add(System.String targetId, ChartForgeX.Core.Chart chart, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGrid.ChartForgeX.VisualBlocks.VisualGrid Add(System.String targetId, ChartForgeX.VisualBlocks.IVisualBlock block, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGrid.System.Boolean AdaptiveRowHeights { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Boolean FrameVisible { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.VisualGridItem> Items { get; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Int32 Columns { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Int32 Gap { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Int32 Padding { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Int32 RasterScale { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.Nullable<ChartForgeX.Primitives.ChartSize> PanelSize { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.String RenderSvg(System.String idScope)
+ChartForgeX.VisualBlocks.VisualGrid.System.String Subtitle { get; set; }
+ChartForgeX.VisualBlocks.VisualGrid.System.String Title { get; set; }
+ChartForgeX.VisualBlocks.VisualGridFluent : static class
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid AdaptiveRowHeights(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Boolean value = True)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Columns(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Int32 value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid FrameVisible(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Boolean value = True)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Gap(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Int32 value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Padding(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Int32 value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid PanelFit(ChartForgeX.VisualBlocks.VisualGrid visualGrid, ChartForgeX.Primitives.VisualPanelFit value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid PanelSize(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Int32 width, System.Int32 height)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid PanelSize(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Nullable<ChartForgeX.Primitives.ChartSize> value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid RasterScale(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.Int32 value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Subtitle(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.String value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Theme(ChartForgeX.VisualBlocks.VisualGrid visualGrid, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid ThemeMode(ChartForgeX.VisualBlocks.VisualGrid visualGrid, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.VisualGridFluent.static ChartForgeX.VisualBlocks.VisualGrid Title(ChartForgeX.VisualBlocks.VisualGrid visualGrid, System.String value)
+ChartForgeX.VisualBlocks.VisualGridItem : sealed class
+ChartForgeX.VisualBlocks.VisualGridItem.ChartForgeX.Core.Chart? Chart { get; }
+ChartForgeX.VisualBlocks.VisualGridItem.ChartForgeX.VisualBlocks.IVisualBlock? Block { get; }
+ChartForgeX.VisualBlocks.VisualGridItem.System.Int32 ColumnSpan { get; }
+ChartForgeX.VisualBlocks.VisualGridItem.System.Int32 RowSpan { get; }
+ChartForgeX.VisualBlocks.VisualGridItem.System.String? TargetId { get; }
+ChartForgeX.VisualBlocks.VisualGridItem.static ChartForgeX.VisualBlocks.VisualGridItem FromBlock(ChartForgeX.VisualBlocks.IVisualBlock block, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGridItem.static ChartForgeX.VisualBlocks.VisualGridItem FromBlock(System.String targetId, ChartForgeX.VisualBlocks.IVisualBlock block, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGridItem.static ChartForgeX.VisualBlocks.VisualGridItem FromChart(ChartForgeX.Core.Chart chart, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualGridItem.static ChartForgeX.VisualBlocks.VisualGridItem FromChart(System.String targetId, ChartForgeX.Core.Chart chart, System.Int32 columnSpan = 1, System.Int32 rowSpan = 1)
+ChartForgeX.VisualBlocks.VisualListMarker : enum System.Int32
+ChartForgeX.VisualBlocks.VisualListMarker.const ChartForgeX.VisualBlocks.VisualListMarker Bullet = 1
+ChartForgeX.VisualBlocks.VisualListMarker.const ChartForgeX.VisualBlocks.VisualListMarker Check = 3
+ChartForgeX.VisualBlocks.VisualListMarker.const ChartForgeX.VisualBlocks.VisualListMarker None = 0
+ChartForgeX.VisualBlocks.VisualListMarker.const ChartForgeX.VisualBlocks.VisualListMarker Number = 2
+ChartForgeX.VisualBlocks.VisualListMarker.const ChartForgeX.VisualBlocks.VisualListMarker Tone = 4
+ChartForgeX.VisualBlocks.WeekCalendarBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.WeekCalendarBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.WeekCalendarBlock..ctor(System.DateTime firstDay)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.ChartForgeX.VisualBlocks.WeekCalendarBlock AllDayEvent(System.String title, System.DateTime start, System.Nullable<System.DateTime> endExclusive = null, System.Nullable<ChartForgeX.Tone> tone = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Boolean outlined = False)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.ChartForgeX.VisualBlocks.WeekCalendarBlock Event(System.String title, System.DateTime start, System.DateTime end, System.Nullable<ChartForgeX.Tone> tone = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.Boolean outlined = False)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.ChartForgeX.VisualBlocks.WeekCalendarBlock VisibleDays(params System.DayOfWeek[] days)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.ChartForgeX.VisualBlocks.WeekCalendarBlock VisibleHours(System.TimeSpan start, System.TimeSpan end)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.ChartForgeX.VisualBlocks.WeekCalendarBlock WorkingHours(System.TimeSpan start, System.TimeSpan end, params System.DayOfWeek[] days)
+ChartForgeX.VisualBlocks.WeekCalendarBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.WeekCalendarEvent> Events { get; }
+ChartForgeX.VisualBlocks.WeekCalendarBlock.System.Collections.Generic.IReadOnlyList<System.DateTime> Days { get; }
+ChartForgeX.VisualBlocks.WeekCalendarBlock.System.DateTime FirstDay { get; }
+ChartForgeX.VisualBlocks.WeekCalendarBlock.System.Globalization.CultureInfo Culture { get; set; }
+ChartForgeX.VisualBlocks.WeekCalendarBlock.System.Nullable<System.DateTime> CurrentTime { get; set; }
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent : static class
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Accessibility(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Culture(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Action<System.Globalization.CultureInfo> configure)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Culture(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Globalization.CultureInfo value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock CurrentTime(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Nullable<System.DateTime> value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock HostOwnsFrame(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Options(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Padding(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock RasterScale(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock ShowCard(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Size(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Subtitle(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.String value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock SvgColorVariables(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Theme(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock ThemeMode(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock Title(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.String value)
+ChartForgeX.VisualBlocks.WeekCalendarBlockFluent.static ChartForgeX.VisualBlocks.WeekCalendarBlock TransparentBackground(ChartForgeX.VisualBlocks.WeekCalendarBlock weekCalendarBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WeekCalendarEvent : sealed class
+ChartForgeX.VisualBlocks.WeekCalendarEvent.ChartForgeX.Tone Tone { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.Boolean AllDay { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.Boolean Outlined { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.DateTime End { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.DateTime Start { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; }
+ChartForgeX.VisualBlocks.WeekCalendarEvent.System.String Title { get; }
+ChartForgeX.VisualBlocks.WorkloadListBlock : sealed class (ChartForgeX.VisualBlocks.FactualVisualBlock<ChartForgeX.VisualBlocks.WorkloadListBlock>, ChartForgeX.IOutputSource, ChartForgeX.Rendering.IStaticVisualSource, ChartForgeX.VisualBlocks.IVisualBlock)
+ChartForgeX.VisualBlocks.WorkloadListBlock..ctor()
+ChartForgeX.VisualBlocks.WorkloadListBlock.ChartForgeX.VisualBlocks.WorkloadListBlock Person(System.String name, System.String? subtitle, System.Double value, System.Double maximum = 100, System.Nullable<ChartForgeX.Tone> tone = null, System.String? avatarText = null, System.String? displayValue = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.String? note = null)
+ChartForgeX.VisualBlocks.WorkloadListBlock.System.Boolean ShowDividers { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListBlock.System.Boolean ShowProgressRails { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListBlock.System.Collections.Generic.IReadOnlyList<ChartForgeX.VisualBlocks.WorkloadListRow> Rows { get; }
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent : static class
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Accessibility(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Action<ChartForgeX.Accessibility.VisualAccessibility> configure)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock HostOwnsFrame(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Options(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Action<ChartForgeX.VisualBlocks.VisualBlockOptions> configure)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Padding(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, ChartForgeX.Primitives.ChartPadding value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock RasterScale(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Int32 value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock ShowCard(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock ShowDividers(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock ShowProgressRails(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Size(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, ChartForgeX.Primitives.ChartSize value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Subtitle(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.String value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock SvgColorVariables(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, ChartForgeX.Themes.SvgColorVariables? value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Theme(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, ChartForgeX.Themes.VisualTheme value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock ThemeMode(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, ChartForgeX.ThemeMode value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock Title(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.String value)
+ChartForgeX.VisualBlocks.WorkloadListBlockFluent.static ChartForgeX.VisualBlocks.WorkloadListBlock TransparentBackground(ChartForgeX.VisualBlocks.WorkloadListBlock workloadListBlock, System.Boolean value = True)
+ChartForgeX.VisualBlocks.WorkloadListRow : sealed class
+ChartForgeX.VisualBlocks.WorkloadListRow..ctor(System.String label, System.String? subtitle, System.Double value, System.Double maximum = 100, System.Nullable<ChartForgeX.Tone> tone = null, System.String? avatarText = null, System.String? displayValue = null, System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, System.String? note = null)
+ChartForgeX.VisualBlocks.WorkloadListRow.ChartForgeX.Tone Tone { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.Double Maximum { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.Double Value { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.Nullable<ChartForgeX.Primitives.ChartColor> Color { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.String AvatarText { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.String DisplayValue { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.String Label { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.String Note { get; set; }
+ChartForgeX.VisualBlocks.WorkloadListRow.System.String Subtitle { get; set; }
+ChartForgeX.VisualsExtensions : static class
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas Chart(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Core.Chart chart, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas Chart(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Core.Chart chart, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ChartGrid(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Core.ChartGrid grid, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ChartGrid(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Core.ChartGrid grid, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas HeroBadgeImageFile(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String path, System.String symbol = "", System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Contain, System.Double padding = 10, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas HeroBadgeImageFile(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, System.String path, System.String symbol = "", System.Nullable<ChartForgeX.Primitives.ChartColor> accent = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Contain, System.Double padding = 10, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ImageBytes(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.Byte[] data, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ImageBytes(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, System.Byte[] data, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ImageFile(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, System.String path, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ImageFile(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, System.String path, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1, ChartForgeX.Raster.RasterDecodeOptions? options = null)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas ToVisualCanvas(ChartForgeX.Raster.RgbaImage image, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas Topology(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.Topology.TopologyChart topology, ChartForgeX.Topology.TopologyRenderOptions? options = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas Topology(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.Topology.TopologyChart topology, ChartForgeX.Topology.TopologyRenderOptions? options = null, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas VisualBlock(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.VisualBlocks.IVisualBlock block, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas VisualBlock(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.VisualBlocks.IVisualBlock block, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas VisualGrid(ChartForgeX.Composition.VisualCanvas canvas, ChartForgeX.Composition.VisualCanvasPlacement placement, System.Double width, System.Double height, ChartForgeX.VisualBlocks.VisualGrid grid, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Composition.VisualCanvas VisualGrid(ChartForgeX.Composition.VisualCanvas canvas, System.Double x, System.Double y, System.Double width, System.Double height, ChartForgeX.VisualBlocks.VisualGrid grid, ChartForgeX.Composition.VisualCanvasImageFit fit = Stretch, System.Double opacity = 1)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Raster.RgbaImage ToRgbaImage(ChartForgeX.Composition.VisualCanvas canvas)
+ChartForgeX.VisualsExtensions.static ChartForgeX.Raster.RgbaImage ToRgbaImage(ChartForgeX.VisualBlocks.VisualGrid grid)
+ChartForgeX.VisualsExtensions.static ChartForgeX.VisualBlocks.VisualGrid Theme(ChartForgeX.VisualBlocks.VisualGrid grid, System.Action<ChartForgeX.Themes.VisualThemeBuilder> configure)
+ChartForgeX.VisualsExtensions.static System.Byte[] ToPng(ChartForgeX.Composition.VisualCanvas canvas)
+ChartForgeX.VisualsExtensions.static System.Byte[] ToPng(ChartForgeX.VisualBlocks.VisualGrid grid)
+ChartForgeX.VisualsExtensions.static System.String ToHtml(ChartForgeX.Composition.VisualCanvas canvas)
+ChartForgeX.VisualsExtensions.static System.String ToHtml(ChartForgeX.VisualBlocks.VisualGrid grid)
+ChartForgeX.VisualsExtensions.static System.String ToHtmlFragment(ChartForgeX.VisualBlocks.VisualGrid grid)
+ChartForgeX.VisualsExtensions.static System.String ToHtmlFragment(ChartForgeX.VisualBlocks.VisualGrid grid, System.String idScope)
+ChartForgeX.VisualsExtensions.static System.String ToSvg(ChartForgeX.Composition.VisualCanvas canvas)
+ChartForgeX.VisualsExtensions.static System.String ToSvg(ChartForgeX.Composition.VisualCanvas canvas, System.String idScope)
+ChartForgeX.VisualsExtensions.static System.String ToSvg(ChartForgeX.VisualBlocks.VisualGrid grid)
+ChartForgeX.VisualsExtensions.static System.String ToSvg(ChartForgeX.VisualBlocks.VisualGrid grid, System.String idScope)

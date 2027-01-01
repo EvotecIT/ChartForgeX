@@ -34,9 +34,6 @@ public sealed class TerminalTable {
     /// <summary>Gets table rows.</summary>
     public IReadOnlyList<IReadOnlyList<string>> Rows => _rows;
 
-    /// <summary>Creates an empty terminal table.</summary>
-    public static TerminalTable Create() => new();
-
     /// <summary>Sets table columns.</summary>
     internal TerminalTable SetColumns(params string[] columns) {
         if (columns == null) throw new ArgumentNullException(nameof(columns));
@@ -59,7 +56,7 @@ public sealed class TerminalTable {
     }
 
     /// <summary>Adds one table row.</summary>
-    public TerminalTable AddRow(params object[] values) {
+    public TerminalTable Row(params object[] values) {
         if (values == null) throw new ArgumentNullException(nameof(values));
         if (_columns.Count == 0) throw new InvalidOperationException("Configure terminal table columns before adding rows.");
         if (values.Length != _columns.Count) throw new ArgumentException("Terminal table rows must match the configured column count.", nameof(values));

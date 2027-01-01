@@ -136,7 +136,7 @@ public sealed class MermaidQuadrantRegionBrowserTests {
             + "Opportunity: [0.2, 0.8]\nInvestment: [0.8, 0.8]\n";
         var document = new MermaidParser().ParseQuadrant(source).Document!;
         var artifact = document.ToVisualArtifact(new MermaidQuadrantRenderOptions { Width = width, Height = 440 });
-        var html = artifact.ToHtmlPage();
+        var html = artifact.ToHtml();
         await using var session = await OpenAsync(html, width + 24, 480);
         Assert.Equal(4, await session.Page.Locator("[data-cfx-role='plot-region-label']").CountAsync());
         Assert.True(await session.Page.EvaluateAsync<bool>("""

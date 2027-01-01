@@ -18,6 +18,10 @@ internal sealed class ChartAxisLabelIndex {
         _sorted = labels.Select((label, order) => (label.Value, order, label)).OrderBy(label => label.Value).ToArray();
     }
 
+    /// <summary>Gets the index of a list of labels, which prepared labels share between every lookup.</summary>
+    internal static ChartAxisLabelIndex For(IReadOnlyList<ChartAxisLabel> labels) =>
+        labels is ChartPreparedAxisLabels prepared ? prepared.Index : new ChartAxisLabelIndex(labels);
+
     internal string? Find(double value) => FindMapping(value, false)?.Text;
 
     internal ChartAxisLabel? FindMapping(double value, bool rejectAmbiguous) {
