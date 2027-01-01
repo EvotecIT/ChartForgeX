@@ -160,7 +160,7 @@ public sealed class CompactSvgSizeTests {
     }
 
     private static IReadOnlyList<XElement> Drawings(string html) =>
-        Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
+        Regex.Matches(html, "<svg xmlns.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
 
     private static string F(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 

@@ -223,8 +223,8 @@ public sealed class CompactWidthSetTests {
             Assert.NotEmpty(classes);
             Assert.All(classes, name => Assert.Contains("." + name + "{", styles, StringComparison.Ordinal));
         }
-        // A stylesheet file would resolve a paint server against itself, so those references stay attributes.
-        Assert.DoesNotContain("url(#", sheet, StringComparison.Ordinal);
+        // The drawing's own paint servers stay attributes. Only forced-colours rules name one, in browsers that look for it in the page.
+        Assert.DoesNotContain("url(#", Regex.Replace(sheet, @"@media \(forced-colors:active\)\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}", string.Empty), StringComparison.Ordinal);
         Assert.Contains("color-mix(in srgb, var(--cfx-auto-", sheet, StringComparison.Ordinal);
     }
 
@@ -308,7 +308,7 @@ public sealed class CompactWidthSetTests {
     }
 
     private static IReadOnlyList<XElement> Drawings(string html) =>
-        Regex.Matches(html, "<svg.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
+        Regex.Matches(html, "<svg xmlns.*?</svg>", RegexOptions.Singleline).Select(match => XElement.Parse(match.Value)).ToArray();
 
     internal static string[] Titles(XElement drawing) => drawing.Descendants(Svg + "title").Where(title => title.Attribute("id") == null).Select(title => title.Value).Order(StringComparer.Ordinal).ToArray();
 

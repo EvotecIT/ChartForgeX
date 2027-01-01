@@ -393,8 +393,11 @@
     const dense = points ? packed || total > maximumMarks
       : paths.has(data.type) && shown > plot.width / (surface.markerRadius * 2);
     const body = dense ? element(document, "g", { "data-cfx-dense": "" }, svg) : svg;
-    const ink = index => data.paint?.series[index] || color(index);
-    const grid = data.paint?.grid || "var(--cfx-color-border,#e2e8f0)", axis = data.paint?.muted ? { fill: data.paint.muted } : {};
+    const forced = forcedInk(document, body);
+    const shade = index => forced ? forced.fill(index) : color(index);
+    const ink = index => forced ? forced.fill(index) : data.paint?.series[index] || color(index);
+    const period = state => forced ? forced.fill(state) : stateColor(data, state);
+    const grid = forced ? "GrayText" : data.paint?.grid || "var(--cfx-color-border,#e2e8f0)", axis = data.paint?.muted ? { fill: data.paint.muted } : {};
     const valueCoordinate = value => horizontal ? plot.x + (value - low) / (high - low) * plot.width :
       plot.y + plot.height - (value - low) / (high - low) * plot.height;
     const band = (horizontal ? plot.height : plot.width) / Math.max(1, count);
@@ -416,13 +419,15 @@
       const titleLength = Math.max(1, Math.floor((plot.width - (resetWidth && resetWidth + 12)) / 9));
       if (data.showTitle) label(plot.x, 23, data.label.length > titleLength ? data.label.slice(0, titleLength) + "…" : data.label,
         "start", { "font-size": 16, "font-weight": 600 });
-      const entries = !data.showLegend || data.type === "gauge" ? [] : data.type === "donut" ? data.categories.map((category, index) => [category.label, color(index)])
-        : lanes ? data.states.map((state, index) => [state.label, stateColor(data, index)])
-        : data.series.map((series, index) => [series.name, ink(index)]);
+      const entries = !data.showLegend || data.type === "gauge" ? [] : data.type === "donut" ? data.categories.map((category, index) => [category.label, shade(index)])
+        : lanes ? data.states.map((state, index) => [state.label, period(index)])
+        : data.series.map((series, index) => [series.name, ink(forced && data.type === "bullet" ? 1 - index : index)]);
       const legendWidth = (plot.width - (head && resetWidth && resetWidth + 12)) / Math.max(1, entries.length);
       entries.forEach(([name, fill], index) => {
         const x = (radial ? 24 : plot.x) + index * (radial ? (width - 48) / entries.length : legendWidth);
-        element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill }, body);
+        // In forced colours a line is told apart by its dash, so its key is a piece of it.
+        if (forced && data.type === "line") element(document, "line", { x1: x - 8, x2: x + 12, y1: 44 - head, y2: 44 - head, "stroke-width": surface.lineWidth, ...forced.line(index, .6) }, body);
+        else element(document, "rect", { x, y: 39 - head, width: 10, height: 10, rx: 2, fill, ...(forced && { stroke: "CanvasText" }) }, body);
         const length = Math.max(1, Math.floor(((radial ? (width - 48) / entries.length : legendWidth) - 22) / 7));
         const legend = label(x + 16, 49 - head, name.length > length ? name.slice(0, length) + "…" : name);
         element(document, "title", {}, legend, name);
@@ -486,7 +491,7 @@
       const node = element(document, "g", { "data-cfx-series": series.id,
         "data-cfx-category": category.id }, drawn);
       const { target, ...paint } = attributes;
-      const ink = element(document, name, { ...paint, "data-cfx-ink": "" }, node);
+      const ink = element(document, name, { ...paint, ...(forced && name !== "line" && { stroke: "CanvasText", "stroke-width": 1 }), "data-cfx-ink": "" }, node);
       const caption = readout(seriesIndex, categoryIndex);
       if (!dense) element(document, "title", {}, node, hint(seriesIndex, categoryIndex));
       if (onSelect) {
@@ -506,7 +511,7 @@
           element(document, "circle", { cx: attributes.target[0], cy: attributes.target[1], r: 5, fill: "transparent", "pointer-events": "all", "data-cfx-target": "",
             stroke: selected?.seriesId === series.id && selected?.categoryId === category.id ? "currentColor" : "none", "stroke-width": 2, "stroke-dasharray": "2 2" }, node);
         if (selected?.seriesId === series.id && selected?.categoryId === category.id) {
-          ink.setAttribute("stroke", "currentColor"); ink.setAttribute("stroke-width", "2");
+          ink.setAttribute("stroke", forced ? "Highlight" : "currentColor"); ink.setAttribute("stroke-width", forced ? "3" : "2");
         }
         marks.push({ node, detail: Object.freeze({ seriesId: series.id, categoryId: category.id, ...(points && { x: series.x[categoryIndex] }), value }) });
       }
@@ -520,7 +525,7 @@
       series.values.forEach((value, categoryIndex) => {
         if (value === null || !total) return;
         const sweep = value / total * Math.PI * 2, middle = (outer + inner) / 2;
-        const node = mark("path", { d: sector(cx, cy, outer, inner, angle, angle + sweep), fill: color(categoryIndex),
+        const node = mark("path", { d: sector(cx, cy, outer, inner, angle, angle + sweep), fill: shade(categoryIndex),
           target: sweep ? undefined : [cx + Math.cos(angle) * middle, cy + Math.sin(angle) * middle] }, 0, categoryIndex);
         if (!sweep) zeros.push(node);
         angle += sweep;
@@ -534,9 +539,10 @@
       const [minimum, maximum] = data.range, start = surface.gaugeStart * Math.PI / 180, sweep = surface.gaugeSweep * Math.PI / 180;
       const cx = width / 2, outer = Math.max(1, Math.min(plot.width / 2, plot.height / (1 + Math.max(0, Math.sin(start))))), cy = plot.y + outer;
       const inner = outer * surface.donutInner, ratio = value => Math.max(0, Math.min(1, (value - minimum) / (maximum - minimum)));
-      element(document, "path", { d: sector(cx, cy, outer, inner, start, start + sweep), fill: "var(--cfx-color-border,#e2e8f0)" }, svg);
+      element(document, "path", { d: sector(cx, cy, outer, inner, start, start + sweep),
+        ...(forced ? { fill: "Canvas", stroke: "GrayText" } : { fill: "var(--cfx-color-border,#e2e8f0)" }) }, svg);
       const value = data.series[0].values[0];
-      mark("path", { d: sector(cx, cy, outer, inner, start, start + sweep * ratio(value)), fill: color(0),
+      mark("path", { d: sector(cx, cy, outer, inner, start, start + sweep * ratio(value)), fill: shade(0),
         target: ratio(value) ? undefined : [cx + Math.cos(start) * (outer + inner) / 2, cy + Math.sin(start) * (outer + inner) / 2] }, 0, 0);
       if (data.series[1]) {
         const at = start + sweep * ratio(data.series[1].values[0]);
@@ -563,7 +569,7 @@
           const left = view ? Math.max(plot.x, laneStart(first)) : laneStart(first), right = view ? Math.min(plot.x + plot.width, end(last)) : end(last);
           if (state !== null && (!view || right > left)) {
             const node = mark("rect", { x: left, y: plot.y + seriesIndex * laneHeight + 2, width: Math.max(.5, right - left),
-              height: Math.max(1, laneHeight - 4), fill: stateColor(data, state) }, seriesIndex, first);
+              height: Math.max(1, laneHeight - 4), fill: period(state) }, seriesIndex, first);
             const caption = series.name + ", " + data.categories[first].label + (last > first ? " – " + data.categories[last].label : "") + ": " + data.states[state].label;
             node.querySelector("title").textContent = caption;
             if (onSelect) node.setAttribute("aria-label", caption);
@@ -637,8 +643,8 @@
           points.push([x, valueCoordinate(base + value), valueCoordinate(base)]);
         }
         if (points.length) segments.push(points);
-        const fill = shape => element(document, "path", { d: shape, fill: ink(seriesIndex), "fill-opacity": surface.areaOpacity, stroke: "none" }, drawn);
-        const stroke = shape => element(document, "path", { d: shape, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.lineWidth,
+        const fill = shape => element(document, "path", { d: shape, fill: ink(seriesIndex), ...(!(forced && (seriesIndex || bases)) && { "fill-opacity": surface.areaOpacity }), stroke: "none" }, drawn);
+        const stroke = shape => element(document, "path", { d: shape, fill: "none", stroke: ink(seriesIndex), ...forced?.line(seriesIndex), "stroke-width": surface.lineWidth,
           ...(sampled && { "stroke-linejoin": "round" }) }, drawn); // The sharp turns of a sampled line would otherwise end in spikes of their own.
         // Without markers, a sample between gaps has no line to be seen by. One path draws the series' dots, and samples with
         // many gaps join their lines in one path too.
@@ -662,7 +668,7 @@
         });
         if (areas) fill(areas);
         if (lines) stroke(lines);
-        if (dots) element(document, "path", { d: dots, fill: "none", stroke: ink(seriesIndex), "stroke-width": surface.markerRadius * 2,
+        if (dots) element(document, "path", { d: dots, fill: "none", stroke: forced ? "CanvasText" : ink(seriesIndex), "stroke-width": surface.markerRadius * 2,
           "stroke-linecap": "round", "data-cfx-dots": "" }, drawn);
       }
       if (!dense) series.values.forEach((raw, categoryIndex) => {
@@ -670,7 +676,7 @@
         const value = data.type === "win-loss" ? Math.sign(raw) : raw;
         const middle = categoryCoordinate(categoryIndex), position = valueCoordinate(bases ? bases[seriesIndex][categoryIndex] + value : value);
         if (paths.has(data.type)) {
-          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
+          mark("circle", { cx: middle, cy: position, r: surface.markerRadius, fill: forced ? "CanvasText" : ink(seriesIndex) }, seriesIndex, categoryIndex);
         } else if (data.type === "bullet" && seriesIndex === 1) {
           mark("line", { x1: position, x2: position, y1: middle - band * .28, y2: middle + band * .28,
             stroke: "var(--cfx-color-text,#334155)", "stroke-width": 3 }, seriesIndex, categoryIndex);
@@ -698,7 +704,7 @@
             }
           }
           mark("rect", horizontal ? { x: Math.min(a, b), y: middle + offset - thickness / 2,
-            width: Math.abs(b - a), height: thickness, fill: ink(seriesIndex) } :
+            width: Math.abs(b - a), height: thickness, fill: ink(forced && data.type === "bullet" ? 1 : seriesIndex) } :
             { x: middle + offset - thickness / 2, y: top, width: thickness,
               height: bottom - top, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
         }
@@ -707,6 +713,6 @@
     // Adds the mark of one observation to a dense drawing. Its ink shows while it is selected or focused.
     const place = (seriesIndex, categoryIndex) => mark("circle", { cx: categoryCoordinate(categoryIndex), cy: valueAt(seriesIndex, categoryIndex),
       r: surface.markerRadius + 1, fill: ink(seriesIndex) }, seriesIndex, categoryIndex);
-    return { svg, marks, ink, number, plot, span, from, to, body: dense ? body : null, place, x: (_, index) => categoryCoordinate(index), y: valueAt, naming, readout: hint,
+    return { svg, marks, ink: forced && data.type === "line" ? () => "CanvasText" : ink, number, plot, span, from, to, body: dense ? body : null, place, x: (_, index) => categoryCoordinate(index), y: valueAt, naming, readout: hint,
       reader: lineReader(data, from, to, categoryCoordinate, valueAt) };
   }

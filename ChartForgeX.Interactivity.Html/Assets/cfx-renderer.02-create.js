@@ -43,6 +43,8 @@
       const hover = gapText !== null && (paths.has(next.type) || next.type === "scatter");
       const result = drawing(document, next, width, options.onSelect, selected, options.compact === true, shown, range?.label);
       if (data !== next) { block = null; hoverData = null; }
+      // The textures its keys show belong to one drawing.
+      if (forcedColors(document)?.matches) hoverData = null;
       if (hover) hoverData = hoverData || hoverSource(next, result, block, gapText);
       const active = host.getRootNode().activeElement;
       const focused = marks.find(mark => mark.node === active)?.detail;
@@ -397,6 +399,8 @@
     host.addEventListener("pointerleave", () => svg?.querySelector("[data-cfx-readout]")?.remove(), { signal: listeners.signal });
     host.addEventListener("keydown", keyboard, { signal: listeners.signal });
     options.signal?.addEventListener("abort", controller.destroy, { once: true });
+    // A reader can switch forced colours on and off while the page is open.
+    forcedColors(document)?.addEventListener("change", () => { hoverData = null; render(data); }, { signal: listeners.signal });
     observer.observe(host);
     return controller;
   }

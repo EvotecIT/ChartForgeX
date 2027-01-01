@@ -14,6 +14,7 @@ public static class HtmlDataChartAssets {
     // The renderer is one script kept in ordered parts that share its closure.
     private static readonly string[] ScriptResourceNames = {
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.00-core.js",
+        "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-forced.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-heatmap.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-live.js",
         "ChartForgeX.Interactivity.Html.Assets.cfx-renderer.01-points.js",

@@ -24,7 +24,8 @@ internal static partial class VisualSceneSvgRenderer {
     private const int TexturePatterns = 8;
     // Three spacings of each pattern stay distinguishable; past that a drawing needs its labels.
     private const int MaximumTextures = TexturePatterns * 3;
-    private static readonly string[] TextureDashes = { "none", "8 5", "2 5", "12 4 2 4", "5 3", "16 6", "8 3 2 3 2 3", "1 7" };
+    // A legend key is a dozen pixels long, so each dash repeats or breaks within that.
+    private static readonly string[] TextureDashes = { "none", "8 5", "2 5", "6 4 1 4", "4 4", "11 5", "5 4 1 4 1 4", "1 8" };
 
     private sealed class TexturePlan {
         private readonly Dictionary<int, int> _ordinals = new();
@@ -51,6 +52,11 @@ internal static partial class VisualSceneSvgRenderer {
     /// <summary>Plans the forced-colours rules of a drawing; null when none of its marks carries a theme, series or status paint.</summary>
     private static TexturePlan? PlanTextures(VisualScene scene, VisualSvgOptions? options, VisualSvgOptions?[]? colorScopes, string prefix) {
         var plan = new TexturePlan();
+        CollectTextures(plan, scene, options, colorScopes, prefix);
+        return plan.IsActive ? plan : null;
+    }
+
+    private static void CollectTextures(TexturePlan plan, VisualScene scene, VisualSvgOptions? options, VisualSvgOptions?[]? colorScopes, string prefix) {
         for (var index = 0; index < scene.Nodes.Count; index++) {
             var paintOptions = colorScopes == null ? options : colorScopes[index];
             switch (scene.Nodes[index]) {
@@ -66,7 +72,6 @@ internal static partial class VisualSceneSvgRenderer {
                 case VisualSceneMarkerRun run: foreach (var part in run.Template) Mark(part, paintOptions); break;
             }
         }
-        return plan.IsActive ? plan : null;
 
         void Mark(VisualSceneMark mark, VisualSvgOptions? paintOptions, bool fill = true) {
             // The unfilled range takes its own rule: painted like a surface it would disappear.
@@ -96,25 +101,49 @@ internal static partial class VisualSceneSvgRenderer {
     }
 
     private static void WriteTextures(SvgMarkupWriter writer, TexturePlan plan, string prefix) {
-        // Lines take a dash instead of a texture, so a drawing of lines defines no patterns.
+        var used = UsedTextures(plan);
+        if (used.Count > 0) writer.StartElement("defs").EndStartElement();
+        foreach (var ordinal in used) WriteTexture(writer, TextureId(prefix, ordinal), ordinal);
+        if (used.Count > 0) writer.EndElement();
+        var rules = TextureRules(plan, TextureScopeId(prefix), ordinal => TextureId(prefix, ordinal),
+            (attribute, paint, lines) => new[] { (lines ? "[fill=\"none\"][" : "[") + attribute + "=\"" + paint + "\"]" },
+            "[data-cfx-role$=\"" + TrackSuffix + "\"]", "[data-cfx-role$=\"" + TrackSuffix + "\"]:not([fill=\"none\"])",
+            string.Join(",", plan.Plates.Select(plate => "[data-cfx-role$=\"" + plate + "\"]")), ":is(text)");
+        writer.StartElement("style").EndStartElement().Raw(rules).EndElement();
+    }
+
+    // Lines take a dash instead of a texture, so a drawing of lines defines no patterns. The first colour is the plain ink.
+    private static SortedSet<int> UsedTextures(TexturePlan plan) {
         var used = new SortedSet<int>(plan.Fills.Values);
         used.UnionWith(plan.Washes.Values);
-        // The first colour is the plain ink.
         used.Remove(0);
-        if (used.Count > 0) writer.StartElement("defs").EndStartElement();
-        foreach (var ordinal in used) {
-            var size = 6 + 4 * (ordinal / TexturePatterns);
-            var length = size.ToString(CultureInfo.InvariantCulture);
-            writer.StartElement("pattern").Attribute("id", TextureId(prefix, ordinal)).Attribute("width", length).Attribute("height", length)
-                .Attribute("patternUnits", "userSpaceOnUse").EndStartElement();
-            writer.StartElement("path").Attribute("d", "M0 0H" + length + "V" + length + "H0z").Attribute("fill", "Canvas").EndEmptyElement();
-            writer.StartElement("path").Attribute("d", TextureInk(ordinal % TexturePatterns, size)).Attribute("fill", ordinal % TexturePatterns is 0 or 6 ? "CanvasText" : "none")
-                .Attribute("stroke", ordinal % TexturePatterns is 0 or 6 ? "none" : "CanvasText").Attribute("stroke-width", "1.5").EndEmptyElement();
-            writer.EndElement();
-        }
-        if (used.Count > 0) writer.EndElement();
-        // Nested rules name the drawing once. Every engine with a forced-colours mode reads them.
-        var css = new StringBuilder("@media (forced-colors:active){[" + TextureScope + "=\"" + TextureScopeId(prefix) + "\"]{");
+        return used;
+    }
+
+    private static void WriteTexture(SvgMarkupWriter writer, string id, int ordinal) {
+        var size = 6 + 4 * (ordinal / TexturePatterns);
+        var length = size.ToString(CultureInfo.InvariantCulture);
+        var solid = ordinal % TexturePatterns is 0 or 6;
+        writer.StartElement("pattern").Attribute("id", id).Attribute("width", length).Attribute("height", length)
+            .Attribute("patternUnits", "userSpaceOnUse").EndStartElement();
+        writer.StartElement("path").Attribute("d", "M0 0H" + length + "V" + length + "H0z").Attribute("fill", "Canvas").EndEmptyElement();
+        writer.StartElement("path").Attribute("d", TextureInk(ordinal % TexturePatterns, size)).Attribute("fill", solid ? "CanvasText" : "none")
+            .Attribute("stroke", solid ? "none" : "CanvasText").Attribute("stroke-width", "1.5").EndEmptyElement();
+        writer.EndElement();
+    }
+
+    /// <summary>The forced-colours rules of a plan. Nested rules name the scope once; every engine with a forced-colours mode reads them.</summary>
+    /// <param name="plan">The paints and their meaning.</param>
+    /// <param name="scope">The value of the scope attribute on the root.</param>
+    /// <param name="texture">The ID of a colour's pattern.</param>
+    /// <param name="select">The selectors of the marks with a paint in an attribute, or of the lines among them.</param>
+    /// <param name="track">Selects unfilled ranges.</param>
+    /// <param name="filledTrack">Selects the unfilled ranges that have an area.</param>
+    /// <param name="plates">Selects the plates behind captions; empty without any.</param>
+    /// <param name="text">Selects every caption, above the rules for paints.</param>
+    private static string TextureRules(TexturePlan plan, string scope, Func<int, string> texture, Func<string, string, bool, IEnumerable<string>> select,
+        string track, string filledTrack, string plates, string text) {
+        var css = new StringBuilder("@media (forced-colors:active){[" + TextureScope + "=\"" + scope + "\"]{");
         Rule(plan.Surfaces, "fill", "fill:Canvas");
         // An outline in the surface colour separates marks; in any other neutral it is a border.
         Rule(plan.SurfaceStrokes.Where(plan.Surfaces.Contains), "stroke", "stroke:Canvas");
@@ -127,26 +156,21 @@ internal static partial class VisualSceneSvgRenderer {
         foreach (var fill in ByTexture(plan.Washes)) Rule(fill, "fill", Ink(fill.Key));
         Rule(plan.Strokes.Keys, "stroke", "stroke:CanvasText");
         foreach (var stroke in ByTexture(plan.Strokes, TexturePatterns))
-            if (stroke.Key != 0) Rule(stroke, "stroke", "stroke-dasharray:" + TextureDashes[stroke.Key], "[fill=\"none\"]");
-        if (plan.HasTrack) css.Append("[data-cfx-role$=\"" + TrackSuffix + "\"]{stroke:GrayText}[data-cfx-role$=\"" + TrackSuffix + "\"]:not([fill=\"none\"]){fill:Canvas;stroke-width:1}");
-        foreach (var plate in plan.Plates) css.Append("[data-cfx-role$=\"" + plate + "\"]{fill:Canvas;stroke:GrayText;stroke-width:1}");
-        css.Append(":is(text){fill:CanvasText;stroke:Canvas;stroke-width:3px;paint-order:stroke}}}");
-        writer.StartElement("style").EndStartElement().Raw(css.ToString()).EndElement();
+            if (stroke.Key != 0) Rule(stroke, "stroke", "stroke-dasharray:" + TextureDashes[stroke.Key], lines: true);
+        if (plan.HasTrack) css.Append(track).Append("{stroke:GrayText}").Append(filledTrack).Append("{fill:Canvas;stroke-width:1}");
+        if (plates.Length > 0) css.Append(plates).Append("{fill:Canvas;stroke:GrayText;stroke-width:1}");
+        return css.Append(text).Append("{fill:CanvasText;stroke:Canvas;stroke-width:3px;paint-order:stroke}}}").ToString();
 
-        string Ink(int ordinal) => ordinal == 0 ? "fill:CanvasText" : "fill:url(#" + TextureId(prefix, ordinal) + ")";
+        string Ink(int ordinal) => ordinal == 0 ? "fill:CanvasText" : "fill:url(#" + texture(ordinal) + ")";
 
         static IEnumerable<IGrouping<int, string>> ByTexture(Dictionary<string, int> paints, int modulus = MaximumTextures) =>
             paints.GroupBy(paint => paint.Value % modulus, paint => paint.Key).OrderBy(group => group.Key);
 
-        void Rule(IEnumerable<string> paints, string attribute, string declarations, string filter = "") {
-            var first = true;
-            foreach (var paint in paints) {
-                // A paint is a colour, var() or color-mix(); anything that could end the selector is left alone.
-                if (paint.IndexOfAny(new[] { '"', '\\', '<', '&', '\uFDD0' }) >= 0) continue;
-                css.Append(first ? "" : ",").Append(filter).Append('[').Append(attribute).Append("=\"").Append(paint).Append("\"]");
-                first = false;
-            }
-            if (!first) css.Append('{').Append(declarations).Append('}');
+        void Rule(IEnumerable<string> paints, string attribute, string declarations, bool lines = false) {
+            // A paint is a colour, var() or color-mix(); anything that could end the selector is left alone.
+            var selectors = string.Join(",", paints.Where(paint => paint.IndexOfAny(new[] { '"', '\\', '<', '&', '\uFDD0' }) < 0)
+                .SelectMany(paint => select(attribute, paint, lines)).Distinct());
+            if (selectors.Length > 0) css.Append(selectors).Append('{').Append(declarations).Append('}');
         }
     }
 

@@ -56,6 +56,22 @@ public sealed class ForcedColorTextureTests {
         Assert.Contains("fill:Canvas", Rules(tree.ToSvg()));
     }
 
+    // A page shows one width at a time, so every width shares one block of rules and one set of patterns.
+    [Fact]
+    public void AWidthSetWritesItsTexturesOnceForEveryWidth() {
+        string Set(params int[] widths) => new ChartForgeX.Html.HtmlChartRenderer().RenderWidths(Bars(4), "orders", widths);
+        foreach (var html in new[] { Set(800, 390), Set(1000, 800, 600, 500, 390, 280) }) {
+            Assert.Single(Regex.Matches(html, @"@media \(forced-colors:active\)").Cast<Match>());
+            Assert.Equal(3, Regex.Matches(html, "<pattern ").Count);
+            var textures = Regex.Matches(Rules(html), @"([^{},]+)\{fill:url\(#([^)]+)\)").Cast<Match>().ToArray();
+            Assert.Equal(3, textures.Select(match => match.Groups[2].Value).Distinct().Count());
+            Assert.All(textures, match => {
+                Assert.Contains("id=\"" + match.Groups[2].Value + "\"", html);
+                Assert.Contains(match.Groups[1].Value.StartsWith(".", System.StringComparison.Ordinal) ? "class=\"" + match.Groups[1].Value.Substring(1) + "\"" : match.Groups[1].Value.Trim('[', ']'), html);
+            });
+        }
+    }
+
     private static string Rules(string svg) => svg.Substring(svg.IndexOf("@media (forced-colors:active)", System.StringComparison.Ordinal));
 
     [Fact]

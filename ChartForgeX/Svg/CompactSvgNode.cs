@@ -13,6 +13,8 @@ internal sealed class CompactSvgNode {
 
     internal bool LocalReference { get; private set; }
     internal string Name { get; private set; }
+    /// <summary>What the mark is, which the compact markup leaves out.</summary>
+    internal string? Role { get; private set; }
     /// <summary>Child elements, and text as strings.</summary>
     internal List<object> Children { get; private set; } = new();
     internal IReadOnlyList<KeyValuePair<string, string>> Attributes => _attributes;
@@ -23,7 +25,8 @@ internal sealed class CompactSvgNode {
         for (var i = 0; i < element.AttributeCount; i++) {
             var name = element.AttributeName(i);
             if (name.StartsWith("data-", StringComparison.Ordinal)) {
-                if (name == "data-reference-scope" && element.AttributeValue(i) == "local") node.LocalReference = true;
+                if (name == "data-cfx-role") node.Role = element.AttributeValue(i);
+                else if (name == "data-reference-scope" && element.AttributeValue(i) == "local") node.LocalReference = true;
                 continue;
             }
             node._attributes.Add(new KeyValuePair<string, string>(name, element.AttributeValue(i)));
@@ -64,6 +67,7 @@ internal sealed class CompactSvgNode {
     internal void Absorb(CompactSvgNode child) {
         var title = child.Title ?? Title;
         Name = child.Name;
+        Role = child.Role;
         _attributes.AddRange(child._attributes);
         Children = child.Children;
         if (title != null && (Children.Count == 0 || !ReferenceEquals(Children[0], title))) {
@@ -75,12 +79,15 @@ internal sealed class CompactSvgNode {
     /// <summary>Replaces this element while keeping its position in the tree.</summary>
     internal void Become(string name, IEnumerable<KeyValuePair<string, string>> attributes, List<object> children) {
         Name = name;
+        Role = null;
         _attributes.Clear();
         _attributes.AddRange(attributes);
         Children = children;
     }
 
     internal bool Is(string name) => Name == name;
+
+    internal bool IsShape => Name is "rect" or "path" or "ellipse" or "line";
 
     internal IEnumerable<CompactSvgNode> Elements() {
         foreach (var child in Children) if (child is CompactSvgNode node) yield return node;

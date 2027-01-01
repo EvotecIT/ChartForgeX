@@ -298,4 +298,6 @@ An area isn't a period, so a scatter never joins a range group: its `RangeGroup`
 
 Set `--cfx-color-text`, `--cfx-color-border`, `--cfx-color-surface` (scatter rings) and `--cfx-series-1` through `--cfx-series-32` on the host to inherit a page's theme. Labels are inserted as text. Titles expose complete labels when the axis or legend shortens them.
 
+While the reader uses forced colours, such as Windows High Contrast, every series, category and state gets a texture or a dash in the order native drawings use, and the chart draws itself again when the reader switches the mode.
+
 The resources under `Assets/cfx-renderer.*.js` are the parts of one template. Distribute the resolved `Script` or `ScriptFile` output so the browser receives the native policy from the same package version.

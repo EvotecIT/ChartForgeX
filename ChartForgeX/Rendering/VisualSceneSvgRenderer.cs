@@ -81,7 +81,7 @@ internal static partial class VisualSceneSvgRenderer {
         }
         var enhancePlan = WriteEnhanceRootAttributes(writer, scene, options, prefix);
         var colorScopes = ColorScopeOptions(scene, options);
-        // Reduced markup moves paints off the marks the rules would select.
+        // Reduced markup moves paints off the marks the rules would select. A width set writes them once for all its drawings.
         var textures = compact || capturePngText || options?.ForWidthSet == true ? null : PlanTextures(scene, options, colorScopes, prefix);
         if (textures != null) writer.Attribute(TextureScope, TextureScopeId(prefix));
         if (options?.Responsive != true) writer.Attribute("style", layoutStyle);
