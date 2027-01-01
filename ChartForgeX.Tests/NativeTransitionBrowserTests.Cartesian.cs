@@ -12,6 +12,30 @@ namespace ChartForgeX.Tests;
 
 public sealed partial class NativeTransitionBrowserTests {
     [BrowserTheory]
+    [InlineData("bar-gradient")]
+    [InlineData("line-pattern-markers")]
+    public async Task ADrawingWithForcedColourRulesPlaysItsValueTransition(string style) {
+        if (!Enabled) return;
+        var renderer = new HtmlInteractiveChartRenderer();
+        // Without a download the drawing carries forced-colour rules, which name its own textures and gradients.
+        HtmlChartSection Section(double value) {
+            var chart = NativeCartesianValueTransitionTests.Styled(style, value).Size(760, 420);
+            var points = chart.Series[0].Points.Select(point => new ChartPoint(point.X, 30)).ToArray();
+            chart.Series(new ChartSeries(new ChartSeriesId("second"), "Second", chart.Series[0].Kind, points).ObservationIds(points.Select((_, index) => new ChartObservationId("second-" + index))));
+            return renderer.PrepareSection(chart, configure: options => options.Interaction.ChartId = "forced-colours");
+        }
+        var from = Section(20); var to = Section(80);
+        Assert.Contains("-texture-1\"", from.Html);
+        await using var session = await BrowserProofFonts.OpenAsync(Page(from), 784, 680); var page = session.Page; await ReadyAndPauseAsync(page);
+        await page.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.NoPreference });
+        await page.EvaluateAsync("reply=>{const chart=ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));chart.update(reply.html,{sceneRevision:chart.sceneRevision,transition:reply.payload,motion:{duration:1000}})}",
+            new { html = to.Html, payload = renderer.PrepareNativeTransitionJson(from, to, new HtmlNativeTransitionOptions(HtmlNativeTransitionEffect.Values, 3)) });
+        await page.Clock.RunForAsync(550);
+        Assert.Equal(1, await page.Locator(".cfx-native-motion-frame").CountAsync());
+        AssertNoConsoleErrors(session);
+    }
+
+    [BrowserTheory]
     [InlineData(false, 390, true, false)] [InlineData(true, 760, false, false)]
     [InlineData(false, 760, false, true)] [InlineData(true, 390, true, true)]
     [Trait("BrowserSuite", "Compatibility")]
