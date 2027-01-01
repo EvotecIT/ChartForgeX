@@ -4,13 +4,18 @@ description: "Upgrade to the current ChartForgeX packages: what changed in prepa
 
 # ChartForgeX consumer migration
 
-Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first, and each section names the release that made the change, so skip the ones your project is already past. Samples use the current names, except those marked 4.x or 5.7.
+Upgrading an existing project? Move every ChartForgeX package to the same version, build, and then work through the changes below. Each one names what changed and what to write instead. The newest changes come first, and each section names the release that made the change, so skip the ones your project is already past. Samples, and the names to write instead, are those of 5.8 in every section, except samples marked 4.x or 5.7. Before 5.8 the methods that add a child still start with `Add`: `chart.Line(...)` was `chart.AddLine(...)`.
 
 Coming from 4.x? Start with the [5.0 upgrade guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v5/migration.md). It puts the changes most projects hit first, with 4.x and 5.0 code side by side, and lists the behaviour changes the compiler does not catch.
 
 ## Upgrading from 5.7 to 5.8
 
 **5.8 has breaking changes.** Move every ChartForgeX package to 5.8 together and rebuild everything built against 5.7. NuGet treats this as an ordinary minor update and does not warn you. There are no forwarding aliases, and the compiler finds nearly every change.
+
+**Packages that use ChartForgeX need a build made for 5.8.** A package compiled against any earlier 5.x version installs beside 5.8 without a warning and your project still compiles. A call to anything that changed then fails at run time with `TypeLoadException` or `MissingMethodException`. Check every package that depends on ChartForgeX, also indirectly, and stay on 5.7 until each has a build for 5.8. Two examples:
+
+- HtmlTinkerX 4.0.1 fails when it takes a screenshot. The exception names `RasterImageFormat` or `RasterStoryExtensions.ToGif`.
+- OfficeIMO.ChartForgeX.Markdown 4.1.0 also brings in `ChartForgeX.Markup`, `ChartForgeX.Markup.Mermaid` and `ChartForgeX.Drawio`. Reference all three at 5.8 yourself, because they fail the same way when they stay behind the core package.
 
 ### Children drop `Add`
 
@@ -26,7 +31,9 @@ A child method is now named by its noun alone, in every package: charts, topolog
 | `table.AddColumn(...).AddRow(...)` | `table.Column(...).Row(...)` |
 | `grid.UsePanelThemes()`, `options.UseResponsiveSvg`, `options.UseForceGraphPresentation` | `grid.PanelThemes()`, `options.ResponsiveSvg`, `options.ForceGraphPresentation` |
 | `options.UseGroupsAsClusterIds`, `options.UseSuperTopologyDefaults` | `options.GroupsAsClusterIds`, `options.SuperTopologyDefaults` |
-| `canvas.AddRasterImage(x, y, width, height, image)` | `canvas.Image(image, x, y, width, height)` |
+| `canvas.AddRasterImage(x, y, width, height, image, fit, opacity)`, also with a placement | `canvas.Image(image, x, y, width, height, opacity, fit)`: the image comes first, and opacity before fit |
+| `canvas.AddImage(image, x, y, width, height)`, `AddHeroBadge`, `AddInfoTile`, `AddImageFile` | `canvas.Image(image, x, y, width, height)`, `HeroBadge`, `InfoTile`, `ImageFile`, with the arguments in the same order |
+| `catalog.AddPack(pack)`, `AddJsonPackFile`, `AddOrReplacePack` | `catalog.Pack(pack)`, `JsonPackFile`, `ReplacePack` |
 
 ### Topology nodes, groups and edges take a callback
 
@@ -48,7 +55,7 @@ topology.Node("db", "Orders", 60, 80, n => n.Kind(TopologyNodeKind.Database).Sta
     .Edge("api-db", "api", "db", "reads", e => e.Status(TopologyHealthStatus.Healthy));
 ```
 
-`AddIconNode` is `Node(id, label, n => n.Icon("azure.sql"))`, and `AddArtworkNode` is `n.Artwork(artwork, displayMode)`.
+`AddIconNode` is `Node(id, label, x, y, n => n.Icon("azure.sql"))`, and `AddArtworkNode` is `n.Artwork(artwork, TopologyNodeDisplayMode.Artwork)` in the same callback. `AddGroup` follows the same pattern. Leave out the coordinates where you used `AddAutoNode`, `AddAutoGroup`, `AddAutoIconNode` or `AddAutoArtworkNode`.
 
 ### Models start from a facade
 
@@ -78,7 +85,42 @@ var chart = Chart.Line("CPU", c => c
 | `ChartGrid.Create().Title("Report")` | `Chart.Grid("Report", g => ...)` |
 | `TopologyChart.Create().Title("Services")` | `Diagram.Topology("Services", d => ...)` |
 | `MetricCard.Create().Title("Uptime")` | `Visual.Metric("Uptime", m => ...)` |
-| `VisualGrid.CreateMetricStrip(...)`, `VisualCanvas.CreateSocialPreview()` | `Visual.MetricStrip(...)`, `Visual.SocialPreview(...)` |
+| `VisualCanvas.Create(1200, 630)` | `Visual.Canvas("Release", 1200, 630, c => ...)`, or `new VisualCanvas(1200, 630)` without a title |
+| `VisualCanvas.CreateSocialPreview()`, `CreateDesktopWallpaper()` | `Visual.SocialPreview("Release", c => ...)`, `Visual.DesktopWallpaper("Release", c => ...)` |
+| `VisualGrid.CreateMetricStrip("KPIs", cards, 3, 300, 160)` | `Visual.MetricStrip("KPIs", cards, g => g.Columns(3).PanelSize(300, 160))` |
+
+The other models follow the same rule. An `id` or a first day that `Create` took stays an argument, and `new` takes the same arguments `Create` did.
+
+| Model | Facade |
+| --- | --- |
+| `FlowArtifact`, `SequenceArtifact` | `Diagram.Flow(id, title, ...)`, `Diagram.Sequence(id, title, ...)` |
+| `BlockLayoutBlock`, `FishboneDiagramBlock`, `GitGraphBlock`, `JourneyDiagramBlock`, `PacketLayoutBlock` | `Diagram.Blocks`, `Fishbone`, `GitGraph`, `Journey`, `Packet` |
+| `RailroadDiagramBlock`, `TimelineDiagramBlock`, `TreeViewBlock`, `VennDiagramBlock`, `WardleyMapBlock` | `Diagram.Railroad`, `Timeline`, `Tree`, `Venn`, `Wardley` |
+| `VisualGrid`, `ChartTable`, `ChartList`, `RadialMetricCard`, `SegmentedMetricBlock`, `HeatmapInsightCard` | `Visual.Grid`, `Table`, `List`, `RadialMetric`, `SegmentedMetric`, `HeatmapInsight` |
+| `ActivityTimelineBlock`, `ScheduleTimelineBlock`, `DateStripBlock`, `EntityStripBlock`, `SectionHeaderBlock`, `WorkloadListBlock` | `Visual.ActivityTimeline`, `ScheduleTimeline`, `DateStrip`, `EntityStrip`, `SectionHeader`, `Workload` |
+| `WeekCalendarBlock` | `Visual.WeekCalendar(title, firstDay, ...)` |
+| `VisualStory`, `TerminalStory` | `Story.Visual(title, ...)`, `Story.Terminal(title, ...)` |
+| `GraphScene` | `Graph.Scene(id, title, ...)` |
+| `TableArtifact`, `VisualArtifact`, `TextStyle`, `TopologyLegend`, `ChartRadialLayers`, `TerminalTable`, `VisualMotionTimeline`, `VisualStoryAnimationOptions`, `TerminalStoryAnimationOptions`, `VisNetworkGraph` | No facade: `new` with the arguments `Create` took |
+
+`TopologyLegend.Create("Health")` is `new TopologyLegend("Health")`, and its `AddStatus`, `AddNodeKind` and `AddEdgeKind` are `Status`, `NodeKind` and `EdgeKind`.
+
+`TextStyle.Create(13, color)` is `new TextStyle(13, color)`. The compiler error for it is misleading: in a project with implicit usings it can be CS7036 about a missing argument of `FileSystemAclExtensions.Create`, which has nothing to do with ChartForgeX. Any missing static `Create` can point at an unrelated extension method like this.
+
+An error early in a chain of calls can also hide the ones after it. Build again after each round of fixes until no errors are left; several rounds are normal.
+
+```csharp
+using ChartForgeX.Composition;
+using ChartForgeX.Core;
+using ChartForgeX.Primitives;
+using ChartForgeX.Typography;
+
+var caption = new TextStyle(13, ChartColor.FromHex("#475569"));
+var picture = chart.ToRgbaImage();
+var card = Visual.Canvas("Release", 1200, 630, c => c.Image(picture, 40, 120, 560, 320, opacity: 0.9));
+card.Save("release.png");
+byte[] still = picture.Render(OutputFormat.Gif).ToBytes();
+```
 
 ### One way to save
 
@@ -89,23 +131,41 @@ var chart = Chart.Line("CPU", c => c
 | `chart.SaveSvg("cpu.svg")`, `SavePng`, `SaveHtml`, `SaveBmp`, `SaveTiff`, `SavePpm` | `chart.Save("cpu.svg")`, with the extension of the format you want |
 | `chart.SavePng("cpu.dat")` | `chart.Save("cpu.dat", OutputFormat.Png)` |
 | `chart.WriteTiff(stream)`, `WriteBmp`, `WritePpm`, `WriteRasterImage(stream, RasterImageFormat.Jpeg)` | `chart.Save(stream, OutputFormat.Tiff)`, `OutputFormat.Jpeg` |
-| `chart.ToBmp()`, `ToRasterImage(RasterImageFormat.Jpeg)` | `chart.Render(OutputFormat.Bmp).ToBytes()`, `OutputFormat.Jpeg` |
+| `chart.ToBmp()`, `ToTiff()`, `ToPpm()`, `ToRasterImage(RasterImageFormat.Jpeg)` | `chart.Render(OutputFormat.Bmp).ToBytes()`, `OutputFormat.Tiff`, `OutputFormat.Ppm`, `OutputFormat.Jpeg` |
+| `image.ToJpeg(options)` on an `RgbaImage` or `ImageComposition` | `image.Render(OutputFormat.Jpeg, options).ToBytes()` |
+| `image.ToGif()`, `SaveGif(path)`, `WriteGif(stream)` on one `RgbaImage` | `image.Render(OutputFormat.Gif).ToBytes()`, `image.Save("still.gif")`, `image.Save(stream, OutputFormat.Gif)`. `ToGif` and `ToApng` on a list of frames stay |
 | `chart.ToHtmlPage()` | `chart.ToHtml()` |
 | `chart.ToInteractiveHtmlPage()`, `charts.ToInteractiveHtmlDashboardPage()`, `scene.ToGraphExplorerHtmlPage()` | `chart.ToInteractiveHtml()`, `charts.ToInteractiveHtmlDashboard()`, `scene.ToGraphExplorerHtml()` |
 | `scene.ToGraphSvg()`, `ToGraphPng()` | `scene.ToSvg()`, `ToPng()` |
 | `topology.WithMotion(motion)` | `topology.Motion(motion)` |
+| `topology.ToGif(options, motion)`, `SaveGif(path, options, motion)`, `WriteGif(stream, options, motion)` and the three `Apng` methods | `topology.Motion(motion, options).ToGif()`, `.Save("routes.gif")`, `.Save(stream, OutputFormat.Gif)`, and the same with `Apng`. The motion now comes first; `Motion()` without arguments is the route pulse, as before |
 | `story.SaveGif("story.gif")`, `SaveApng(...)` | `story.Save("story.gif")`, `story.Save("story.apng")` |
+| `story.SaveTranscript("story.txt")` | `story.Save("story.txt")`, or `OutputFormat.Text` for another extension |
+| `prepared.WriteAnimation(stream, RasterAnimationFormat.Gif, frames)` on a `PreparedVisualStory` | `prepared.Save(stream, OutputFormat.Gif, frames)` |
+| `chart.Save(path, rasterOptions: o)`, `topology.Save(path, options: r, imageOptions: o)` | `chart.Save(path, options: o)`, `topology.Save(path, renderOptions: r, options: o)`. Only named arguments change |
 | `RasterImageFormat`, `format.GetMimeType()`, `format.IsSupported()` | `OutputFormat`, `format.GetMediaType()`, `format.IsRasterImage()` |
 | `RasterImageFormatExtensions.GetSupportedFormats()`, `GetFileExtensions()` | Removed; `GetFileExtension()` and `FromFileExtension(...)` stay, on `OutputFormatExtensions` |
 | `TopologyIconValidationSeverity`, `VisualCanvasLayoutDiagnosticSeverity` | `VisualDiagnosticSeverity` |
+| `VisualDiagnosticSeverity.Information` | `VisualDiagnosticSeverity.Info`, in `ChartForgeX.Diagnostics` |
 | `TopologySeverity` | Removed; nothing used it |
 | Your own `IVisualBlock` class | Also implements `RenderedOutput Render(OutputFormat format, RasterImageOptions? options = null)`: return `new RenderedOutput(format, text)` or `new RenderedOutput(format, bytes)` |
 
 Text files are UTF-8 without a byte order mark, and a missing folder is created instead of throwing. A chart is encoded completely before its file opens, so a format that cannot hold it leaves the existing file as it was. A disk that fills up while the file is written can still leave it incomplete. Draw.io documents and shared page assets are still replaced as whole files.
 
+### Smaller removals
+
+| 5.7 | 5.8 |
+| --- | --- |
+| `annotation.StrokeStyle(style)`, `annotation.ValueAxis(side)` on a `ChartAnnotation` | Assign the properties: `annotation.StrokeStyle = style`, `annotation.ValueAxis = side` |
+| `policy.MaximumPointCount(500)` and the other fluent methods of `ChartResolutionPolicy`: `DecimationMode`, `MaximumMarkerCount`, `MinimumPointCount`, `PointsPerPixel` | Assign the properties, for example `new ChartResolutionPolicy { MaximumPointCount = 500 }` |
+| `chart.PlotRegions(regions)` | `chart.PlotRegions.AddRange(regions)`, or `chart.PlotRegion(region)` for each |
+| `chart.PlotRegion(item: region)` | `chart.PlotRegion(region)`; the parameter is now called `region` |
+| `MermaidIshikawaNode.AddChild`, `MermaidWardleyPipeline.AddComponent` | Removed; the parser fills `Children` and `Components`, which are read-only |
+
 ### Changes the compiler does not catch
 
-- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Every family follows, also gauges, one-line charts, diagrams and visual blocks: surfaces take the page colour and the first series the text colour. SVG files contain an extra `<style>` rule set, and pattern definitions from the second colour on. Nothing changes in ordinary light and dark rendering or in PNG. `ToCompactSvg()`, `RenderWidths` and stories leave them out.
+- **Forced colours.** SVG and HTML output now gives each categorical colour its own texture or dash when the reader uses a forced-colours mode such as Windows High Contrast. Every family follows, also gauges, one-line charts, diagrams and visual blocks: surfaces take the page colour and the first series the text colour. SVG files contain an extra `<style>` rule set, and pattern definitions from the second colour on. Nothing changes in ordinary light and dark rendering or in PNG. Page charts follow too: `RenderWidths` writes one set of rules and patterns for all its widths, and the browser renderer draws textures while the mode is on. `ToCompactSvg()` and stories leave them out.
+- **Picture sizes of layered diagrams.** A layered topology with icon nodes no longer keeps an empty margin around the drawing, so the picture can be smaller: one example went from 1390x700 to 1280x510. Check pages and documents that reserve a fixed space for it.
 - **SVG in Office documents.** OfficeIMO reads the new SVG style rules from version 4.1.0. Earlier versions refuse the picture, so move OfficeIMO to 4.1.0 or later together with ChartForgeX 5.8.
 - **Dates on an axis.** An axis nobody configured writes dates when all its points were made from `DateTime`; it used to write day numbers such as 46,040. A scale, value format, numeric tick step or label of your own still wins, and one numeric point keeps the axis numeric. `x.Scale(ChartScaleKind.Linear)` brings the numbers back. The rows of a horizontal chart follow the same rule: without names they are dates on a time axis, which reads upwards and does not zoom on a saved page, while rows you name, for example with `XDateLabels`, stay categories with the first at the top.
 - **Brushing a saved page.** A brush on a zoomed or narrow page now ends at the ticks on screen and reads their captions, also where the page leaves a caption out for lack of room. It used to end at the ticks of the full axis. A narrow page also keeps the labels and formatted ticks of an axis instead of adding numbers between them.
@@ -115,6 +175,7 @@ Text files are UTF-8 without a byte order mark, and a missing folder is created 
 - **Card shadows** take at most half the padding, so titles keep their distance from the card's edge and the card is larger.
 - **Unfilled ranges.** The track of a gauge, ring or progress bar takes a tint of the text colour when the theme's neutral can hardly be told from what lies behind it. In Graphite this shows on light progress bars without a card.
 - **Two Paretos** in one chart draw their cumulative lines in different colours.
+- **Interchange version 3.** `VisualArtifactInterchangeEnvelope.CurrentVersion` is 3. Only topology with containment markers on its edges is written as version 3, and 5.7 and earlier reject such a document. Everything else keeps version 1 or 2.
 - **Stored enum numbers.** `TopologyIconValidationSeverity` and `RasterImageFormat` members have other numbers in `VisualDiagnosticSeverity` and `OutputFormat`, so convert stored numbers to names before you upgrade.
 - **Local references on schedules.** Classic Gantt charts and timelines draw authored clock times. `VerticalLine`, `VerticalBand` and `XDateLabels` with `DateTimeKind.Local` values now do the same there, instead of being shifted to UTC. Other charts still treat them as instants. In timeline markup a date with an offset is read as UTC instead of the machine's time zone.
 - **References outside the axis.** A line or band wholly outside an authored axis range is no longer drawn at the edge of the plot. Its group stays, says so in its description, and preparation reports `annotation.outside-scale`. A band that crosses the edge is cut there.
@@ -196,7 +257,7 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 
 *Changed in 5.0.*
 
-5.0 also settles names and removes duplicate routes, so each task has one spelling. Rename as follows; the compiler finds every call.
+5.0 also settles names and removes duplicate routes, so each task has one spelling. Rename as follows; the compiler finds every call. The names on the right are those of 5.8.
 
 | Old | New |
 | --- | --- |
@@ -211,8 +272,8 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 | `HtmlGraphExplorerTheme` and `options.Theme` on `HtmlGraphExplorerOptions` and `GraphSceneStaticRenderOptions` | `ThemeMode` and `options.ThemeMode`; `System` is `ThemeMode.Auto` |
 | `TerminalTextTone` | `Tone`: `Default` is `Tone.None`, `Accent` is `Tone.Info`, `Error` is `Tone.Danger` |
 | `TerminalTabIcon` | `Icon` keys from `TerminalTabIcons`; `TerminalTabIcon.None` is `Icon.None` |
-| `VisualCanvasInfoTileIconKind`, `VisualCanvasInfoTileLayer.IconKind` | `Icon` keys from `VisualCanvasIcons` on `VisualCanvasInfoTileLayer.Icon`; the tile's text badge is `IconText`, and `AddInfoTile` takes `iconText` and `icon` |
-| `AddInfoTileWithTextOptions(...)` | `AddInfoTile(..., textOptions: ...)` |
+| `VisualCanvasInfoTileIconKind`, `VisualCanvasInfoTileLayer.IconKind` | `Icon` keys from `VisualCanvasIcons` on `VisualCanvasInfoTileLayer.Icon`; the tile's text badge is `IconText`, and `InfoTile` takes `iconText` and `icon` |
+| `AddInfoTileWithTextOptions(...)` | `InfoTile(..., textOptions: ...)` |
 | `Accent` with `AccentOverride` on info tiles and hero badges | one nullable `Accent`; null uses the theme accent |
 | `TreeViewIcon` | `Icon?` on `TreeViewItem.Icon`: null follows the item kind, `Icon.None` paints nothing, `TreeViewIcons.File` and `TreeViewIcons.Folder` draw the outlines, other keys draw a question mark |
 | `Status` (a `Tone`) on metric cards, card details, list items, table cells, strip items, timeline events, workload rows, segmented items, flow steps, lanes and connectors and table rows and cells; `ChartTableCell.BadgeStatus` | `Tone`, `BadgeTone`; the `status` parameters are now `tone` |
@@ -223,22 +284,22 @@ The [fluent API map](fluent-api-map.md) lists every renamed method and moved pro
 | `EnableHtmlScenarioControls`, `EnableHtmlScenarioPanel`, `EnableHtmlSelectionPanel`, `EnableHtmlFindControls` and the other `EnableHtml*` and `Html*` properties on `TopologyRenderOptions`, and the matching `WithHtml*` methods | `.Html(h => h.ScenarioPanel())` and so on; turning a panel or control on also turns on the interactions it needs |
 | `WithSelectedNode`, `WithSelectedEdge`, `WithSelectedGroup` | `SelectedNodeId`, `SelectedEdgeId`, `SelectedGroupId` |
 | `topology.WithTheme(theme, mode)` | `topology.Theme(theme).ThemeMode(mode)` |
-| `AddMapRoute`, `AddMapRouteBetweenPoints` | `AddMapConnector`, `AddMapConnectorBetweenPoints` |
-| `AddRadarArea` | `AddRadar` |
-| `AddColumnLineCombo`, `AddColumnAreaCombo` | `AddBarLineCombo`, `AddBarAreaCombo` |
-| `AddTimelineRange(name, start, end)` | `AddTimelineItem(name, start, end)` |
+| `AddMapRoute`, `AddMapRouteBetweenPoints` | `MapConnector`, `MapConnectorBetweenPoints` |
+| `AddRadarArea` | `Radar` |
+| `AddColumnLineCombo`, `AddColumnAreaCombo` | `BarLineCombo`, `BarAreaCombo` |
+| `AddTimelineRange(name, start, end)` | `TimelineItem(name, start, end)` |
 | `WithPalette(params string[])`, `WithPointColor(index, "#hex")`, `WithPointColorRange(start, count, "#hex")` | the `ChartColor` overloads, with `ChartColor.FromHex("#hex")` |
 | `ChartOptions.PictorialPngFallbackShape` and the shape argument of `WithPictorialSvgPath` | removed; SVG and native PNG both draw the custom path |
 | `TextStyleOverride.FontWeight` as a string (`"700"`, `"bold"`) | an `int?` from 1 to 1000 (`700`) |
 | `VisualArtifactSize` | `VisualSize` |
 | `PreparedVisual.ToRgba`, `SvgRasterizer.ToImage`, `CapturedVisualLayer.ToImage`, `VisualMask.ToImage`, `ImageComposition.ToImage` | `ToRgbaImage` |
 | `PreparedVisual.ToSvg(idPrefix)`, `VisualSvgOptions.IdPrefix` | `ToSvg(idScope)`, `VisualSvgOptions.IdScope` |
-| `string` colours on topology nodes, groups, edges, details, stripes, legend items, hierarchy items and icons (`Color`, `BackgroundColor`, `BorderColor`, `LabelColor`, `LabelBackgroundColor`), on flow steps, lanes and connectors and artifact legend items, `TopologyIconSvgPackImportOptions.DefaultColor`, and the `color`/`backgroundColor` parameters of `AddNode`, `AddGroup`, `AddEdge`, `AddEdgeStripe`, `AddNodeDetail`, `AddLane`, `AddConnector`, `TopologyLegend.Add*` and `TopologyIconPack.AddIcon` | `ChartColor?` (`ChartColor` for stripes): `ChartColor.FromHex("#2563EB")`, `ChartColor.Transparent` for `none`, and `ChartColor.FromHex("#2563EB").WithCssVariable("--brand")` for `var(--brand, #2563EB)`. A CSS variable now always carries its fallback colour |
+| `string` colours on topology nodes, groups, edges, details, stripes, legend items, hierarchy items and icons (`Color`, `BackgroundColor`, `BorderColor`, `LabelColor`, `LabelBackgroundColor`), on flow steps, lanes and connectors and artifact legend items, `TopologyIconSvgPackImportOptions.DefaultColor`, and the `color`/`backgroundColor` parameters of `EdgeStripe`, `NodeDetail`, `Lane`, `Connector`, the `TopologyLegend` methods and `TopologyIconPack.Icon` | `ChartColor?` (`ChartColor` for stripes): `ChartColor.FromHex("#2563EB")`, `ChartColor.Transparent` for `none`, and `ChartColor.FromHex("#2563EB").WithCssVariable("--brand")` for `var(--brand, #2563EB)`. A CSS variable now always carries its fallback colour |
 | `ChartColor` equality through `ValueType.Equals` | `ChartColor` implements `IEquatable<ChartColor>`, `==`, `!=` and `ToString()` (its CSS form) |
 | `chart.WithPngOutputScale(...)`, `WithPngFont(...)`, `ChartOptions.PngOutputScale`, `PngSupersamplingScale`, `PngTextHinting`, `PngFont*`, `ChartPngOutputScale` | `ChartRasterOptions`, `chart.Raster(p => ...)`, `ChartOptions.Raster`, `ChartRasterScale`; the settings apply to every raster format |
 | `PngOutputScale`, `PngSupersamplingScale`, `PngTextHinting` on grids, blocks, canvases, stories and topology options | `RasterScale`, `RasterSupersampling`, `RasterTextHinting` |
 | `GetPngFontInfo`, `PngFontInfo`, `PngFontSource` | `GetRasterFontInfo`, `RasterFontInfo`, `RasterFontSource` |
-| `AddStateTimelineLane(name, segments, summary, group)`, `ChartSeries.CreateStateTimelineLane(id, name, segments, summary, group)` | `(…, group, summary)`, the same order as the Gantt lane methods |
+| `AddStateTimelineLane(name, segments, summary, group)`, `ChartSeries.CreateStateTimelineLane(id, name, segments, summary, group)` | `StateTimelineLane(name, segments, group, summary)`, `ChartSeries.CreateStateTimelineLane(id, name, segments, group, summary)`, the same order as the Gantt lane methods |
 | `WardleyMapBlock.SetStages(...)` | `Stages(...)` |
 | `VisualStoryStyleOptions.MacOS(bool light)`, `Windows(bool light)`, `Linux(bool light)` | `MacOS(ThemeMode mode)` and so on |
 | `ChartForgeXMarkdown.ExtractTopologyBlocks(...)` | `VisualMarkupScanner.ExtractBlocks(...)` filtered to `VisualMarkupKind.Topology` |
@@ -267,7 +328,7 @@ What behaves differently:
 - `ThemeMode` gains `Auto`, which is now the default for charts, chart grids, topology, visual blocks and sequence diagrams (canvases and stories still start dark). Static SVG, PNG and raster output paints `Auto` as light, so a file that never set a mode renders exactly as before. HTML output of an `Auto` model now follows the viewer's `prefers-color-scheme`, as CanopyX and HtmlForgeX pages do; see [following the viewer's colour scheme](../embedding/#auto-theme-mode-in-html). Set `ThemeMode.Light` to keep a light-only page. `ThemeMode` values are renumbered (`Auto` is 0, `Light` 1, `Dark` 2): code that stored the numeric value of the old enum must map it again. `VisualThemeBuilder.Colors(ThemeMode.Auto)` and `VisualTheme.WithPalette(ThemeMode.Auto, ...)` edit the light palette. `VisualRenderContext.ThemeMode` reports the resolved mode, so it is `Light` for an `Auto` request.
 - `Tone` and `Icon` are value types, so `switch` statements over them become comparisons or a `switch` on `Tone.Name` and `Icon.Key`. A tone property is never null; `Tone.None` means unset.
 - Visual blocks paint `Tone.Muted` with the muted text colour. A named tone such as `Tone.Named("accent")` or `Tone.Named("maintenance")` uses the theme colour role of that name (`VisualThemeColorToken`); a name the theme does not define paints as neutral. Topology rings, relationships and edge chips follow the same rules and keep their `tone-good`, `tone-warn` and `tone-bad` classes.
-- `AddEdgeChip(edgeId, text, tone, iconId)` takes a `Tone?`; leaving it out still gives a neutral chip.
+- `EdgeChip(edgeId, text, tone, iconId)` takes a `Tone?`; leaving it out still gives a neutral chip.
 - Metric and radial metric cards draw the keys listed in `MetricCardIcons.All`. Any other key, such as `Icon.Named("tabler:server")`, draws a small default ring instead of the lightning bolt the old enum fell back to.
 - Interchange documents and topology metadata store tones by their lowercase name: table rows and cells, flow steps, lanes and connectors write `success` and `danger` where they wrote `Positive` and `Negative`, and `chartforgex.region.tone` holds `success`, `warning` or `danger` where it held `Good`, `Warn` or `Bad`. Documents written by earlier versions keep the old spellings: flow documents with them are rejected, and table statuses and topology tones read them as unknown named tones that paint neutral. Regenerate such documents from the model. Theme modes keep their enum names (`Light`, `Dark`) and accept `Auto`.
 - The markup language accepts `auto` for `theme` and `themeMode`, and `danger` and `muted` as table and flow statuses.
@@ -381,17 +442,17 @@ Replace independent `VisualCanvasTheme` text paints with `canvas.Style(...)`: `T
 
 Wrap mixed chart/factual grids with `grid.ToVisualArtifact(id)` from `ChartForgeX.VisualArtifacts` in the Visuals package. It measures the natural logical size through the native grid layout without rendering child visuals. Remove consumer helpers that parse SVG dimensions or rasterize a grid to discover its size. The envelope borrows the mutable grid; create a fresh envelope after changing its layout or headings.
 
-Replace full-theme `FromThemeJson`/`ToThemeJson` with `FromJson`/`ToJson`. The former generated-color `FromJson` importer is `FromPaletteJson`. Version-1 full themes remain readable; independent plot border/radius, axis-title size and monospace family have explicit backward defaults. Shared effects apply to both modes. The Report preset uses shadow opacity 0.10 in both modes. Grids use their own theme and mode instead of inheriting the first child implicitly. Add `UsePanelThemes()` when independently authored panel themes must remain visible, such as preset comparisons. Each child then retains its mode, typography, native font request and SVG color mappings; the grid context's theme and font style the outer frame. See [theme ownership](api-conventions.md#one-theme-and-an-explicit-mode) for context precedence and pagination.
+Replace full-theme `FromThemeJson`/`ToThemeJson` with `FromJson`/`ToJson`. The former generated-color `FromJson` importer is `FromPaletteJson`. Version-1 full themes remain readable; independent plot border/radius, axis-title size and monospace family have explicit backward defaults. Shared effects apply to both modes. The Report preset uses shadow opacity 0.10 in both modes. Grids use their own theme and mode instead of inheriting the first child implicitly. Add `PanelThemes()` when independently authored panel themes must remain visible, such as preset comparisons. Each child then retains its mode, typography, native font request and SVG color mappings; the grid context's theme and font style the outer frame. See [theme ownership](api-conventions.md#one-theme-and-an-explicit-mode) for context precedence and pagination.
 
-Keep a stable series handle instead of configuring by display name or collection position. Use `ChartSeries.CreateLine(new ChartSeriesId("orders"), "Orders", points)` and `chart.AddSeries(series)`, or the corresponding typed factory. Direct numeric construction requires an explicit ID. Replace `InteractionKey`/`WithInteractionKey` with that construction-time ID. Duplicate labels are permitted; duplicate series IDs within one chart are rejected. Use `Name` to rename display text, and `MoveSeries`/`RemoveSeries`/`ClearSeries` for the read-only series view. Automatic IDs from fluent `Add*` are local and do not synchronize across charts. The `cfx:auto:` prefix is reserved. Automatically identified series remain owned by their original chart; construct a series with an explicit ID when it must move between charts.
+Keep a stable series handle instead of configuring by display name or collection position. Use `ChartSeries.CreateLine(new ChartSeriesId("orders"), "Orders", points)` and `chart.Series(series)`, or the corresponding typed factory. Direct numeric construction requires an explicit ID. Replace `InteractionKey`/`WithInteractionKey` with that construction-time ID. Duplicate labels are permitted; duplicate series IDs within one chart are rejected. Use `Name` to rename display text, and `MoveSeries`/`RemoveSeries`/`ClearSeries` for the read-only series view. Automatic IDs from fluent methods such as `chart.Line(...)` are local and do not synchronize across charts. The `cfx:auto:` prefix is reserved. Automatically identified series remain owned by their original chart; construct a series with an explicit ID when it must move between charts.
 
-Series take their default categorical color from their position again, so the first series is always the theme accent. Charts that need colors to stay stable through reorder, reconstruction and membership changes, such as linked dashboards, opt in with `SeriesColorAssignment(ChartSeriesColorAssignment.Identity)`, which derives the palette slot from each explicit series ID. Explicit colors and semantic states retain precedence; palettes with finitely many entries can repeat. Set a series color when the report requires a particular or unique color. Anonymous `Add*` series and part-to-whole category palettes retain their ordinal behavior.
+Series take their default categorical color from their position again, so the first series is always the theme accent. Charts that need colors to stay stable through reorder, reconstruction and membership changes, such as linked dashboards, opt in with `SeriesColorAssignment(ChartSeriesColorAssignment.Identity)`, which derives the palette slot from each explicit series ID. Explicit colors and semantic states retain precedence; palettes with finitely many entries can repeat. Set a series color when the report requires a particular or unique color. Series without an explicit ID and part-to-whole category palettes retain their ordinal behavior.
 
-For chart scenario routes, use `AddSeriesStep(series.Id, ...)` with `ChartForgeX.Interactivity.Html` in scope. The string overload targets the exact stable ID, including numeric strings: `"0"` identifies a series whose ID is `new ChartSeriesId("0")`. Replace positional series targets with the intended handle's `Id`. See [series identity and scenario steps](../interactivity.md#semantic-series-identity) for synchronized charts and source observation IDs.
+For chart scenario routes, use `SeriesStep(series.Id, ...)` with `ChartForgeX.Interactivity.Html` in scope. The string overload targets the exact stable ID, including numeric strings: `"0"` identifies a series whose ID is `new ChartSeriesId("0")`. Replace positional series targets with the intended handle's `Id`. See [series identity and scenario steps](../interactivity.md#semantic-series-identity) for synchronized charts and source observation IDs.
 
 Replace `WithPointKey` with `ObservationId(index, new ChartObservationId("item-id"))` where a stable authored identity is needed. Typed-family source ordinals now count observations, not encoded members. Read `FinancialValues` for Candlestick/OHLC, `Bubbles` for Bubble, and the named range/error/box/dumbbell/difference collections for their families. Numeric `Points` is empty and read-only for these kinds. Replace tuple-member edits with `Update*` for one complete observation or `Replace*` for the entire sequence. Single-item updates preserve ID and point styling; whole replacements clear per-observation metadata after successful validation.
 
-Slope sequences no longer require exactly two points. The collection overload `AddSlope(name, points)` and explicit-ID `ChartSeries` construction accept an empty retained series or two or more ordered stage observations; one point is rejected. The two-value `AddSlope` overloads retain their existing endpoint labels and defaults. Configure category labels explicitly for a collection. `BreakBefore` remains a gap; missing stages are not synthesized. Set `Options.SlopeOrientation` to `Horizontal` for physical Y categories with primary or secondary physical X values; existing vertical orientation remains the default. TrendLine still owns exactly two derived rendering endpoints, even when its fitting source contains more observations.
+Slope sequences no longer require exactly two points. The collection overload `Slope(name, points)` and explicit-ID `ChartSeries` construction accept an empty retained series or two or more ordered stage observations; one point is rejected. The two-value `Slope` overloads retain their existing endpoint labels and defaults. Configure category labels explicitly for a collection. `BreakBefore` remains a gap; missing stages are not synthesized. Set `Options.SlopeOrientation` to `Horizontal` for physical Y categories with primary or secondary physical X values; existing vertical orientation remains the default. TrendLine still owns exactly two derived rendering endpoints, even when its fitting source contains more observations.
 
 Ordinary numeric `Points` still implements `IList<ChartPoint>`, with owner-controlled insert/remove/clear operations. Existing observation identities and presentation now follow their points through structural edits; index replacement preserves them, and clearing removes them. `SourcePointCount` reflects the current ordinary point count. A cast to the former concrete `List<ChartPoint>` is unsupported.
 
@@ -407,7 +468,7 @@ Categorical `HeatmapCells` now exposes every column, including null masked cells
 
 Relationship series and typed Waterfall series also expose an empty read-only `Points` view. Their nodes, links, hierarchy items or waterfall items own the data; incompatible raw-point mutation fails immediately. Numeric Waterfall series keep their editable XY observations.
 
-Gantt dependencies belong to the chart and refer to retained series handles. Replace `AddGanttDependency(predecessorIndex, successorIndex)` with `AddGanttDependency(predecessor, successor)` after attaching both series. The fluent `AddGanttTask` and `AddGanttMilestone` `dependsOn` argument accepts an already attached predecessor handle and adds the same chart-owned relationship. `ChartGanttItem` and standalone Gantt factories describe schedule observations without dependencies. Read `PredecessorId` and `SuccessorId` from the detached `GanttDependencies` snapshot. Moving a series preserves its links; removing either endpoint removes the link, and `ClearSeries` clears every link. Clearing observations temporarily hides their connectors while retaining the attached series and its relationships; restoring observations on that handle restores those connectors.
+Gantt dependencies belong to the chart and refer to retained series handles. Replace `AddGanttDependency(predecessorIndex, successorIndex)` with `GanttDependency(predecessor, successor)` after attaching both series. The `dependsOn` argument of the fluent `GanttTask` and `GanttMilestone` accepts an already attached predecessor handle and adds the same chart-owned relationship. `ChartGanttItem` and standalone Gantt factories describe schedule observations without dependencies. Read `PredecessorId` and `SuccessorId` from the detached `GanttDependencies` snapshot. Moving a series preserves its links; removing either endpoint removes the link, and `ClearSeries` clears every link. Clearing observations temporarily hides their connectors while retaining the attached series and its relationships; restoring observations on that handle restores those connectors.
 
 Option callbacks now clone, configure and install an independent result. Callback exceptions leave the owner unchanged. Do not mutate a reference retained from a previous getter or from inside a callback to configure the newly installed state; use the current property or another callback. Constructors and owners share flat-bar/plain-line/horizontal-guide defaults. Assigning default values remains explicit, including false text-style overrides.
 
@@ -473,7 +534,7 @@ A single Pie or Donut with null `RadialBand` and null `RadialBandAllocation` kee
 
 | Previous edit | Current edit |
 | --- | --- |
-| `chart.Annotations.Add(annotation)` | `chart.AddAnnotation(annotation)` |
+| `chart.Annotations.Add(annotation)` | `chart.Annotation(annotation)` |
 | `chart.Annotations[index] = replacement` | `chart.ReplaceAnnotation(chart.Annotations[index], replacement)` |
 | Replace an identified drawing | `chart.ReplaceAnnotation(replacement)` using its existing explicit ID |
 | `chart.Annotations.Remove(annotation)` | `chart.RemoveAnnotation(annotation)` |
@@ -482,7 +543,7 @@ A single Pie or Donut with null `RadialBand` and null `RadialBandAllocation` kee
 
 Replacement retains paint position and the same explicit or anonymous identity. To change identity, remove the old annotation and add a new one. `RemoveAnnotation` also accepts an explicit `ChartAnnotationId`. Missing targets, duplicate IDs, repeated instances and invalid replacements reject before changing membership or focus-guide tracking. A retained collection view reflects later successful edits. Rebuild compiled callers that expected a mutable list.
 
-Anonymous guides remain supported through existing constructors, statistical/focus helpers and typed `Add*` conveniences. Keep an anonymous annotation's instance when it must be replaced or removed. Geometry and identity remain fixed, while `StrokeStyle` is mutable authoring state read by the next preparation. Already prepared SVG, PNG and semantic output stay detached. Annotation membership can be authored before the required series or axes exist; preparation checks the completed chart's coordinate-system compatibility.
+Anonymous guides remain supported through existing constructors, statistical/focus helpers and typed methods such as `HorizontalLine`. Keep an anonymous annotation's instance when it must be replaced or removed. Geometry and identity remain fixed, while `StrokeStyle` is mutable authoring state read by the next preparation. Already prepared SVG, PNG and semantic output stay detached. Annotation membership can be authored before the required series or axes exist; preparation checks the completed chart's coordinate-system compatibility.
 
 ## UseCase source captions and named associations
 
@@ -512,13 +573,13 @@ State nodes use plain native shapes with solid transitions. Start and end states
 
 *Changed in 3.0.*
 
-Use `ChartSeries.CreateDottedMap`, `CreateCalendarHeatmap`, `CreateRegionMap` or `CreateTileMap` with an explicit ID when retaining a configurable series. Attach it through `chart.AddSeries(series)`. Their `Points` view is empty and read-only; use complete `MapPoints`, `CalendarItems` or `RegionValues` instead of editing encoded numeric points and parallel labels, values or colors. `PointValues` is removed. An observation's optional color belongs to the typed item; `PointColor` remains a presentation override.
+Use `ChartSeries.CreateDottedMap`, `CreateCalendarHeatmap`, `CreateRegionMap` or `CreateTileMap` with an explicit ID when retaining a configurable series. Attach it through `chart.Series(series)`. Their `Points` view is empty and read-only; use complete `MapPoints`, `CalendarItems` or `RegionValues` instead of editing encoded numeric points and parallel labels, values or colors. `PointValues` is removed. An observation's optional color belongs to the typed item; `PointColor` remains a presentation override.
 
 Region and tile series own their immutable `RegionMapDefinition` or `TileMapDefinition`. Remove assignments to the former `ChartOptions` geometry properties. Moving a detached explicit-ID series to another chart carries its geometry and values. Map viewport, layers, paint and color scales remain chart options. Axis labels no longer carry map keys or dotted-map labels.
 
 Factories and full replacements normalize calendar and region inputs: duplicate dates or canonical regions are summed, the last explicit color wins, and items are sorted by key. Region names and aliases resolve through the series' definition. Counts, observation IDs and point overrides index these normalized items. Dotted maps retain every input item in order, including repeated coordinates.
 
-Use `UpdateMapPoint`, `UpdateCalendarItem` or `UpdateRegionValue` for one complete observation. Updates preserve its index, ID and point styling; changing a date or region to one already owned by another observation is rejected. Use the corresponding `Replace*` operation for a complete sequence. Replacement clears observation metadata only after validation succeeds. Empty retained series export a no-data state and can be refilled; the map/calendar `Add*` conveniences accept empty observations with their required geometry. Dotted-map route conveniences capture coordinates at the time the route is added.
+Use `UpdateMapPoint`, `UpdateCalendarItem` or `UpdateRegionValue` for one complete observation. Updates preserve its index, ID and point styling; changing a date or region to one already owned by another observation is rejected. Use the corresponding `Replace*` operation for a complete sequence. Replacement clears observation metadata only after validation succeeds. Empty retained series export a no-data state and can be refilled; the map and calendar methods on `Chart` accept empty observations with their required geometry. Dotted-map route conveniences capture coordinates at the time the route is added.
 
 `ChartMapConnector.RoutePoints` is a copied read-only list. Replace array `.Length` calls with `.Count`; create a new connector to change its retained route geometry. Map series may own routes through `ReplaceMapConnectors`. Geographic RegionMap and DottedMap datasets can share a declared projection with independent color scales and weighted-point size keys.
 
@@ -689,7 +750,7 @@ In endpoint mode, `PointLabel` remains the observation heading rather than repla
 
 *Changed in 3.0.*
 
-Multiple box plot series at the same category now appear side by side instead of overlapping. Category pitch controls their thickness, so dense plots can use narrower bodies. Existing `AddBoxPlot` overloads and five-number summaries retain their values and source order; `ChartBarMode` does not stack them.
+Multiple box plot series at the same category now appear side by side instead of overlapping. Category pitch controls their thickness, so dense plots can use narrower bodies. The `BoxPlot` overloads and five-number summaries retain their values and source order; `ChartBarMode` does not stack them.
 
 Set `BoxPlot(options => options.Orientation = ChartOrientation.Horizontal)` for primary physical X values and Y categories. `ChartBoxPlot.X` remains the category coordinate. Move value bounds, scales, reversal and tick formatting to `XAxis`, and category bounds, reversal and formatting to `YAxis`. Explicit Y labels win; `XLabels` remains a fallback. Horizontal box plots accept other horizontally oriented Cartesian companions and either X value-axis slot. Vertical mixtures and secondary Y projection retain their support.
 
@@ -699,7 +760,7 @@ HTML tooltip rows now expose Category, Minimum, Q1, Median, Q3 and Maximum inste
 
 *Changed in 2.0.*
 
-Keep `AddWaterfall(name, IEnumerable<ChartPoint>)` for signed deltas with an automatically appended final total. For an explicit opening balance or intermediate checkpoints, pass `ChartWaterfallItem.OpeningBalance(x, value)`, `.Delta(x, value)`, `.Subtotal(x)` and `.Total(x)` to the typed overload. Include every desired display position explicitly; typed input appends no extra total. Items accumulate in input order with distinct X coordinates. An opening balance must be first and may occur only once; positive, negative, zero and opening-only input are valid. Subtotals sum changes since the opening balance or preceding checkpoint without resetting the running balance; totals include the opening balance and all changes. Input without an opening item still starts at zero. Use existing axis labels, point labels, point colors, fill patterns and label styles.
+Use `Waterfall(name, IEnumerable<ChartPoint>)` for signed deltas with an automatically appended final total. For an explicit opening balance or intermediate checkpoints, pass `ChartWaterfallItem.OpeningBalance(x, value)`, `.Delta(x, value)`, `.Subtotal(x)` and `.Total(x)` to the typed overload. Include every desired display position explicitly; typed input appends no extra total. Items accumulate in input order with distinct X coordinates. An opening balance must be first and may occur only once; positive, negative, zero and opening-only input are valid. Subtotals sum changes since the opening balance or preceding checkpoint without resetting the running balance; totals include the opening balance and all changes. Input without an opening item still starts at zero. Use existing axis labels, point labels, point colors, fill patterns and label styles.
 
 Replace `ChartWaterfallItem.DeltaValue` with nullable `Value`; the old member has no compatibility alias. `Value` holds an authored opening balance or delta and is null for calculated checkpoints. Default object serialization therefore writes `Value` instead of `DeltaValue`; update consumers of that member. Existing numeric enum values remain `Delta = 0`, `Subtotal = 1` and `Total = 2`; `OpeningBalance = 3` is appended.
 
@@ -721,10 +782,10 @@ Replace the label-based relationship overloads with explicit nodes and links:
 
 | Previous call or member | Current contract |
 | --- | --- |
-| `AddSankey(name, links, color)` | `AddSankey(name, nodes, links, color)` |
+| `AddSankey(name, links, color)` | `Sankey(name, nodes, links, color)` |
 | `ChartSankeyLink(source, target, value)` | `ChartFlowLink(id, sourceId, targetId, value)` |
-| `AddTree(name, links, color)` | Pass `IEnumerable<ChartNode>` before the links. |
-| `AddSunburst(name, nodes, links, color)` | Pass `IEnumerable<ChartHierarchyItem>` instead; see [parent values](#sunburst-parent-values). |
+| `AddTree(name, links, color)` | `Tree(name, nodes, links, color)`, with `IEnumerable<ChartNode>` before the links. |
+| `AddSunburst(name, nodes, links, color)` | `Sunburst(name, items, color)`, with `IEnumerable<ChartHierarchyItem>`; see [parent values](#sunburst-parent-values). |
 | `ChartTreeLink(parent, child, value)` | `ChartTreeLink(parentId, childId, value = 1)` |
 | `Chart.WithSankeyNodeState(...)` / `ChartOptions.SankeyNodeStates` | Use `chart.Series[0].NodeState(id, state)`; `ChartSeries.NodeStates` is a read-only view with ordinal ID comparison. |
 | Endpoint/weight pairs in `ChartSeries.Points` | Read immutable `Nodes`, `FlowLinks`, or `TreeLinks`. `Points` is empty and `SourcePointCount` is zero. |
@@ -743,7 +804,7 @@ Sankey node totals must remain finite and are validated before adding a series. 
 
 Sankey label placement defaults to `LabelPlacement = Right` and `EdgeLabelPlacement = Outside`, preserving the existing caption policy. Choose `Left`, `Right` or `Center`, then set the nullable edge override to `Inside`, `Outside` or `null` to use the same placement at both edges. These settings affect measured captions without moving nodes, changing flow thickness or replacing authored facts.
 
-`ChartFlowLink` accepts finite non-negative raw facts. Sankey still requires positive weights and an acyclic graph with distinct endpoints. `AddChord(name, nodes, links, color)` accepts cycles, reciprocal/parallel flows, self flows, and zero values. Chord's combined incoming plus outgoing endpoint total must remain finite for each node; independent flows do not need a finite global raw sum. Zero or collapsed geometry retains authored identities without an inflated mark. Chord is explicitly appended as enum value 52; existing kind values remain unchanged. See [weighted chord charts](../chord.md) for options and native metadata.
+`ChartFlowLink` accepts finite non-negative raw facts. Sankey still requires positive weights and an acyclic graph with distinct endpoints. `Chord(name, nodes, links, color)` accepts cycles, reciprocal/parallel flows, self flows, and zero values. Chord's combined incoming plus outgoing endpoint total must remain finite for each node; independent flows do not need a finite global raw sum. Zero or collapsed geometry retains authored identities without an inflated mark. Chord is explicitly appended as enum value 52; existing kind values remain unchanged. See [weighted chord charts](../chord.md) for options and native metadata.
 
 Node and link groups retain authored IDs, labels, owning series, and actual `data-cfx-source-node-index` / `data-cfx-source-link-index` ordinals. SVG `data-cfx-target-kind` and `data-cfx-target-id` supply normalized node/link identities; HTML selection events expose those same IDs without invented `point` or `sourcePoint` ordinals. Parent, child, source, and target attributes now contain authored node IDs. Update selectors that assumed numeric node ordinals or labels as identities.
 
@@ -751,11 +812,11 @@ Node and link groups retain authored IDs, labels, owning series, and actual `dat
 
 *Changed in 2.0.*
 
-Replace former percent-ring `AddRadialBar` calls with `AddProgressRing`. The ring renderer retains its 0–100 values, independent ring paints and center average. Rename `WithRadialBarCenterLabel` / `ShowRadialBarCenterLabel` to `Progress(p => p.ShowRingCenterLabel(...))` / `Progress.ShowRingCenterLabel`. Radius and thickness settings become `Progress(p => p.RadialRadiusScale(...))` / `Progress.RadialRadiusScale` and `Progress(p => p.RadialStrokeScale(...))` / `Progress.RadialStrokeScale`; these also size layered radial progress charts. `ChartSeriesKind.ProgressRing` retains the former enum value 24. The appended `RadialBar = 50` and `RadialColumn = 51` members identify numeric series. SVG role names for percent rings use `progress-ring-*`.
+Replace former percent-ring `AddRadialBar` calls with `ProgressRing`. The ring renderer retains its 0–100 values, independent ring paints and center average. Rename `WithRadialBarCenterLabel` / `ShowRadialBarCenterLabel` to `Progress(p => p.ShowRingCenterLabel(...))` / `Progress.ShowRingCenterLabel`. Radius and thickness settings become `Progress(p => p.RadialRadiusScale(...))` / `Progress.RadialRadiusScale` and `Progress(p => p.RadialStrokeScale(...))` / `Progress.RadialStrokeScale`; these also size layered radial progress charts. `ChartSeriesKind.ProgressRing` retains the former enum value 24. The appended `RadialBar = 50` and `RadialColumn = 51` members identify numeric series. SVG role names for percent rings use `progress-ring-*`.
 
-`AddRadialBar` now maps numeric values to angles in radial category bands. `AddRadialColumn` maps numeric values to radii in angular category bands. In both methods, `ChartPoint.X` identifies a category and `Y` holds the signed source value. Select `ValueAxis` on each series and configure the chart's `YAxis` or `SecondaryYAxis` for numeric bounds, scale and formatting; `XAxis` controls category labels and reversal. Categories are ordered by their numeric X identifiers; omitted observations remain absent, while authored zeros retain their identities and facts without painted sectors. Standalone numeric radial series retain distinct slots for repeated X observations.
+`RadialBar` now maps numeric values to angles in radial category bands. `RadialColumn` maps numeric values to radii in angular category bands. In both methods, `ChartPoint.X` identifies a category and `Y` holds the signed source value. Select `ValueAxis` on each series and configure the chart's `YAxis` or `SecondaryYAxis` for numeric bounds, scale and formatting; `XAxis` controls category labels and reversal. Categories are ordered by their numeric X identifiers; omitted observations remain absent, while authored zeros retain their identities and facts without painted sectors. Standalone numeric radial series retain distinct slots for repeated X observations.
 
-`AddRadialColumn` also combines with the existing `AddRadarArea` and `AddRadarLine` calls. Mixed charts require a full-turn viewport and unique categories within each series. Category-axis reversal keeps columns and radar vertices aligned. A populated radar needs at least three categories across the chart. Radar follows whole-category centers and selects its own primary or secondary numeric axis. `MissingCategoryPolicy.Zero` preserves derived zeros by default; choose `Gap` for open observed runs without incomplete fill or `Connect` to join existing vertices. Gap and Connect create no missing point targets. Column stacks and normalization retain their existing membership. Standalone Radar and Polar honor `SecondaryAxis()` and that axis's bounds, scale, formatter and numeric reversal.
+`RadialColumn` also combines with `Radar` and `RadarLine`. Mixed charts require a full-turn viewport and unique categories within each series. Category-axis reversal keeps columns and radar vertices aligned. A populated radar needs at least three categories across the chart. Radar follows whole-category centers and selects its own primary or secondary numeric axis. `MissingCategoryPolicy.Zero` preserves derived zeros by default; choose `Gap` for open observed runs without incomplete fill or `Connect` to join existing vertices. Gap and Connect create no missing point targets. Column stacks and normalization retain their existing membership. Standalone Radar and Polar honor `SecondaryAxis()` and that axis's bounds, scale, formatter and numeric reversal.
 
 Set start/end angles, inner radius and category/series spacing through immutable `ChartRadialGeometryOptions` and `RadialGeometry`. Default numeric series are grouped. Named `StackGroup` values or stacked bar mode share slots; normalization uses the existing positive/negative stack owner. `NormalizedTo` targets partition by kind, axis and group and must agree within each stack. Raw labels and `data-cfx-y` retain counts; rendered contribution, baseline, endpoint and source total remain separate metadata. An all-zero normalized stack reports `numeric-radial.stack-zero-total`.
 
@@ -825,7 +886,7 @@ The Mermaid Treemap adapter retains section nodes and parent containment. Its la
 
 *Changed in 2.0.*
 
-Replace `AddSunburst(name, nodes, links, color)` with `AddSunburst(name, items, color)`. Each `ChartHierarchyItem` carries the existing node ID and label, its incoming link's `ParentId` and weight as `Value`, and an optional independent `ColorValue`. The root has null `ParentId`; a root without children requires a finite non-negative `Value`. Keep group values when preserving supplied facts. No node/link overload or compatibility adapter remains. Tree continues to accept `ChartNode` and `ChartTreeLink`.
+Replace `AddSunburst(name, nodes, links, color)` with `Sunburst(name, items, color)`. Each `ChartHierarchyItem` carries the existing node ID and label, its incoming link's `ParentId` and weight as `Value`, and an optional independent `ColorValue`. The root has null `ParentId`; a root without children requires a finite non-negative `Value`. Keep group values when preserving supplied facts. No node/link overload or compatibility adapter remains. Tree continues to accept `ChartNode` and `ChartTreeLink`.
 
 Preserve the old node input order for ordinal paint, pattern and label-style overrides. Sunburst siblings now follow their item input order; if the former link order differed, reorder the items and reapply ordinal styling deliberately. Parent items may appear after their children. IDs remain the interaction identity even when labels repeat or item order changes.
 
@@ -868,7 +929,7 @@ These options affect browser presentation only. Native PNG bytes and native SVG 
 
 *Changed in 2.0.*
 
-Replace `ChartMapColorScale` with `ChartColorScale`. `Map(m => m.ColorScale(scale))`, `ChartOptions.Map.ColorScale`, `AddRegionHeatmap` and `AddTileHeatmap` accept the generic scale. Design-token conversion uses `VisualDivergingRamp.ToColorScale(midpoint)` and `VisualDesignTokens.ToSequentialColorScale()`.
+Replace `ChartMapColorScale` with `ChartColorScale`. `Map(m => m.ColorScale(scale))`, `ChartOptions.Map.ColorScale`, `RegionHeatmap` and `TileHeatmap` accept the generic scale. Design-token conversion uses `VisualDivergingRamp.ToColorScale(midpoint)` and `VisualDesignTokens.ToSequentialColorScale()`.
 
 `ChartColorScaleMode` distinguishes sequential, diverging, and discrete selection. Continuous factory and label calls retain their normal-domain interpolation and stop colors. Finite tiny ranges and extreme ranges keep their endpoints and midpoint without widening the domain. An inferred constant domain uses `LowColor` and reports that same constant throughout its legend; two fixed bounds still require the maximum to exceed the minimum. `ColorFor(value)` works with two fixed continuous endpoints or discrete bands, while partly or fully inferred continuous domains use `ColorFor(value, sourceMinimum, sourceMaximum)`. Values and source bounds must be finite and ordered.
 
@@ -884,7 +945,7 @@ Map, Sunburst and Treemap discrete legends use `ChartLabels.AllValues` for a sin
 
 *Changed in 2.0.*
 
-Pass `RgbaImage` directly to `VisualCanvas.AddImage` or the image overload of `AddHeroBadge` for an independent pixel snapshot used by SVG and raster output. `RgbaImage` itself retains the supplied array; the typed canvas call copies it. The raw paired SVG href and RGBA contract remains available for vector producers. See [Visual Canvas](../visual-canvas.md) for ownership and bounded file-input options.
+Pass `RgbaImage` directly to `VisualCanvas.Image` or the image overload of `HeroBadge` for an independent pixel snapshot used by SVG and raster output. `RgbaImage` itself retains the supplied array; the typed canvas call copies it. The raw paired SVG href and RGBA contract remains available for vector producers. See [Visual Canvas](../visual-canvas.md) for ownership and bounded file-input options.
 
 Explicit zero-duration image frames are preserved in GIF and APNG. Negative and excessive format durations fail instead of silently clamping through image-array `ToGif` or `ToApng` conveniences. Positive story transition timing is unchanged. `RasterAnimationOptions.PngCompressionLevel` controls APNG's stored, fastest, or optimal compression profile; [raster animation](../raster-animation.md) documents timing, limits, and caller-buffer lifetime.
 
@@ -892,7 +953,7 @@ Explicit zero-duration image frames are preserved in GIF and APNG. Negative and 
 
 *Changed in 2.0.*
 
-Replace `VisualStoryTheme` and `TerminalTheme` with the shared immutable `VisualTheme` and an explicit mode, for example `.Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)`. `VisualStoryThemes` and `TerminalThemes` provide authored paired palettes when a desktop or shell appearance is useful. Configure colors and typography with `theme.Configure(...)` and assign its returned snapshot; `tokens.ApplyTo(theme)` is removed. Move story window chrome, background gradients and syntax colors to `VisualStoryStyleOptions`, and terminal header and cursor overrides to `TerminalStyleOptions`. Desktop style factories such as `VisualStoryStyleOptions.MacOS(light: true)` configure local chrome separately from the theme's mode. Replay surfaces inherit the containing story's colors when their theme is null; pass a theme and `themeMode` for an independent replay palette. Prepared stories retain immutable themes and copy mutable styles. See [Stories](../stories.md) for current examples.
+Replace `VisualStoryTheme` and `TerminalTheme` with the shared immutable `VisualTheme` and an explicit mode, for example `.Theme(VisualTheme.Graphite()).ThemeMode(ThemeMode.Dark)`. `VisualStoryThemes` and `TerminalThemes` provide authored paired palettes when a desktop or shell appearance is useful. Configure colors and typography with `theme.Configure(...)` and assign its returned snapshot; `tokens.ApplyTo(theme)` is removed. Move story window chrome, background gradients and syntax colors to `VisualStoryStyleOptions`, and terminal header and cursor overrides to `TerminalStyleOptions`. Desktop style factories such as `VisualStoryStyleOptions.MacOS(ThemeMode.Light)` configure local chrome separately from the theme's mode. Replay surfaces inherit the containing story's colors when their theme is null; pass a theme and `themeMode` for an independent replay palette. Prepared stories retain immutable themes and copy mutable styles. See [Stories](../stories.md) for current examples.
 
 Default charts and diagrams use 24 logical units of outer padding, 17px bold titles, 13.5px subtitles, 13px legends and 12px axis/data labels. The paired theme owns these values; authored padding, text styles and model legend settings remain authoritative. Native compact exports lay out the data again instead of scaling a desktop chart and its text down.
 
@@ -917,7 +978,7 @@ Package separation was introduced in `2.0.0`; the unified authoring contracts us
 | `VisualArtifactRenderOptions.Watermarks` | Use the Visuals `artifact.Watermarks(...)` decorator; semantic `Model` remains available |
 | `VisualStory`, `TerminalStory`, transcripts and GIF/APNG output | Add `ChartForgeX.Stories`; existing story/terminal export extension names remain |
 | Timed RGBA animation frames | In 3.1, use core `RasterAnimationEncoder`, `RasterAnimationSource`, `RasterAnimationFrame`, `RasterAnimationFormat` and `RasterAnimationOptions`; the `ChartForgeX.Raster` namespace is unchanged. Rebuild consumers against 3.1.0; source calls still compile through Stories' dependency on core |
-| `ImageComposition.ToGif()` or core GIF format dispatch | Resolve pixels with `composition.ToRgbaImage()` or `chart.ToRgbaImage()`, then call the Stories `ToGif()` extension |
+| `ImageComposition.ToGif()` or core GIF format dispatch | `composition.Render(OutputFormat.Gif).ToBytes()` or `chart.Render(OutputFormat.Gif).ToBytes()` for one still frame; the Stories `ToGif()` extension encodes a list of `RgbaImage` frames |
 | `VisualGrid.WithMotion(...)` | Keep static target IDs and create a Stories `VisualMotionPresentation` over the grid's common static output |
 | `TopologyRenderOptions.Motion` / `WithMotion(...)` | Use `chart.Motion(motion, staticOptions)` to create a Stories topology presentation; static topology options stay core |
 | Decorative static menus, selection controls, navigation arrows and action buttons | Remove their configuration; preserve dates, trend text and status as ordinary content |
@@ -957,7 +1018,7 @@ byte[] apng = presentation.ToApng();
 string animatedHtml = presentation.ToHtml();
 ```
 
-The presentation keeps the detached prepared geometry. It does not add animation policy to `TopologyRenderOptions` or repeat layout for each output. For a one-frame GIF from a composition, import `ChartForgeX.Raster` and call `composition.ToRgbaImage().ToGif()`.
+The presentation keeps the detached prepared geometry. It does not add animation policy to `TopologyRenderOptions` or repeat layout for each output. For a one-frame GIF from a composition, call `composition.Render(OutputFormat.Gif).ToBytes()` or `composition.Save("still.gif")`.
 
 For animated SVG with marks, use `VisualWatermarkDecoration.ApplyToSvg(presentation.ToSvg(), marks)`. Animated HTML accepts the same optional SVG transformation through `presentation.ToHtml(svg => VisualWatermarkDecoration.ApplyToSvg(svg, marks))`. The decorator retains script-free SVG animation. A presentation's common static-source contract exports its configured progress sample; use its explicit animation exports when motion is required.
 
@@ -1173,7 +1234,7 @@ Color intake alone does not establish universal status-treatment rendering. Hatc
 
 *Changed in 2.0.*
 
-Existing `AddCandlestick` and `AddOhlc` callers retain their default colors, body alpha, widths and legend appearance. Configure `ChartSeries.Financial.Rising` and `.Falling` through `Financial(...)` when body/wick or OHLC strokes need independent colors, alpha, widths or dash patterns and phase. Use `Rising.FillOpacity = 0` for hollow rising candles. Observation colors still override part colors; wick settings inherit the item stroke and item widths inherit an explicit series width. There is no new add-overload family or required caller migration. See [financial marks](api-conventions.md#financial-marks) for the inheritance and validation rules.
+`Candlestick` and `Ohlc` retain their default colors, body alpha, widths and legend appearance. Configure `ChartSeries.Financial.Rising` and `.Falling` through `Financial(...)` when body/wick or OHLC strokes need independent colors, alpha, widths or dash patterns and phase. Use `Rising.FillOpacity = 0` for hollow rising candles. Observation colors still override part colors; wick settings inherit the item stroke and item widths inherit an explicit series width. There is no new add-overload family or required caller migration. See [financial marks](api-conventions.md#financial-marks) for the inheritance and validation rules.
 
 `DashPattern` and `DashOffset` are available on the existing financial item and candlestick wick options. Patterns are copied on assignment; null resets inheritance and an empty wick pattern means solid. Wick pattern and phase inherit independently. Each emitted stem, tick or wick segment starts its own phase; a body outline keeps continuous phase around its closed contour. Prepared exports capture these values and scale them in financial legends. Unconfigured marks retain solid strokes.
 
@@ -1238,7 +1299,7 @@ Data bodies now paint through the existing factual detail owner. `document.ToDat
 
 Bullet local axes require `Bullet(options => options.IndependentAxes = true)`. Configure each series through `series.BulletAxis(...)`; it captures a cloned `ChartAxis`, and reading the `BulletAxis` property returns a detached copy. `ChartOrientation` selects horizontal or vertical tracks. The default shared-domain horizontal workflow remains available; contradictory local/shared-axis settings reject explicitly.
 
-`Chart.AddProgressBars` now retains immutable `ChartProgressItem` observations. Its returned series exposes `ProgressItems`, an empty `Points` collection and one `ObservationCount`/`SourcePointCount` per row. Replace `series.Points.Add/Clear` after this factory with `ReplaceProgressItems`; replace point assignment with `UpdateProgressItem`. Updates preserve explicit observation IDs and presentation overrides; full replacement clears them, matching the other typed observation APIs. The direct numeric `new ChartSeries(id, name, ChartSeriesKind.ProgressBar, points)` workflow still uses `Points` and the shared `ChartOptions.ProgressMaximum`. Explicit `ChartProgressItem(label, value, minimum, maximum, color)` rows retain signed or out-of-range raw readings while geometry clamps to the row domain.
+`Chart.ProgressBars` now retains immutable `ChartProgressItem` observations. Its returned series exposes `ProgressItems`, an empty `Points` collection and one `ObservationCount`/`SourcePointCount` per row. Replace `series.Points.Add/Clear` after this factory with `ReplaceProgressItems`; replace point assignment with `UpdateProgressItem`. Updates preserve explicit observation IDs and presentation overrides; full replacement clears them, matching the other typed observation APIs. The direct numeric `new ChartSeries(id, name, ChartSeriesKind.ProgressBar, points)` workflow still uses `Points` and the shared `ChartOptions.ProgressMaximum`. Explicit `ChartProgressItem(label, value, minimum, maximum, color)` rows retain signed or out-of-range raw readings while geometry clamps to the row domain.
 
 HTML Progress editing is off by default. Enable `options.ProgressEditing.Enabled`, then connect the existing controller with `connectNative(host, {basis, axes:null, progressEditing:true})`. The host resolves authored `seriesKey`/`observationId`, changes the source model and returns fresh native `{html,basis}`. Stale, cancelled, invalid and disposed replies never commit. The adapter does not mutate C# data through SVG geometry. Scalar interchange remains descriptive option/domain/style facts plus SVG fallback; it does not load editable Gauge/Bullet/Progress models.
 
@@ -1266,7 +1327,7 @@ Rectangular Heatmap now honors both axis reversal flags, including flat axes whe
 
 `ChartRadialGeometryOptions` appends the optional `ChartRadialValueEncoding valueEncoding` argument. Existing source calls keep `Radius` and the existing geometry after recompilation. Rebuild compiled consumers: the former six-parameter constructor becomes a seven-parameter CLR signature; replacing DLLs alone is insufficient.
 
-Use `AddRadialColumn` with `valueEncoding: ChartRadialValueEncoding.Area` for categorical sector-area charts, including ordinary grouped, named-stack and normalized-series workflows. The default `Radius` law and legacy single-series `AddPolarArea` output remain unchanged. Area requires homogeneous RadialColumn series, linear selected value axes, and nonnegative bounds/observations. Unsupported families/scales reject rather than change meaning. Primary and secondary scales and reversal use the same area law.
+Use `RadialColumn` with `valueEncoding: ChartRadialValueEncoding.Area` for categorical sector-area charts, including ordinary grouped, named-stack and normalized-series workflows. The default `Radius` law and legacy single-series `PolarArea` output remain unchanged. Area requires homogeneous RadialColumn series, linear selected value axes, and nonnegative bounds/observations. Unsupported families/scales reject rather than change meaning. Primary and secondary scales and reversal use the same area law.
 
 Nominal sector area encodes the normalized visible interval. Raw-value proportionality needs a zero baseline and compatible normalization; an authored nonzero minimum clips the visible interval. Spacing, rounded corners and clipping can change painted pixel area. Raw observations and stable source IDs stay unchanged. The bounded metadata fact is descriptive, not editable radial JSON. Numeric radial navigation remains outside this contract; continuous Polar retains its separate captured-projection API.
 
@@ -1284,7 +1345,7 @@ Node and group parents use the same first-closed claims, including references be
 
 `MermaidGitGraphRenderOptions.ShowBranchLabels` and `ShowCommitLabels` are now nullable host overrides. Assigning `true` or `false` still explicitly overrides the source. Leaving them null uses source configuration, then the previous visible default; code that reads these options as a non-nullable `bool` should resolve its intended fallback explicitly. `Direction`, `ParallelCommits` and `RotateCommitLabels` follow the same override rule.
 
-Git graph `LR`/`TB`/`BT` headers now affect native geometry. Main-branch source configuration is applied before command intake, and source branch order is lowered to native display ranks while AST order remains authored. `GitGraphBlock.ShowBranchLabels = false` now honors its documented contract by hiding both lane lines and captions. Explicit source caption rotation is applied; absent rotation retains the native upright default. The direct native parallel mode requires parent-before-child source intake. Selected cherry-pick parents retain their existing AST and portable metadata representation; native placement continues to use the incumbent captured parent-edge list. Native commit constructors and `AddCommit` retain their existing signatures.
+Git graph `LR`/`TB`/`BT` headers now affect native geometry. Main-branch source configuration is applied before command intake, and source branch order is lowered to native display ranks while AST order remains authored. `GitGraphBlock.ShowBranchLabels = false` now honors its documented contract by hiding both lane lines and captions. Explicit source caption rotation is applied; absent rotation retains the native upright default. The direct native parallel mode requires parent-before-child source intake. Selected cherry-pick parents retain their existing AST and portable metadata representation; native placement continues to use the incumbent captured parent-edge list. Native commit constructors and `Commit` take the same arguments as before.
 
 ## Mermaid Architecture ordered alignment
 
@@ -1300,7 +1361,7 @@ This is an additive native/AST/portable API. Empty alignment collections preserv
 
 ### Native block source grids
 
-`BlockLayoutBlock` keeps its existing flat default layout. Nested blocks use the same `Items` and `Edges` owners with optional `ParentId`, `IsComposite`, local `Columns` and explicit `AutoColumns`; item IDs are global, including composite source cells. Use `AddComposite` and the parent-aware `AddItem`/`AddSpace` overloads rather than flattening children or manufacturing aggregate nodes. The original four `BlockLayoutShape` numeric values remain unchanged; additional native contours are appended.
+`BlockLayoutBlock` keeps its existing flat default layout. Nested blocks use the same `Items` and `Edges` owners with optional `ParentId`, `IsComposite`, local `Columns` and explicit `AutoColumns`; item IDs are global, including composite source cells. Use `Composite` and the parent-aware `Item`/`Space` overloads rather than flattening children or manufacturing aggregate nodes. The original four `BlockLayoutShape` numeric values remain unchanged; additional native contours are appended.
 
 For Mermaid block source, explicit `columns auto` now creates one source-ordered row. Omit the statement to retain the caller's `MermaidBlockRenderOptions.Columns` default. Explicit declarations stay in source order even when connectors reference their IDs earlier. Duplicate declarations, missing parents/end delimiters and local span overflow are diagnosed instead of silently flattened or clamped. Default/class/direct native style application replaces the old retained-only style warning; unsupported CSS is still diagnosed. Existing unstyled flat rendering remains on its incumbent output path.
 
@@ -1329,7 +1390,7 @@ CSS/class grammar or browser measurement engine is introduced.
 
 Existing simple native Wardley maps keep their default theme/grid/outline paint. Sourcing strategies now have distinct native glyphs; the supported values are `build`, `buy`, `outsource` and `market`. Unknown native strategy strings are rejected rather than painted as an indistinguishable generic ring. Inertia and default component captions clear the sourcing footprint; explicit label offsets keep their authored meaning.
 
-Source pipelines now capture solid rail paint, child label offsets and real `Parent_Child` endpoint identities. Main node IDs resolve first. A short child label is accepted only when it identifies one child; use its explicit endpoint ID when a label is ambiguous. Source identity collisions are located errors. Anonymous children created by the existing native `AddComponent(label, evolution)` overload keep their ordinary dashed output and are not link targets.
+Source pipelines now capture solid rail paint, child label offsets and real `Parent_Child` endpoint identities. Main node IDs resolve first. A short child label is accepted only when it identifies one child; use its explicit endpoint ID when a label is ambiguous. Source identity collisions are located errors. Anonymous children created by the existing native `Component(label, evolution)` overload keep their ordinary dashed output and are not link targets.
 
 `annotations [visibility,evolution]` uses the original annotation records to create a native measured legend. The source permits one legend origin. Saved common artifact envelopes retain Wardley counts and host dimensions; they are not an editable typed Wardley serialization. `VisualArtifact.Clone()` retains the model's existing mutable producer semantics while the optional paint object itself is immutable.
 
@@ -1351,7 +1412,7 @@ Safe Markdown in Flowchart node captions, Mindmap node labels and Requirement te
 
 *Changed in 3.2.*
 
-`SvgRasterizer.Rasterize` now accepts the optional trailing `SvgRasterFilterOptions? filters = null` parameter. Existing source calls retain their default unsupported-filter diagnostics and pixels. The CLR method signature changes, so already-compiled consumers must rebuild against this version; there is no compatibility overload or automatic filter opt-in. `ToImage` and `ToPng` keep their current best-effort behavior.
+`SvgRasterizer.Rasterize` now accepts the optional trailing `SvgRasterFilterOptions? filters = null` parameter. Existing source calls retain their default unsupported-filter diagnostics and pixels. The CLR method signature changes, so already-compiled consumers must rebuild against this version; there is no compatibility overload or automatic filter opt-in. `ToRgbaImage` and `ToPng` keep their current best-effort behavior.
 
 An explicit options instance enables only the finite, source-sRGB, user-space SourceGraphic Gaussian subset documented in [visual canvas](../visual-canvas.md). It uses the existing native three-box approximation and cumulative raster limits. Other filters, source scopes and unsupported input-edge cases retain `SFR002`; strict mode rejects them. This does not add a native SVG filter writer/profile or change the fixed pixels of an already-baked captured layer.
 

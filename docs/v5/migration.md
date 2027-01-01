@@ -6,6 +6,8 @@ description: "Upgrade from ChartForgeX 4.x to 5.0: the renamed and removed APIs,
 
 ChartForgeX 5.0 is a breaking release. The fluent methods are now generated from the model properties, related settings moved into settings objects, and each concept has one name across charts, topology, visual blocks and stories. There are no forwarding aliases or `[Obsolete]` members, so the compiler finds every removed or renamed member. A few calls still compile but need a change, such as positional `AddStateTimelineLane` arguments; [changes the compiler does not catch](#changes-the-compiler-does-not-catch) lists them.
 
+**Going straight to 5.8?** This guide gives the names of 5.0, and 5.8 renamed the methods that add a child (`AddLine` is `Line`), the save methods and `Create()`. Make the changes here, then follow [upgrading from 5.7 to 5.8](../v2/migration.md#upgrading-from-57-to-58).
+
 This guide covers the changes most projects hit, in the order you are likely to meet them. Two reference pages hold the rest:
 
 - the [fluent API map](../v2/fluent-api-map.md) lists every 4.x method and property that was renamed or moved, by type;
