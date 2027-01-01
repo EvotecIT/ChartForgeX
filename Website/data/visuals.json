@@ -152,7 +152,7 @@
         "ext": "svg",
         "w": 1200,
         "h": 630,
-        "kb": 154.4
+        "kb": 154.5
       },
       "chart": {
         "base": "/site/docs/surface-chart",
@@ -491,7 +491,7 @@
         "ext": "svg",
         "w": 743,
         "h": 557,
-        "kb": 19,
+        "kb": 19.6,
         "source": "quadrantChart\n  title Feature priorities\n  x-axis Low effort --\u003E High effort\n  y-axis Low impact --\u003E High impact\n  quadrant-1 Plan carefully\n  quadrant-2 Do now\n  quadrant-3 Maybe later\n  quadrant-4 Avoid\n  Dark theme: [0.25, 0.85]\n  PNG export: [0.7, 0.8]\n  Tooltips: [0.35, 0.4]\n  Custom fonts: [0.8, 0.3]",
         "lines": 12,
         "warnings": 0
@@ -501,7 +501,7 @@
         "ext": "svg",
         "w": 691,
         "h": 518,
-        "kb": 18.8,
+        "kb": 19,
         "source": "radar-beta\n  title Security posture\n  axis mail[\u0022Mail auth\u0022], dnssec[\u0022DNSSEC\u0022], tls[\u0022TLS\u0022], ct[\u0022CT\u0022], policy[\u0022Policy\u0022]\n  curve current[\u0022Current\u0022]{91, 72, 88, 95, 79}\n  curve target[\u0022Target\u0022]{95, 90, 95, 95, 90}\n  min 0\n  max 100",
         "lines": 7,
         "warnings": 0
@@ -684,7 +684,7 @@
         "ext": "svg",
         "w": 240,
         "h": 150,
-        "kb": 32.3
+        "kb": 32.7
       },
       "mermaid": {
         "base": "/site/nav/mermaid",
