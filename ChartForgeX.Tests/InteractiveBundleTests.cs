@@ -43,11 +43,12 @@ public sealed class InteractiveBundleTests {
     // to every runtime, so the tooltip raw budget moved up 1 KiB.
     // Formatting very small axis ticks, zoomed ticks on every scale and hidden stacks as the static drawing does added about 0.7 KiB gzip to
     // the report runtimes and 0.2 KiB to the tooltip reader, so the three gzip budgets and the full raw budget moved up 1 KiB.
+    // Keeping authored captions of a logarithmic axis on narrow pages added 0.2 KiB more, so the standalone report raw budget moved up 1 KiB.
     [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.Tooltips, 113 * 1024, 37 * 1024)]
     // The report runtimes also include the saved navigator and viewport guides, drill-down hooks,
     // and detached export styles. PDF capture, dialog support and schedule editing share these readers.
     // Leave room for gzip encoder differences across .NET runtimes and runner platforms.
-    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 321 * 1024 + 512, 101 * 1024 + 448)]
+    [InlineData(HtmlChartRuntime.Standalone, ChartInteractionFeatures.ReportReview, 322 * 1024 + 512, 101 * 1024 + 448)]
     // Lane-group setup, focus and expanded downloads also add about 0.6 KiB to the full runtime, and host PDF faces add 0.5 KiB raw.
     // Copied colours that follow a theme switch, except where a host stylesheet overrides them, add about 0.1 KiB to both.
     [InlineData(HtmlChartRuntime.Full, ChartInteractionFeatures.ReportReview, 392 * 1024 + 512, 121 * 1024 + 512)]
