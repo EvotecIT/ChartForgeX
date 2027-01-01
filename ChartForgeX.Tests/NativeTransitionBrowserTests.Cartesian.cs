@@ -25,7 +25,7 @@ public sealed partial class NativeTransitionBrowserTests {
             return renderer.PrepareSection(chart, configure: options => options.Interaction.ChartId = "forced-colours");
         }
         var from = Section(20); var to = Section(80);
-        Assert.Contains("-texture-1\"", from.Html);
+        Assert.Contains("data-cfx-textures=\"", from.Html, StringComparison.Ordinal);
         await using var session = await BrowserProofFonts.OpenAsync(Page(from), 784, 680); var page = session.Page; await ReadyAndPauseAsync(page);
         await page.EmulateMediaAsync(new PageEmulateMediaOptions { ReducedMotion = ReducedMotion.NoPreference });
         await page.EvaluateAsync("reply=>{const chart=ChartForgeXCharts.get(document.querySelector('.cfx-interactive-chart'));chart.update(reply.html,{sceneRevision:chart.sceneRevision,transition:reply.payload,motion:{duration:1000}})}",
