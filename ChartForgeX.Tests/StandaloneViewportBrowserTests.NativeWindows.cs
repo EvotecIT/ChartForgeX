@@ -53,6 +53,11 @@ public sealed partial class StandaloneViewportBrowserTests {
                     .AddSeries(ChartSeries.CreateLine(id, "Samples", points.Select(point => new ChartPoint(point.X, (point.X - 6) * Math.Abs(point.X - 6) * 40)))
                         .Markers(markers => { markers.Enabled = true; markers.Radius = 4; })),
                 Window(("x", 2, 10), ("y", -100, 1000)), "[data-cfx-series-key=samples][data-cfx-point='7'] :is(circle,ellipse,path)"),
+            // Values far below the threshold stay apart.
+            "symmetric-log-tiny" => new(bounds => Base(bounds).YAxis(y => y.Scale(ChartScaleKind.SymmetricLogarithmic))
+                    .AddSeries(ChartSeries.CreateLine(id, "Samples", points.Select(point => new ChartPoint(point.X, point.X * 1e-20)))
+                        .Markers(markers => { markers.Enabled = true; markers.Radius = 4; })),
+                Window(("x", 1, 9), ("y", 1e-20, 9e-20)), "[data-cfx-series-key=samples][data-cfx-point='4'] :is(circle,ellipse,path)"),
             _ => throw new ArgumentOutOfRangeException(nameof(name))
         };
     }
@@ -64,6 +69,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData("horizontal-lollipop")]
     [InlineData("horizontal-secondary")]
     [InlineData("symmetric-log")]
+    [InlineData("symmetric-log-tiny")]
     public async Task SavedFamilyWindowPaintsTheTicksAndMarkPositionOfANativePreparation(string name) {
         if (!Enabled) return;
         var family = NativeWindow(name);

@@ -100,6 +100,31 @@ public sealed partial class StandaloneViewportBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // The last area is authored out of category order, and the order decides that its closing zero lies below zero.
+    [BrowserFact]
+    public async Task SavedStackReadsTheSideOfAZeroInAuthoredOrder() {
+        if (!Enabled) return;
+        Chart Areas(bool withMiddle) {
+            var chart = Chart.Create().Size(800, 440).Title("Saved unordered areas").Legend().DataLabels(false);
+            void Add(string key, params (double X, double Y)[] points) => chart.AddSeries(new ChartSeries(new ChartSeriesId(key), key, ChartSeriesKind.StackedArea, points.Select(point => new ChartPoint(point.X, point.Y))));
+            Add("a", (0, 5), (1, 5), (2, 5));
+            if (withMiddle) Add("b", (0, 1), (1, 1), (2, 1));
+            Add("c", (0, 1), (2, -1), (1, 0));
+            return chart;
+        }
+        await using var session = await OpenAsync(FamilyPage(Areas(true)), 980, 800);
+        var page = session.Page;
+        await MountAsync(page);
+        await page.Locator("[data-cfx-role=legend-item][data-cfx-series-key=b]").ClickAsync();
+        var native = NativeStack(Areas(false)).Points.Where(element => (string?)element.Attribute("data-cfx-series-key") == "c")
+            .Select(element => (Index: (string)element.Attribute("data-cfx-point")!, Base: double.Parse((string)element.Attribute("data-cfx-base")!, System.Globalization.CultureInfo.InvariantCulture))).OrderBy(point => point.Index).ToArray();
+        var saved = (await StackSceneAsync(page)).GetProperty("points").EnumerateArray().Where(point => point.GetProperty("key").GetString() == "c")
+            .Select(point => (Index: point.GetProperty("index").GetString()!, Base: point.GetProperty("base").GetDouble())).OrderBy(point => point.Index).ToArray();
+        Assert.Equal(new[] { ("0", 5d), ("1", 0d), ("2", 0d) }, native);
+        Assert.Equal(native, saved);
+        AssertNoConsoleErrors(session);
+    }
+
     private static (double, double) Bounds(JsonElement window) => (window.GetProperty("minimum").GetDouble(), window.GetProperty("maximum").GetDouble());
 
     private sealed record NativeStackScene(Dictionary<string, string[]> Captions, JsonElement Plot, Dictionary<string, (double, double)> Windows, XElement[] Points, XElement[] Lines);

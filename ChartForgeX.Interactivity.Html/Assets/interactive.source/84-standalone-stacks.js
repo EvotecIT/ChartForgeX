@@ -32,12 +32,13 @@
     const series = new Map(), stacks = { members, buckets, columns: [...columns.values()], active: false };
     for (const member of members) if (member.kind === 'stackedarea') (series.get(member.series) || series.set(member.series, []).get(member.series)).push(member);
     series.forEach(rows => {
-      rows.sort((a, b) => a.category - b.category);
-      // Mirrors ChartStackLayout.AreaSides: a zero beside negative values only belongs to the area below zero.
+      // Mirrors ChartStackLayout.AreaSides, in authored order: a zero beside negative values only belongs to the area below zero.
+      rows.sort((a, b) => a.node.dataset.cfxPoint - b.node.dataset.cfxPoint);
       const before = [], after = []; let sign = 0;
       rows.forEach((row, index) => { sign = Math.sign(row.source) || sign; before[index] = sign; });
       sign = 0; for (let index = rows.length; index--;) { sign = Math.sign(rows[index].source) || sign; after[index] = sign; }
       rows.forEach((row, index) => { row.below = before[index] <= 0 && after[index] <= 0 && before[index] + after[index] < 0; });
+      rows.sort((a, b) => a.category - b.category);
     });
     for (const member of members) {
       const key = member.key + '|' + member.below;

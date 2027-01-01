@@ -113,6 +113,15 @@
     brush.style.width = Math.abs(point.x - drag.left) + 'px';
     brush.style.height = (plot ? plot.height : Math.abs(point.y - drag.top)) + 'px';
   };
+  // Mirrors ChartScaleTransform: adding one would lose a very small ratio, and the curve is a straight line there.
+  const symmetricCoordinate = (axis, value) => {
+    const ratio = Math.abs(value) / axis.threshold;
+    return Math.sign(value) * (ratio < 1e-8 ? (ratio - ratio * ratio / 2) / Math.log(axis.logarithmBase ?? 10) : axisLogarithm(axis, 1 + ratio));
+  };
+  const symmetricValue = (axis, value) => {
+    const base = axis.logarithmBase ?? 10, exponent = Math.abs(value) * Math.log(base);
+    return Math.sign(value) * axis.threshold * (exponent < 1e-8 ? exponent + exponent * exponent / 2 : Math.pow(base, Math.abs(value)) - 1);
+  };
   const projectedAxisValue = (axis, ratio, bound) => {
     if (axis.reversed) ratio = 1 - ratio;
     const span = axis.transformedMaximum - axis.transformedMinimum;
@@ -126,14 +135,14 @@
     const base = axis.logarithmBase ?? 10;
     const raw = axis.timeSpacing ? projectedSpacingValue(axis.timeSpacing, axis.timeSpacing.kind === 'unit' && bound !== undefined ? bound ? Math.ceil(value) : Math.floor(value) : value) : axis.timeSessions ? projectedSessionValue(axis.timeSessions, value) : axis.scale === 'logarithmic'
       ? axis.logarithmicDomain === 'negative' ? -Math.pow(base, -value) : Math.pow(base, value)
-      : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * axis.threshold * (Math.pow(base, Math.abs(value)) - 1) : value;
+      : axis.scale === 'symmetriclogarithmic' ? symmetricValue(axis, value) : value;
     return clamp(raw, axis.minimum, axis.maximum);
   };
   const axisLogarithm = (axis, value) => (axis.logarithmBase ?? 10) === 10 ? Math.log10(value) : Math.log(value) / Math.log(axis.logarithmBase);
   const transformedAxisValue = (axis, value) => axis.axisBreaks ? closedAxisValue(axis.axisBreaks, scaledAxisValue(axis, value)) : scaledAxisValue(axis, value);
   const scaledAxisValue = (axis, value) => axis.timeSpacing ? transformedSpacingValue(axis.timeSpacing, value) : axis.timeSessions ? transformedSessionValue(axis.timeSessions, value)
     : axis.scale === 'logarithmic' ? axis.logarithmicDomain === 'negative' ? -axisLogarithm(axis, -value) : axisLogarithm(axis, value)
-    : axis.scale === 'symmetriclogarithmic' ? Math.sign(value) * axisLogarithm(axis, 1 + Math.abs(value) / axis.threshold) : value;
+    : axis.scale === 'symmetriclogarithmic' ? symmetricCoordinate(axis, value) : value;
   const enclosingAxisTicks = (axis, values) => {
     const ticks = [...(axis.displayTicks || []), ...(axis.displayBounds || [])]
       .filter(tick => tick.value >= axis.minimum && tick.value <= axis.maximum);

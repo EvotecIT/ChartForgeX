@@ -42,9 +42,8 @@
   };
   // ChartTicks.GenerateTransformed: nice steps in the symmetric-log space, mapped back to data values.
   const standaloneSymmetricTicks = (axis, limit) => {
-    const low = transformedAxisValue(axis, axis.minimum), high = transformedAxisValue(axis, axis.maximum), base = axis.logarithmBase ?? 10;
-    const inverse = value => value === 0 ? 0 : Math.sign(value) * axis.threshold * (Math.pow(base, Math.abs(value)) - 1);
-    return Array.from({ length: limit - 1 }, (_, index) => standaloneInsideTicks(low, high, index + 2, false).values.map(inverse));
+    const low = transformedAxisValue(axis, axis.minimum), high = transformedAxisValue(axis, axis.maximum);
+    return Array.from({ length: limit - 1 }, (_, index) => standaloneInsideTicks(low, high, index + 2, false).values.map(value => symmetricValue(axis, value)));
   };
   // ChartValueFormat's invariant compact captions ("0.##", or "0.#" with k/M/B), with the
   // native plain-significant fallback when a caption would not name its own tick.
@@ -54,13 +53,18 @@
       : magnitude >= 1e3 ? fixed(value / 1e3, 1) + 'k' : fixed(value, 2);
   };
   const standaloneCompactValue = text => Number(text.replace(/[kMB]$/, '')) * ({ k: 1e3, M: 1e6, B: 1e9 }[text.slice(-1)] || 1);
+  // ChartValueFormat.FormatSignificant: six significant digits, with .NET's exponent spelling (1E-20).
+  const standaloneSignificant = value => {
+    const [digits, exponent] = value.toExponential(5).split('e');
+    return exponent > -5 && exponent < 6 ? String(Number(value.toPrecision(6))) : Number(digits) + 'E' + exponent[0] + exponent.slice(1).padStart(2, '0');
+  };
   const standaloneCaptions = (axis, values, step) => {
     const captured = [...(axis.displayTicks || []), ...(axis.displayBounds || [])];
     const exact = value => captured.find(tick => Math.abs(tick.value - value) <= Math.abs(value) * 1e-12)?.text;
     if (axis.scale === 'time') return values.map(value => exact(value) ?? String(dataValue(value, value >= 0)));
     let texts = values.map(value => standaloneCompact(value));
     if (texts.some((text, index) => Math.abs(standaloneCompactValue(text) - values[index]) > step * .01))
-      texts = values.map(value => value === 0 ? '0' : String(Number(value.toPrecision(6))));
+      texts = values.map(value => value === 0 ? '0' : standaloneSignificant(value));
     return values.map((value, index) => exact(value) ?? texts[index]);
   };
   // ChartAxisTickPolicy: explicit values inside the window, or whole multiples of a fixed step
