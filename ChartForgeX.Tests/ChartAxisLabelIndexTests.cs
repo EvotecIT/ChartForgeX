@@ -22,4 +22,34 @@ public sealed class ChartAxisLabelIndexTests {
         Assert.True(new HtmlChartRenderer().TryRenderData(chart, new HtmlWidthSetOptions(), "chart", out var html));
         Assert.Contains("P99999", html, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AGroupedCoordinateBetweenLabelsOfDifferentMeaningIsRejectedWithAndWithoutAnIndex(bool prepared) {
+        var near = new[] { new ChartAxisLabel(1 + 4e-7, "Paris", "France"), new ChartAxisLabel(1 - 4e-7, "Paris", "France") };
+        var mixed = near.Append(new ChartAxisLabel(1 + 2e-7, "Paris", "Texas")).ToArray();
+        IReadOnlyList<ChartAxisLabel> List(ChartAxisLabel[] labels) => prepared ? new ChartPreparedAxisLabels(labels) : labels;
+        Assert.Equal(near[0], ChartAxisValueFormatter.FindExplicitMapping(List(near), 1, rejectAmbiguous: true));
+        Assert.Throws<InvalidOperationException>(() => ChartAxisValueFormatter.FindExplicitMapping(List(mixed), 1, rejectAmbiguous: true));
+    }
+
+    // Without the index these took over a minute each; now a few seconds. The bound only separates those two.
+    [Theory]
+    [Trait("Category", "Performance")]
+    [InlineData(ChartSeriesKind.Line, 40_000)]
+    [InlineData(ChartSeriesKind.Pie, 2_000)]
+    public void AChartWithALabelPerValueIsDrawnWithoutReadingEveryLabelForEveryPoint(ChartSeriesKind kind, int count) {
+        var chart = Chart.Create().XLabels(Enumerable.Range(0, count).Select(index => "P" + index).ToArray())
+            .AddSeries(new ChartSeries(new ChartSeriesId("load"), "Load", kind, ChartPoints.FromValues(Enumerable.Range(0, count).Select(index => 1d + index % 7).ToArray())));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.NotEmpty(chart.ToSvg());
+        Assert.InRange(clock.Elapsed.TotalSeconds, 0, 30);
+    }
+
+    [Fact]
+    public void DrawingReadsAuthoredLabelsThroughTheIndex() {
+        var chart = Chart.Create().XLabels("North", "South").AddLine("Load", ChartPoints.FromValues(new[] { 1d, 2 }));
+        Assert.IsType<ChartPreparedAxisLabels>(chart.Options.PresentationView(new VisualRenderContext()).XAxis.Labels);
+    }
 }
