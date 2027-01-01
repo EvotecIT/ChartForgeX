@@ -101,7 +101,7 @@ var chart = Chart.Line("CPU", c => c
 | `TopologySeverity` | Removed; nothing used it |
 | Your own `IVisualBlock` class | Also implements `RenderedOutput Render(OutputFormat format, RasterImageOptions? options = null)`: return `new RenderedOutput(format, text)` or `new RenderedOutput(format, bytes)` |
 
-Text files are UTF-8 without a byte order mark, and a missing folder is created instead of throwing. A chart is encoded completely before its file opens, so a format that cannot hold it leaves the existing file as it was. A disk that fills up while the file is written can still leave it incomplete.
+Text files are UTF-8 without a byte order mark, and a missing folder is created instead of throwing. A chart is encoded completely before its file opens, so a format that cannot hold it leaves the existing file as it was. A disk that fills up while the file is written can still leave it incomplete. Draw.io documents and shared page assets are still replaced as whole files.
 
 ### Changes the compiler does not catch
 

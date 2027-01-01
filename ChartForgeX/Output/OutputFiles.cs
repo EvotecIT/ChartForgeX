@@ -5,7 +5,7 @@ using System.Text;
 namespace ChartForgeX;
 
 /// <summary>
-/// The one place that writes output files. The content is encoded completely before the file opens, so an encoder that refuses it
+/// Writes output files. The content is encoded completely before the file opens, so an encoder that refuses it
 /// leaves an existing file as it was. The bytes then go into the file itself, which keeps its links and permissions; a disk that
 /// fills up during that last step can still leave the file incomplete. The folder is created when needed.
 /// </summary>
