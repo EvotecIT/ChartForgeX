@@ -235,12 +235,17 @@ public static class HtmlInteractiveAssetFiles {
     }
 
     private static void WriteAtomically(string path, byte[] bytes) {
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
-            OutputFiles.WriteBytes(path, bytes);
+            File.WriteAllBytes(temporary, bytes);
+            if (File.Exists(path)) File.Replace(temporary, path, null);
+            else File.Move(temporary, path);
         } catch (IOException) when (HasContent(path, bytes)) {
             // Another run wrote the same content first.
         } catch (UnauthorizedAccessException) when (HasContent(path, bytes)) {
             // The target is being replaced by a concurrent run with identical content.
+        } finally {
+            if (File.Exists(temporary)) File.Delete(temporary);
         }
     }
 
