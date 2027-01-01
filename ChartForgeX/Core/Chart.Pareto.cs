@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ChartForgeX.Primitives;
+using ChartForgeX.Rendering;
 
 namespace ChartForgeX.Core;
 
@@ -20,7 +21,8 @@ public sealed partial class Chart {
         var materialized = items.ToArray();
         if (materialized.Length == 0) throw new ArgumentException("Pareto charts must contain at least one item.", nameof(items));
 
-        var total = materialized.Sum(item => item.Value);
+        var scale = ChartMath.ComputationScale(materialized.Select(item => item.Value));
+        var total = materialized.Sum(item => item.Value / scale);
         if (total <= 0) throw new ArgumentException("Pareto charts must contain at least one positive item value.", nameof(items));
 
         var sorted = materialized
@@ -35,7 +37,7 @@ public sealed partial class Chart {
         var running = 0.0;
         for (var i = 0; i < sorted.Length; i++) {
             var x = i + 1;
-            var percent = sorted[i].Item.Value / total * 100.0;
+            var percent = sorted[i].Item.Value / scale / total * 100.0;
             running += percent;
             if (i == sorted.Length - 1) running = 100.0;
             Options.XAxis.Labels.Add(new ChartAxisLabel(x, sorted[i].Item.Label));

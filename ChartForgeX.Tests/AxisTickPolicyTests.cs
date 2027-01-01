@@ -20,6 +20,10 @@ public sealed class AxisTickPolicyTests {
     }
 
     [Fact]
+    public void AStepBelowTheFifteenthDecimalKeepsItsTicks() =>
+        Assert.Equal(new[] { 0, 1e-16, 2e-16, 3e-16 }, ChartTicks.GenerateInside(new ChartAxis().TickStep(1e-16), 0, 3e-16));
+
+    [Fact]
     public void LogarithmicStepCountsWholePowersInEitherSignDomain() {
         var positive = new ChartAxis().LogarithmicScale().TickStep(2);
         Assert.Equal(new double[] { 1, 100, 10_000, 1_000_000 }, ChartTicks.GenerateInside(positive, 1, 2_000_000));
