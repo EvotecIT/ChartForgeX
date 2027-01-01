@@ -134,9 +134,13 @@ public sealed partial class ChartHistogramBinLayout {
 
         if (_lowerBounds != null) return GetAuthoredIndex(value);
         if (Count == 1 || value >= Maximum) return Count - 1;
-        if (TryGetDecimalIndex(value, out var decimalIndex)) return Math.Max(0, Math.Min(Count - 1, decimalIndex));
-        var quotient = (value - Minimum) / _stepWidth;
-        return Math.Max(0, Math.Min(Count - 1, (int)Math.Floor(quotient)));
+        var authored = TryGetDecimalIndex(value, out var index);
+        if (!authored) index = (int)Math.Floor((value - Minimum) / _stepWidth);
+        index = Math.Max(0, Math.Min(Count - 1, index));
+        // The division can land one bin beside the published boundaries. An authored decimal such as 0.3 keeps its bin
+        // even where the rounded boundary is a hair above it.
+        if (index < Count - 1 && value >= GetLowerBound(index + 1)) return index + 1;
+        return !authored && index > 0 && value < GetLowerBound(index) ? index - 1 : index;
     }
 
     private bool TryGetDecimalIndex(double value, out int index) {
