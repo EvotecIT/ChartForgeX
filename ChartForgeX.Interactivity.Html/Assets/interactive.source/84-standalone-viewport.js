@@ -97,11 +97,17 @@
     return view;
   };
   // Logical reads report a running transition's target; painting uses the displayed window.
+  // The axis a scene direction belongs to: on a chart whose data reads only its secondary axis, the scene's Y is that axis.
+  const standaloneSceneName = (view, direction) => {
+    const scene = view.source.dataProjection[direction], secondary = 'secondary' + direction.toUpperCase();
+    const owns = name => { const axis = view.source[name + 'Projection']; return !!axis && (axis.fullMinimum ?? axis.minimum) === scene.minimum && (axis.fullMaximum ?? axis.maximum) === scene.maximum; };
+    return scene && !owns(direction) && owns(secondary) ? secondary : direction;
+  };
   const standaloneAxis = (root, name, logical = false) => {
     const view = standaloneViewport(root);
     if (!view) return null;
     // A chart with two value axes emits no single scene Y; each captured axis then carries its own full domain.
-    const scene = view.source.dataProjection[name], captured = view.source[name + 'Projection'] || scene;
+    const scene = view.source.dataProjection[['x', 'y'].find(direction => standaloneSceneName(view, direction) === name)], captured = view.source[name + 'Projection'] || scene;
     if (!captured) return null;
     const full = scene || { minimum: captured.fullMinimum, maximum: captured.fullMaximum,
       transformedMinimum: captured.transformedFullMinimum, transformedMaximum: captured.transformedFullMaximum };
@@ -272,12 +278,15 @@
       for (const name of standaloneAxisNames) {
         const axis = standaloneAxis(root, name), ticks = painted.find(item => item.name === name)?.currentTicks; if (!axis) continue;
         if (ticks) {
-          axis.displayBounds = standaloneBounds(view, axis, ticks);
-          axis.displayTicks = ticks.map(({ thinned, ...tick }) => tick);
+          // Ticks of a time axis name their instant, as captured ones do.
+          const named = ({ thinned, ...tick }) => axis.scale === 'time' && axis.minimum >= 0 ? { instant: dataValue(tick.value, true), ...tick } : tick;
+          axis.displayBounds = standaloneBounds(view, axis, ticks).map(named);
+          axis.displayTicks = ticks.map(named);
         }
         metadata[name + 'Projection'] = axis;
-        if (metadata.dataProjection[name]) metadata.dataProjection[name] = axis;
       }
+      for (const direction of ['x', 'y']) if (metadata.dataProjection[direction])
+        metadata.dataProjection[direction] = metadata[standaloneSceneName(view, direction) + 'Projection'];
       view.published = { key, json: JSON.stringify(metadata), projection: metadata.dataProjection };
     }
     root.dataset.cfxPreparedChart = view.published.json; root._cfxDataProjection = view.published.projection;

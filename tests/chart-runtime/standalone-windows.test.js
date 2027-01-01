@@ -95,6 +95,24 @@ test('a caption thinned on a narrow page still names the end of a brush', () => 
   }
 });
 
+test('a narrow page publishes the axis its data reads and the instants of its ticks', () => {
+  const secondary = axis(1000, 2000), day = 46083, x = axis(day, day + 3, { scale: 'time', displayTicks: [0, 1, 2, 3].map(offset => ({ value: day + offset, text: 'Day ' + offset })) });
+  const { root, view } = page(x, secondary, [[0, day, 1200], [0, day + 3, 1800]]);
+  Object.assign(view.source, { xProjection: x, yProjection: axis(0, 10), secondaryYProjection: secondary });
+  root.getBoundingClientRect = () => ({ width: 320, height: 300 });
+  const drawn = () => [root._cfxDataProjection, JSON.parse(root.dataset.cfxPreparedChart).dataProjection];
+  runtime.paintStandaloneViewport(root);
+  assert.ok(view.published, 'a narrow page publishes its own ticks');
+  for (const { x: time, y } of drawn()) {
+    assert.deepEqual([y.minimum, y.maximum, y.fullMinimum, y.fullMaximum], [1000, 2000, 1000, 2000]);
+    for (const tick of [...time.displayTicks, ...time.displayBounds]) assert.equal(tick.instant, runtime.dataValue(tick.value, true));
+  }
+  // The primary axis keeps its own full domain beside it, and a window of the secondary axis reaches the brush.
+  assert.deepEqual([root.dataset.cfxPreparedChart].map(json => JSON.parse(json).yProjection.fullMaximum), [10]);
+  view.windows = { secondaryY: { minimum: 1200, maximum: 1600 } }; runtime.paintStandaloneViewport(root);
+  for (const { y } of drawn()) assert.deepEqual([y.minimum, y.maximum], [1200, 1600]);
+});
+
 test('zoomed ticks at large values stay distinct and name themselves', () => {
   const captured = { displayTicks: [{ value: 1e12, text: '1000B' }, { value: 1e6, text: '1M' }] };
   assert.deepEqual(runtime.standaloneCaptions(captured, [1000001, 1000002, 1000003, 1000004, 1000005], 1), ['1,000,001', '1,000,002', '1,000,003', '1,000,004', '1,000,005']);
