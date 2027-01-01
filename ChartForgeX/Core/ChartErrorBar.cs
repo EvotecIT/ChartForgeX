@@ -42,4 +42,13 @@ public readonly struct ChartErrorBar {
         if (bounds.HasValue && (estimate < bounds.Value.Lower || estimate > bounds.Value.Upper))
             throw new ArgumentOutOfRangeException(parameter, "The uncertainty interval must contain its point estimate.");
     }
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, ChartErrorBounds?, ChartErrorBounds?) Values => (X, Y, XBounds, YBounds);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartErrorBar other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

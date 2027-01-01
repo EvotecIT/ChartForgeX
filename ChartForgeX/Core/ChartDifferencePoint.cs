@@ -38,4 +38,13 @@ public readonly struct ChartDifferencePoint {
         : this(ChartDateTime.ToOADate(x), first, second, breakBefore, true) { }
 
     internal ChartDifferencePoint(double x, double first, double second, bool breakBefore, bool isDate) : this(x, first, second, breakBefore) => IsDate = isDate;
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, bool) Values => (X, First, Second, BreakBefore);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartDifferencePoint other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

@@ -67,4 +67,13 @@ public readonly struct ChartRangeBand {
         this = source;
         MarkOptions = options;
     }
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, bool, ChartMarkOptions?) Values => (X, Lower, Upper, BreakBefore, MarkOptions);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartRangeBand other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

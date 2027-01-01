@@ -60,4 +60,13 @@ public readonly struct ChartDumbbell {
         this = source;
         MarkOptions = options;
     }
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, ChartMarkOptions?) Values => (X, Start, End, MarkOptions);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartDumbbell other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

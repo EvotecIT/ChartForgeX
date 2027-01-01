@@ -61,4 +61,13 @@ public readonly struct ChartBubble {
     /// <param name="value">The finite numeric color measurement, or null to clear it.</param>
     /// <returns>A new bubble. The current bubble is unchanged.</returns>
     public ChartBubble WithColorValue(double? value) => new(X, Y, Size, value, IsDate);
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, double?) Values => (X, Y, Size, ColorValue);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartBubble other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

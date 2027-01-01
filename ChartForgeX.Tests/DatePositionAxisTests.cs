@@ -38,4 +38,38 @@ public sealed class DatePositionAxisTests {
         labeled.Options.XAxis.Labels.Add(new ChartAxisLabel(First.ToOADate(), "Start"));
         Assert.Equal(ChartScaleKind.Linear, labeled.Options.XAxis.Scale);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NamedRowsOfAHorizontalChartStayCategories(bool onCategoryAxis) {
+        Chart Bars(ChartPoint[] points) {
+            var chart = new Chart().Size(600, 320).HorizontalBar("Orders", points);
+            if (onCategoryAxis) chart.Options.YAxis.Labels.AddRange(Dates().Select(point => new ChartAxisLabel(point.X, "Week " + point.Y)));
+            else chart.XDateLabels(Enumerable.Range(0, 5).Select(week => First.AddDays(week * 7)));
+            return chart;
+        }
+        // First at the top, as for the same positions written as numbers; a saved page zooms linear categories.
+        Assert.Equal(ChartScaleKind.Linear, Bars(Dates()).Options.YAxis.Scale);
+        Assert.Equal(Bars(Dates().Select(point => new ChartPoint(point.X, point.Y)).ToArray()).ToSvg(), Bars(Dates()).ToSvg());
+        // Rows nobody named would show day numbers, so they keep the dates.
+        Assert.Equal(ChartScaleKind.Time, new Chart().HorizontalBar("Orders", Dates()).Options.YAxis.Scale);
+    }
+
+    [Fact]
+    public void AnObservationMadeFromADateEqualsTheOneMadeFromItsNumber() {
+        var x = First.ToOADate();
+        foreach (var (dated, numeric, other) in new (object, object, object)[] {
+            (new ChartPoint(First, 3), new ChartPoint(x, 3), new ChartPoint(x, 4)),
+            (new ChartBubble(First, 3, 2), new ChartBubble(x, 3, 2), new ChartBubble(x, 3, 2).WithColorValue(1)),
+            (new ChartRangeBand(First, 1, 3), new ChartRangeBand(x, 1, 3), new ChartRangeBand(x, 1, 3, true)),
+            (new ChartInterval(First, 1, 3), new ChartInterval(x, 1, 3), new ChartInterval(x, 1, 4)),
+            (new ChartBoxPlot(First, 1, 2, 3, 4, 5), new ChartBoxPlot(x, 1, 2, 3, 4, 5), new ChartBoxPlot(x, 1, 2, 3, 4, 6)),
+            (new ChartErrorBar(First, 3, yBounds: new ChartErrorBounds(1, 5)), new ChartErrorBar(x, 3, yBounds: new ChartErrorBounds(1, 5)), new ChartErrorBar(x, 3, yBounds: new ChartErrorBounds(1, 6))),
+            (new ChartDumbbell(First, 1, 3), new ChartDumbbell(x, 1, 3), new ChartDumbbell(x, 1, 4)),
+            (new ChartCandlestick(First, 2, 5, 1, 3), new ChartCandlestick(x, 2, 5, 1, 3), new ChartCandlestick(x, 2, 5, 1, 4)) }) {
+            Assert.Equal(2, new System.Collections.Generic.HashSet<object> { dated, numeric, other }.Count);
+            Assert.Equal(numeric, dated);
+        }
+    }
 }

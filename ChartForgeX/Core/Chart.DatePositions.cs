@@ -8,7 +8,8 @@ public sealed partial class Chart {
 
     /// <summary>
     /// Gets whether every position on the X axis, or on the Y axis of a horizontal chart, was created from a date.
-    /// An axis without a scale of its own then uses the time scale; one numeric position keeps it numeric.
+    /// An axis without a scale of its own then uses the time scale; one numeric position keeps it numeric. Labels that name
+    /// the rows of a horizontal chart, which may sit on either axis, keep them categories.
     /// </summary>
     private bool HasDatePositions(bool vertical) {
         var dates = false;
@@ -17,6 +18,7 @@ public sealed partial class Chart {
             if (!own) return false;
             dates = true;
         }
-        return dates && ChartSeriesKindTraits.UsesCartesianXAxis(this) && ChartCartesianOrientation.IsHorizontal(this) == vertical;
+        return dates && ChartSeriesKindTraits.UsesCartesianXAxis(this) && ChartCartesianOrientation.IsHorizontal(this) == vertical
+            && (!vertical || ChartCartesianOrientation.CategoryLabels(this).Count == 0);
     }
 }

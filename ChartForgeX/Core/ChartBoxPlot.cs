@@ -78,4 +78,13 @@ public readonly struct ChartBoxPlot {
     /// <param name="q3">The third quartile value.</param>
     /// <param name="maximum">The maximum whisker value.</param>
     public ChartBoxPlot(DateTime x, double minimum, double q1, double median, double q3, double maximum) : this(ChartDateTime.ToOADate(x), minimum, q1, median, q3, maximum) => IsDate = true;
+
+    // A date names the same position as its number, so the origin of X takes no part in equality.
+    private (double, double, double, double, double, double) Values => (X, Minimum, Q1, Median, Q3, Maximum);
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => obj is ChartBoxPlot other && Values.Equals(other.Values);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => Values.GetHashCode();
 }

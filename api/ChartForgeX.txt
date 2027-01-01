@@ -529,6 +529,8 @@ ChartForgeX.Core.ChartBoxPlot.readonly System.Double Minimum
 ChartForgeX.Core.ChartBoxPlot.readonly System.Double Q1
 ChartForgeX.Core.ChartBoxPlot.readonly System.Double Q3
 ChartForgeX.Core.ChartBoxPlot.readonly System.Double X
+ChartForgeX.Core.ChartBoxPlot.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartBoxPlot.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartBoxPlotDistribution : sealed class
 ChartForgeX.Core.ChartBoxPlotDistribution.ChartForgeX.Core.ChartBoxPlot Summary { get; }
 ChartForgeX.Core.ChartBoxPlotDistribution.ChartForgeX.Core.ChartBoxPlotQuartileEstimator Estimator { get; }
@@ -604,6 +606,8 @@ ChartForgeX.Core.ChartBubble.System.Nullable<System.Double> ColorValue { get; }
 ChartForgeX.Core.ChartBubble.readonly System.Double Size
 ChartForgeX.Core.ChartBubble.readonly System.Double X
 ChartForgeX.Core.ChartBubble.readonly System.Double Y
+ChartForgeX.Core.ChartBubble.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartBubble.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartBubbleOptions : sealed class
 ChartForgeX.Core.ChartBubbleOptions..ctor()
 ChartForgeX.Core.ChartBubbleOptions.ChartForgeX.Core.ChartBubbleOptions AutomaticSizeDomain()
@@ -670,6 +674,8 @@ ChartForgeX.Core.ChartCandlestick.readonly System.Double High
 ChartForgeX.Core.ChartCandlestick.readonly System.Double Low
 ChartForgeX.Core.ChartCandlestick.readonly System.Double Open
 ChartForgeX.Core.ChartCandlestick.readonly System.Double X
+ChartForgeX.Core.ChartCandlestick.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartCandlestick.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartCartesianViewport : sealed class
 ChartForgeX.Core.ChartCartesianViewport..ctor(ChartForgeX.Core.ChartAxisWindow? x = null, ChartForgeX.Core.ChartAxisWindow? y = null, ChartForgeX.Core.ChartAxisWindow? secondaryX = null, ChartForgeX.Core.ChartAxisWindow? secondaryY = null, ChartForgeX.Core.ChartValueDomain valueDomain = FullData)
 ChartForgeX.Core.ChartCartesianViewport.ChartForgeX.Core.ChartAxisWindow? SecondaryX { get; }
@@ -955,6 +961,8 @@ ChartForgeX.Core.ChartDifferencePoint.System.Boolean BreakBefore { get; }
 ChartForgeX.Core.ChartDifferencePoint.System.Double First { get; }
 ChartForgeX.Core.ChartDifferencePoint.System.Double Second { get; }
 ChartForgeX.Core.ChartDifferencePoint.System.Double X { get; }
+ChartForgeX.Core.ChartDifferencePoint.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartDifferencePoint.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartDifferencePoints : static class
 ChartForgeX.Core.ChartDifferencePoints.static ChartForgeX.Core.ChartDifferenceAlignment Align(ChartForgeX.Core.ChartSeries first, ChartForgeX.Core.ChartSeries second, ChartForgeX.Core.ChartMissingDataPolicy missingDataPolicy = Gap, System.Threading.CancellationToken cancellationToken = null)
 ChartForgeX.Core.ChartDifferencePoints.static ChartForgeX.Core.ChartDifferencePoint[] FromXY(System.Collections.Generic.IEnumerable<System.Double> x, System.Collections.Generic.IEnumerable<System.Nullable<System.Double>> first, System.Collections.Generic.IEnumerable<System.Nullable<System.Double>> second, ChartForgeX.Core.ChartMissingDataPolicy missingDataPolicy = Gap, System.Threading.CancellationToken cancellationToken = null)
@@ -966,6 +974,8 @@ ChartForgeX.Core.ChartDumbbell.ChartForgeX.Core.ChartMarkOptions? MarkOptions { 
 ChartForgeX.Core.ChartDumbbell.readonly System.Double End
 ChartForgeX.Core.ChartDumbbell.readonly System.Double Start
 ChartForgeX.Core.ChartDumbbell.readonly System.Double X
+ChartForgeX.Core.ChartDumbbell.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartDumbbell.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartDumbbellOptions : sealed class
 ChartForgeX.Core.ChartDumbbellOptions..ctor()
 ChartForgeX.Core.ChartDumbbellOptions.ChartForgeX.Core.ChartMarkerOptions EndMarker { get; }
@@ -984,6 +994,8 @@ ChartForgeX.Core.ChartErrorBar.System.Double X { get; }
 ChartForgeX.Core.ChartErrorBar.System.Double Y { get; }
 ChartForgeX.Core.ChartErrorBar.System.Nullable<ChartForgeX.Core.ChartErrorBounds> XBounds { get; }
 ChartForgeX.Core.ChartErrorBar.System.Nullable<ChartForgeX.Core.ChartErrorBounds> YBounds { get; }
+ChartForgeX.Core.ChartErrorBar.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartErrorBar.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartErrorBounds : struct
 ChartForgeX.Core.ChartErrorBounds..ctor(System.DateTime lower, System.DateTime upper)
 ChartForgeX.Core.ChartErrorBounds..ctor(System.Double lower, System.Double upper)
@@ -1533,6 +1545,8 @@ ChartForgeX.Core.ChartInterval.ChartForgeX.Core.ChartMarkOptions? MarkOptions { 
 ChartForgeX.Core.ChartInterval.readonly System.Double End
 ChartForgeX.Core.ChartInterval.readonly System.Double Start
 ChartForgeX.Core.ChartInterval.readonly System.Double X
+ChartForgeX.Core.ChartInterval.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartInterval.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartItemStyle : sealed class
 ChartForgeX.Core.ChartItemStyle..ctor(System.Nullable<ChartForgeX.Primitives.ChartColor> color = null, ChartForgeX.Core.ChartFill? fill = null, ChartForgeX.Core.ChartStrokeStyle? stroke = null, ChartForgeX.Core.ChartMarkerOptions? markers = null)
 ChartForgeX.Core.ChartItemStyle.ChartForgeX.Core.ChartFill? Fill { get; }
@@ -2585,6 +2599,8 @@ ChartForgeX.Core.ChartRangeBand.System.Boolean BreakBefore { get; }
 ChartForgeX.Core.ChartRangeBand.readonly System.Double Lower
 ChartForgeX.Core.ChartRangeBand.readonly System.Double Upper
 ChartForgeX.Core.ChartRangeBand.readonly System.Double X
+ChartForgeX.Core.ChartRangeBand.virtual System.Boolean Equals(System.Object? obj)
+ChartForgeX.Core.ChartRangeBand.virtual System.Int32 GetHashCode()
 ChartForgeX.Core.ChartRangeBands : static class
 ChartForgeX.Core.ChartRangeBands.static ChartForgeX.Core.ChartRangeBand[] FromXY(System.Collections.Generic.IEnumerable<System.Double> x, System.Collections.Generic.IEnumerable<System.Nullable<System.Double>> lower, System.Collections.Generic.IEnumerable<System.Nullable<System.Double>> upper, ChartForgeX.Core.ChartMissingDataPolicy missingDataPolicy = Gap, System.Threading.CancellationToken cancellationToken = null)
 ChartForgeX.Core.ChartRangeBarEndpoint : enum System.Int32
