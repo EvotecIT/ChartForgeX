@@ -259,14 +259,14 @@ internal static partial class ChartTimeScale {
     internal static string FormatTick(ChartAxis axis, double value, IReadOnlyList<double>? ticks, bool retainDateContext = false) {
         var local = ToDisplayTime(axis, value);
         if (ticks is CompactDateTicks compact && local.HasValue) return local.Value.ToString(compact.Format, LabelCulture(axis));
-        var text = Format(axis, value);
+        var text = FormatAmongTicks(axis, value, ticks);
         if (!retainDateContext || !local.HasValue || local.Value.TimeOfDay == TimeSpan.Zero || ticks == null) return text;
         // A detached observation cannot borrow the calendar context of neighbouring axis
         // captions. Keep its display-zone date when that axis includes calendar days.
         foreach (var tick in ticks) {
             var tickLocal = ToDisplayTime(axis, tick);
             if (tickLocal.HasValue && (tickLocal.Value.TimeOfDay == TimeSpan.Zero || tickLocal.Value.Date != local.Value.Date))
-                return local.Value.ToString(DateTimePattern(axis, local.Value.Second != 0), LabelCulture(axis));
+                return local.Value.ToString(DayPattern(axis, true), LabelCulture(axis)) + " " + text;
         }
         return text;
     }

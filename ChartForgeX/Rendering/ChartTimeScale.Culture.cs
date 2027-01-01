@@ -24,11 +24,14 @@ internal static partial class ChartTimeScale {
 
     /// <summary>Returns the culture's date and long time pattern with fractional seconds after the seconds field.</summary>
     internal static string FractionalDateTimePattern(ChartAxis axis, string fraction) {
+        return DayPattern(axis, true) + " " + FractionalTimePattern(axis, fraction);
+    }
+
+    private static string FractionalTimePattern(ChartAxis axis, string fraction) {
         var time = TimePattern(axis, true);
         var seconds = time.LastIndexOf("ss", System.StringComparison.Ordinal);
         var separator = "'" + LabelCulture(axis).NumberFormat.NumberDecimalSeparator + "'";
-        time = seconds < 0 ? time + separator + fraction : time.Insert(seconds + 2, separator + fraction);
-        return DayPattern(axis, true) + " " + time;
+        return seconds < 0 ? time + separator + fraction : time.Insert(seconds + 2, separator + fraction);
     }
 
     // The culture's month-day pattern with an abbreviated month: "27 Oct", "Oct 27", "27. Okt.", "27 paź".
