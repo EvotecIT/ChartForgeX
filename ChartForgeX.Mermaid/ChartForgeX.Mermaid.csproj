@@ -21,7 +21,7 @@
     <Version>$(ChartForgeXProductVersion)</Version>
     <Authors>Evotec</Authors>
     <Description>Native Mermaid compatibility parsing foundations for ChartForgeX visual artifact pipelines. Targets .NET 10, .NET Framework 4.7.2 and .NET Standard 2.0.</Description>
-    <PackageReleaseNotes>ChartForgeX 5.7.3 keeps section names visible on narrow Gantt charts. A name that is too wide is shortened instead of hidden, and its last letter is no longer cut off.</PackageReleaseNotes>
+    <PackageReleaseNotes>ChartForgeX 5.8.0 gives every chart, diagram and visual one way to be created, filled and saved, lets a theme set bar styles, patterns, markers and dashes, and gives each series its own texture in forced colours. Many members have new names, so update all ChartForgeX packages together: https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md#upgrading-from-57-to-58. Office documents need OfficeIMO 4.1.0 or later.</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ChartForgeX.png</PackageIcon>
