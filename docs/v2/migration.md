@@ -174,6 +174,7 @@ Text files are UTF-8 without a byte order mark, and a missing folder is created 
 - **Markers of a themed line.** A marker shape from the theme or the series now shows on the line and in the legend. It used to show in the legend alone. `Lines(l => l.MarkerMode(ChartLineMarkerMode.None))` removes both.
 - **Card shadows** take at most half the padding, so titles keep their distance from the card's edge and the card is larger.
 - **Unfilled ranges.** The track of a gauge, ring or progress bar takes a tint of the text colour when the theme's neutral can hardly be told from what lies behind it. In Graphite this shows on light progress bars without a card.
+- **A slow mouse click.** On an interactive chart a mouse press held for more than 0.7 seconds now selects the mark like any click. It used to do nothing. Touch and pen keep the long press for the context menu.
 - **Two Paretos** in one chart draw their cumulative lines in different colours.
 - **Interchange version 3.** `VisualArtifactInterchangeEnvelope.CurrentVersion` is 3. Only topology with containment markers on its edges is written as version 3, and 5.7 and earlier reject such a document. Everything else keeps version 1 or 2.
 - **Stored enum numbers.** `TopologyIconValidationSeverity` and `RasterImageFormat` members have other numbers in `VisualDiagnosticSeverity` and `OutputFormat`, so convert stored numbers to names before you upgrade.

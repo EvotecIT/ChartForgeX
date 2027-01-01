@@ -286,7 +286,8 @@
         updateNearestPoint(root, crosshair, tip, event, nativeTarget);
       };
       // Time a tap with the events' own timestamps: a busy main thread can deliver a quick
-      // press's pointerup long after its pointerdown, and that delay is not the user's.
+      // press's pointerup long after its pointerdown, and that delay is not the user's. Only touch and pen have a
+      // long press with another meaning; a mouse button held for a second is still a click, as on any control.
       let tap = null, completedTap = null;
       const tapPointers = new Set();
       // Observe at the root capture boundary: the pinch owner intentionally
@@ -304,7 +305,7 @@
       }, true);
       listenChart(root, root.ownerDocument, 'pointerup', event => {
         if (!tapPointers.has(event.pointerId)) return;
-        const valid = tap?.id === event.pointerId && !tap.blocked && tapPointers.size === 1 && event.timeStamp - tap.time < 700
+        const valid = tap?.id === event.pointerId && !tap.blocked && tapPointers.size === 1 && (event.pointerType === 'mouse' || event.timeStamp - tap.time < 700)
           && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 8;
         root._cfxSuppressPlotActivation = !valid;
         completedTap = valid ? { x: event.clientX, y: event.clientY, time: event.timeStamp } : null;

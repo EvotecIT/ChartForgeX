@@ -27,6 +27,35 @@ public sealed partial class InteractiveChartLifecycleBrowserTests {
         AssertNoConsoleErrors(session);
     }
 
+    // A mouse button may be held as long as the reader likes. On touch, a long press opens the context menu instead.
+    [BrowserTheory]
+    [InlineData("mouse", true)]
+    [InlineData("touch", false)]
+    public async Task APressHeldLongerThanATapSelectsOnlyWithAMouse(string pointerType, bool selects) {
+        if (!Enabled) return;
+        var chart = new Chart().Size(800, 440).XLabels("Monday", "Tuesday", "Wednesday").DataLabels(false)
+            .Bar("Capacity", ChartPoints.FromValues(90, 60, 75));
+        await using var session = await OpenAsync(chart.ToInteractiveHtml(), 980, 800);
+        var page = session.Page;
+        var bar = page.Locator("[data-cfx-point='1'][data-cfx-series='0']");
+        if (pointerType == "mouse") {
+            var box = await bar.BoundingBoxAsync() ?? throw new InvalidOperationException("The Tuesday bar has no layout box.");
+            await page.Mouse.MoveAsync(box.X + box.Width / 2, box.Y + box.Height / 2);
+            await page.Mouse.DownAsync(); await page.WaitForTimeoutAsync(900); await page.Mouse.UpAsync();
+        } else await bar.EvaluateAsync("""
+            async (bar, pointerType) => {
+                const box = bar.getBoundingClientRect(), at = { pointerId: 7, pointerType, isPrimary: true, bubbles: true, composed: true, cancelable: true,
+                    button: 0, detail: 1, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
+                bar.dispatchEvent(new PointerEvent('pointerdown', at));
+                await new Promise(done => setTimeout(done, 900));
+                bar.dispatchEvent(new PointerEvent('pointerup', at));
+                bar.dispatchEvent(new PointerEvent('click', at));
+            }
+            """, pointerType);
+        Assert.Equal(selects ? "true" : null, await bar.GetAttributeAsync("aria-selected"));
+        AssertNoConsoleErrors(session);
+    }
+
     [BrowserTheory]
     [InlineData(false, 1440)]
     [InlineData(true, 1440)]
