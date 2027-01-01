@@ -74,6 +74,37 @@ public sealed class ThemeCharacterTests {
         Assert.Equal(plain.ToPng(), own.ToPng());
     }
 
+    [Fact]
+    public void AGridThemePlacesTheLegendsOfItsPanels() {
+        string Grid(Action<Chart> configure, ChartLegendPosition? themed) {
+            var chart = new Chart().Size(420, 300).Line("North", ChartPoints.FromValues(3, 5, 4)).Line("South", ChartPoints.FromValues(2, 4, 6));
+            configure(chart);
+            return new ChartGrid { Theme = VisualTheme.Graphite().Configure(theme => theme.LegendPosition = themed) }.Add(chart).ToSvg();
+        }
+        var bottom = Grid(chart => chart.Options.Legend.Position = ChartLegendPosition.Bottom, null);
+        var top = Grid(_ => { }, null);
+        Assert.NotEqual(top, bottom);
+        Assert.Equal(bottom, Grid(_ => { }, ChartLegendPosition.Bottom));
+        // The chart's own position wins, and the theme it was made with does not apply inside the grid.
+        Assert.Equal(top, Grid(chart => chart.Options.Legend.Position = ChartLegendPosition.TopLeft, ChartLegendPosition.Bottom));
+        Assert.Equal(top, Grid(chart => chart.Theme(VisualTheme.Graphite().Configure(theme => theme.LegendPosition = ChartLegendPosition.Bottom)), null));
+    }
+
+    [Fact]
+    public void MarkerSettingsReturnedToNullAskForNothing() {
+        static void Reset(ChartMarkerOptions markers) {
+            markers.Enabled = false; markers.Enabled = null; markers.Fill = ChartColor.White; markers.Fill = null;
+            markers.StrokeWidth = 2; markers.StrokeWidth = null; markers.Radius = 4; markers.Radius = null;
+        }
+        static Chart Line(VisualTheme theme) => Chart.Line("Orders", c => c.Size(480, 280).Theme(theme).Series("North", ChartPoints.FromValues(3, 5, 4)));
+        var chart = Line(VisualTheme.Graphite()); var plain = chart.ToSvg();
+        Reset(chart.Series[0].Markers);
+        Assert.Equal(plain, chart.ToSvg());
+        var theme = VisualTheme.Graphite().Configure(t => t.Series(ChartSeriesKind.Line, defaults => Reset(defaults.Markers)));
+        Assert.Equal(plain, Line(theme).ToSvg());
+        Assert.Equal(plain, Line(VisualTheme.FromJson(theme.ToJson())).ToSvg());
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

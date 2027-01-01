@@ -92,6 +92,9 @@ public Func<ChartLegendItemContext, string?>? ItemFormatter { get; set; }
     /// <summary>Gets whether the chart or its theme names a position, so automatic placement stays out of the way.</summary>
     internal bool HasExplicitPosition => _legendPosition.HasValue || _themePosition.HasValue;
 
+    /// <summary>The position the chart or the given theme names. A grid's theme replaces the one the chart was made with.</summary>
+    internal ChartLegendPosition? PositionIn(ChartForgeX.Themes.VisualTheme theme) => _legendPosition ?? theme.LegendPosition;
+
     internal void ApplyTheme(ChartForgeX.Themes.VisualTheme theme) => _themePosition = theme.LegendPosition;
 
     private double _legendMaximumHeightFraction = 0.35;
