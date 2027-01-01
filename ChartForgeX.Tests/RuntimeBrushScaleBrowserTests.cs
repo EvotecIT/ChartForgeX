@@ -58,10 +58,14 @@ public sealed class RuntimeBrushScaleBrowserTests {
               const rect=brush.getBoundingClientRect(),inverse=root.querySelector('.cfx-stage svg').getScreenCTM().inverse();
               const ends=[new DOMPoint(rect.left,rect.top),new DOMPoint(rect.right,rect.bottom)].map(point=>point.matrixTransform(inverse).x);
               return JSON.parse(JSON.stringify({detail:scaleBrush,ticks:projection.x.displayTicks,
+                captions:Array.from(root.querySelectorAll('[data-cfx-browser-axis="x"] text')).map(node=>node.textContent),
                 selected:Array.from(root.querySelectorAll('g[data-cfx-role="point"].cfx-selected')).map(node=>Number(node.dataset.cfxPoint)),
                 boxRatios:ends.map(x=>(x-projection.plotBounds.x)/projection.plotBounds.width),shown:!brush.hidden}));
             }
             """);
+        // A narrow page draws its own captions: the authored ones, without generated values between them.
+        if (reversed) Assert.Equal(symmetric ? new[] { "Lower", "Zero", "Upper" } : new[] { "Lower", "Upper" },
+            facts.GetProperty("captions").EnumerateArray().Select(value => value.GetString()));
         var detail = facts.GetProperty("detail");
         Assert.Equal("Lower – Upper", detail.GetProperty("rangeLabel").GetString());
         Assert.Equal(detail.GetProperty("rangeLabel").GetString(), detail.GetProperty("label").GetString());

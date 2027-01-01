@@ -210,11 +210,13 @@
       // Room is in drawing units: a label's own width plus a 12 CSS pixel gap, or about two lines vertically.
       const room = vertical ? () => size * 2 : label => standaloneTextWidth(size + 'px ' + family, label) + 16 / scale;
       // Linear windows start at the native density for the axis length; others keep the drawing's own label count.
+      // Authored captions on a logarithmic axis name their own ticks; a whole axis adds none between them, as natively.
+      const authored = !view.windows[axis.name] && !projection.captions && projection.scale.endsWith('logarithmic') && projection.displayTicks?.length ? projection.displayTicks : null;
       const ticks = projection.captions === 'calendar' && !vertical && standaloneTimeTicks(projection, plot.width,
         label => standaloneTextWidth(size + 'px ' + family, label), size, standaloneTimeObservations(view), view.calendar ||= standaloneCalendar(projection)) || standaloneTicks(projection, vertical ? plot.height : plot.width, room,
         projection.scale === 'linear' ? standaloneNativeTickCount(projection, vertical ? plot.height : plot.width, vertical, size)
           : axis.nodes.filter(node => node.dataset.cfxRole.endsWith('-label') && axis.display.get(node)?.value !== 'none').length || 5,
-        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : null, standaloneWholeAxis(view, axis.name, projection));
+        axis.name === view.categoryAxis && view.source.categoryLabels?.length ? view.source.categoryLabels : authored, standaloneWholeAxis(view, axis.name, projection));
       axis.currentTicks = ticks;
       const fill = livePaint(template, 'fill', layer);
       for (const tick of ticks) {
