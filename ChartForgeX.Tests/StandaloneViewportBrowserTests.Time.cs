@@ -19,13 +19,19 @@ public sealed partial class StandaloneViewportBrowserTests {
             TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 3, 5, DayOfWeek.Sunday),
             TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 10, 5, DayOfWeek.Sunday)) });
 
+    // Clocks go back on 1 March 2026, inside the sampled days.
+    private static readonly TimeZoneInfo Southern = TimeZoneInfo.CreateCustomTimeZone("Test/South", TimeSpan.FromHours(1), "Test/South", "ST", "SST",
+        new[] { TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(DateTime.MinValue.Date, DateTime.MaxValue.Date, TimeSpan.FromHours(1),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 10, 1, DayOfWeek.Sunday),
+            TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 3, 0, 0), 3, 1, DayOfWeek.Sunday)) });
+
     private static Chart TimeChart(ChartSeriesKind kind, string? zone, string? culture, double? minimum = null, double? maximum = null) {
         var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var points = Enumerable.Range(0, 90).Select(day => new ChartPoint(first.AddDays(day), 40 + 30 * Math.Sin(day / 9.0))).ToArray();
         var series = new ChartSeries(new ChartSeriesId("samples"), "Samples", kind, points);
         if (kind == ChartSeriesKind.Line) series.Markers(markers => { markers.Enabled = true; markers.Radius = 4; });
         var chart = Chart.Create().Size(800, 440).Title("Saved daily readings").Legend().DataLabels(false)
-            .XAxis(x => x.TimeScale(timeZone: zone == null ? null : CentralEurope)).YAxis(y => y.Bounds(0, 100)).AddSeries(series);
+            .XAxis(x => x.TimeScale(timeZone: zone == null ? null : zone == "south" ? Southern : CentralEurope)).YAxis(y => y.Bounds(0, 100)).AddSeries(series);
         if (culture != null) chart.Options.XAxis.Culture = System.Globalization.CultureInfo.GetCultureInfo(culture);
         if (minimum.HasValue && maximum.HasValue) chart.XAxis(x => x.Bounds(minimum.Value, maximum.Value));
         return chart;
@@ -66,6 +72,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData(ChartSeriesKind.Line, null, "de-DE")]
     [InlineData(ChartSeriesKind.Line, "central", "pl-PL")]
     [InlineData(ChartSeriesKind.Bar, "central", "en-US")]
+    [InlineData(ChartSeriesKind.Line, "south", null)]
     public async Task SavedTimeSeriesZoomsWithNativeCalendarTicksKeepsInkSharpAndResets(ChartSeriesKind kind, string? zone, string? culture) {
         if (!Enabled) return;
         await using var session = await OpenAsync(FamilyPage(TimeChart(kind, zone, culture)), 980, 800);
@@ -100,6 +107,14 @@ public sealed partial class StandaloneViewportBrowserTests {
             var day = ChartDateTime.ToOADate(date);
             await page.EvaluateAsync("([day,span])=>controller.setXWindow(day+.3,day+span)", new[] { day, kind == ChartSeriesKind.Bar ? 6.9 : 1.9 });
             await AssertNativeTimeTicksAsync(page, kind, zone, culture, (await ViewportAsync(page)).GetProperty("x"));
+        }
+
+        // An hour shown twice carries its offset, as it does natively.
+        if (zone == "south") {
+            await page.EvaluateAsync("day=>controller.setXWindow(day-.04,day+.18)", ChartDateTime.ToOADate(new DateTime(2026, 3, 1, 0, 0, 0, DateTimeKind.Utc)));
+            await AssertNativeTimeTicksAsync(page, kind, zone, culture, (await ViewportAsync(page)).GetProperty("x"));
+            Assert.Equal(1, await page.Locator("[data-cfx-browser-axis=x] text[data-cfx-axis-value]", new() { HasText = "02:00 +02:00" }).CountAsync());
+            Assert.Equal(1, await page.Locator("[data-cfx-browser-axis=x] text[data-cfx-axis-value]", new() { HasText = "02:00 +01:00" }).CountAsync());
         }
 
         await page.Locator("[data-cfx-reset]").ClickAsync();

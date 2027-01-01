@@ -21,7 +21,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     // Stacked columns (one negative contribution), stacked bars, 100% columns and stacked areas,
     // optionally without one series and inside fixed native windows.
     private static Chart StackedChart(string family, string? omit = null, (double, double)? category = null, (double, double)? value = null) {
-        var kind = family switch { "horizontal" => ChartSeriesKind.HorizontalBar, "area" => ChartSeriesKind.StackedArea, _ => ChartSeriesKind.Bar };
+        var kind = family switch { "horizontal" => ChartSeriesKind.HorizontalBar, "area" or "area-below" => ChartSeriesKind.StackedArea, _ => ChartSeriesKind.Bar };
         var chart = Chart.Create().Size(800, 440).Title("Saved " + family + " stack").Legend().DataLabels(family == "column");
         if (kind != ChartSeriesKind.StackedArea) chart.Bars(b => b.Stacked());
         // Columns also caption their segments and stack totals.
@@ -30,6 +30,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             if ("s" + index == omit) continue;
             var values = family == "column" ? StackValues[index] : StackValues[index].Select(Math.Abs).ToArray();
             var series = new ChartSeries(new ChartSeriesId("s" + index), "S" + index, kind, values.Select((y, x) => new ChartPoint(x, y)));
+            // The last area lies below zero and touches it once.
+            if (family == "area-below" && index == 2) series = new ChartSeries(series.Id, "S2", kind, values.Select((y, x) => new ChartPoint(x, x == 2 ? 0 : -y)));
             if (family == "percent") series.NormalizedTo(100);
             chart.AddSeries(series);
         }
@@ -45,6 +47,7 @@ public sealed partial class StandaloneViewportBrowserTests {
     [InlineData("horizontal")]
     [InlineData("percent")]
     [InlineData("area")]
+    [InlineData("area-below")]
     public async Task SavedStackZoomsWithNativeTicksAndLegendTogglesRestackToNativePositions(string family) {
         if (!Enabled) return;
         var horizontal = family == "horizontal";
@@ -148,8 +151,8 @@ public sealed partial class StandaloneViewportBrowserTests {
             var key = ink.GetProperty("key").GetString();
             var index = ink.GetProperty("index").GetString();
             var expected = native.Lines.Where(element => element.Ancestors().Any(owner => (string?)owner.Attribute("data-cfx-series-key") == key)
-                && (family == "area" || (string?)element.Parent?.Parent?.Attribute("data-cfx-point") == index)).ToArray();
-            if (family == "area") {
+                && (family is "area" or "area-below" || (string?)element.Parent?.Parent?.Attribute("data-cfx-point") == index)).ToArray();
+            if (family is "area" or "area-below") {
                 var nativeVertices = Vertices((string)expected.Single().Attribute("d")!).Select(vertex => Data(native.Plot, native.Windows, vertex.X, vertex.Y)).ToArray();
                 foreach (var vertex in Vertices(ink.GetProperty("d").GetString()!).Select(vertex => Data(plot, browserWindows, vertex.X, vertex.Y))) {
                     var match = nativeVertices.FirstOrDefault(candidate => Math.Abs(candidate.Category - vertex.Category) < .01);
