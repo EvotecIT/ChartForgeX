@@ -260,6 +260,8 @@ internal static partial class ChartTimeScale {
         var local = ToDisplayTime(axis, value);
         if (ticks is CompactDateTicks compact && local.HasValue) return local.Value.ToString(compact.Format, LabelCulture(axis));
         var text = FormatAmongTicks(axis, value, ticks);
+        // A time with parts of a second needs the date of that exact instant, not of the second it rounds to.
+        if (ShowsFractions(axis, ticks)) local = ToDisplayTime(axis, value, roundToSeconds: false);
         if (!retainDateContext || !local.HasValue || local.Value.TimeOfDay == TimeSpan.Zero || ticks == null) return text;
         // A detached observation cannot borrow the calendar context of neighbouring axis
         // captions. Keep its display-zone date when that axis includes calendar days.

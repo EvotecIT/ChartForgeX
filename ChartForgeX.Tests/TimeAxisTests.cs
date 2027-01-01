@@ -447,6 +447,16 @@ public sealed class TimeAxisTests {
         Assert.Equal(new[] { "01:00", "02:00 +02:00", "02:00 +01:00", "03:00", "04:00" }, labels);
     }
 
+    [Theory]
+    [InlineData(150, "2026-03-02 00:00:00.150")]
+    [InlineData(-200, "2026-03-01 23:59:59.800")]
+    public void AReadoutBesideMidnight_KeepsTheDateOfItsExactInstant(int milliseconds, string expected) {
+        var midnight = new DateTime(2026, 3, 2, 0, 0, 0, DateTimeKind.Utc);
+        var ticks = new[] { midnight.AddDays(-1), midnight.AddMilliseconds(100), midnight.AddMilliseconds(200) }.Select(time => ChartDateTime.ToOADate(time)).ToArray();
+        var axis = new ChartAxis().TimeScale().SetTickValues(ticks);
+        Assert.Equal(expected, ChartTimeScale.FormatTick(axis, ChartDateTime.ToOADate(midnight.AddMilliseconds(milliseconds)), ticks, retainDateContext: true));
+    }
+
     [Fact]
     public void MillisecondTicks_ShowTheirMilliseconds() {
         var axis = new ChartAxis().TimeScale().TickStep(new ChartTimeTickInterval(ChartTimeTickUnit.Millisecond));

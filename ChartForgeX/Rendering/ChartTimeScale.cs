@@ -145,12 +145,13 @@ internal static partial class ChartTimeScale {
     /// and with the offset where the clocks go back and two ticks show the same time.
     /// </summary>
     internal static string FormatAmongTicks(ChartAxis axis, double value, IReadOnlyList<double>? ticks, bool milliseconds = false) {
-        var text = !milliseconds && axis.HasFixedTicks && ticks != null && HasSubsecondSteps(ticks) && ToDisplayTime(axis, value, roundToSeconds: false) is { } local && local.TimeOfDay != TimeSpan.Zero
+        var text = !milliseconds && ShowsFractions(axis, ticks) && ToDisplayTime(axis, value, roundToSeconds: false) is { } local && local.TimeOfDay != TimeSpan.Zero
             ? local.ToString(FractionalTimePattern(axis, Fraction(local)), LabelCulture(axis)) : Format(axis, value, milliseconds);
         return axis.TimeZone != null && ticks != null && RepeatsLocalTime(axis, value, ticks) ? text + OffsetSuffix(axis.TimeZone, value) : text;
     }
 
-    private static bool HasSubsecondSteps(IReadOnlyList<double> ticks) {
+    private static bool ShowsFractions(ChartAxis axis, IReadOnlyList<double>? ticks) {
+        if (!axis.HasFixedTicks || ticks == null) return false;
         for (var index = 1; index < ticks.Count; index++) if (Math.Abs(ticks[index] - ticks[index - 1]) < DaysPerSecond * .999) return true;
         return false;
     }
